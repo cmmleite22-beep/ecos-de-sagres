@@ -17,7 +17,7 @@ export const BELL_CD_S = 15;      // sino só depois de uns segundos de jogo
 export const DIARY_MAX = 40;
 export const TIME_SCALE = 10;     // 1 s real = 10 s da noite (o relógio começa às 21:00)
 
-export const DEFAULTS = { lang: 'pt', bots: 0, wreckers: 0, tasks: 5, disc: 60, vote: 40, cooldown: 25, confirm: true, vigia: true, anon: false };
+export const DEFAULTS = { lang: 'pt', bots: 0, wreckers: 0, tasks: 5, disc: 60, vote: 40, cooldown: 25, confirm: true, vigia: true, anon: false, music: true };
 const OPTS = { bots: [0, 1, 2, 3, 4, 5, 6], wreckers: [0, 1, 2, 3], tasks: [3, 4, 5, 6, 8], disc: [30, 45, 60, 90, 120], vote: [20, 30, 40, 60], cooldown: [15, 20, 25, 35, 45] };
 
 // hora da noite a partir dos segundos de jogo: 0 → '21:00'
@@ -52,6 +52,29 @@ export class Logica {
     this.pairs = new Map(); this.meeting = null; this.votes = new Map(); this.result = null; this.winner = null;
     this.lastMeetingClock = 0; this.playStartClock = 0; this.locks = null;
   }
+  // ---------------- guardar e retomar ----------------
+  // A TV guarda a partida em curso; se a página da TV for reaberta a meio, a partida volta e os
+  // jogadores reentram com a mesma chave (ver tv/main.js).
+  snapshot() {
+    return JSON.stringify(this, (k, v) => (k === 'rand' || k === 'events' ? undefined : v instanceof Map ? { __m: [...v] } : v instanceof Set ? { __s: [...v] } : v));
+  }
+  restore(json) {
+    const d = JSON.parse(json, (k, v) => (v && v.__m ? new Map(v.__m) : v && v.__s ? new Set(v.__s) : v));
+    if (!d || !d.players || !d.phase || d.phase === 'lobby') return false;
+    Object.assign(this, d);
+    this.events = [];
+    for (const p of this.list) if (!p.isBot) { p.online = false; p.leftAt = this.now; this.cancelPairsOf(p.id); }
+    this.dirty = true;
+    return true;
+  }
+  get humansOnline() { return this.list.some((p) => !p.isBot && p.online); }
+  // volta à sala de espera (partida abandonada)
+  toLobby() {
+    this.phase = 'lobby';
+    for (const q of this.list) { q.role = null; if (!q.isBot && !q.online) q.leftAt = this.now - 60000; }
+    this.resetGame(); this.dirty = true;
+  }
+
   // ---------------- utilidades ----------------
   get list() { return this.order.map((id) => this.players.get(id)).filter(Boolean); }
   get leader() { return this.list.find((p) => p.online && !p.isBot)?.id || null; }
@@ -114,7 +137,7 @@ export class Logica {
     if (this.phase !== 'lobby' || id !== this.leader) return;
     const s = this.settings;
     for (const k of Object.keys(OPTS)) if (m[k] !== undefined && OPTS[k].includes(Number(m[k]))) s[k] = Number(m[k]);
-    for (const k of ['confirm', 'vigia', 'anon']) if (m[k] !== undefined) s[k] = !!m[k];
+    for (const k of ['confirm', 'vigia', 'anon', 'music']) if (m[k] !== undefined) s[k] = !!m[k];
     if (typeof m.lang === 'string' && /^[a-zA-Z-]{2,5}$/.test(m.lang)) s.lang = m.lang;
     this.syncBots();
     this.dirty = true;

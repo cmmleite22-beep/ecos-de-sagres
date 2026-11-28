@@ -10,6 +10,9 @@ import { tr, traduzirPagina, sala } from '../i18n.js';
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const dot = (p) => `<i class="dot" style="--c:${p.color}"></i>`;
+// Partida guardada: no Chromecast a app reaberta é uma página nova (localStorage); num navegador basta o separador.
+const SAVE_KEY = 'luz.partida', RESUME_S = 300;
+const cofre = () => { try { return window.__castCtx ? localStorage : sessionStorage; } catch { return null; } };
 const who = (p) => `<b style="color:${p.color}">${esc(p.name)}</b>`;
 
 class TV {
@@ -21,6 +24,8 @@ class TV {
     this.T = (k, v) => tr(this.lang, k, v);
     this.ilha = new Ilha($('#map'), (id) => this.T('room.' + id));
     this.lastSend = 0;
+    this.lt = 1000; this.lastReal = 0; this.paused = 0; this.lastSave = 0; // tempo do jogo (para quando não há ninguém ligado)
+    this.restaurar();
     this.net.on('join', (id, name, key) => this.join(id, name, key));
     this.net.on('leave', (id) => { this.L.leave(id); });
     this.net.on('msg', (id, m) => this.L.action(id, m));
@@ -29,8 +34,34 @@ class TV {
     const loop = () => { this.ilha.draw(this.L.tvState ? { phase: this.L.phase, sabo: this.L.saboInfo() } : null, this.L.clock); requestAnimationFrame(loop); };
     requestAnimationFrame(loop);
   }
+  // ---------------- partida guardada ----------------
+  guardar() {
+    const L = this.L;
+    try {
+      if (L.phase === 'lobby' || L.phase === 'end') { cofre()?.removeItem(SAVE_KEY); return; }
+      cofre()?.setItem(SAVE_KEY, JSON.stringify({ at: Date.now(), code: this.net.code, snap: L.snapshot() }));
+    } catch {}
+  }
+  restaurar() {
+    let d; try { d = JSON.parse(cofre()?.getItem(SAVE_KEY) || 'null'); } catch {}
+    if (!d || !(Date.now() - d.at < RESUME_S * 1000) || !d.snap) return;
+    try {
+      const L = new Logica();
+      if (!L.restore(d.snap)) return;
+      this.L = L; this.lt = L.now || 1000; this.restored = true;
+      this.lang = L.settings.lang;
+      if (d.code) this.net.code = d.code; // o servidor de salas devolve o mesmo código, se ainda estiver livre
+    } catch { try { cofre()?.removeItem(SAVE_KEY); } catch {} }
+  }
   join(id, name, key) {
-    const r = this.L.join(id, name, key);
+    let r = this.L.join(id, name, key);
+    // partida retomada que ninguém veio continuar: quem chega de novo começa uma sala nova
+    if (r.error === 'started' && this.restored && !this.L.humansOnline) {
+      const s = this.L.settings; this.L = new Logica(); Object.assign(this.L.settings, s); this.L.syncBots();
+      this.lt = 1000; this.restored = false; this.guardar();
+      r = this.L.join(id, name, key);
+    }
+    if (r.back) this.restored = false;
     if (r.error) { this.net.send(id, { t: 'error', code: r.error }); return; }
     if (!r.back) this.som.play('join');
     this.net.send(id, { t: 'welcome', id, name: r.p.name, color: r.p.color });
@@ -38,7 +69,17 @@ class TV {
   }
   tick() {
     const L = this.L, now = performance.now();
-    L.update(now);
+    // sem nenhum telemóvel ligado a meio de uma partida, o jogo espera (os automáticos não jogam sozinhos)
+    const d = Math.min(1000, now - (this.lastReal || now)); this.lastReal = now;
+    const waiting = L.phase !== 'lobby' && L.phase !== 'end' && !L.humansOnline;
+    if (waiting) {
+      this.paused += d;
+      if (this.paused > RESUME_S * 1000) { L.toLobby(); this.paused = 0; this.restored = false; }
+    } else { this.paused = 0; this.lt += d; }
+    $('#pausa').classList.toggle('on', waiting && L.phase !== 'lobby');
+    L.update(this.lt);
+    this.sons(waiting);
+    if (now - this.lastSave > 1000) { this.lastSave = now; this.guardar(); }
     for (const e of L.events.splice(0)) this.onEvent(e);
     if (L.settings.lang !== this.lang) { this.lang = L.settings.lang; traduzirPagina(this.lang); this.ilha.relabel(); }
     if (L.dirty && now - this.lastSend > 150) {
@@ -49,6 +90,25 @@ class TV {
     $('#clock').textContent = hora(L.clock);
     this.renderSabo();
     this.renderTimer();
+  }
+  // som ambiente conforme o momento, e avisos sonoros dos contadores
+  sons(waiting) {
+    const L = this.L, sabo = L.phase === 'play' ? L.sabo?.kind : null;
+    const m = !L.settings.music || waiting ? 'off'
+      : L.phase === 'lobby' || L.phase === 'end' ? 'lobby'
+      : L.phase === 'play' || L.phase === 'roles' ? (sabo === 'apagao' ? 'danger' : sabo === 'nevoeiro' ? 'fog' : 'night')
+      : 'meeting';
+    this.som.mood(m);
+    if (L.phase !== this.somPhase) { if (L.phase === 'voting') this.som.play('gavel'); this.somPhase = L.phase; }
+    // últimos segundos: votação e navio em perigo
+    let left = 0;
+    if (L.phase === 'voting') left = Math.ceil((L.phaseEnd - L.now) / 1000);
+    else if (sabo === 'apagao') left = Math.ceil(L.sabo.end - L.clock);
+    if (left !== this.somLeft) {
+      this.somLeft = left;
+      if (L.phase === 'voting' && left > 0 && left <= 5) this.som.play('tick');
+      if (sabo === 'apagao' && !waiting && left > 0 && left <= 10) this.som.play('alarm');
+    }
   }
   broadcast() {
     const L = this.L;
@@ -72,6 +132,7 @@ class TV {
         break;
       case 'sabo':
         if (e.kind === 'apagao') { this.som.play('horn'); this.toast(`🚨 ${T('tv.apagao')}`, 'red'); }
+        if (e.kind === 'portas') this.som.play('lock');
         if (e.kind === 'nevoeiro') { this.som.play('fog'); this.toast(`🌫️ ${T('tv.nevoeiro')}`); }
         if (e.kind === 'portas') { this.toast(`🔒 ${T('tv.portas', { room: T('room.' + e.room) })}`); }
         break;
@@ -79,7 +140,12 @@ class TV {
       case 'fixed': this.som.play('fixed'); this.toast(`💡 ${T('tv.fixed')}`, 'green'); break;
       case 'meeting': this.som.play('bell'); break;
       case 'vote': this.som.play('vote'); break;
-      case 'result': this.som.play('drum'); break;
+      case 'result': {
+        this.som.play('drum');
+        const role = L.result?.ejected?.role; // só se sabe o papel com «revelar o papel de quem sai»
+        if (role) setTimeout(() => this.som.play(role === 'p' ? 'found' : 'oops'), 2200);
+        break;
+      }
       case 'end': this.som.play(e.team === 'f' ? 'win' : 'lose'); break;
       case 'caught': // em segredo: só vibram os telemóveis de quem viu
         this.net.send(e.to, { t: 'buzz', ms: [200, 100, 400] });

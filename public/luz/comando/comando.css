@@ -1,5 +1,11 @@
 :root { --lamp: #ffd66b; --bg: #0b1a33; --card: #13284a; --ink: #f4ead2; --red: #e8483f; --green: #3fbf6a; --me: #ffd66b; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+/* nada de selecionar texto (no Chrome, tocar num nome abria a pesquisa Google), menus de toque longo ou arrastar para recarregar */
+html { overscroll-behavior: none; -webkit-text-size-adjust: 100%; }
+body { overscroll-behavior: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+input, textarea { user-select: text; -webkit-user-select: text; }
+svg text { pointer-events: none; user-select: none; -webkit-user-select: none; }
+#toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 60; background: #f4ead2; color: #1b1712; font-weight: 800; padding: 10px 16px; border-radius: 14px; box-shadow: 0 6px 20px rgba(0,0,0,.5); max-width: 90vw; text-align: center; }
 html, body { margin: 0; min-height: 100%; background: radial-gradient(ellipse at 90% 0, rgba(255,214,107,.15), transparent 45%), var(--bg); color: var(--ink); font-family: Nunito, system-ui, sans-serif; font-size: 16px; }
 html.lang-zh body { font-family: 'ZCOOL KuaiLe', Nunito, sans-serif; }
 body.gull { background: radial-gradient(ellipse at 50% 0, rgba(200,220,255,.18), transparent 50%), #1a2333; }
@@ -65,11 +71,12 @@ body.walking #p-bar::after { content: ''; position: absolute; inset: 0; backgrou
 #p-map { width: 100%; background: #0e2a4a; border-radius: 16px; border: 2px solid #23426e; }
 #p-map .path { stroke: rgba(230,210,160,.35); stroke-width: 10; stroke-dasharray: 22 16; }
 #p-map .path.near { stroke: var(--lamp); stroke-opacity: .9; }
-#p-map .room circle:first-child { fill: #31523a; stroke: #1b2f22; stroke-width: 6; }
+#p-map .room circle:first-of-type { fill: #31523a; stroke: #1b2f22; stroke-width: 6; }
 #p-map .room.go { cursor: pointer; }
-#p-map .room.go circle:first-child { fill: #4b7a52; stroke: var(--lamp); stroke-width: 10; }
-#p-map .room.here circle:first-child { fill: var(--me); stroke: #fff; stroke-width: 10; }
-#p-map .room.dest circle:first-child { stroke: #8cc8ff; stroke-width: 12; stroke-dasharray: 18 10; }
+#p-map .hit { fill: transparent; }
+#p-map .room.go circle:first-of-type { fill: #4b7a52; stroke: var(--lamp); stroke-width: 10; }
+#p-map .room.here circle:first-of-type { fill: var(--me); stroke: #fff; stroke-width: 10; }
+#p-map .room.dest circle:first-of-type { stroke: #8cc8ff; stroke-width: 12; stroke-dasharray: 18 10; }
 #p-map .ic { font-size: 76px; text-anchor: middle; }
 #p-map .ic.sm { font-size: 52px; }
 #p-map .lb { font-size: 54px; text-anchor: middle; fill: #fff; font-weight: 800; paint-order: stroke; stroke: #0b1a33; stroke-width: 10px; }
