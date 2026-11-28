@@ -39,6 +39,13 @@ let servico;
 // o que correu mal na última conversa com a Google Play (aparece em letra pequena no ecrã de desbloquear)
 export const diagPlay = { txt: '' };
 const navegador = () => (/SamsungBrowser/.test(navigator.userAgent) ? ' · Samsung Internet' : /EdgA|OPR|Firefox|YaBrowser|Brave/.test(navigator.userAgent) ? ' · ' + (navigator.userAgent.match(/EdgA|OPR|Firefox|YaBrowser|Brave/) || [''])[0] : '');
+// onde corre a página: dentro da app da Play Store (TWA, abre com ?app=1) ou como atalho/app do Chrome
+const TWA = (() => {
+  let v = /[?&]app=1/.test(location.search) || /^android-app:\/\/pt\.riscaearrisca\.app/.test(document.referrer);
+  try { if (v) sessionStorage.setItem('risca.twa', '1'); else v = sessionStorage.getItem('risca.twa') === '1'; } catch {}
+  return v;
+})();
+const ondeCorre = () => (TWA ? ' · app' : matchMedia('(display-mode: standalone)').matches ? ' · atalho do Chrome, não a app da loja' : ' · Chrome');
 const erroTxt = (e) => String(e?.name && e.name !== 'Error' ? `${e.name}: ${e.message || ''}` : e?.message || e).slice(0, 140);
 export async function servicoPlay() {
   if (servico !== undefined) return servico;
@@ -77,7 +84,7 @@ export async function comprasPlay() {
     const minhas = todas.filter((p) => p.itemId === ANFITRIAO.PRODUTO).map((p) => p.purchaseToken);
     if (!minhas.length) diagPlay.txt = `listPurchases: ${todas.length} compra(s)${todas.length ? ' (' + todas.map((p) => p.itemId).join(', ').slice(0, 60) + ')' : ''}`;
     return minhas;
-  } catch (e) { diagPlay.txt = 'listPurchases: ' + erroTxt(e) + navegador(); return []; }
+  } catch (e) { diagPlay.txt = 'listPurchases: ' + erroTxt(e) + navegador() + ondeCorre(); return []; }
 }
 
 // ---------------- textos ----------------
