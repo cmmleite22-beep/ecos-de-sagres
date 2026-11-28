@@ -666,13 +666,23 @@ if (RISCA.CAST_APP_ID !== 'CHANGE_ME') {
     };
     // página recarregada com a sessão Cast ainda aberta: volta a entrar sozinho
     ctx.addEventListener(cast.framework.CastContextEventType.SESSION_STATE_CHANGED, (e) => {
-      if (e.sessionState === cast.framework.SessionState.SESSION_RESUMED && !transport) startCast(ctx.getCurrentSession());
+      if ((e.sessionState === cast.framework.SessionState.SESSION_RESUMED || e.sessionState === cast.framework.SessionState.SESSION_STARTED) && !transport) startCast(ctx.getCurrentSession());
       if (e.sessionState === cast.framework.SessionState.SESSION_ENDED && transport instanceof CastTransport) {
         transport = null; overlay(null); show('s-join'); $('#join-err').textContent = T('c.castEnded', { b: $('#btn-cast span').textContent });
       }
     });
+    // Já há ligação à TV (o jogador saiu do jogo e voltou a entrar)? Junta-se a ela.
+    // Pedir uma sessão nova faria o Chrome fechar a atual e reabrir a app na TV, e a partida caía para todos.
+    const sessaoAberta = () => {
+      const s = ctx.getCurrentSession();
+      return s && s.getSessionState?.() !== cast.framework.SessionState.SESSION_ENDED ? s : null;
+    };
+    const aberta = sessaoAberta();
+    if (aberta && !transport) startCast(aberta);
     ligarTV = async () => {
       $('#join-err').textContent = '';
+      const ja = sessaoAberta();
+      if (ja) { if (!(transport instanceof CastTransport) || transport.session !== ja) startCast(ja); else transport.reconnect(); return; }
       try {
         const err = await ctx.requestSession();
         if (err) throw err;
