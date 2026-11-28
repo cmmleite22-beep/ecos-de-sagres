@@ -5,7 +5,7 @@ import { RISCA, wsUrl, STATIC_MODE } from '../config.js';
 import { Quadro, CORES, TAMANHOS, BORRACHA, W, H } from '../quadro.js';
 import { temaLista, temasDe, parseCustom } from '../palavras.js';
 import { LINGUAS, tr, traduzirPagina, detectarLingua, linguaValida, nomeLingua } from '../i18n.js';
-import { ANFITRIAO, api, servicoPlay, precoPlay, comprarPlay, comprasPlay } from '../anfitriao.js';
+import { ANFITRIAO, api, servicoPlay, precoPlay, comprarPlay, comprasPlay, diagPlay } from '../anfitriao.js';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => document.querySelectorAll(s);
@@ -766,7 +766,7 @@ function desbloqueado() {
 }
 $('#pay-buy').onclick = async () => {
   let compra;
-  try { compra = await comprarPlay(); } catch { payMsg(T('a.fail'), 'no'); return; }
+  try { compra = await comprarPlay(); } catch (e) { payMsg(T('a.fail') + `\n(${String(e?.name || '')}: ${String(e?.message || e).slice(0, 120)})`, 'no'); return; }
   if (!compra.token) { compra.fechar(false); payMsg(T('a.fail'), 'no'); return; }
   payMsg(T('a.checking'));
   const r = await confirmarCompra(compra.token);
@@ -778,7 +778,7 @@ $('#pay-buy').onclick = async () => {
 $('#pay-restore').onclick = async () => {
   payMsg(T('a.checking'));
   const tokens = await comprasPlay();
-  if (!tokens.length) { payMsg(T('a.none'), 'no'); return; }
+  if (!tokens.length) { payMsg(T('a.none') + (diagPlay.txt ? `\n(${diagPlay.txt})` : ''), 'no'); return; }
   let r = 'falhou';
   for (const t of tokens) { r = await confirmarCompra(t); if (r === 'ok' || r === 'offline') break; }
   if (r === 'ok' || r === 'offline') desbloqueado();

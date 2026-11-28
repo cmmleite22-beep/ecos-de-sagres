@@ -36,12 +36,15 @@ export async function api(acao, dados = {}, ms = 6000) {
 
 // ---------------- Google Play (só dentro da app Android) ----------------
 let servico;
+// o que correu mal na última conversa com a Google Play (aparece em letra pequena no ecrã de desbloquear)
+export const diagPlay = { txt: '' };
+const erroTxt = (e) => String(e?.name && e.name !== 'Error' ? `${e.name}: ${e.message || ''}` : e?.message || e).slice(0, 140);
 export async function servicoPlay() {
   if (servico !== undefined) return servico;
   servico = null;
   if ('getDigitalGoodsService' in window) {
-    try { servico = await window.getDigitalGoodsService(ANFITRIAO.METODO); } catch { servico = null; }
-  }
+    try { servico = await window.getDigitalGoodsService(ANFITRIAO.METODO); } catch (e) { servico = null; diagPlay.txt = 'serviço: ' + erroTxt(e); }
+  } else diagPlay.txt = 'sem Digital Goods API';
   return servico;
 }
 // preço já formatado na moeda de quem compra (ex.: «2,99 €»), ou null
@@ -50,9 +53,9 @@ export async function precoPlay(lang) {
   if (!s) return null;
   try {
     const [d] = await s.getDetails([ANFITRIAO.PRODUTO]);
-    if (!d?.price) return null;
+    if (!d?.price) { diagPlay.txt = 'produto sem preço (getDetails vazio)'; return null; }
     return new Intl.NumberFormat({ pt: 'pt-PT', zh: 'zh-CN' }[lang] || lang, { style: 'currency', currency: d.price.currency }).format(+d.price.value);
-  } catch { return null; }
+  } catch (e) { diagPlay.txt = 'getDetails: ' + erroTxt(e); return null; }
 }
 // abre a janela de pagamento da Google Play; devolve o token da compra (ou lança erro se a pessoa cancelar)
 export async function comprarPlay() {
@@ -68,7 +71,12 @@ export async function comprarPlay() {
 export async function comprasPlay() {
   const s = await servicoPlay();
   if (!s) return [];
-  try { return (await s.listPurchases()).filter((p) => p.itemId === ANFITRIAO.PRODUTO).map((p) => p.purchaseToken); } catch { return []; }
+  try {
+    const todas = await s.listPurchases();
+    const minhas = todas.filter((p) => p.itemId === ANFITRIAO.PRODUTO).map((p) => p.purchaseToken);
+    if (!minhas.length) diagPlay.txt = `listPurchases: ${todas.length} compra(s)${todas.length ? ' (' + todas.map((p) => p.itemId).join(', ').slice(0, 60) + ')' : ''}`;
+    return minhas;
+  } catch (e) { diagPlay.txt = 'listPurchases: ' + erroTxt(e); return []; }
 }
 
 // ---------------- textos ----------------
