@@ -60,9 +60,10 @@ tempo de discussão e de votação, espera entre capturas, revelar o papel de qu
 
 ## Chromecast
 
-Enquanto `CAST_APP_ID` em `public/luz/config.js` for `CHANGE_ME`, joga-se pelo código da sala (`npm start`).
-Para jogar no Chromecast sem servidor: em https://cast.google.com/publish → *Add new application* → *Custom Receiver*,
-URL `https://cmmleite22-beep.github.io/ecos-de-sagres/luz/tv/?cast=1`; pôr o ID em `config.js` e publicar a aplicação.
+Aplicação Cast **6D6CECDF** (publicada, não listada na loja). Receiver:
+`https://cmmleite22-beep.github.io/ecos-de-sagres/luz/tv/?cast=1`; sender Chrome: `https://cmmleite22-beep.github.io/ecos-de-sagres/luz/comando/`.
+Depois de juntar ao `main`, abre-se o comando no Chrome do telemóvel e toca-se em **Ligar ao Chromecast**.
+O modo local (`npm start` e código da sala) continua a funcionar.
 
 ## Testes
 
