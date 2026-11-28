@@ -38,28 +38,32 @@ export class Som {
   // quase mudo nas reuniões, mais tenso com o farol apagado. Estados: off, lobby, night, fog, danger, meeting.
   montar() {
     const c = this.ac(); if (!c || this.amb) return;
-    const buf = c.createBuffer(1, c.sampleRate * 4, c.sampleRate), d = buf.getChannelData(0);
-    let last = 0; for (let i = 0; i < d.length; i++) { last = (last + 0.04 * (Math.random() * 2 - 1)) / 1.04; d[i] = last * 6; } // ruído castanho
-    const fade = c.sampleRate / 4; for (let i = 0; i < fade; i++) { const k = i / fade; d[i] *= k; d[d.length - 1 - i] *= k; }
-    const noise = () => { const n = c.createBufferSource(); n.buffer = buf; n.loop = true; n.start(); return n; };
-    const master = c.createGain(); master.gain.value = 0; master.connect(c.destination);
+    // 8 s de ruído castanho que se repete sem costura (o fim mistura-se com o início) e com volume normalizado
+    const N = c.sampleRate * 8, F = c.sampleRate, x = new Float32Array(N + F);
+    let last = 0, sum = 0; for (let i = 0; i < x.length; i++) { last = (last + 0.04 * (Math.random() * 2 - 1)) / 1.04; x[i] = last; sum += last * last; }
+    const norm = 0.25 / (Math.sqrt(sum / x.length) || 1);
+    const buf = c.createBuffer(1, N, c.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < N; i++) { const k = i < F ? i / F : 1; d[i] = (x[i] * k + (i < F ? x[N + i] * (1 - k) : 0)) * norm; }
+    const noise = (at) => { const n = c.createBufferSource(); n.buffer = buf; n.loop = true; n.start(0, at); return n; };
+    const master = c.createGain(); master.gain.value = 0;
+    const comp = c.createDynamicsCompressor(); master.connect(comp); comp.connect(c.destination); // nunca distorce
     // mar: ruído grave que sobe e desce como as ondas
-    const seaF = c.createBiquadFilter(); seaF.type = 'lowpass'; seaF.frequency.value = 520;
-    const sea = c.createGain(); sea.gain.value = 0.5;
-    const lfo = c.createOscillator(), lfoG = c.createGain(); lfo.frequency.value = 0.11; lfoG.gain.value = 0.35; lfo.connect(lfoG); lfoG.connect(sea.gain); lfo.start();
-    noise().connect(seaF); seaF.connect(sea); sea.connect(master);
+    const seaF = c.createBiquadFilter(); seaF.type = 'lowpass'; seaF.frequency.value = 1100;
+    const sea = c.createGain(); sea.gain.value = 0.85;
+    const lfo = c.createOscillator(), lfoG = c.createGain(); lfo.frequency.value = 0.11; lfoG.gain.value = 0.3; // as ondas sobem e descem, mas nunca chegam ao silêncio lfo.connect(lfoG); lfoG.connect(sea.gain); lfo.start();
+    noise(0).connect(seaF); seaF.connect(sea); sea.connect(master);
     // vento: ruído mais agudo, a assobiar devagar
-    const windF = c.createBiquadFilter(); windF.type = 'bandpass'; windF.frequency.value = 700; windF.Q.value = 2.5;
+    const windF = c.createBiquadFilter(); windF.type = 'bandpass'; windF.frequency.value = 900; windF.Q.value = 1.2;
     const wind = c.createGain(); wind.gain.value = 0;
     const wl = c.createOscillator(), wlG = c.createGain(); wl.frequency.value = 0.07; wlG.gain.value = 260; wl.connect(wlG); wlG.connect(windF.frequency); wl.start();
-    noise().connect(windF); windF.connect(wind); wind.connect(master);
+    noise(3.3).connect(windF); windF.connect(wind); wind.connect(master);
     // nota grave
     const drone = c.createGain(); drone.gain.value = 0;
     const o1 = c.createOscillator(), o2 = c.createOscillator(), o3 = c.createOscillator(), tense = c.createGain();
     o1.frequency.value = 55; o2.frequency.value = 82.6; o3.type = 'triangle'; o3.frequency.value = 58.3; tense.gain.value = 0;
     o1.connect(drone); o2.connect(drone); o3.connect(tense); tense.connect(drone); drone.connect(master);
     o1.start(); o2.start(); o3.start();
-    this.amb = { master, wind, drone, tense, lfo };
+    this.amb = { master, wind, drone, tense, lfo, comp };
   }
   mood(m) {
     if (m === this.moodNow) return;
@@ -68,7 +72,7 @@ export class Som {
     if (c.state !== 'running') return; // o navegador ainda não deixou tocar: tenta outra vez no próximo estado
     this.moodNow = m;
     //            volume  vento  grave  tensão  ondas/s
-    const M = { off: [0, 0, 0, 0, 0.11], lobby: [0.10, 0.10, 0, 0, 0.11], night: [0.13, 0.22, 0.05, 0, 0.11], fog: [0.14, 0.5, 0.07, 0.3, 0.09], danger: [0.16, 0.35, 0.10, 1, 0.2], meeting: [0.04, 0.1, 0, 0, 0.11] }[m] || [0, 0, 0, 0, 0.11];
+    const M = { off: [0, 0, 0, 0, 0.11], lobby: [0.38, 0.5, 0, 0, 0.11], night: [0.5, 0.9, 0.1, 0, 0.11], fog: [0.5, 1.6, 0.12, 0.3, 0.09], danger: [0.6, 1.2, 0.16, 1, 0.2], meeting: [0.18, 0.5, 0, 0, 0.11] }[m] || [0, 0, 0, 0, 0.11];
     const t = c.currentTime, to = (p, v) => { p.cancelScheduledValues(t); p.setTargetAtTime(v, t, 0.8); };
     to(a.master.gain, M[0]); to(a.wind.gain, M[1]); to(a.drone.gain, M[2]); to(a.tense.gain, M[3]); to(a.lfo.frequency, M[4]);
     clearTimeout(this.noteT);
@@ -78,7 +82,7 @@ export class Som {
   nota() {
     this.noteT = setTimeout(() => {
       const esc = [220, 261.6, 293.7, 329.6, 392, 440], f = esc[Math.floor(Math.random() * esc.length)];
-      const v = this.moodNow === 'lobby' ? 0.035 : 0.025;
+      const v = this.moodNow === 'lobby' ? 0.06 : 0.05;
       this.tone(f, 3.5, 'sine', v); this.tone(f * 1.5, 3, 'sine', v * 0.6, 0.9);
       this.nota();
     }, 9000 + Math.random() * 9000);

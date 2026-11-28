@@ -29,6 +29,7 @@ const keys = {};
 let wasAlive = true, gullSeen = false, lastPhase = '', closeTask = null, taskOpen = null, resultSeen = '';
 
 // ---------------- transportes ----------------
+let sessaoMorta = null; // ligação Cast guardada pelo Chrome a que a TV já não responde
 class WSTransport {
   constructor(code, name, onMsg) { this.code = code; this.name = name; this.onMsg = onMsg; this.tries = 0; this.dead = false; this.connect(); }
   connect() {
@@ -53,7 +54,16 @@ class CastTransport {
     session.addMessageListener(LUZ.CAST_NAMESPACE, (_ns, data) => { try { onMsg(typeof data === 'string' ? JSON.parse(data) : data); } catch {} });
     this.send({ t: 'join', name, key: KEY });
     let tries = 0;
-    this.retry = setInterval(() => { if (this.welcomed || ++tries > 10) { clearInterval(this.retry); return; } this.send({ t: 'join', name, key: KEY }); }, 2000);
+    this.retry = setInterval(() => {
+      if (this.welcomed) { clearInterval(this.retry); return; }
+      if (++tries > 10) { // a TV não responde: a ligação que o Chrome guardou já não serve
+        clearInterval(this.retry);
+        sessaoMorta = this.session;
+        if (transport === this) { transport = null; overlay(null); inGame(false); show('s-join'); $('#join-err').textContent = T('c.castEnded', { b: $('#btn-cast span').textContent }); }
+        return;
+      }
+      this.send({ t: 'join', name, key: KEY });
+    }, 2000);
   }
   send(m) { this.session.sendMessage(LUZ.CAST_NAMESPACE, m).catch(() => {}); }
   reconnect() { this.send({ t: 'join', name: myName, key: KEY }); }
@@ -93,6 +103,7 @@ function onMessage(m) {
   switch (m.t) {
     case 'welcome':
       if (transport) { transport.welcomed = true; transport.waitHost = 0; }
+      if (transport instanceof CastTransport) store.set('luz.cast', String(Date.now()));
       inGame(true);
       myId = m.id; myName = m.name; myColor = m.color;
       document.documentElement.style.setProperty('--me', m.color);
@@ -489,8 +500,23 @@ if (LUZ.CAST_APP_ID !== 'CHANGE_ME') {
       keepAwake();
       transport?.stop?.();
       transport = new CastTransport(session, name, onMessage);
+      store.set('luz.cast', String(Date.now()));
+      esperaAte = 0;
       overlay(T('c.connectingTV'));
     };
+    // Quem esteve ligado à TV há pouco e reabre a página: o Chrome costuma devolver a ligação sozinho ao fim de
+    // um instante. Espera-se por ela em vez de mostrar logo o botão, porque pedir uma ligação nova enquanto o
+    // Chrome ainda tem a antiga fecha a app na TV e obriga toda a gente a entrar outra vez.
+    let esperaAte = Date.now() - Number(store.get('luz.cast', '0')) < 15 * 60 * 1000 ? Date.now() + 7000 : 0;
+    if (esperaAte) {
+      overlay(T('c.connectingTV'));
+      const t = setInterval(() => {
+        if (transport || !esperaAte) { clearInterval(t); return; }
+        const s = sessaoAberta();
+        if (s) { clearInterval(t); startCast(s); return; }
+        if (Date.now() > esperaAte) { clearInterval(t); esperaAte = 0; overlay(null); }
+      }, 300);
+    }
     ctx.addEventListener(cast.framework.CastContextEventType.SESSION_STATE_CHANGED, (e) => {
       if ((e.sessionState === cast.framework.SessionState.SESSION_RESUMED || e.sessionState === cast.framework.SessionState.SESSION_STARTED) && !transport) startCast(ctx.getCurrentSession());
       if (e.sessionState === cast.framework.SessionState.SESSION_ENDED && transport instanceof CastTransport) {
@@ -502,11 +528,12 @@ if (LUZ.CAST_APP_ID !== 'CHANGE_ME') {
     // reabrir a app na TV a meio da partida.
     const sessaoAberta = () => {
       const s = ctx.getCurrentSession();
-      return s && s.getSessionState?.() !== cast.framework.SessionState.SESSION_ENDED ? s : null;
+      return s && s !== sessaoMorta && s.getSessionState?.() !== cast.framework.SessionState.SESSION_ENDED ? s : null;
     };
     const aberta = sessaoAberta();
     if (aberta && !transport) startCast(aberta);
     $('#btn-cast').onclick = async () => {
+      if (esperaAte) return;
       $('#join-err').textContent = '';
       const ja = sessaoAberta();
       if (ja) { if (!(transport instanceof CastTransport) || transport.session !== ja) startCast(ja); else transport.reconnect(); return; }
