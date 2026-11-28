@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b1a33">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Luz Falsa</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bree+Serif&family=Nunito:wght@600;800&display=swap">
+<link rel="stylesheet" href="comando.css">
+</head>
+<body>
+<!-- entrar -->
+<section id="s-join" class="screen">
+  <h1 data-i18n="name">Luz Falsa</h1>
+  <p class="sub" data-i18n="c.sub">Faroleiros contra piratas, na TV</p>
+  <label><span data-i18n="c.lang">Língua</span> <select id="ui-lang"></select></label>
+  <label><span data-i18n="c.name">O teu nome</span> <input id="name" maxlength="12" autocomplete="nickname"></label>
+  <div class="row" id="code-row">
+    <label class="code"><span data-i18n="c.room">Código da sala</span> <input id="code" maxlength="4" autocapitalize="characters" placeholder="ABCD"></label>
+    <button id="btn-join" class="primary" data-i18n="c.join">Entrar</button>
+  </div>
+  <button id="btn-cast" class="cast hidden">
+    <svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M1 18v3h3c0-1.66-1.34-3-3-3zm0-4v2c2.76 0 5 2.24 5 5h2c0-3.87-3.13-7-7-7zm0-4v2a9 9 0 0 1 9 9h2c0-6.08-4.93-11-11-11zm20-7H3c-1.1 0-2 .9-2 2v3h2V5h18v14h-7v2h7c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z"/></svg>
+    <span data-i18n="c.cast">Ligar ao Chromecast</span>
+  </button>
+  <p id="join-err" class="err"></p>
+  <p id="cast-state" class="hint"></p>
+</section>
+
+<!-- sala de espera -->
+<section id="s-lobby" class="screen hidden">
+  <h2 data-i18n="c.lobby">Sala de espera</h2>
+  <p class="hint"><span data-i18n="c.youAre">Tu és</span> <b class="me"></b></p>
+  <ul id="lp"></ul>
+  <div id="opts">
+    <p class="hint" id="opts-who"></p>
+    <label><span data-i18n="c.gameLang">Língua do jogo</span> <select id="o-lang"></select></label>
+    <label><span data-i18n="c.oPirates">Piratas</span> <select id="o-wreckers"><option value="0" data-i18n="c.auto">Automático</option><option>1</option><option>2</option><option>3</option></select></label>
+    <label><span data-i18n="c.oTasks">Tarefas por pessoa</span> <select id="o-tasks"><option>3</option><option>4</option><option>5</option><option>6</option><option>8</option></select></label>
+    <label><span data-i18n="c.oDisc">Tempo de discussão</span> <select id="o-disc"><option value="30">30 s</option><option value="45">45 s</option><option value="60">60 s</option><option value="90">90 s</option><option value="120">120 s</option></select></label>
+    <label><span data-i18n="c.oVote">Tempo para votar</span> <select id="o-vote"><option value="20">20 s</option><option value="30">30 s</option><option value="40">40 s</option><option value="60">60 s</option></select></label>
+    <label><span data-i18n="c.oCooldown">Espera entre capturas</span> <select id="o-cooldown"><option value="15">15 s</option><option value="20">20 s</option><option value="25">25 s</option><option value="35">35 s</option><option value="45">45 s</option></select></label>
+    <label class="check"><input type="checkbox" id="o-confirm"> <span data-i18n="c.oConfirm">Revelar o papel de quem é expulso</span></label>
+    <label class="check"><input type="checkbox" id="o-vigia"> <span data-i18n="c.oVigia">Vigia (um faroleiro vê caras no feixe)</span></label>
+    <label class="check"><input type="checkbox" id="o-anon"> <span data-i18n="c.oAnon">Votos secretos</span></label>
+  </div>
+  <button id="btn-start" class="primary big" data-i18n="c.start">Começar</button>
+  <p class="hint" id="start-info"></p>
+</section>
+
+<!-- papel secreto -->
+<section id="s-role" class="screen hidden">
+  <p class="hint" data-i18n="c.secret">Ninguém está a espreitar?</p>
+  <button id="role-card" class="card"><span id="role-hold" data-i18n="c.holdRole">Mantém o dedo aqui para ver o teu papel</span><span id="role-in"></span></button>
+</section>
+
+<!-- jogo -->
+<section id="s-play" class="screen hidden">
+  <header class="top">
+    <button id="badge" class="badge" title="">🎒</button>
+    <div class="where"><b id="p-room"></b><small id="p-sub"></small></div>
+    <div class="clock" id="p-clock"></div>
+  </header>
+  <div class="track" id="p-bar"><i></i></div>
+  <div id="p-alert" class="alert hidden"></div>
+  <svg id="p-map" viewBox="0 0 1600 900"></svg>
+  <div id="p-here"></div>
+  <div id="p-actions"></div>
+  <details id="p-tasks-d" open><summary data-i18n="c.myTasks">As minhas tarefas</summary><ul id="p-tasks"></ul></details>
+  <details id="p-diary-d"><summary data-i18n="c.diary">Diário de bordo</summary><ul id="p-diary" class="diary"></ul></details>
+</section>
+
+<!-- minijogo -->
+<section id="s-task" class="screen hidden">
+  <header class="top"><b id="t-title"></b><button id="t-close" class="mini">✕</button></header>
+  <p class="hint" id="t-hint"></p>
+  <div id="t-area"></div>
+</section>
+
+<!-- reunião -->
+<section id="s-meet" class="screen hidden">
+  <header class="top"><b id="m-title"></b><div class="clock" id="m-clock"></div></header>
+  <p id="m-sub" class="hint"></p>
+  <div id="m-vote"></div>
+  <h3 data-i18n="c.diary">Diário de bordo</h3>
+  <ul id="m-diary" class="diary"></ul>
+</section>
+
+<!-- mensagem (resultado, fim, gaivota…) -->
+<section id="s-msg" class="screen hidden">
+  <div class="emoji" id="msg-emoji"></div>
+  <h2 id="msg-title"></h2>
+  <p id="msg-text"></p>
+  <ul id="msg-list"></ul>
+  <button id="msg-btn" class="primary hidden"></button>
+</section>
+
+<!-- menu secreto (mochila) -->
+<div id="sheet" class="sheet hidden"><div class="inner"><button id="sheet-x" class="mini">✕</button><div id="sheet-body"></div></div></div>
+<div id="overlay" class="hidden"></div>
+<script type="module" src="comando.js"></script>
+</body>
+</html>
