@@ -7,6 +7,7 @@ import { TransporteOnline } from '../../shared/online.js';
 import { SALAS, IDS, CAMINHOS, ALCAPOES, TAREFAS, vizinhos } from '../mapa.js';
 import { LINGUAS, tr, traduzirPagina, detectarLingua, linguaValida, sala } from '../i18n.js';
 import { abrir, segurar } from './minijogos.js';
+import { BONE } from '../bone.js';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => document.querySelectorAll(s);
@@ -273,7 +274,7 @@ function renderHere() {
   else if (ppl[0].fog) h += `<p class="hint">🌫️ ${T('c.shapes', { n: ppl.length })}</p>`;
   else h += `<p class="hint">${T('c.hereAre')}</p><div class="chips">${ppl.map((p) => chip(p)).join('')}</div>`;
   if (m.gulls?.length) h += `<p class="hint">🕊️ ${T('c.gullsHere')} ${m.gulls.map((g) => esc(g.name)).join(', ')}</p>`;
-  for (const c of m.caps || []) h += `<p class="cap">🧢 ${T('c.capHere', { name: `<b style="color:${c.color}">${esc(c.name)}</b>` })}</p>`;
+  for (const c of m.caps || []) h += `<p class="cap">${BONE} ${T('c.capHere', { name: `<b style="color:${c.color}">${esc(c.name)}</b>` })}</p>`;
   box.innerHTML = h;
   for (const b of box.querySelectorAll('.chip')) b.onclick = () => personSheet(ppl.find((p) => p.id === b.dataset.id));
 }
@@ -408,7 +409,7 @@ $('#msg-btn').onclick = () => {
 function renderMeet() {
   const m = st, mt = m.meeting; if (!mt) return;
   const caller = `<b style="color:${mt.callerColor}">${esc(mt.callerName)}</b>`;
-  $('#m-title').textContent = mt.reason === 'cap' ? `🧢 ${T('c.mCap')}` : `🔔 ${T('c.mBell')}`;
+  $('#m-title').innerHTML = mt.reason === 'cap' ? `${BONE} ${T('c.mCap')}` : `🔔 ${T('c.mBell')}`;
   $('#m-sub').innerHTML = mt.reason === 'cap' ? T('c.mCapSub', { who: caller, v: `<b style="color:${mt.victim.color}">${esc(mt.victim.name)}</b>`, room: R(mt.room, 'in') }) : T('c.mBellSub', { who: caller });
   clockEnd = performance.now() + m.left * 1000;
   const box = $('#m-vote');

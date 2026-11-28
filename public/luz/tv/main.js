@@ -6,6 +6,7 @@ import { Som } from './som.js';
 import { Ilha } from './ilha.js';
 import { LUZ, STATIC_MODE } from '../config.js';
 import { tr, traduzirPagina, sala } from '../i18n.js';
+import { BONE } from '../bone.js';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -225,12 +226,12 @@ class TV {
   renderMeeting(st) {
     const T = this.T, m = st.meeting; if (!m) return;
     const caller = who({ name: m.callerName, color: m.callerColor });
-    $('#m-title').innerHTML = m.reason === 'cap' ? `🧢 ${T('tv.capFound')}` : `🔔 ${T('tv.bellRung')}`;
+    $('#m-title').innerHTML = m.reason === 'cap' ? `${BONE} ${T('tv.capFound')}` : `🔔 ${T('tv.bellRung')}`;
     $('#m-sub').innerHTML = m.reason === 'cap'
       ? T('tv.capSub', { who: caller, v: who(m.victim), room: sala(this.lang, m.room, 'in') })
       : T('tv.bellSub', { who: caller });
     $('#m-cap').innerHTML = m.reason === 'cap'
-      ? `<p class="clue">🧢 ${T('tv.capWhen', { room: `<b>${sala(this.lang, m.room, 'in')}</b>`, a: hora(m.win[0]), b: hora(m.win[1]) })}</p>` : `<p class="clue muted">${T('tv.noCap')}</p>`;
+      ? `<p class="clue">${BONE} ${T('tv.capWhen', { room: `<b>${sala(this.lang, m.room, 'in')}</b>`, a: hora(m.win[0]), b: hora(m.win[1]) })}</p>` : `<p class="clue muted">${T('tv.noCap')}</p>`;
     $('#m-beam').innerHTML = m.sightings.length ? m.sightings.slice().reverse().map((s) => `<li><span class="h">${hora(s.c)}</span> ${T('room.' + s.room)} <b>${s.n === null ? '🌫️ ?' : '👤'.repeat(Math.min(s.n, 5)) || '—'}</b></li>`).join('') : `<li class="muted">${T('tv.nothing')}</li>`;
     $('#m-alibi').innerHTML = m.alibis.length ? m.alibis.map((a) => `<li><span class="h">${hora(a.c)}</span> ${esc(a.names[0])} + ${esc(a.names[1])} · ${T('room.' + a.room)}</li>`).join('') : `<li class="muted">${T('tv.nothing')}</li>`;
     const voted = new Set(st.voted);

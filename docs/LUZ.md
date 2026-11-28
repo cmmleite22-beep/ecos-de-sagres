@@ -48,8 +48,9 @@ encalhar e eles saquearem a carga.
 
 Língua do jogo (TV), número de piratas (automático: 1 até 6 pessoas, 2 até 9, 3 com 10), tarefas por pessoa,
 tempo de discussão e de votação, espera entre capturas, revelar o papel de quem sai, Vigia, votos secretos
-e som ambiente na TV (mar, vento e sons de porto, como gaivotas, sinos, boia, mastros e uma buzina ao longe;
-fica quase mudo nas reuniões e tenso com o farol apagado).
+e som ambiente na TV (gravações reais de mar, vento, gaivotas, sino de bordo, boia e buzinas, em
+`public/luz/tv/sons/`, com os autores em `sons/CREDITOS.md`; fica quase mudo nas reuniões e com mais vento
+com o farol apagado). O sino da reunião e a buzina do apagão também são gravações. Teste: `tests/luz-som.mjs`.
 
 **Jogadores automáticos (para experimentar):** 0 a 6 bots (🤖) ocupam os lugares em falta, por isso dá para
 jogar com um só telemóvel. Andam pela ilha, fazem tarefas, ajudam nas tarefas a dois, reparam o farol, dão
