@@ -790,6 +790,12 @@ $('#anf-unlock').onclick = () => abrirPagamento(lobby?.bloqueada ? 'sala' : 'cri
 // ao abrir: compra que ficou por confirmar, ou compra feita noutro telemóvel/antes de reinstalar (só na app)
 (async () => {
   if (!ANFITRIAO.ATIVO) return;
+  // a app Android pergunta à Google Play, ao arrancar, se esta conta já tem o anfitrião e passa o token em ?compra=
+  const daApp = new URLSearchParams(location.search).get('compra');
+  if (daApp && /^[\w.\-:]{11,4095}$/.test(daApp)) {
+    try { const u = new URL(location.href); u.searchParams.delete('compra'); history.replaceState(null, '', u); } catch {}
+    if (!passe.get()) await confirmarCompra(daApp);
+  }
   if (!passe.get() && store.get('risca.compra', '')) await confirmarCompra(store.get('risca.compra', ''));
   if (!passe.get() && await servicoPlay()) { for (const t of await comprasPlay()) if (await confirmarCompra(t) === 'ok') break; }
   await atualizarAnfitriao();

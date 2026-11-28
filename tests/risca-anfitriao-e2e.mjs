@@ -148,6 +148,21 @@ await ana2.waitForFunction(() => !!localStorage.getItem('risca.passe'), null, { 
 ok(await ana2.evaluate(() => !!localStorage.getItem('risca.passe')), 'num telemóvel novo a compra é restaurada sozinha');
 await tv.close(); await ana2.close();
 
+// 6b) Digital Goods API avariada (clientAppUnavailable), mas a app Android passa o token em ?compra=
+const ctxQ = ctxs['Quim'] = await b.newContext({ ...devices['Pixel 7'], locale: 'pt-PT' });
+await ctxQ.route(API, rota);
+await ctxQ.addInitScript(`window.getDigitalGoodsService = async () => ({
+  getDetails: async () => { throw Object.assign(new Error('clientAppUnavailable'), { name: 'OperationError' }); },
+  listPurchases: async () => { throw Object.assign(new Error('clientAppUnavailable'), { name: 'OperationError' }); } });`);
+({ tv, code } = await novaTV());
+const quim = await ctxQ.newPage();
+quim.on('pageerror', (e) => errs.push('Quim ' + e.message));
+await quim.goto(`${BASE}/risca/comando/?room=${code}&anfitriao&app=1&compra=BOM_TOKEN_123`);
+await quim.waitForFunction(() => !!localStorage.getItem('risca.passe'), null, { timeout: 5000 }).catch(() => {});
+ok(await quim.evaluate(() => !!localStorage.getItem('risca.passe')), 'o token que a app passa em ?compra= desbloqueia, mesmo com a Digital Goods API avariada');
+ok(await quim.evaluate(() => !location.search.includes('compra=')), 'o token sai do endereço depois de usado');
+await tv.close(); await quim.close();
+
 // 7) no Chrome (sem a app) o pedido manda para a Google Play
 ({ tv, code } = await novaTV());
 rita = await telemovel('Rita', code);
