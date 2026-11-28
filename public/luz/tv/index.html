@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Luz Falsa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bree+Serif&family=Nunito:wght@600;800&display=swap">
+<link rel="stylesheet" href="tv.css">
+<script>
+  window.IS_CAST = /CrKey/i.test(navigator.userAgent) || new URLSearchParams(location.search).has('cast');
+  if (window.IS_CAST) document.write('<script src="https://www.gstatic.com/cast/sdk/libs/caf_receiver/v3/cast_receiver_framework.js"><\/script>');
+</script>
+<script>
+  // Arranca o receiver Cast antes do jogo; as mensagens que chegarem antes ficam em fila.
+  if (window.IS_CAST) {
+    try {
+      var NS = 'urn:x-cast:pt.luzfalsa.game';
+      var ctx = cast.framework.CastReceiverContext.getInstance();
+      window.__castQ = [];
+      window.__castSink = function (ev) { window.__castQ.push(ev); };
+      ctx.addCustomMessageListener(NS, function (ev) { window.__castSink({ kind: 'msg', ev: ev }); });
+      ctx.addEventListener(cast.framework.system.EventType.SENDER_DISCONNECTED, function (ev) { window.__castSink({ kind: 'bye', ev: ev }); });
+      var opts = new cast.framework.CastReceiverOptions();
+      opts.disableIdleTimeout = true; opts.skipPlayersLoad = true; opts.maxInactivity = 3600;
+      opts.customNamespaces = {}; opts.customNamespaces[NS] = cast.framework.system.MessageType.JSON;
+      ctx.start(opts);
+      window.__castCtx = ctx;
+    } catch (e) { window.__castErr = String(e && e.message || e); }
+  }
+  window.addEventListener('error', function (e) {
+    var b = document.getElementById('boot-err'); if (!b) return;
+    b.style.display = 'block'; b.textContent += 'Erro: ' + (e.message || e.type) + '\n';
+  }, true);
+</script>
+<script src="../../vendor/qrcode.js"></script>
+</head>
+<body data-phase="lobby">
+<pre id="boot-err"></pre>
+<canvas id="map"></canvas>
+
+<!-- sala de espera -->
+<section id="lobby" class="panel">
+  <header class="title">
+    <h1 data-i18n="name">Luz Falsa</h1>
+    <p data-i18n="tv.tagline">Há piratas entre os faroleiros. Descubram-nos antes que apaguem o farol.</p>
+  </header>
+  <div class="sheet">
+    <div class="join">
+      <div id="qr"></div>
+      <div class="how">
+        <p class="label" data-i18n="tv.scan">Lê o código QR com o telemóvel</p>
+        <p class="label code-l" data-i18n="tv.code">Código da sala</p>
+        <div id="room-code">····</div>
+        <p id="ws-status"></p>
+        <p class="cast-only" data-i18n-html="tv.castOnly">Abre a página no Chrome e toca em <b>Ligar ao Chromecast</b>.</p>
+      </div>
+      <ol class="rules">
+        <li data-i18n-html="tv.r1">Os <b class="cf">faroleiros</b> fazem tarefas no telemóvel para manter o farol aceso. Os <b class="cp">piratas</b> fingem que ajudam, sabotam e apanham faroleiros às escondidas.</li>
+        <li data-i18n-html="tv.r2">O <b>feixe do farol</b> varre a ilha: na TV vê-se quantos vultos há em cada sítio. O teu telemóvel guarda um <b>diário</b> de quem viste e onde.</li>
+        <li data-i18n-html="tv.r3">Encontraram um <b>boné caído</b> ou alguém tocou o <b>sino</b>? Discutam aqui na sala e votem no telemóvel quem fica no ilhéu.</li>
+      </ol>
+    </div>
+    <ul id="lplayers"></ul>
+    <p id="lsettings"></p>
+    <p id="start-hint"></p>
+  </div>
+</section>
+
+<!-- jogo: barra de cima e lista de jogadores por cima do mapa -->
+<header id="hud">
+  <div class="logo" data-i18n="name">Luz Falsa</div>
+  <div id="clock">21:00</div>
+  <div id="bar"><span data-i18n="tv.bar">Farol</span><div class="track"><i></i></div><b></b></div>
+</header>
+<ul id="side"></ul>
+<div id="sabo"></div>
+<div id="toasts"></div>
+
+<!-- papéis -->
+<section id="roles" class="panel">
+  <div class="big">🤫</div>
+  <h1 id="roles-t"></h1>
+  <p data-i18n="tv.rolesSub">Vejam o vosso papel no telemóvel, em segredo. Nada de espreitar!</p>
+</section>
+
+<!-- reunião -->
+<section id="meeting" class="panel">
+  <header><h1 id="m-title"></h1><div id="m-timer"></div></header>
+  <p id="m-sub"></p>
+  <div class="board">
+    <div class="col">
+      <h3 data-i18n="tv.clues">Pistas</h3>
+      <div id="m-cap"></div>
+      <h4 data-i18n="tv.beamSaw">O que o farol viu</h4>
+      <ul id="m-beam"></ul>
+      <h4 data-i18n="tv.alibis">Tarefas a dois</h4>
+      <ul id="m-alibi"></ul>
+    </div>
+    <div class="col">
+      <h3 id="m-pl-t" data-i18n="tv.who">Quem está na ilha</h3>
+      <ul id="m-players"></ul>
+      <p id="m-votes"></p>
+    </div>
+  </div>
+</section>
+
+<!-- resultado -->
+<section id="result" class="panel">
+  <div id="r-figure"></div>
+  <h1 id="r-title"></h1>
+  <p id="r-sub"></p>
+  <ul id="r-votes"></ul>
+</section>
+
+<!-- fim -->
+<section id="end" class="panel">
+  <div class="big" id="e-emoji"></div>
+  <h1 id="e-title"></h1>
+  <p id="e-sub"></p>
+  <ul id="e-roles"></ul>
+  <p class="again" data-i18n-html="tv.again">Toquem em <b>JOGAR DE NOVO</b> no telemóvel.</p>
+</section>
+
+<script type="module" src="main.js"></script>
+</body>
+</html>

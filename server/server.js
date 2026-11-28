@@ -147,5 +147,6 @@ server.listen(PORT, () => {
   for (const ip of ips) console.log(`  Comando: http://${ip}:${PORT}/controller/`);
   console.log(`\n  Fúria Atlântica (luta) — TV: http://localhost:${PORT}/luta/tv/`);
   console.log(`  Risca e Arrisca (desenho) — TV: http://localhost:${PORT}/risca/tv/`);
+  console.log(`  Luz Falsa (dedução social) — TV: http://localhost:${PORT}/luz/tv/`);
   console.log('');
 });
