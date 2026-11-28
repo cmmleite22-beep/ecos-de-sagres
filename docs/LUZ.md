@@ -49,6 +49,11 @@ encalhar e eles saquearem a carga.
 Língua do jogo (TV), número de piratas (automático: 1 até 6 pessoas, 2 até 9, 3 com 10), tarefas por pessoa,
 tempo de discussão e de votação, espera entre capturas, revelar o papel de quem sai, Vigia e votos secretos.
 
+**Jogadores automáticos (para experimentar):** 0 a 6 bots (🤖) ocupam os lugares em falta, por isso dá para
+jogar com um só telemóvel. Andam pela ilha, fazem tarefas, ajudam nas tarefas a dois, reparam o farol, dão
+alarmes e votam com base no que viram. Um bot pirata sabota e só apanha quem está sozinho. Se entrar uma
+pessoa com a sala cheia, sai um bot. O código está em `public/luz/bots.js`.
+
 ## Técnica
 
 - `public/luz/logica.js` — regras puras (sem DOM), correm na TV e em Node (`tests/luz-logica.mjs`).
@@ -72,4 +77,6 @@ npm start
 node tests/luz-logica.mjs     # regras, partidas completas simuladas, textos das 7 línguas
 node tests/luz-e2e.mjs        # TV + 5 telemóveis no browser, com capturas em shots/luz
 node tests/luz-cast-stub.mjs  # caminho Chromecast simulado
+node tests/luz-bots.mjs       # 40 partidas com 1 humano + bots
+node tests/luz-bots-e2e.mjs   # TV + 1 telemóvel + 3 bots no browser
 ```

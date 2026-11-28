@@ -85,7 +85,7 @@ function show(id) {
 function overlay(text) { const o = $('#overlay'); o.textContent = text || ''; o.classList.toggle('hidden', !text); }
 
 // ---------------- sala de espera ----------------
-const OPT = ['wreckers', 'tasks', 'disc', 'vote', 'cooldown'];
+const OPT = ['bots', 'wreckers', 'tasks', 'disc', 'vote', 'cooldown'];
 const CHK = ['confirm', 'vigia', 'anon'];
 function renderLobby() {
   if (!lobby) return;
@@ -101,7 +101,7 @@ function renderLobby() {
   $('#opts-who').textContent = leader ? T('c.youLead') : T('c.leaderIs', { name: lp?.name || '' });
   const n = lobby.players.filter((p) => p.online).length;
   $('#btn-start').disabled = !lobby.canStart;
-  $('#start-info').textContent = n < LUZ.MIN_PLAYERS ? T('c.needMore', { n: LUZ.MIN_PLAYERS - n }) : '';
+  $('#start-info').textContent = n < LUZ.MIN_PLAYERS ? T(leader ? 'c.needMoreBots' : 'c.needMore', { n: LUZ.MIN_PLAYERS - n }) : '';
 }
 const sendSettings = () => {
   const m = { t: 'settings', lang: $('#o-lang').value };

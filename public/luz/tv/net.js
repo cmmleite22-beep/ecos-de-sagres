@@ -53,7 +53,7 @@ export class Net {
 
   send(id, msg) {
     if (id && id.startsWith('c_')) { try { this.castCtx?.sendCustomMessage(LUZ.CAST_NAMESPACE, id.slice(2), msg); } catch {} return; }
-    if (id && id.startsWith('kb')) return; // jogadores de teclado
+    if (id && (id.startsWith('kb') || id.startsWith('bot'))) return; // jogadores de teclado e automáticos
     if (this.ws && this.ws.readyState === 1) this.ws.send(JSON.stringify(id ? { ...msg, to: id } : msg));
     if (!id && this.castCtx) { try { this.castCtx.sendCustomMessage(LUZ.CAST_NAMESPACE, undefined, msg); } catch {} }
   }

@@ -56,3 +56,16 @@ export function anguloSala(sala) {
   return Math.atan2(s.y - f.y, s.x - f.x);
 }
 export function anguloFeixe(segundos) { return ((segundos / BEAM_S) * Math.PI * 2) % (Math.PI * 2); }
+
+// caminho mais curto entre duas salas (lista das salas a percorrer, sem a de partida)
+export function caminho(de, para) {
+  if (de === para) return [];
+  const prev = { [de]: null }, fila = [de];
+  while (fila.length) {
+    const x = fila.shift();
+    for (const y of vizinhos(x)) if (!(y in prev)) { prev[y] = x; fila.push(y); }
+  }
+  if (!(para in prev)) return [];
+  const r = []; for (let x = para; x !== de; x = prev[x]) r.unshift(x);
+  return r;
+}
