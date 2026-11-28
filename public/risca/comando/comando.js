@@ -2,6 +2,7 @@
 // Dois transportes, como nos outros jogos: WebSocket (servidor de salas) ou canal Cast (Chromecast).
 // Se a ligação cair (ecrã bloqueado, rede…), o telemóvel volta a entrar sozinho com o mesmo lugar.
 import { RISCA, wsUrl, STATIC_MODE } from '../config.js';
+import { TransporteOnline } from '../../shared/online.js';
 import { Quadro, CORES, TAMANHOS, BORRACHA, W, H } from '../quadro.js';
 import { temaLista, temasDe, parseCustom } from '../palavras.js';
 import { LINGUAS, tr, traduzirPagina, detectarLingua, linguaValida, nomeLingua } from '../i18n.js';
@@ -61,6 +62,19 @@ class CastTransport {
   send(m) { this.session.sendMessage(RISCA.CAST_NAMESPACE, m).catch(() => {}); }
   reconnect() { this.send({ t: 'join', name: myName, key: KEY }); }
   stop() { clearInterval(this.retry); }
+}
+// sala online (../../shared/online.js): no site publicado, quem lê o QR da TV entra por aqui (também iPhone)
+function onlineTransport(code, name) {
+  const t = new TransporteOnline('riscaearrisca-', code, name, KEY, {
+    onMsg: onMessage,
+    onLost: () => overlay(T('c.lost')),
+    onNoRoom: () => {
+      if (transport !== t) return;
+      transport = null; overlay(null); show('s-join');
+      $('#join-err').textContent = t.everOpen ? T('c.tvGone') : T('c.noRoom');
+    },
+  });
+  return t;
 }
 const send = (m) => transport?.send(m);
 
@@ -600,10 +614,7 @@ function flush() {
 
 // ---------------- entrar ----------------
 applyLang();
-if (STATIC_MODE) {
-  $('#code-row').classList.add('hidden');
-  if (RISCA.CAST_APP_ID === 'CHANGE_ME') $('#join-err').textContent = T('c.noCastApp');
-}
+// No site publicado entra-se pelo código da TV (sala online, qualquer telemóvel) ou pelo botão do Chromecast.
 $('#name').value = store.get('risca.name', store.get('furia.name', store.get('ecos.name', '')));
 $('#code').value = (params.get('room') || '').toUpperCase();
 
@@ -616,7 +627,8 @@ function joinWS(code, name) {
   $('#join-err').textContent = '';
   overlay(T('c.connecting'));
   keepAwake();
-  transport = new WSTransport(code, name, onMessage);
+  transport?.stop?.();
+  transport = STATIC_MODE ? onlineTransport(code, name) : new WSTransport(code, name, onMessage);
 }
 $('#btn-join').onclick = () => {
   const code = $('#code').value.trim().toUpperCase();
@@ -628,7 +640,7 @@ $('#btn-join').onclick = () => {
 try {
   const last = JSON.parse(store.get('risca.last', 'null'));
   const code = $('#code').value.trim().toUpperCase();
-  if (!STATIC_MODE && last && code && last.code === code && Date.now() - last.t < 15 * 60 * 1000 && store.get('risca.name', '')) joinWS(code, store.get('risca.name', ''));
+  if (last && code && last.code === code && Date.now() - last.t < 15 * 60 * 1000 && store.get('risca.name', '')) joinWS(code, store.get('risca.name', ''));
 } catch {}
 
 // ---------------- Chromecast (Web Sender) ----------------
