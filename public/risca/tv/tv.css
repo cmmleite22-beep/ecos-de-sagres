@@ -45,6 +45,8 @@ body[data-phase="pshow"] #timer { visibility: hidden; }
 .cast-only { display: none; font-size: 2.6vh; margin-top: 1vh; }
 body.static .cast-only { display: block; }
 body.static .code-l, body.static #room-code, body.static #ws-status { display: none; }
+body.static.online .code-l, body.static.online #room-code { display: block; }
+body.static.online .cast-only { display: none; }
 .rules { flex: 1; font-size: 2.6vh; line-height: 1.3; padding-left: 3.4vh; }
 .rules li { margin: 0.8vh 0; }
 .rules b { color: var(--blue); }

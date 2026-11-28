@@ -638,7 +638,12 @@ class Hud {
     box.innerHTML = q.createSvgTag({ cellSize: 5, margin: 2, scalable: true });
   }
   async setRoom(code) {
-    if (this.staticMode) return;
+    if (this.staticMode) { // sala online (site publicado): código + QR; sem ela, só o Chromecast
+      document.body.classList.toggle('online', !!code);
+      $('#room-code').textContent = code || '····';
+      this.qr(code ? this.controllerUrl(code) : this.controllerUrl(null) + '?tv=1');
+      return;
+    }
     if (!this.origin) this.origin = await this.lanOrigin();
     $('#room-code').textContent = code || '····';
     const url = this.controllerUrl(code);

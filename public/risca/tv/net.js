@@ -1,7 +1,10 @@
 // Rede do lado da TV (igual à dos outros jogos, com o canal Cast deste):
 //  1) WebSocket para o servidor de salas (telemóveis entram por QR/código)
 //  2) Canal Cast personalizado (telemóveis ligados ao Chromecast pelo Chrome)
+//  3) Sala online (../online.js): no site publicado, onde não há servidor de salas, os telemóveis entram
+//     pelo código/QR com ligação direta à TV. Funciona no browser de qualquer TV e também no Chromecast.
 import { RISCA, wsUrl, STATIC_MODE } from '../config.js';
+import { SalaOnline } from '../online.js';
 
 export class Net {
   constructor() { this.handlers = {}; this.code = null; this.ws = null; this.castCtx = null; }
@@ -10,6 +13,7 @@ export class Net {
 
   start() {
     if (!STATIC_MODE) this.connectWS();
+    else this.startOnline();
     this.startCast();
   }
 
@@ -25,6 +29,14 @@ export class Net {
     };
     ws.onclose = () => { this.emit('room', null); setTimeout(() => this.connectWS(), 2000); };
     ws.onerror = () => {};
+  }
+
+  startOnline() {
+    this.online = new SalaOnline({
+      onCode: (code) => { this.code = code; this.emit('room', code); },
+      onMsg: (m) => this.dispatch(m),
+    });
+    this.online.start();
   }
 
   startCast() {
@@ -54,6 +66,7 @@ export class Net {
   send(id, msg) {
     if (id && id.startsWith('c_')) { try { this.castCtx?.sendCustomMessage(RISCA.CAST_NAMESPACE, id.slice(2), msg); } catch {} return; }
     if (id && id.startsWith('kb')) return; // jogadores de teclado
+    if (this.online && (!id || this.online.owns(id))) { this.online.send(id, msg); if (id) return; }
     if (this.ws && this.ws.readyState === 1) this.ws.send(JSON.stringify(id ? { ...msg, to: id } : msg));
     if (!id && this.castCtx) { try { this.castCtx.sendCustomMessage(RISCA.CAST_NAMESPACE, undefined, msg); } catch {} }
   }

@@ -21,6 +21,18 @@
           }
         ]
       }
+    ],
+    "redirects": [
+      {
+        "source": "/jogar",
+        "destination": "/risca/tv/",
+        "type": 301
+      },
+      {
+        "source": "/play",
+        "destination": "/risca/tv/",
+        "type": 301
+      }
     ]
   },
   "functions": [

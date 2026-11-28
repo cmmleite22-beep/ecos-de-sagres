@@ -20,6 +20,7 @@ const VENDOR = {
   '/vendor/three.module.js': 'node_modules/three/build/three.module.js',
   '/vendor/three.core.js': 'node_modules/three/build/three.core.js',
   '/vendor/qrcode.js': 'node_modules/qrcode-generator/qrcode.js',
+  '/vendor/peerjs.min.js': 'node_modules/peerjs/dist/peerjs.min.js',
 };
 const VENDOR_DIRS = { '/vendor/addons/': 'node_modules/three/examples/jsm/' };
 
