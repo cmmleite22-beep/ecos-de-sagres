@@ -71,7 +71,7 @@ export class Jogo {
       const used = new Set(this.list.map((q) => q.color));
       const color = COLORS.find((c) => !used.has(c)) || COLORS[this.players.size % COLORS.length];
       const ghost = this.phase !== 'lobby' ? this.ghosts.get(n.toLowerCase()) : undefined;
-      p = { id, key, name: n, color, score: ghost || 0, guessed: false, gain: 0, team: this.pickTeam(), online: true, leftAt: 0 };
+      p = { id, key, name: n, color, score: ghost || 0, guessed: false, gain: 0, team: this.pickTeam(), online: true, leftAt: 0, kid: false };
       this.ghosts.delete(n.toLowerCase());
       this.players.set(id, p); this.order.push(id);
       this.som.play('join');
@@ -163,6 +163,11 @@ export class Jogo {
         break;
       case 'guess':
         if (this.phase === 'draw' && !drawer && !p.guessed) this.guess(p, String(m.text || '').slice(0, 40)); break;
+      case 'kid': // perfil criança: escolhe a palavra com um toque em vez de escrever
+        p.kid = !!m.on;
+        if (this.phase === 'draw' && this.turn && !this.turn.options && p.kid) this.turn.options = this.makeOptions(this.turn.word);
+        this.lobbyChanged(); if (this.phase !== 'lobby') { this.hud.render(); this.sendState(id); }
+        break;
       case 'react':
         if (REACTS.includes(m.e) && this.phase !== 'lobby') this.hud.react(m.e, p.color); break;
       case 'vote':
@@ -281,9 +286,12 @@ export class Jogo {
     const n = Math.min(3, Math.floor(letters.length / 3));
     t.hints = Array.from({ length: n }, (_, k) => 0.45 + (0.4 * k) / Math.max(1, n - 1));
     t.letters = letters;
-    if (this.settings.kids) t.options = opcoes(this.settings.lang, this.settings.theme, this.settings.custom, t.word);
+    t.options = this.settings.kids || this.list.some((p) => p.kid) ? this.makeOptions(t.word) : null;
     this.setPhase('draw', t.dur);
   }
+  makeOptions(word) { return opcoes(this.settings.lang, this.settings.theme, this.settings.custom, word); }
+  // escolhe entre 4 palavras: toda a sala no modo pequenos, ou só quem tem o perfil criança
+  picks(p) { return this.settings.kids || !!p.kid; }
   setPhase(phase, secs) {
     this.phase = phase;
     this.phaseEnd = performance.now() + secs * 1000;
@@ -347,7 +355,9 @@ export class Jogo {
       const left = Math.max(0, (this.phaseEnd - performance.now()) / 1000);
       const mult = NIVEL[t.lvl].mult;
       const first = t.order.length === 0;
-      const gain = Math.round(((40 + 110 * left / t.dur) + (first ? 20 : 0)) * mult / 5) * 5;
+      // perfil criança numa sala de adultos: escolher entre 4 é mais fácil do que escrever, por isso vale 3/4 dos pontos
+      const kidMult = p.kid && !this.settings.kids ? 0.75 : 1;
+      const gain = Math.round(((40 + 110 * left / t.dur) + (first ? 20 : 0)) * mult * kidMult / 5) * 5;
       p.guessed = true; p.gain = gain; p.score += gain;
       t.order.push(p.id);
       const d = this.players.get(t.drawer);
@@ -362,12 +372,12 @@ export class Jogo {
         this.allT = setTimeout(() => { if (this.phase === 'draw' && this.turn === t) this.endTurn('all'); }, 1200);
       }
       this.hud.render(); this.sendAll();
-    } else if (r === 'close' && !this.settings.kids) {
+    } else if (r === 'close' && !this.picks(p)) {
       this.addFeed('close', this.t('tv.close', { name: p.name }), p.color);
       this.som.play('close');
       this.net.send(p.id, { t: 'res', ok: 'close', text });
     } else {
-      if (this.settings.kids) this.addFeed('sys', this.t('tv.wrong', { name: p.name }));
+      if (this.picks(p)) this.addFeed('sys', this.t('tv.wrong', { name: p.name }));
       else this.addFeed('g', text, p.color, p.name);
       this.som.play('guess');
       this.net.send(p.id, { t: 'res', ok: 'no', text });
@@ -556,7 +566,7 @@ export class Jogo {
       t: 'st', phase: this.phase, round: this.round, rounds: this.settings.rounds, mode: this.settings.mode,
       left: this.phase === 'lobby' || this.phase === 'pshow' ? 0 : this.left, dur: this.phaseDur || 0,
       score: p.score, rank, n: this.players.size, gain: p.gain, guessed: p.guessed, isDrawer,
-      leader: this.leader === id, kids: this.settings.kids,
+      leader: this.leader === id, kids: this.settings.kids, kid: !!p.kid,
     };
     if (this.teamMode) {
       const tr = this.teamRanking();
@@ -571,7 +581,7 @@ export class Jogo {
         m.lvl = t.lvl;
         m.right = t.order.length; m.guessers = this.online.length - 1;
         if (isDrawer || p.guessed) m.word = t.word;
-        if (t.options && !isDrawer) m.options = t.options;
+        if (t.options && !isDrawer && this.picks(p)) m.options = t.options;
       }
       if (this.phase === 'reveal') { m.word = t.word; m.why = t.why; m.right = t.order.length; }
     }
@@ -687,7 +697,7 @@ class Hud {
     } else if (ph === 'draw') {
       this.word(padrao(t.word, t.revealed), t.lvl);
       msg.className = ''; msg.innerHTML = '';
-      $('#opts').innerHTML = t.options ? t.options.map((o) => `<span>${esc(o)}</span>`).join('') : '';
+      $('#opts').innerHTML = t.options && j.settings.kids ? t.options.map((o) => `<span>${esc(o)}</span>`).join('') : '';
     } else if (ph === 'reveal') {
       this.word(t.word, t.lvl, true);
       $('#opts').innerHTML = '';
@@ -707,7 +717,7 @@ class Hud {
     const T = (k, v) => j.t(k, v);
     const team = (p) => (j.teamMode ? `<span class="tm" style="--t:${TEAMS[p.team].color}">${esc(j.teamName(p.team))}</span>` : '');
     $('#lplayers').innerHTML = list.length ? list.map((p) => `
-      <li style="--c:${p.color}" class="${p.online ? '' : 'off'}"><i>${esc(p.name[0].toUpperCase())}</i><b>${esc(p.name)}</b>${team(p)}${p.id === j.leader ? `<em>${T('tv.leader')}</em>` : ''}</li>`).join('')
+      <li style="--c:${p.color}" class="${p.online ? '' : 'off'}"><i>${esc(p.name[0].toUpperCase())}</i><b>${esc(p.name)}${p.kid ? ' 🧒' : ''}</b>${team(p)}${p.id === j.leader ? `<em>${T('tv.leader')}</em>` : ''}</li>`).join('')
       : `<li class="empty">${T('tv.nobody')}</li>`;
     const tema = s.theme === 'misto' ? T('misto') : s.theme === 'propria' ? (s.themeName || '★') : temaLista(s.lang).find(([k]) => k === s.theme)?.[1] || '';
     const mode = s.mode === 'equipas' ? T('tv.nTeams', { n: s.teams }) : T('mode.' + s.mode);
@@ -739,7 +749,7 @@ class Hud {
       const gain = p.gain && (j.phase === 'reveal' || p.guessed || draw || j.phase === 'final') ? `<span class="gain">+${p.gain}</span>` : '';
       return `<li class="${draw ? 'draw' : ''} ${p.guessed ? 'ok' : ''} ${p.online ? '' : 'off'}" style="--c:${p.color}">
         <span class="pos">${j.passaMode ? '' : pos}</span><i>${esc(p.name[0].toUpperCase())}</i>
-        <div><b>${esc(p.name)}</b>${j.passaMode ? '' : `<span class="pts">${j.t('pts', { n: p.score })}</span>`}</div>${st}${gain}</li>`;
+        <div><b>${esc(p.name)}${p.kid ? ' 🧒' : ''}</b>${j.passaMode ? '' : `<span class="pts">${j.t('pts', { n: p.score })}</span>`}</div>${st}${gain}</li>`;
     };
     if (j.teamMode) {
       $('#players').innerHTML = j.teamRanking().map((tm) => `
