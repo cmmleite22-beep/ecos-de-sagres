@@ -80,6 +80,7 @@ function onMessage(m) {
       document.documentElement.style.setProperty('--c', m.color);
       for (const el of $$('.me')) el.textContent = m.name;
       overlay(null);
+      if ($('#me-kid').checked) send({ t: 'kid', on: true });
       if (!st || st.phase === 'lobby') show('s-lobby');
       enviarPasse();
       break;
@@ -449,6 +450,9 @@ $('#g-form').onsubmit = (e) => {
   $('#g-input').value = '';
   $('#g-input').focus();
 };
+// perfil criança: fica guardado neste telemóvel e vale para todos os jogos
+$('#me-kid').checked = store.get('risca.kid', '') === '1';
+$('#me-kid').onchange = () => { store.set('risca.kid', $('#me-kid').checked ? '1' : ''); send({ t: 'kid', on: $('#me-kid').checked }); };
 let lockUntil = 0;
 function renderOptions(opts) {
   $('#g-options').innerHTML = (opts || []).map((o) => `<button>${esc(o)}</button>`).join('');

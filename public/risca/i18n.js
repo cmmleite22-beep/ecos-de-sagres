@@ -27,6 +27,7 @@ export function detectarLingua() {
 const TXT = {};
 
 TXT.pt = {
+  'c.meKid': '🧒 Sou criança: escolho a palavra com um toque, sem escrever',
   'name.r': 'Risca', 'name.e': 'e', 'name.a': 'Arrisca',
   'c.pickTheme': 'Escolhe acima um tema ou uma das tuas categorias para lhe juntar palavras.',
 
@@ -188,6 +189,7 @@ TXT.pt = {
 };
 
 TXT['pt-BR'] = {
+  'c.meKid': '🧒 Sou criança: escolho a palavra com um toque, sem digitar',
   ...TXT.pt,
   'name.r': 'Risca', 'name.e': 'e', 'name.a': 'Arrisca',
   'c.pickTheme': 'Escolha acima um tema ou uma das suas categorias para juntar palavras a ele.',
@@ -280,6 +282,7 @@ TXT['pt-BR'] = {
 };
 
 TXT.en = {
+  'c.meKid': '🧒 I’m a kid: tap to pick the word, no typing',
   'name.r': 'Doodle', 'name.e': '&', 'name.a': 'Dare',
   'c.pickTheme': 'Pick a theme or one of your categories above to add words to it.',
 
@@ -436,6 +439,7 @@ TXT.en = {
 };
 
 TXT.es = {
+  'c.meKid': '🧒 Soy peque: elijo la palabra con un toque, sin escribir',
   'name.r': 'Pinta', 'name.e': 'y', 'name.a': 'Arriesga',
   'c.pickTheme': 'Elige arriba un tema o una de tus categorías para añadirle palabras.',
 
@@ -592,6 +596,7 @@ TXT.es = {
 };
 
 TXT.fr = {
+  'c.meKid': '🧒 Je suis un enfant : je choisis le mot d’un toucher, sans écrire',
   'name.r': 'Gribouille', 'name.e': 'et', 'name.a': 'Devine',
   'c.pickTheme': 'Choisis ci-dessus un thème ou une de tes catégories pour y ajouter des mots.',
 
@@ -748,6 +753,7 @@ TXT.fr = {
 };
 
 TXT.de = {
+  'c.meKid': '🧒 Ich bin ein Kind: Wort antippen statt schreiben',
   'name.r': 'Kritzel', 'name.e': '&', 'name.a': 'Rate',
   'c.pickTheme': 'Wähle oben ein Thema oder eine deiner Kategorien, um Wörter hinzuzufügen.',
 
@@ -904,6 +910,7 @@ TXT.de = {
 };
 
 TXT.zh = {
+  'c.meKid': '🧒 我是小朋友：点一下选词，不用打字',
   'name.r': '画画', 'name.e': '·', 'name.a': '猜猜',
   'c.pickTheme': '先在上面选一个主题或你的分类，再给它添加词语。',
 

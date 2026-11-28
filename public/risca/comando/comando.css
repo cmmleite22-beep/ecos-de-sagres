@@ -163,3 +163,5 @@ label.check input { width: 24px; height: 24px; flex: none; }
 #pay-store { text-decoration: none; text-align: center; display: block; }
 #pay .cast { font-size: 18px; background: #5a6b7a; box-shadow: 0 4px 0 #3b4752; }
 #toast-c { position: fixed; left: 16px; right: 16px; bottom: max(16px, env(safe-area-inset-bottom)); z-index: 70; background: var(--ink); color: #fff; border-radius: 12px; padding: 12px 14px; text-align: center; font-size: 18px; }
+
+label.me-kid { margin: 4px 0 10px; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.55); }
