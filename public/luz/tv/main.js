@@ -143,10 +143,10 @@ class TV {
   }
   renderLobby(st) {
     const T = this.T, s = st.settings, n = st.players.length;
-    $('#lplayers').innerHTML = st.players.map((p) => `<li class="${p.online ? '' : 'off'}" style="--c:${p.color}"><i>🧑‍✈️</i><b>${esc(p.name)}</b>${p.id === st.leader ? `<em>${T('tv.leader')}</em>` : ''}</li>`).join('')
+    $('#lplayers').innerHTML = st.players.map((p) => `<li class="${p.online ? '' : 'off'}" style="--c:${p.color}"><i>${p.bot ? '🤖' : '🧑‍✈️'}</i><b>${esc(p.bot ? p.name.replace('🤖 ', '') : p.name)}</b>${p.id === st.leader ? `<em>${T('tv.leader')}</em>` : ''}</li>`).join('')
       + Array.from({ length: Math.max(0, LUZ.MIN_PLAYERS - n) }, () => '<li class="empty"><i>?</i><b>…</b></li>').join('');
     const nw = naufragadoresPara(Math.max(n, 4), s.wreckers);
-    $('#lsettings').textContent = [T(nw === 1 ? 'tv.set1' : 'tv.setN', { n: nw }), T('tv.setTasks', { n: s.tasks }), T('tv.setDisc', { n: s.disc }), s.vigia ? T('tv.setVigia') : ''].filter(Boolean).join(' · ');
+    $('#lsettings').textContent = [T(nw === 1 ? 'tv.set1' : 'tv.setN', { n: nw }), T('tv.setTasks', { n: s.tasks }), T('tv.setDisc', { n: s.disc }), s.vigia ? T('tv.setVigia') : '', s.bots ? T('tv.setBots', { n: s.bots }) : ''].filter(Boolean).join(' · ');
     $('#start-hint').innerHTML = n < LUZ.MIN_PLAYERS ? T('tv.needMore', { n: LUZ.MIN_PLAYERS - n }) : T('tv.canStart');
   }
   renderMeeting(st) {

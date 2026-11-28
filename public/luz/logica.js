@@ -1,5 +1,6 @@
 // Luz Falsa — regras do jogo (sem DOM: corre na TV e nos testes em Node).
 // A TV é a autoridade: sabe os papéis secretos e decide o que cada telemóvel pode ver.
+import { passoBots, NOMES_BOT } from './bots.js';
 import { SALAS, IDS, ALCAPOES, INICIO, TAREFAS, vizinhos, anguloSala, anguloFeixe, BEAM_HALF } from './mapa.js';
 
 export const CORES = ['#e8483f', '#3d8bfd', '#3fbf6a', '#f4c430', '#b06ad9', '#ff8a3d', '#2ec4c4', '#f07ab8', '#8d6e4f', '#e8e8e8'];
@@ -16,8 +17,8 @@ export const BELL_CD_S = 15;      // sino só depois de uns segundos de jogo
 export const DIARY_MAX = 40;
 export const TIME_SCALE = 10;     // 1 s real = 10 s da noite (o relógio começa às 21:00)
 
-export const DEFAULTS = { lang: 'pt', wreckers: 0, tasks: 5, disc: 60, vote: 40, cooldown: 25, confirm: true, vigia: true, anon: false };
-const OPTS = { wreckers: [0, 1, 2, 3], tasks: [3, 4, 5, 6, 8], disc: [30, 45, 60, 90, 120], vote: [20, 30, 40, 60], cooldown: [15, 20, 25, 35, 45] };
+export const DEFAULTS = { lang: 'pt', bots: 0, wreckers: 0, tasks: 5, disc: 60, vote: 40, cooldown: 25, confirm: true, vigia: true, anon: false };
+const OPTS = { bots: [0, 1, 2, 3, 4, 5, 6], wreckers: [0, 1, 2, 3], tasks: [3, 4, 5, 6, 8], disc: [30, 45, 60, 90, 120], vote: [20, 30, 40, 60], cooldown: [15, 20, 25, 35, 45] };
 
 // hora da noite a partir dos segundos de jogo: 0 → '21:00'
 export function hora(clock) {
@@ -53,7 +54,7 @@ export class Logica {
   }
   // ---------------- utilidades ----------------
   get list() { return this.order.map((id) => this.players.get(id)).filter(Boolean); }
-  get leader() { return this.list.find((p) => p.online)?.id || null; }
+  get leader() { return this.list.find((p) => p.online && !p.isBot)?.id || null; }
   findKey(key) { return key ? this.list.find((p) => p.key === key) : null; }
   shuffle(a) { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(this.rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
   ev(e) { this.events.push(e); this.dirty = true; }
@@ -80,7 +81,11 @@ export class Logica {
     if (!p && key && (p = this.findKey(key))) this.rebind(p, id);
     if (p) { p.online = true; p.leftAt = 0; this.dirty = true; return { p, back: true }; }
     if (this.phase !== 'lobby') return { error: 'started' };
-    if (this.players.size >= 10) return { error: 'full' };
+    if (this.players.size >= 10) {
+      const bot = [...this.list].reverse().find((q) => q.isBot);
+      if (!bot) return { error: 'full' };
+      this.settings.bots = Math.max(0, this.settings.bots - 1); this.syncBots();
+    }
     name = String(name || '').trim().slice(0, 12) || '?';
     let n = name, k = 2;
     while (this.list.some((q) => q.name.toLowerCase() === n.toLowerCase())) n = `${name} ${k++}`;
@@ -111,6 +116,25 @@ export class Logica {
     for (const k of Object.keys(OPTS)) if (m[k] !== undefined && OPTS[k].includes(Number(m[k]))) s[k] = Number(m[k]);
     for (const k of ['confirm', 'vigia', 'anon']) if (m[k] !== undefined) s[k] = !!m[k];
     if (typeof m.lang === 'string' && /^[a-zA-Z-]{2,5}$/.test(m.lang)) s.lang = m.lang;
+    this.syncBots();
+    this.dirty = true;
+  }
+  // jogadores automáticos: aparecem na sala de espera como os outros (no fim da lista)
+  syncBots() {
+    const humans = this.list.filter((p) => !p.isBot).length;
+    const want = Math.max(0, Math.min(this.settings.bots, 10 - humans));
+    let bots = this.list.filter((p) => p.isBot);
+    while (bots.length > want) { const b = bots.pop(); this.players.delete(b.id); this.order = this.order.filter((x) => x !== b.id); }
+    for (let i = 0; bots.length < want && i < 50; i++) {
+      const id = 'bot' + i;
+      if (this.players.has(id)) continue;
+      const used = new Set(this.list.map((q) => q.name));
+      const name = '🤖 ' + (NOMES_BOT.find((n) => !used.has('🤖 ' + n)) || i);
+      const usedC = new Set(this.list.map((q) => q.color));
+      const color = CORES.find((c) => !usedC.has(c)) || CORES[i % CORES.length];
+      const b = { id, key: '', name, color, online: true, leftAt: 0, role: null, diary: [], isBot: true };
+      this.players.set(id, b); this.order.push(id); bots.push(b);
+    }
     this.dirty = true;
   }
 
@@ -130,7 +154,7 @@ export class Logica {
       p.role = i < nW ? 'p' : 'f';
       p.alive = true; p.room = INICIO; p.walk = null; p.diary = [];
       p.bell = 1; p.vigia = false; p.killClock = 10; p.done = 0;
-      p.tasks = this.dealTasks();
+      p.tasks = this.dealTasks(); if (p.isBot) p.bot = { next: 0 };
     });
     if (this.settings.vigia && ps.length >= 5) {
       const fs = this.shuffle(ps.filter((p) => p.role === 'f'));
@@ -162,6 +186,7 @@ export class Logica {
     if (this.phase === 'meeting' && now >= this.phaseEnd) this.startVoting();
     if (this.phase === 'voting' && now >= this.phaseEnd) this.tally();
     if (this.phase === 'result' && now >= this.phaseEnd) this.afterResult();
+    passoBots(this);
     if (this.phase !== 'play') return;
 
     const prevClock = this.clock;
@@ -470,7 +495,7 @@ export class Logica {
 
   // ---------------- o que cada um vê ----------------
   publicPlayers() {
-    return this.list.map((p) => ({ id: p.id, name: p.name, color: p.color, online: p.online, alive: p.role ? p.alive : true }));
+    return this.list.map((p) => ({ id: p.id, name: p.name, color: p.color, online: p.online, alive: p.role ? p.alive : true, bot: !!p.isBot }));
   }
   lobbyState() {
     return { t: 'lobby', players: this.publicPlayers(), leader: this.leader, settings: this.settings, phase: this.phase, canStart: this.canStart() };
