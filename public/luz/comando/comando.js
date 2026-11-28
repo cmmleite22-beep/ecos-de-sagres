@@ -1,7 +1,9 @@
 // Luz Falsa — comando no telemóvel: andar pela ilha, fazer tarefas, (se fores pirata) sabotar e apanhar, votar.
-// Dois transportes, como nos outros jogos: WebSocket (servidor de salas) ou canal Cast (Chromecast).
+// Três transportes: WebSocket (servidor de salas local), sala online (site publicado: código/QR da TV com ligação
+// direta, funciona também em iPhone) ou canal Cast (Chromecast pelo Chrome do Android).
 // O ecrã de um pirata parece igual ao de um faroleiro: as ações secretas estão na mochila e no toque num jogador.
 import { LUZ, wsUrl, STATIC_MODE } from '../config.js';
+import { TransporteOnline } from '../../shared/online.js';
 import { SALAS, IDS, CAMINHOS, ALCAPOES, TAREFAS, vizinhos } from '../mapa.js';
 import { LINGUAS, tr, traduzirPagina, detectarLingua, linguaValida, sala } from '../i18n.js';
 import { abrir, segurar } from './minijogos.js';
@@ -68,6 +70,19 @@ class CastTransport {
   send(m) { this.session.sendMessage(LUZ.CAST_NAMESPACE, m).catch(() => {}); }
   reconnect() { this.send({ t: 'join', name: myName, key: KEY }); }
   stop() { clearInterval(this.retry); }
+}
+// sala online (../../shared/online.js): mesmo comportamento do WebSocket
+function onlineTransport(code, name) {
+  const t = new TransporteOnline('luzfalsa-', code, name, KEY, {
+    onMsg: onMessage,
+    onLost: () => overlay(T('c.lost')),
+    onNoRoom: () => {
+      if (transport !== t) return;
+      transport = null; overlay(null); inGame(false); show('s-join');
+      $('#join-err').textContent = t.everOpen ? T('c.tvGone') : T('c.noRoom');
+    },
+  });
+  return t;
 }
 const send = (m) => transport?.send(m);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && transport) { keepAwake(); transport.reconnect(); } });
@@ -448,10 +463,7 @@ $('#ui-lang').onchange = () => { LANG = $('#ui-lang').value; store.set('luz.lang
 
 // ---------------- entrar ----------------
 applyLang();
-if (STATIC_MODE) {
-  $('#code-row').classList.add('hidden');
-  if (LUZ.CAST_APP_ID === 'CHANGE_ME') $('#join-err').textContent = T('c.noCastApp');
-}
+// No site publicado entra-se pelo código da TV (sala online, qualquer telemóvel) ou pelo botão do Chromecast.
 $('#name').value = store.get('luz.name', store.get('risca.name', store.get('furia.name', '')));
 $('#code').value = (params.get('room') || '').toUpperCase();
 try { // sem código no endereço: propõe a última sala (para voltar a entrar depois de uma saída sem querer)
@@ -467,7 +479,8 @@ function joinWS(code, name) {
   $('#join-err').textContent = '';
   overlay(T('c.connecting'));
   keepAwake();
-  transport = new WSTransport(code, name, onMessage);
+  transport?.stop?.();
+  transport = STATIC_MODE ? onlineTransport(code, name) : new WSTransport(code, name, onMessage);
 }
 $('#btn-join').onclick = () => {
   const code = $('#code').value.trim().toUpperCase();
@@ -478,7 +491,7 @@ $('#btn-join').onclick = () => {
 try { // página recarregada a meio de um jogo: volta a entrar sozinho
   const last = JSON.parse(store.get('luz.last', 'null'));
   const code = $('#code').value.trim().toUpperCase();
-  if (!STATIC_MODE && last && code && last.code === code && Date.now() - last.t < 30 * 60 * 1000 && store.get('luz.name', '')) joinWS(code, store.get('luz.name', ''));
+  if (last && code && last.code === code && Date.now() - last.t < 30 * 60 * 1000 && store.get('luz.name', '')) joinWS(code, store.get('luz.name', ''));
 } catch {}
 
 // ---------------- Chromecast (Web Sender) ----------------

@@ -10,6 +10,7 @@
     "build:site": "bash scripts/build-site.sh"
   },
   "dependencies": {
+    "peerjs": "1.5.4",
     "qrcode-generator": "1.4.4",
     "three": "0.170.0",
     "ws": "8.18.0"
