@@ -181,7 +181,14 @@ class TV {
     box.innerHTML = q.createSvgTag({ cellSize: 5, margin: 2, scalable: true });
   }
   async setRoom(code) {
-    if (STATIC_MODE) return;
+    if (STATIC_MODE) {
+      // sala online (site publicado): o QR leva o código e qualquer telemóvel entra, incluindo iPhone.
+      // Sem sala online (rede sem acesso ao PeerJS), fica o QR antigo, só para o Chromecast do Chrome.
+      document.body.classList.toggle('online', !!code);
+      $('#room-code').textContent = code || '····';
+      this.qr(code ? this.controllerUrl(code) : this.controllerUrl(null) + '?tv=1');
+      return;
+    }
     if (!this.origin) this.origin = await this.lanOrigin();
     $('#room-code').textContent = code || '····';
     if (code) this.qr(this.controllerUrl(code)); else $('#qr').innerHTML = '';

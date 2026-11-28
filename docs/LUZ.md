@@ -57,6 +57,21 @@ jogar com um só telemóvel. Andam pela ilha, fazem tarefas, ajudam nas tarefas 
 alarmes e votam com base no que viram. Um bot pirata sabota e só apanha quem está sozinho. Se entrar uma
 pessoa com a sala cheia, sai um bot. O código está em `public/luz/bots.js`.
 
+## Entrar pelo código QR (Android e iPhone)
+
+Alguém liga o jogo à TV pelo Chrome do Android (botão do Chromecast), como antes. A TV mostra então um código QR
+e o código da sala: os outros leem o QR com a câmara, escrevem o nome e tocam em **Entrar**. Funciona em qualquer
+telemóvel com navegador, incluindo iPhone (Safari), onde o Chromecast do Chrome não existe.
+
+- Técnica: `public/shared/online.js`. A TV e os telemóveis ligam-se diretamente por WebRTC; o PeerJS (serviço
+  público e grátis, peerjs.com) só serve para o primeiro contacto e, se a rede não deixar a ligação direta, para
+  reencaminhar. O identificador da TV é `luzfalsa-` + código. Não precisa de servidor nosso nem de conta.
+- Reentrada: quem recarrega a página volta ao mesmo lugar (mesma chave). Se a app da TV reabrir, mantém o mesmo
+  código (guardado no Chromecast) e os telemóveis voltam a ligar-se sozinhos durante até 5 minutos.
+- Se a TV não conseguir chegar ao PeerJS, o QR volta a ser o antigo (só Chromecast pelo Chrome do Android).
+- Teste: `tests/luz-online.mjs` (TV + Android + iPhone, telemóvel recarregado e TV reaberta), com um servidor
+  PeerJS local.
+
 ## Sair sem querer e voltar
 
 - No telemóvel: dentro de uma sala o jogo fica em ecrã inteiro, o texto não se seleciona (o Chrome abria a pesquisa
