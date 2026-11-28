@@ -1,8 +1,9 @@
 <!doctype html>
-<html lang="pt">
+<html lang="pt" translate="no">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="google" content="notranslate">
 <meta name="theme-color" content="#0b1a33">
 <meta name="mobile-web-app-capable" content="yes">
 <title>Luz Falsa</title>
@@ -48,6 +49,7 @@
     <label class="check"><input type="checkbox" id="o-confirm"> <span data-i18n="c.oConfirm">Revelar o papel de quem é expulso</span></label>
     <label class="check"><input type="checkbox" id="o-vigia"> <span data-i18n="c.oVigia">Vigia (um faroleiro vê caras no feixe)</span></label>
     <label class="check"><input type="checkbox" id="o-anon"> <span data-i18n="c.oAnon">Votos secretos</span></label>
+    <label class="check"><input type="checkbox" id="o-music"> <span data-i18n="c.oMusic">Som ambiente na TV (mar e vento)</span></label>
   </div>
   <button id="btn-start" class="primary big" data-i18n="c.start">Começar</button>
   <p class="hint" id="start-info"></p>
@@ -102,6 +104,7 @@
 
 <!-- menu secreto (mochila) -->
 <div id="sheet" class="sheet hidden"><div class="inner"><button id="sheet-x" class="mini">✕</button><div id="sheet-body"></div></div></div>
+<div id="toast" class="hidden"></div>
 <div id="overlay" class="hidden"></div>
 <script type="module" src="comando.js"></script>
 </body>

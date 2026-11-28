@@ -47,12 +47,22 @@ encalhar e eles saquearem a carga.
 ## Opções do chefe da sala
 
 Língua do jogo (TV), número de piratas (automático: 1 até 6 pessoas, 2 até 9, 3 com 10), tarefas por pessoa,
-tempo de discussão e de votação, espera entre capturas, revelar o papel de quem sai, Vigia e votos secretos.
+tempo de discussão e de votação, espera entre capturas, revelar o papel de quem sai, Vigia, votos secretos
+e som ambiente na TV (mar e vento; cala-se nas reuniões e fica tenso com o farol apagado).
 
 **Jogadores automáticos (para experimentar):** 0 a 6 bots (🤖) ocupam os lugares em falta, por isso dá para
 jogar com um só telemóvel. Andam pela ilha, fazem tarefas, ajudam nas tarefas a dois, reparam o farol, dão
 alarmes e votam com base no que viram. Um bot pirata sabota e só apanha quem está sozinho. Se entrar uma
 pessoa com a sala cheia, sai um bot. O código está em `public/luz/bots.js`.
+
+## Sair sem querer e voltar
+
+- No telemóvel: dentro de uma sala o jogo fica em ecrã inteiro, o texto não se seleciona (o Chrome abria a pesquisa
+  Google ao tocar num nome do mapa), o botão «voltar» pede um segundo toque e a página não recarrega ao arrastar.
+- Quem sai e volta a abrir a página reentra sozinho no mesmo lugar (chave guardada no telemóvel). No Chromecast o
+  comando junta-se à sessão que já existe em vez de pedir uma nova.
+- A TV guarda a partida a cada segundo (`luz.partida`). Se a página da TV for reaberta nos 5 minutos seguintes, a
+  partida continua. Sem nenhum telemóvel ligado, o jogo fica em pausa («À espera dos jogadores…») até 5 minutos.
 
 ## Técnica
 
@@ -79,4 +89,5 @@ node tests/luz-e2e.mjs        # TV + 5 telemóveis no browser, com capturas em s
 node tests/luz-cast-stub.mjs  # caminho Chromecast simulado
 node tests/luz-bots.mjs       # 40 partidas com 1 humano + bots
 node tests/luz-bots-e2e.mjs   # TV + 1 telemóvel + 3 bots no browser
+node tests/luz-retomar.mjs e2e # sair e voltar: telemóvel fecha, TV recarrega
 ```

@@ -57,6 +57,9 @@ body[data-phase="play"] #toasts { display: flex; position: fixed; z-index: 4; bo
 .toast.out { opacity: 0; transform: translateY(1em); }
 @keyframes tin { from { opacity: 0; transform: translateY(1em); } }
 
+#pausa { display: none; position: fixed; z-index: 9; inset: 0; align-items: center; justify-content: center; text-align: center; background: rgba(3,8,18,.8); font-family: 'Bree Serif', serif; font-size: 3em; color: var(--lamp); padding: 0 12vw; }
+#pausa.on { display: flex; }
+
 /* ---------- papéis ---------- */
 body[data-phase="roles"] #roles { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; background: rgba(3,8,18,.82); gap: 1em; }
 .big { font-size: 8em; }

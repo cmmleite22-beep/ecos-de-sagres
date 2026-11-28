@@ -42,6 +42,8 @@ class WSTransport {
     };
   }
   reconnect() { if (!this.dead && (!this.ws || this.ws.readyState > 1)) this.connect(); }
+  // a TV saiu (p. ex. recarregou): volta a pedir a entrada na mesma sala até ela reaparecer
+  retryHost() { if (this.dead || !this.waitHost) return; if (this.ws.readyState === 1) this.ws.send(JSON.stringify({ t: 'join', code: this.code, name: this.name, key: KEY })); else this.reconnect(); }
   send(m) { if (this.ws.readyState === 1) this.ws.send(JSON.stringify(m)); }
   stop() { this.dead = true; try { this.ws.close(); } catch {} }
 }
@@ -60,11 +62,38 @@ class CastTransport {
 const send = (m) => transport?.send(m);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && transport) { keepAwake(); transport.reconnect(); } });
 
+// ---------------- saídas sem querer ----------------
+// Dentro de uma sala: ecrã inteiro (esconde a barra do Android), o botão «voltar» pede confirmação
+// e a página não se deixa arrastar para recarregar.
+let dentro = false, armado = false, backAt = 0, toastT = 0;
+function toast(text) { const o = $('#toast'); o.textContent = text; o.classList.remove('hidden'); clearTimeout(toastT); toastT = setTimeout(() => o.classList.add('hidden'), 2500); }
+function ecraInteiro() {
+  const el = document.documentElement;
+  if (!dentro || document.fullscreenElement || !el.requestFullscreen) return;
+  try { el.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); } catch {}
+}
+function inGame(on) {
+  if (on === dentro) return;
+  dentro = on; armado = false;
+  document.documentElement.classList.toggle('dentro', on);
+}
+// o Chrome só respeita a entrada no histórico se for criada depois de um toque
+function armar() { if (dentro && !armado) { armado = true; try { history.pushState({ luz: 1 }, ''); } catch {} } }
+addEventListener('popstate', () => {
+  if (!dentro) return;
+  if (Date.now() - backAt < 2500) { inGame(false); history.back(); return; }
+  backAt = Date.now(); armado = false; armar();
+  toast(T('c.backAgain'));
+});
+addEventListener('pointerup', () => { armar(); ecraInteiro(); }, true);
+addEventListener('contextmenu', (e) => { if (dentro && !e.target.closest?.('input, textarea')) e.preventDefault(); });
+
 // ---------------- mensagens da TV ----------------
 function onMessage(m) {
   switch (m.t) {
     case 'welcome':
-      if (transport) transport.welcomed = true;
+      if (transport) { transport.welcomed = true; transport.waitHost = 0; }
+      inGame(true);
       myId = m.id; myName = m.name; myColor = m.color;
       document.documentElement.style.setProperty('--me', m.color);
       for (const el of $$('.me')) el.textContent = m.name;
@@ -75,9 +104,10 @@ function onMessage(m) {
     case 'st': onState(m); break;
     case 'buzz': vib(m.ms || 40); break;
     case 'error':
+      if (transport?.waitHost && transport.waitHost++ < 60) { setTimeout(() => transport?.retryHost?.(), 3000); break; }
       $('#join-err').textContent = m.code === 'full' ? T('c.full') : m.code === 'started' ? T('c.started') : (m.reason || '');
       overlay(null); transport?.stop?.(); transport = null; show('s-join'); break;
-    case 'host-gone': transport?.stop?.(); overlay(T('c.tvGone')); break;
+    case 'host-gone': overlay(T('c.tvGone')); if (transport instanceof WSTransport) { transport.waitHost = 1; setTimeout(() => transport?.retryHost?.(), 3000); } break;
   }
 }
 function show(id) {
@@ -86,7 +116,7 @@ function overlay(text) { const o = $('#overlay'); o.textContent = text || ''; o.
 
 // ---------------- sala de espera ----------------
 const OPT = ['bots', 'wreckers', 'tasks', 'disc', 'vote', 'cooldown'];
-const CHK = ['confirm', 'vigia', 'anon'];
+const CHK = ['confirm', 'vigia', 'anon', 'music'];
 function renderLobby() {
   if (!lobby) return;
   const leader = lobby.leader === myId;
@@ -198,7 +228,7 @@ function renderMap() {
     const r = SALAS[id], here = !m.walk && id === m.room, go = near.includes(id) && m.locked !== id && m.locked !== m.room;
     const fix = m.sabo?.kind === 'apagao' && (id === 'farol' || id === 'radio') && !m.sabo.parts[id];
     h += `<g class="room ${here ? 'here' : ''} ${go ? 'go' : ''} ${m.walk?.to === id ? 'dest' : ''}" data-room="${id}">
-      <circle cx="${r.x}" cy="${r.y}" r="84"/><text x="${r.x}" y="${r.y + 24}" class="ic">${r.icon}</text>
+      <rect class="hit" x="${r.x - 120}" y="${r.y - 96}" width="240" height="250"/><circle cx="${r.x}" cy="${r.y}" r="84"/><text x="${r.x}" y="${r.y + 24}" class="ic">${r.icon}</text>
       <text x="${r.x}" y="${r.y + 138}" class="lb">${esc(R(id))}</text>
       ${todo.has(id) ? `<circle cx="${r.x + 52}" cy="${r.y - 52}" r="20" class="todo"/>` : ''}
       ${fix ? `<text x="${r.x - 60}" y="${r.y - 40}" class="ic sm">🚨</text>` : ''}
@@ -413,6 +443,10 @@ if (STATIC_MODE) {
 }
 $('#name').value = store.get('luz.name', store.get('risca.name', store.get('furia.name', '')));
 $('#code').value = (params.get('room') || '').toUpperCase();
+try { // sem código no endereço: propõe a última sala (para voltar a entrar depois de uma saída sem querer)
+  const last = JSON.parse(store.get('luz.last', 'null'));
+  if (!$('#code').value && last && Date.now() - last.t < 30 * 60 * 1000) $('#code').value = last.code;
+} catch {}
 
 let wakeLock = null;
 async function keepAwake() { try { if (!wakeLock || wakeLock.released) wakeLock = await navigator.wakeLock?.request('screen'); } catch {} }
@@ -458,11 +492,24 @@ if (LUZ.CAST_APP_ID !== 'CHANGE_ME') {
       overlay(T('c.connectingTV'));
     };
     ctx.addEventListener(cast.framework.CastContextEventType.SESSION_STATE_CHANGED, (e) => {
-      if (e.sessionState === cast.framework.SessionState.SESSION_RESUMED && !transport) startCast(ctx.getCurrentSession());
-      if (e.sessionState === cast.framework.SessionState.SESSION_ENDED && transport instanceof CastTransport) { transport = null; overlay(null); show('s-join'); }
+      if ((e.sessionState === cast.framework.SessionState.SESSION_RESUMED || e.sessionState === cast.framework.SessionState.SESSION_STARTED) && !transport) startCast(ctx.getCurrentSession());
+      if (e.sessionState === cast.framework.SessionState.SESSION_ENDED && transport instanceof CastTransport) {
+        transport.stop(); transport = null; overlay(null); inGame(false); show('s-join');
+        $('#join-err').textContent = T('c.castEnded', { b: $('#btn-cast span').textContent });
+      }
     });
+    // Já há ligação à TV (o jogador saiu e voltou)? Junta-se a ela: pedir uma sessão nova faria o Chrome
+    // reabrir a app na TV a meio da partida.
+    const sessaoAberta = () => {
+      const s = ctx.getCurrentSession();
+      return s && s.getSessionState?.() !== cast.framework.SessionState.SESSION_ENDED ? s : null;
+    };
+    const aberta = sessaoAberta();
+    if (aberta && !transport) startCast(aberta);
     $('#btn-cast').onclick = async () => {
       $('#join-err').textContent = '';
+      const ja = sessaoAberta();
+      if (ja) { if (!(transport instanceof CastTransport) || transport.session !== ja) startCast(ja); else transport.reconnect(); return; }
       try {
         const err = await ctx.requestSession(); if (err) throw err;
         const session = ctx.getCurrentSession(); if (!session) throw 'session';
