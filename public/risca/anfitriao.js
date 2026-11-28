@@ -38,6 +38,7 @@ export async function api(acao, dados = {}, ms = 6000) {
 let servico;
 // o que correu mal na última conversa com a Google Play (aparece em letra pequena no ecrã de desbloquear)
 export const diagPlay = { txt: '' };
+const navegador = () => (/SamsungBrowser/.test(navigator.userAgent) ? ' · Samsung Internet' : /EdgA|OPR|Firefox|YaBrowser|Brave/.test(navigator.userAgent) ? ' · ' + (navigator.userAgent.match(/EdgA|OPR|Firefox|YaBrowser|Brave/) || [''])[0] : '');
 const erroTxt = (e) => String(e?.name && e.name !== 'Error' ? `${e.name}: ${e.message || ''}` : e?.message || e).slice(0, 140);
 export async function servicoPlay() {
   if (servico !== undefined) return servico;
@@ -76,7 +77,7 @@ export async function comprasPlay() {
     const minhas = todas.filter((p) => p.itemId === ANFITRIAO.PRODUTO).map((p) => p.purchaseToken);
     if (!minhas.length) diagPlay.txt = `listPurchases: ${todas.length} compra(s)${todas.length ? ' (' + todas.map((p) => p.itemId).join(', ').slice(0, 60) + ')' : ''}`;
     return minhas;
-  } catch (e) { diagPlay.txt = 'listPurchases: ' + erroTxt(e); return []; }
+  } catch (e) { diagPlay.txt = 'listPurchases: ' + erroTxt(e) + navegador(); return []; }
 }
 
 // ---------------- textos ----------------
