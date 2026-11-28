@@ -75,8 +75,80 @@ export class Som {
     const M = { off: [0, 0, 0, 0, 0.11], lobby: [0.38, 0.5, 0, 0, 0.11], night: [0.5, 0.9, 0.1, 0, 0.11], fog: [0.5, 1.6, 0.12, 0.3, 0.09], danger: [0.6, 1.2, 0.16, 1, 0.2], meeting: [0.18, 0.5, 0, 0, 0.11] }[m] || [0, 0, 0, 0, 0.11];
     const t = c.currentTime, to = (p, v) => { p.cancelScheduledValues(t); p.setTargetAtTime(v, t, 0.8); };
     to(a.master.gain, M[0]); to(a.wind.gain, M[1]); to(a.drone.gain, M[2]); to(a.tense.gain, M[3]); to(a.lfo.frequency, M[4]);
-    clearTimeout(this.noteT);
-    if (m === 'night' || m === 'fog' || m === 'lobby') this.nota();
+    clearTimeout(this.noteT); clearTimeout(this.portoT);
+    if (m === 'night' || m === 'fog' || m === 'lobby') { this.nota(); this.porto(); }
+  }
+
+  // ---------------- sons de porto ----------------
+  // Gaivotas, o sino de um barco, a boia, os cabos a bater nos mastros e uma buzina ao longe. Aparecem ao acaso,
+  // espaçados e baixinho, cada um do seu lado. Não tocam nas reuniões nem com o farol apagado.
+  saida(pan = 0, vol = 1) {
+    const c = this.ctx, g = c.createGain(); g.gain.value = vol;
+    let end = g;
+    if (c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = pan; g.connect(p); end = p; }
+    end.connect(this.amb?.comp || c.destination);
+    return g;
+  }
+  gaivota(pan, vol) {
+    const c = this.ctx, out = this.saida(pan, vol), n = 2 + Math.floor(Math.random() * 4), base = 1150 + Math.random() * 350;
+    const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 2100; f.Q.value = 1.1; f.connect(out);
+    let t = c.currentTime + 0.05;
+    for (let i = 0; i < n; i++) {
+      const d = i === 0 ? 0.55 : 0.2 + Math.random() * 0.16, o = c.createOscillator(), g = c.createGain();
+      o.type = 'sawtooth';
+      // cada grito sobe depressa e cai devagar; os últimos são mais curtos e mais graves
+      const top = base * (1.45 - i * 0.04);
+      o.frequency.setValueAtTime(base * 0.8, t); o.frequency.linearRampToValueAtTime(top, t + d * 0.25); o.frequency.exponentialRampToValueAtTime(base * 0.7, t + d);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.5, t + d * 0.2); g.gain.linearRampToValueAtTime(0.35, t + d * 0.6); g.gain.linearRampToValueAtTime(0, t + d);
+      o.connect(g); g.connect(f); o.start(t); o.stop(t + d + 0.02);
+      t += d + 0.05 + Math.random() * 0.1;
+    }
+  }
+  // sino: parciais desafinadas como num sino a sério, cada uma a morrer ao seu ritmo
+  sino(f, when, dur, out) {
+    const c = this.ctx, t = c.currentTime + when;
+    [[1, 1, 1], [2.0, 0.6, 0.7], [2.76, 0.45, 0.5], [5.4, 0.25, 0.25], [8.93, 0.12, 0.15]].forEach(([m, v, k]) => {
+      const o = c.createOscillator(), g = c.createGain(); o.frequency.value = f * m;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * 0.25, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0005, t + dur * k);
+      o.connect(g); g.connect(out); o.start(t); o.stop(t + dur * k + 0.05);
+    });
+  }
+  sinoDeBordo(pan, vol) { // badaladas aos pares, como a marcar o quarto
+    const out = this.saida(pan, vol), pares = 1 + Math.floor(Math.random() * 3);
+    for (let i = 0; i < pares; i++) { this.sino(1320, i * 1.5, 2.2, out); this.sino(1320, i * 1.5 + 0.38, 2.4, out); }
+  }
+  boia(pan, vol) { // a boia balança com a ondulação: toques soltos e irregulares
+    const out = this.saida(pan, vol); let t = 0;
+    for (let i = 0, n = 2 + Math.floor(Math.random() * 3); i < n; i++) { this.sino(620, t, 3.2, out); t += 0.9 + Math.random() * 1.6; }
+  }
+  mastros(pan, vol) { // cabos a bater nos mastros dos barcos atracados
+    const out = this.saida(pan, vol), f = 2300 + Math.random() * 900, passo = 0.16 + Math.random() * 0.1; let t = 0;
+    for (let i = 0, n = 5 + Math.floor(Math.random() * 7); i < n; i++) { this.sino(f * (0.98 + Math.random() * 0.04), t, 0.12, out); t += passo * (0.8 + Math.random() * 0.5); }
+  }
+  buzina(pan, vol) { // navio ao longe
+    const c = this.ctx, out = this.saida(pan, vol), t = c.currentTime + 0.05, d = 2.6;
+    const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 420; f.connect(out);
+    for (const hz of [98, 147.5]) {
+      const o = c.createOscillator(), g = c.createGain(); o.type = 'sawtooth'; o.frequency.value = hz;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.4, t + 0.35); g.gain.setValueAtTime(0.4, t + d - 0.6); g.gain.linearRampToValueAtTime(0, t + d);
+      o.connect(g); g.connect(f); o.start(t); o.stop(t + d + 0.05);
+    }
+  }
+  porto() {
+    this.portoT = setTimeout(() => {
+      const c = this.ctx, m = this.moodNow;
+      if (c && c.state === 'running' && this.amb) {
+        const pan = Math.random() * 1.6 - 0.8, longe = 0.55 + Math.random() * 0.45, r = Math.random();
+        // com nevoeiro há menos gaivotas e ouve-se mais a boia e a buzina
+        if (m === 'fog') { if (r < 0.4) this.buzina(pan, 0.45 * longe); else if (r < 0.8) this.boia(pan, 0.55 * longe); else this.gaivota(pan, 0.3 * longe); }
+        else if (r < 0.42) this.gaivota(pan, 0.55 * longe);
+        else if (r < 0.62) this.mastros(pan, 0.45 * longe);
+        else if (r < 0.8) this.boia(pan, 0.5 * longe);
+        else if (r < 0.93) this.sinoDeBordo(pan, 0.55 * longe);
+        else this.buzina(pan, 0.4 * longe);
+      }
+      this.porto();
+    }, 5000 + Math.random() * 8000);
   }
   // de vez em quando, duas notas calmas ao longe
   nota() {
