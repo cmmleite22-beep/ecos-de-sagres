@@ -15,6 +15,9 @@ const CHOOSE_S = 15, REVEAL_S = 7, FINAL_S = 60, VOTE_S = 25, PGUESS_S = 35, PSH
 const OFFLINE_KEEP_S = 180;  // quem sai a meio tem 3 minutos para voltar com o mesmo lugar
 const DRAWER_WAIT_S = 15;   // quem desenha e perde a ligação tem 15 s para voltar
 const LOW_PLAYERS_S = 45;    // com menos de 2 ligados durante este tempo, volta à sala de espera
+const SAVE_KEY = 'risca.partida', RESUME_S = 300, RESUME_WAIT_S = 15; // partida guardada para o caso de a TV reiniciar
+// No Chromecast a app reaberta é uma página nova, por isso guarda-se no localStorage; num navegador basta o separador (recarregar).
+const cofre = () => { try { return window.IS_CAST ? localStorage : sessionStorage; } catch { return null; } };
 const REACTS = ['👏', '😂', '🤯', '🔥', '🎨', '❤️', '🤔', '😱'];
 const MODES = ['classico', 'equipas', 'passa'];
 
@@ -38,6 +41,48 @@ export class Jogo {
     net.on('msg', (id, m) => this.onMsg(id, m));
     net.on('room', (code) => this.hud.setRoom(code));
     setInterval(() => this.tick(), 200);
+    this.restaurar();
+  }
+  // ---------------- partida guardada ----------------
+  // Se a app da TV for reaberta a meio (p. ex. um telemóvel que volta a ligar-se ao Chromecast e a relança),
+  // a partida volta: os jogadores reentram com a mesma chave e ficam com os pontos; recomeça na vez de quem desenhava.
+  guardar() {
+    try {
+      if (this.phase === 'lobby' || this.phase === 'final' || this.phase === 'vote' || this.passa) { if (!this.retomar) cofre()?.removeItem(SAVE_KEY); return; }
+      const t = this.turn, key = (id) => this.players.get(id)?.key || '';
+      const queue = (this.phase === 'reveal' ? this.queue : [t?.drawer, ...this.queue]).map(key).filter(Boolean);
+      cofre()?.setItem(SAVE_KEY, JSON.stringify({
+        at: Date.now(), settings: this.settings, round: this.round, queue, used: [...this.used], salaAberta: this.salaAberta || null,
+        players: this.list.filter((p) => p.key).map((p) => ({ key: p.key, name: p.name, color: p.color, score: p.score, team: p.team, kid: !!p.kid })),
+      }));
+    } catch {}
+  }
+  restaurar() {
+    let d; try { d = JSON.parse(cofre()?.getItem(SAVE_KEY) || 'null'); } catch {}
+    if (!d || !(Date.now() - d.at < RESUME_S * 1000) || !Array.isArray(d.players) || d.players.length < RISCA.MIN_PLAYERS) return;
+    Object.assign(this.settings, d.settings || {});
+    const now = performance.now();
+    d.players.forEach((q, i) => {
+      const id = 'r_' + i;
+      this.players.set(id, { id, key: q.key, name: q.name, color: q.color, score: q.score | 0, guessed: false, gain: 0, team: q.team | 0, online: false, leftAt: now, kid: !!q.kid });
+      this.order.push(id);
+    });
+    const byKey = (k) => this.list.find((p) => p.key === k)?.id;
+    this.round = Math.max(1, d.round | 0);
+    this.queue = (d.queue || []).map(byKey).filter(Boolean);
+    this.used = new Set(d.used || []);
+    if (d.salaAberta) this.salaAberta = d.salaAberta;
+    this.retomar = { since: now, keys: new Set(d.players.map((q) => q.key)) };
+    traduzirPagina(this.settings.lang);
+    setTimeout(() => this.hud.toast(this.t('tv.resuming')), 500);
+  }
+  // volta à partida guardada (sozinho quando todos voltaram, ou 15 s depois de haver jogadores que cheguem, ou quando o chefe carrega em Começar)
+  retomarJogo() {
+    if (!this.retomar) return;
+    this.retomar = null;
+    for (const p of this.list) if (!p.online) p.leftAt = performance.now();
+    this.addFeed('sys', this.t('tv.resumed'));
+    this.nextTurn();
   }
   // textos na língua do jogo
   t(key, vars) { return tr(this.settings.lang, key, vars); }
@@ -236,6 +281,13 @@ export class Jogo {
 
   // ---------------- fluxo do jogo ----------------
   startGame() {
+    if (this.retomar) {
+      // só retoma se voltaram pelo menos 2 jogadores da partida guardada; senão é um jogo novo
+      const voltaram = this.online.filter((p) => this.retomar.keys.has(p.key)).length;
+      if (voltaram >= RISCA.MIN_PLAYERS) { this.retomarJogo(); return; }
+      this.retomar = null;
+      try { cofre()?.removeItem(SAVE_KEY); } catch {}
+    }
     // quem está desligado na sala de espera sai; os outros começam do zero
     for (const p of this.list) if (!p.online) this.remove(p);
     if (this.players.size < RISCA.MIN_PLAYERS) return;
@@ -296,6 +348,7 @@ export class Jogo {
     this.phase = phase;
     this.phaseEnd = performance.now() + secs * 1000;
     this.phaseDur = secs;
+    this.guardar();
     this.lastTick = -1;
     this.hud.render();
     this.sendAll();
@@ -305,6 +358,14 @@ export class Jogo {
   tick() {
     const now = performance.now();
     // quem saiu há muito tempo perde o lugar
+    if (this.retomar) {
+      const waited = (now - this.retomar.since) / 1000;
+      if (waited > OFFLINE_KEEP_S) { this.retomar = null; this.toLobby(); return; }
+      const on = this.online.filter((p) => this.retomar.keys.has(p.key)).length;
+      if (on >= RISCA.MIN_PLAYERS && (on === this.retomar.keys.size || (this.retomar.ready && now - this.retomar.ready > RESUME_WAIT_S * 1000))) { this.retomarJogo(); return; }
+      if (on >= RISCA.MIN_PLAYERS) this.retomar.ready ||= now; else this.retomar.ready = 0;
+      return;
+    }
     const keep = (this.phase === 'lobby' ? 60 : OFFLINE_KEEP_S) * 1000;
     for (const p of this.list) {
       if (!p.online && p.leftAt && now - p.leftAt > keep) { this.remove(p); this.lobbyChanged(); }
@@ -412,6 +473,8 @@ export class Jogo {
   }
   toLobby(msg) {
     clearTimeout(this.allT);
+    this.retomar = null;
+    try { cofre()?.removeItem(SAVE_KEY); } catch {}
     this.phase = 'lobby'; this.turn = null; this.round = 0; this.queue = []; this.passa = null;
     for (const p of this.list) if (!p.online) this.remove(p);
     for (const p of this.players.values()) { p.score = 0; p.gain = 0; p.guessed = false; }
