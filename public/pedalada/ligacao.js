@@ -64,6 +64,7 @@
         servicos: ev.servicos || [],
         funcionalidades: self._leituras[hex4(U.funcionalidades)],
         gama: self._leituras[hex4(U.gamaResistencia)],
+        gamaInclinacao: self._leituras[hex4(U.gamaInclinacao)],
       };
     });
   };
@@ -86,7 +87,7 @@
   TransporteWeb.prototype.ligar = function (todos) {
     var self = this;
     var pedido = todos
-      ? { acceptAllDevices: true, optionalServices: [U.servico, 0x180d, 0x1818, 0x180a] }
+      ? { acceptAllDevices: true, optionalServices: [U.servico, 0x180d, 0x1818, 0x180a, 0x1814] }
       : { filters: [{ services: [U.servico] }], optionalServices: [0x180d, 0x1818, 0x180a] };
     var info = { ftms: false, servicos: [] };
     return navigator.bluetooth.requestDevice(pedido).then(function (disp) {
@@ -120,8 +121,10 @@
         }).catch(function () {});
       }
       return ler(U.funcionalidades).then(function (b) { info.funcionalidades = b; return ler(U.gamaResistencia); })
-        .then(function (b) { info.gama = b; return subscrever(U.pontoControlo); })
+        .then(function (b) { info.gama = b; return ler(U.gamaInclinacao); })
+        .then(function (b) { info.gamaInclinacao = b; return subscrever(U.pontoControlo); })
         .then(function () { return subscrever(U.dadosBicicleta); })
+        .then(function () { return subscrever(U.dadosPassadeira); })
         .then(function () { return subscrever(U.estado); })
         .then(function () { return info; });
     });
@@ -153,6 +156,15 @@
     var simulacao = this.opcoes.semSimulacao ? 0 : (1 << 13);
     var feat = new Uint8Array(8);
     var dv = new DataView(feat.buffer);
+    if (this.opcoes.passadeira) {
+      // passadeira de demonstração: anda a ~9 km/h e aceita inclinação de 0 a 12 %
+      dv.setUint32(4, this.opcoes.semInclinacao ? 0 : (1 << 1), true);
+      var gi = new Uint8Array(6), gv = new DataView(gi.buffer);
+      gv.setInt16(0, 0, true); gv.setInt16(2, 120, true); gv.setUint16(4, 5, true);
+      this._t = 0; this._dist = 0; this.inclinacao = 0;
+      this._relogio = setInterval(function () { self._passoPassadeira(); }, 250);
+      return Promise.resolve({ nome: 'Passadeira de demonstração', ftms: true, servicos: [FTMS.uuid128(U.servico)], funcionalidades: feat, gamaInclinacao: gi });
+    }
     dv.setUint32(0, (1 << 1) | (1 << 7) | (1 << 14), true);
     dv.setUint32(4, (1 << 2) | simulacao, true);
     var gama = new Uint8Array(6);
@@ -174,12 +186,23 @@
     this.ultimo = { velocidade: vel, cadencia: cad, potencia: Math.round(pot), resistencia: Math.round(this.nivel / 10), distancia: this._dist };
     this.aoDados(U.dadosBicicleta, FTMS.montarDadosBicicleta(this.ultimo));
   };
+  TransporteSimulado.prototype._passoPassadeira = function () {
+    this._t += 0.25;
+    var base = this.opcoes.velocidade == null ? 9 : this.opcoes.velocidade;
+    var vel = this.ritmo ? Math.max(0, base + 0.6 * Math.sin(this._t / 7)) * Math.min(1, this._t / 3) : 0;
+    this._dist += (vel / 3.6) * 0.25;
+    this.ultimo = { velocidade: vel, distancia: this._dist, inclinacaoMaquina: this.inclinacao };
+    this.aoDados(U.dadosPassadeira, FTMS.montarDadosPassadeira(this.ultimo));
+  };
   TransporteSimulado.prototype.escrever = function (curto, bytes) {
     var self = this;
     this.registo.push(FTMS.bytesParaHex(bytes));
     var op = bytes[0];
     var res = 1;
-    if (op === 0x11) {
+    if (op === 0x03) {
+      if (!this.opcoes.passadeira || this.opcoes.semInclinacao) res = 2;
+      else this.inclinacao = new DataView(bytes.buffer, bytes.byteOffset).getInt16(1, true) / 10;
+    } else if (op === 0x11) {
       if (this.opcoes.semSimulacao) res = 2;
       else this.inclinacao = new DataView(bytes.buffer, bytes.byteOffset).getInt16(3, true) / 100;
     } else if (op === 0x04) {
@@ -191,8 +214,11 @@
   TransporteSimulado.prototype.desligar = function () { clearInterval(this._relogio); };
 
   // ---------- Controlo FTMS da bicicleta ----------
-  function Bicicleta(transporte) {
+  // passadeira = true: é uma passadeira de corrida. A app só lhe lê a velocidade e, se ela deixar,
+  // muda a inclinação. Nunca manda arrancar, parar nem mudar a velocidade do tapete.
+  function Bicicleta(transporte, passadeira) {
     this.t = transporte;
+    this.passadeira = !!passadeira;
     this.dados = {};
     this.modo = 'manual'; // 'simulacao' | 'resistencia' | 'manual'
     this.gama = null;
@@ -212,6 +238,12 @@
     if (c === U.dadosBicicleta) {
       var d = FTMS.lerDadosBicicleta(bytes);
       for (var k in d) this.dados[k] = d[k];
+      this.dados.recebido = Date.now();
+      this.aoDados(this.dados);
+    } else if (c === U.dadosPassadeira) {
+      var dp = FTMS.lerDadosPassadeira(bytes);
+      for (var kp in dp) this.dados[kp] = dp[kp];
+      this.dados.passadeira = true;
       this.dados.recebido = Date.now();
       this.aoDados(this.dados);
     } else if (c === U.pontoControlo) {
@@ -242,6 +274,17 @@
     this.funcionalidades = feat;
     this.gama = FTMS.lerGamaResistencia(info.gama);
     if (!info.ftms) { this.modo = 'manual'; this.aoMudarModo(this.modo); return Promise.resolve(this.modo); }
+    if (this.passadeira) {
+      this.gamaInclinacao = FTMS.lerGamaInclinacao(info.gamaInclinacao);
+      if (!(feat && feat.alvoInclinacao)) { this.modo = 'manual'; this.aoMudarModo(this.modo); return Promise.resolve(this.modo); }
+      if (!this.gamaInclinacao) this.gamaInclinacao = { min: 0, max: 10, passo: 0.5 };
+      return this._comando(FTMS.cmd.pedirControlo()).then(function (r) {
+        self.controlo = r;
+        self.modo = 'inclinacao';
+        self.aoMudarModo(self.modo);
+        return self.modo;
+      });
+    }
     return this._comando(FTMS.cmd.pedirControlo()).then(function (r) {
       self.controlo = r;
       return self._comando(FTMS.cmd.iniciar());
@@ -263,6 +306,7 @@
   Bicicleta.prototype.definirInclinacao = function (inclinacao, fracao, forcar) {
     if (this.modo === 'manual') return;
     var agora = Date.now();
+    if (this.modo === 'inclinacao') return this._inclinarPassadeira(inclinacao, forcar);
     var valor = this.modo === 'simulacao' ? Math.round(inclinacao * 10) / 10 : FTMS.resistenciaDaFracao(this.gama, fracao);
     var mudou = this.ultimaInclinacao === null || Math.abs(valor - this.ultimaInclinacao) >= (this.modo === 'simulacao' ? 0.3 : 1);
     if (!forcar && !mudou && agora - this.ultimoEnvio < 10000) return;
@@ -287,8 +331,38 @@
       if (self.pendente) { var p = self.pendente; self.pendente = null; self.definirInclinacao(p[0], p[1]); }
     });
   };
+  // Passadeira: a inclinação muda devagar (o motor é lento), no máximo de 4 em 4 segundos,
+  // nunca abaixo de 0 % e sempre dentro da gama que a máquina anuncia.
+  Bicicleta.prototype.inclinacaoPassadeira = function (inclinacao) {
+    var g = this.gamaInclinacao || { min: 0, max: 10, passo: 0.5 };
+    var v = Math.max(Math.max(0, g.min), Math.min(g.max, inclinacao));
+    return Math.round(Math.round(v / g.passo) * g.passo * 10) / 10;
+  };
+  Bicicleta.prototype._inclinarPassadeira = function (inclinacao, forcar) {
+    var agora = Date.now();
+    var valor = this.inclinacaoPassadeira(inclinacao);
+    if (valor === this.ultimaInclinacao) return;
+    if (!forcar && agora - this.ultimoEnvio < 4000) return;
+    if (this.ocupada) return;
+    this.ocupada = true;
+    this.ultimaInclinacao = valor;
+    this.ultimoEnvio = agora;
+    this.valorEnviado = valor;
+    var self = this;
+    this._comando(FTMS.cmd.inclinacaoAlvo(valor)).then(function (r) {
+      self.ocupada = false;
+      if (!r.ok && r.codigo === 5) self._comando(FTMS.cmd.pedirControlo());
+      else if (!r.ok && r.codigo === 2) { self.modo = 'manual'; self.aoMudarModo(self.modo); }
+      if (!r.ok) self.registoErros.push(r.texto);
+    });
+  };
   Bicicleta.prototype.desligar = function () {
     var self = this;
+    if (this.passadeira) {
+      // não manda parar o tapete: só volta a pôr a passadeira plana
+      var plano = this.modo === 'inclinacao' && this.ultimaInclinacao ? this._comando(FTMS.cmd.inclinacaoAlvo(this.inclinacaoPassadeira(0))) : Promise.resolve();
+      return plano.then(function () { self.t.desligar(); }, function () { self.t.desligar(); });
+    }
     var fim = this.modo === 'manual' ? Promise.resolve() : this._comando(FTMS.cmd.simulacao(0)).then(function () { return self._comando(FTMS.cmd.parar()); });
     return fim.then(function () { self.t.desligar(); }, function () { self.t.desligar(); });
   };

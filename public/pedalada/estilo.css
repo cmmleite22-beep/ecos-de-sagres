@@ -239,3 +239,42 @@ input[type=range] { width: 100%; accent-color: var(--ouro2); height: 28px; }
 .pp-zona { display: flex; align-items: center; gap: 7px; font-size: 13px; }
 .pp-zona i { width: 10px; height: 10px; border-radius: 50%; flex: none; }
 .pp-zona b { width: 22px; } .pp-zona span { color: var(--suave); flex: 1; } .pp-zona em { white-space: nowrap; font-style: normal; font-variant-numeric: tabular-nums; color: var(--texto); }
+
+/* perfis de ciclista */
+.perfis h3 { margin: 0; font-size: 16px; }
+.perfis-topo { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.ligacao { background: none; border: 0; color: var(--suave); font-size: 12px; text-decoration: underline; padding: 4px 6px; }
+.ligacao.perigo { color: #ff9aa4; }
+.lista-perfis { display: flex; gap: 10px; flex-wrap: wrap; }
+.perfil { display: flex; align-items: center; gap: 9px; padding: 7px 14px 7px 7px; border-radius: 999px; border: 1px solid var(--linha2); background: var(--cartao2); color: var(--texto); font-weight: 650; font-size: 14px; transition: border-color .2s, box-shadow .2s, transform .15s; }
+.perfil i { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 800; background: rgba(140, 170, 220, .22); color: var(--texto); }
+.perfil.ativo { border-color: var(--ouro); box-shadow: 0 0 18px rgba(255, 150, 70, .3); }
+.perfil.ativo i { background: linear-gradient(180deg, var(--ouro), var(--ouro2)); color: #1c1206; }
+.perfil.novo { border-style: dashed; color: var(--suave); }
+.perfil:active { transform: scale(.96); }
+.campo { width: 100%; box-sizing: border-box; padding: 13px 14px; border-radius: 14px; border: 1px solid var(--linha); background: rgba(8, 12, 20, .6); color: var(--texto); font-size: 17px; outline: none; margin-top: 6px; }
+.campo:focus { border-color: var(--ouro); }
+.lista-perfis + .ajuda { margin-top: 12px; }
+
+/* aspeto do ciclista */
+.ciclista-opcoes { margin-top: 14px; display: grid; gap: 10px; }
+.linha-opcao { display: flex; align-items: center; gap: 12px; }
+.linha-opcao > span { width: 68px; flex: none; font-size: 12px; color: var(--suave); text-transform: uppercase; letter-spacing: .8px; }
+.segmentos { display: flex; border: 1px solid var(--linha2); border-radius: 12px; overflow: hidden; }
+.segmento { background: none; border: 0; color: var(--suave); padding: 8px 14px; font-weight: 650; font-size: 13px; }
+.segmento + .segmento { border-left: 1px solid var(--linha2); }
+.segmento.ativo { background: linear-gradient(180deg, var(--ouro), var(--ouro2)); color: #1c1206; }
+.amostras { display: flex; gap: 8px; flex-wrap: wrap; }
+.amostra { width: 28px; height: 28px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .18); padding: 0; transition: transform .15s; }
+.amostra.ativo { border-color: var(--ouro); box-shadow: 0 0 0 2px rgba(255, 196, 107, .35), 0 0 14px rgba(255, 150, 70, .45); transform: scale(1.12); }
+.ciclista-opcoes + .ajuda { margin-top: 12px; }
+
+/* ---------- atividade (bicicleta ou corrida) e corrida na passadeira ---------- */
+.segmentos.atividade { align-self: flex-start; margin: 0 0 12px; background: rgba(255, 255, 255, .04); }
+.segmentos.atividade .segmento { padding: 11px 22px; font-size: 16px; font-weight: 700; }
+.linha-meta { margin: 0 0 14px; flex-wrap: wrap; }
+.linha-meta > span { width: auto; }
+.controlo-vel { position: absolute; left: 50%; top: 34%; transform: translateX(-50%); display: flex; align-items: center; gap: 16px; padding: 10px 14px; }
+.controlo-vel > div { text-align: center; min-width: 120px; }
+.controlo-vel b { display: block; font-size: 34px; font-weight: 800; line-height: 1; }
+.controlo-vel small { color: var(--suave); font-size: 12px; }

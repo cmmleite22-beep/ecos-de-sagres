@@ -51,3 +51,23 @@ por isso para atualizar é preciso desinstalar a versão anterior.
   (amostras de 1 em 1 segundo). O limiar (FTP) é o maior entre a melhor hora e 95 % dos melhores 20 min
   (ou 90 % de 10 min, ou 82 % de 5 min) e as zonas são percentagens do FTP.
 - As pedaladas podem ser apagadas uma a uma (na janela das voltas) ou todas, sempre com um segundo toque.
+- Perfis de ciclista, sem password: cada um tem o seu histórico, peso, dificuldade e perfil de potência
+  (chaves `pedalada.p.<id>.*`; o primeiro perfil usa as chaves antigas).
+- Ciclista configurável por perfil (`ciclista`: tipo homem/mulher/criança, cores da camisola, pele e cabelo);
+  `mundo.definirCiclista()` recria o modelo, e a TV recebe-o na mensagem `circuito`.
+- A procura Bluetooth só lista dispositivos FTMS ou com nome de bicicleta/rolo; «Mostrar tudo» tira o filtro.
+
+## Corrida na passadeira
+
+- No início escolhe-se a atividade: **Bicicleta** ou **Corrida** (`pedalada.atividade`). Na corrida a app liga-se a uma
+  passadeira Bluetooth FTMS: lê a velocidade em *Treadmill Data* (0x2ACD) e, se a passadeira aceitar, muda-lhe a
+  inclinação (comando 0x03, dentro da gama 0x2AD5, nunca abaixo de 0 %, no máximo de 4 em 4 s).
+- **Segurança:** a app nunca manda arrancar, parar nem mudar a velocidade do tapete. A velocidade é sempre a que a
+  pessoa escolhe na passadeira.
+- Passadeira sem FTMS ou que não envia a velocidade: aparecem os botões + e − para escolher a velocidade no ecrã.
+- Distância da corrida: 2, 5, 10, 21 km ou sem fim, sobre qualquer circuito. Parciais de 1 em 1 km, ritmo em min/km,
+  calorias pelas fórmulas do ACSM (andar/correr, com inclinação). As corridas não entram no perfil de potência.
+- No mundo 3D (`mundo.definirModo('corrida')`) o jogador é um corredor com as cores do perfil; há outros corredores e
+  ciclistas na estrada e pessoas a caminhar no passeio, nos dois sentidos. A TV recebe `corrida` na mensagem `circuito`.
+- Câmaras: há uma vista nova «Atrás, de longe», e a imagem sobe metade da altura do painel (`painel` em
+  `mundo.atualizar`) para o ciclista não ficar tapado. Balizas com refletor de 8 em 8 m dão a noção de velocidade.

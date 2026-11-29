@@ -83,6 +83,19 @@
     f.connect(fl); fl.connect(g); g.connect(mestre); f.start();
   }
 
+  // passo de corrida no alcatrão: um baque curto e abafado
+  var proxPasso = 0;
+  function passo(v) {
+    if (!ctx || !mestre) return;
+    var t = ctx.currentTime, n = Math.floor(ctx.sampleRate * 0.07);
+    var buf = ctx.createBuffer(1, n, ctx.sampleRate), dados = buf.getChannelData(0);
+    for (var i = 0; i < n; i++) dados[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
+    var src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    src.buffer = buf; f.type = 'lowpass'; f.frequency.value = 420 + Math.random() * 160;
+    g.gain.value = Math.min(0.5, 0.16 + v * 0.06);
+    src.connect(f); f.connect(g); g.connect(mestre); src.start(t);
+  }
+
   function iniciar(cenario) {
     try {
       if (!ctx) {
@@ -124,13 +137,17 @@
     var t = ctx.currentTime;
     mestre.gain.setTargetAtTime(ligado && !e.mudo ? 0.9 : 0, t, 0.3);
     var v = e.pausa ? 0 : e.v || 0, cad = e.pausa ? 0 : e.cad || 0, k = Math.min(1, v / 16);
-    alvo(camadas.pneus, 0.05 + k * 0.5 * (v > 0.3 ? 1 : 0), 0.7 + k * 0.9, 260 + v * 85);
+    if (e.corrida) { // a correr não há pneus nem corrente: só o ar e a natureza, e os passos
+      cad = 0;
+      alvo(camadas.pneus, 0);
+      if (v > 0.6 && t > proxPasso) { proxPasso = t + 1 / Math.max(1.4, Math.min(3.2, 1.5 + v * 0.42)); passo(v); }
+    } else alvo(camadas.pneus, 0.05 + k * 0.5 * (v > 0.3 ? 1 : 0), 0.7 + k * 0.9, 260 + v * 85);
     alvo(camadas.ar, Math.pow(k, 1.6) * 0.34, 1, 500 + v * 120);
     alvo(camadas.vento, Math.pow(k, 1.4) * 0.5 + (amb.brisa || 0) * 0.35 + (e.altitude > 1300 ? 0.2 : 0), 0.8 + k * 0.5, 600 + v * 150);
     alvo(camadas.corrente, cad > 20 && v > 0.5 ? 0.05 + Math.min(1, cad / 110) * 0.1 : 0);
     if (camadas.corrente && camadas.corrente.lfo) camadas.corrente.lfo.frequency.setTargetAtTime(Math.max(0.5, cad / 30), t, 0.2);
     // roda livre: só quando se deixa de pedalar e a bicicleta ainda anda
-    var livre = cad < 8 && v > 1.2;
+    var livre = !e.corrida && cad < 8 && v > 1.2;
     if (camadas.rodalivre) { alvo(camadas.rodalivre, livre ? 0.3 : 0, 0.45 + v / 9); camadas.rodalivre.filtro.frequency.value = 900; }
     if (e.mudanca && ultimaMud && (e.mudanca.prato !== ultimaMud.prato || e.mudanca.carreto !== ultimaMud.carreto) && v > 1) mudanca();
     ultimaMud = e.mudanca ? { prato: e.mudanca.prato, carreto: e.mudanca.carreto } : ultimaMud;
