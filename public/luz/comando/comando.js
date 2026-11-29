@@ -9,6 +9,7 @@ import { LINGUAS, tr, traduzirPagina, detectarLingua, linguaValida, sala } from 
 import { abrir, segurar } from './minijogos.js';
 import { montarSair } from '../../shared/sair.js';
 import { BONE } from '../bone.js';
+import { ANFITRIAO, api, servicoPlay, precoPlay, comprarPlay, comprasPlay, diagPlay } from '../anfitriao.js';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => document.querySelectorAll(s);
@@ -155,11 +156,15 @@ function onMessage(m) {
       overlay(null);
       sair.ligado(true);
       if (!st || st.phase === 'lobby') show('s-lobby');
+      enviarPasse();
       break;
     case 'closed': largar(T('x.closed')); break; // o anfitrião desligou a TV
     case 'lobby': lobby = m; renderLobby(); break;
     case 'st': onState(m); break;
     case 'buzz': vib(m.ms || 40); break;
+    case 'paywall': estadoAnf = { ...(estadoAnf || {}), pago: false, restantes: 0, salasGratis: m.n || ANFITRIAO.PARTIDAS_GRATIS }; renderAnf(); abrirPagamento(); break;
+    case 'locked': toast(T('a.leaderNeeds')); break;
+    case 'gratis': estadoAnf = { ...(estadoAnf || {}), pago: false, restantes: m.restantes, salasGratis: m.n }; renderAnf(); break;
     case 'error':
       if (transport?.waitHost && transport.waitHost++ < 60) { setTimeout(() => transport?.retryHost?.(), 3000); break; }
       $('#join-err').textContent = m.code === 'full' ? T('c.full') : m.code === 'started' ? T('c.started') : (m.reason || '');
@@ -189,6 +194,7 @@ function renderLobby() {
   const n = lobby.players.filter((p) => p.online).length;
   $('#btn-start').disabled = !lobby.canStart;
   $('#start-info').textContent = n < LUZ.MIN_PLAYERS ? T(leader ? 'c.needMoreBots' : 'c.needMore', { n: LUZ.MIN_PLAYERS - n }) : '';
+  renderAnf();
 }
 const sendSettings = () => {
   const m = { t: 'settings', lang: $('#o-lang').value };
@@ -596,5 +602,99 @@ if (LUZ.CAST_APP_ID !== 'CHANGE_ME') {
   s.src = 'https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1';
   document.head.appendChild(s);
 }
+// ---------------- partidas grátis e desbloquear o jogo (ver ../anfitriao.js) ----------------
+// passe = prova de que este telemóvel comprou o jogo (dado pela função na nuvem depois de confirmar com a Google)
+const passe = { get: () => store.get('luz.passe', ''), set: (p) => store.set('luz.passe', p) };
+let estadoAnf = null; // { pago, restantes, salasGratis } ou null enquanto o servidor não responde
+function enviarPasse() { if (passe.get()) send({ t: 'anfitriao', passe: passe.get() }); }
+async function atualizarAnfitriao() {
+  if (!ANFITRIAO.ATIVO) return;
+  const r = await api('estado', { key: KEY, ...(passe.get() ? { passe: passe.get() } : {}) });
+  if (r) estadoAnf = r;
+  renderAnf();
+}
+function renderAnf() {
+  const box = $('#anf');
+  const mostrar = ANFITRIAO.ATIVO && !!lobby && amLeader() && (!!passe.get() || !!estadoAnf);
+  box.classList.toggle('hidden', !mostrar);
+  if (!mostrar) return;
+  let line, unlock = false;
+  if (passe.get() || estadoAnf?.pago) line = T('a.paid');
+  else { line = estadoAnf.restantes > 0 ? T('a.trial', { r: estadoAnf.restantes, n: estadoAnf.salasGratis }) : T('a.trial0'); unlock = true; }
+  $('#anf-line').textContent = line;
+  $('#anf-unlock').classList.toggle('hidden', !unlock);
+}
+async function abrirPagamento() {
+  const n = estadoAnf?.salasGratis || ANFITRIAO.PARTIDAS_GRATIS;
+  $('#pay-why').textContent = estadoAnf && estadoAnf.restantes > 0 ? T('a.trial', { r: estadoAnf.restantes, n }) : T('a.trialOver', { n });
+  payMsg('');
+  const svc = await servicoPlay();
+  $('#pay-buy').classList.toggle('hidden', !svc);
+  $('#pay-restore').classList.toggle('hidden', !svc);
+  $('#pay-store').classList.toggle('hidden', !!svc);
+  $('#pay-app').classList.toggle('hidden', !!svc);
+  $('#pay-store').href = ANFITRIAO.LOJA;
+  $('#pay-buy').textContent = T('a.buyNoPrice');
+  $('#pay').classList.remove('hidden');
+  if (svc) { const p = await precoPlay(LANG); if (p) $('#pay-buy').textContent = T('a.buy', { p }); }
+}
+function fecharPagamento() { $('#pay').classList.add('hidden'); }
+function payMsg(text, cls = '') { $('#pay-msg').textContent = text; $('#pay-msg').className = 'hint ' + cls; }
+// confirma um token de compra na função na nuvem e guarda o passe
+async function confirmarCompra(token) {
+  const r = await api('comprar', { key: KEY, purchaseToken: token }, 15000);
+  if (r?.ok && r.passe) {
+    passe.set(r.passe); store.set('luz.compra', '');
+    estadoAnf = { ...(estadoAnf || {}), pago: true };
+    return 'ok';
+  }
+  if (!r) { store.set('luz.compra', token); return 'offline'; } // tenta outra vez mais tarde
+  return r.estado === 'pendente' ? 'pendente' : 'falhou';
+}
+function desbloqueado() {
+  fecharPagamento();
+  toast(T('a.done'));
+  enviarPasse();
+  renderAnf();
+  // a TV tinha recusado começar: agora já dá
+  if (amLeader() && lobby?.phase === 'lobby' && lobby.canStart) setTimeout(() => send({ t: 'start' }), 400);
+}
+$('#pay-buy').onclick = async () => {
+  let compra;
+  try { compra = await comprarPlay(); } catch (e) { payMsg(T('a.fail') + `\n(${String(e?.name || '')}: ${String(e?.message || e).slice(0, 120)})`, 'no'); return; }
+  if (!compra.token) { compra.fechar(false); payMsg(T('a.fail'), 'no'); return; }
+  payMsg(T('a.checking'));
+  const r = await confirmarCompra(compra.token);
+  compra.fechar(r !== 'falhou');
+  if (r === 'ok') desbloqueado();
+  else if (r === 'offline') { payMsg(T('a.offline')); setTimeout(desbloqueado, 1500); }
+  else payMsg(T(r === 'pendente' ? 'a.pending' : 'a.fail'), 'no');
+};
+$('#pay-restore').onclick = async () => {
+  payMsg(T('a.checking'));
+  const tokens = await comprasPlay();
+  if (!tokens.length) { payMsg(T('a.none') + (diagPlay.txt ? `\n(${diagPlay.txt})` : ''), 'no'); return; }
+  let r = 'falhou';
+  for (const t of tokens) { r = await confirmarCompra(t); if (r === 'ok' || r === 'offline') break; }
+  if (r === 'ok' || r === 'offline') desbloqueado();
+  else payMsg(T(r === 'pendente' ? 'a.pending' : 'a.fail'), 'no');
+};
+$('#pay-back').onclick = fecharPagamento;
+$('#anf-unlock').onclick = () => abrirPagamento();
+// ao abrir: compra que ficou por confirmar, ou compra feita noutro telemóvel/antes de reinstalar (só na app)
+(async () => {
+  if (!ANFITRIAO.ATIVO) return;
+  // a app Android pergunta à Google Play, ao arrancar, se esta conta já tem o jogo e passa o token em ?compra=
+  const daApp = params.get('compra');
+  if (daApp && /^[\w.\-:]{11,4095}$/.test(daApp)) {
+    try { const u = new URL(location.href); u.searchParams.delete('compra'); history.replaceState(null, '', u); } catch {}
+    if (!passe.get()) await confirmarCompra(daApp);
+  }
+  if (!passe.get() && store.get('luz.compra', '')) await confirmarCompra(store.get('luz.compra', ''));
+  if (!passe.get() && await servicoPlay()) { for (const t of await comprasPlay()) if (await confirmarCompra(t) === 'ok') break; }
+  await atualizarAnfitriao();
+  enviarPasse();
+})();
+
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 window.__luzc = { get st() { return st; }, send };

@@ -32,7 +32,8 @@ jobs:
       - name: Publicar
         run: npx --yes firebase-tools@14 deploy --only hosting --project "$FIREBASE_PROJECT" --non-interactive
 
-  # Função «anfitriao» (compras na app e salas grátis do Risca e Arrisca). Só corre depois de o projeto Firebase
+  # Funções «anfitriao» (Risca e Arrisca, functions/) e «farol» (Quem Apagou o Farol?, functions-farol/):
+  # compras na app e salas/partidas grátis. Só corre depois de o projeto Firebase
   # passar ao plano Blaze e de se correr scripts/configurar-pagamentos.sh uma vez; depois cria-se a variável
   # do repositório RISCA_FUNCOES = 1 (Settings → Secrets and variables → Actions → Variables).
   funcoes:
@@ -44,9 +45,9 @@ jobs:
         with:
           node-version: 22
       - name: Testar as regras
-        run: node tests/risca-anfitriao-logica.mjs
+        run: node tests/risca-anfitriao-logica.mjs && node tests/luz-compras-logica.mjs
       - name: Instalar
-        run: cd functions && npm ci
+        run: (cd functions && npm ci) && (cd functions-farol && npm ci)
       - uses: google-github-actions/auth@v2
         with:
           workload_identity_provider: projects/1027394540234/locations/global/workloadIdentityPools/github/providers/github-actions

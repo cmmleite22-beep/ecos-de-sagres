@@ -592,3 +592,8 @@ export function traduzirPagina(lang, root = document) {
   }
   document.documentElement.classList.toggle('lang-zh', lang === 'zh');
 }
+
+// junta textos de outro módulo (ex.: anfitriao.js) às línguas existentes
+export function juntarTextos(mais) {
+  for (const [l, t] of Object.entries(mais)) TXT[l] = { ...(TXT[l] || {}), ...t };
+}

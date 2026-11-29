@@ -7,6 +7,7 @@ import { Ilha } from './ilha.js';
 import { LUZ, STATIC_MODE } from '../config.js';
 import { tr, traduzirPagina, sala } from '../i18n.js';
 import { BONE } from '../bone.js';
+import { ANFITRIAO, api } from '../anfitriao.js';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -70,6 +71,36 @@ class TV {
       this.som.mood?.('off');
       this.net.close(this.T('tv.closed'));
       return;
+    }
+    if (m.t === 'anfitriao') { // passe de quem comprou o jogo na app (ver ../anfitriao.js)
+      const p = L.players.get(id);
+      if (p && typeof m.passe === 'string' && /^[0-9a-f]{64}$/.test(m.passe)) p.passe = m.passe;
+      return;
+    }
+    if (m.t === 'start' && ANFITRIAO.ATIVO) { this.pedirInicio(id, m); return; }
+    L.action(id, m);
+  }
+  // ---------------- partidas grátis e compra (../anfitriao.js) ----------------
+  // Cada partida começada gasta uma partida grátis do chefe da sala, a não ser que alguém na sala tenha o jogo comprado.
+  // Os convidados nunca pagam. Sem resposta do servidor, joga-se na mesma.
+  async pedirInicio(id, m) {
+    const L = this.L;
+    if (L.phase !== 'lobby' || this.aVerificar || !L.canStart()) return;
+    const chefe = L.players.get(L.leader);
+    this.aVerificar = true;
+    this.toast(esc(this.T('tv.checking')));
+    const passes = [...new Set(L.list.filter((p) => p.online && p.passe).map((p) => p.passe))];
+    const r = await api('sala', { key: chefe?.key || '', passes });
+    this.aVerificar = false;
+    if (this.L !== L || L.phase !== 'lobby') return;
+    if (r && r.ok === false) {
+      this.toast(esc(this.T('tv.locked')));
+      for (const p of L.list) if (p.online && !p.isBot) this.net.send(p.id, p.id === L.leader ? { t: 'paywall', n: r.salasGratis } : { t: 'locked' });
+      return;
+    }
+    if (r?.ok && r.tipo === 'experiencia') {
+      this.toast(esc(this.T('tv.trial', { r: r.restantes, n: r.salasGratis })));
+      if (chefe) this.net.send(chefe.id, { t: 'gratis', restantes: r.restantes, n: r.salasGratis });
     }
     L.action(id, m);
   }
