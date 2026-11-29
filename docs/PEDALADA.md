@@ -81,6 +81,8 @@ por isso para atualizar é preciso desinstalar a versão anterior.
 - Definições do perfil (aspeto, peso, nome, apagar) num submenu (`#janela-definicoes`).
 - Os botões do lado escondem-se ao fim de 5 s e voltam ao tocar; em pausa ficam à vista.
 - Cartões dos circuitos: o perfil de inclinação tem contorno (`contorno: true` em `Cena.desenharPerfil`).
+- Parado (velocidade abaixo de 0,3 m/s) o ciclista põe o pé esquerdo no chão e a bicicleta inclina-se um pouco (`parado` em `animar`).
+- Vista «Guiador» com o ecrã deitado: campo de visão mais fechado e ombros mais baixos, para as mangas não aparecerem enormes junto aos olhos.
 
 ## Play Store
 

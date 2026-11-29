@@ -882,7 +882,7 @@ function criarMundo(canvas, opcoes) {
       corredor.grupo.rotation.set(0, Math.PI / 2 - p.rumo, 0);
       corredor.animar(vel > 0.15 ? faseCorrida : 0.0001, aCorrer);
     } else {
-      ciclista.animar({ angPedal: e.angPedal, angRoda: e.fisica ? e.fisica.angRoda : 0, dePe: e.fisica && e.fisica.dePe, encolhido: e.fisica && e.fisica.encolhido }, dt);
+      ciclista.animar({ angPedal: e.angPedal, angRoda: e.fisica ? e.fisica.angRoda : 0, dePe: e.fisica && e.fisica.dePe, encolhido: e.fisica && e.fisica.encolhido, parado: vel < 0.3 }, dt);
       rasto.atualizar(vel, tempo);
     }
     // câmara
@@ -919,7 +919,10 @@ function criarMundo(canvas, opcoes) {
     camara.position.y += Math.sin(tempo * 31) * 0.012 * vk;
     camara.lookAt(camAlvo);
     const retrato = tamanho.w && tamanho.h ? tamanho.w < tamanho.h : camara.aspect < 1;
-    const fovAlvo = (retrato ? fov + 16 : fov) + vk * 9;
+    // vista do guiador com o ecrã deitado: a imagem larga apanhava as mangas, que ficam junto aos olhos e apareciam
+    // enormes e cortadas; com um campo de visão mais fechado só se veem os antebraços e as mãos, como no ecrã ao alto
+    const guiadorDeitado = !retrato && modo === 'guiador' && modoMundo === 'bici';
+    const fovAlvo = guiadorDeitado ? 54 + vk * 5 : (retrato ? fov + 16 : fov) + vk * 9;
     // o painel tapa a parte de baixo do ecrã: a imagem sobe metade dessa altura, para o ciclista ficar todo à vista
     const desvio = Math.round(Math.max(0, Math.min(0.45, e.painel || 0)) * 50) / 100;
     // (as medidas têm de ser as do ecrã: setViewOffset usa-as para a proporção da imagem; com 1×1 a imagem ficava esticada ou achatada)
