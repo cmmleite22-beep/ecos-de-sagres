@@ -108,3 +108,11 @@ node tests/luz-bots.mjs       # 40 partidas com 1 humano + bots
 node tests/luz-bots-e2e.mjs   # TV + 1 telemóvel + 3 bots no browser
 node tests/luz-retomar.mjs e2e # sair e voltar: telemóvel fecha, TV recarrega
 ```
+
+## Sair: anfitrião termina o jogo ou desliga a TV
+
+No telemóvel há um botão ⏻ no canto de baixo (e no Luz Falsa o botão «voltar» do Android abre o mesmo menu).
+Qualquer pessoa pode **sair só ela**: o lugar fica guardado e pode voltar a entrar (mas já não reentra sozinha ao
+recarregar). O anfitrião (o chefe da sala) tem ainda **Terminar o jogo** (a partida acaba e todos voltam à sala de
+espera) e **Desligar a TV** (os telemóveis voltam ao ecrã de entrar, a partida não fica guardada para retomar, a sala
+por código fecha e, no Chromecast, a app da TV fecha). Código em `public/shared/sair.js`; teste `tests/sair.mjs`.

@@ -98,6 +98,14 @@ export class SalaOnline {
     conn.on('iceStateChanged', (s) => { if (s === 'failed' || s === 'closed') { bye(); try { conn.close(); } catch {} } });
   }
 
+  // a TV foi desligada pelo anfitrião: fecha a sala (os telemóveis já não voltam a ligar-se)
+  stop() {
+    this.dead = true;
+    try { this.store?.removeItem(this.prefix + 'sala'); } catch {}
+    for (const c of this.conns.values()) try { c.close(); } catch {}
+    this.conns.clear();
+    try { this.peer?.destroy(); } catch {}
+  }
   owns(id) { return this.conns.has(id); }
   send(id, msg) {
     if (id) { const c = this.conns.get(id); if (c?.open) try { c.send(msg); } catch {} return; }

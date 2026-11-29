@@ -7,6 +7,7 @@ import { TransporteOnline } from '../../shared/online.js';
 import { SALAS, IDS, CAMINHOS, ALCAPOES, TAREFAS, vizinhos } from '../mapa.js';
 import { LINGUAS, tr, traduzirPagina, detectarLingua, linguaValida, sala } from '../i18n.js';
 import { abrir, segurar } from './minijogos.js';
+import { montarSair } from '../../shared/sair.js';
 import { BONE } from '../bone.js';
 
 const $ = (s) => document.querySelector(s);
@@ -107,12 +108,39 @@ function inGame(on) {
 function armar() { if (dentro && !armado) { armado = true; try { history.pushState({ luz: 1 }, ''); } catch {} } }
 addEventListener('popstate', () => {
   if (!dentro) return;
-  if (Date.now() - backAt < 2500) { inGame(false); history.back(); return; }
+  if (Date.now() - backAt < 2500) { sair.fechar(); inGame(false); history.back(); return; }
   backAt = Date.now(); armado = false; armar();
-  toast(T('c.backAgain'));
+  // o botão «voltar» abre as opções de saída (o anfitrião pode terminar o jogo ou desligar a TV)
+  if (transport && myId) sair.abrir(); else toast(T('c.backAgain'));
 });
 addEventListener('pointerup', () => { armar(); ecraInteiro(); }, true);
 addEventListener('contextmenu', (e) => { if (dentro && !e.target.closest?.('input, textarea')) e.preventDefault(); });
+
+// ---------------- sair (../../shared/sair.js) ----------------
+const amLeader = () => !!lobby && !!myId && lobby.leader === myId;
+// sair de propósito: sem voltar a entrar sozinho ao recarregar a página
+function largar(msg) {
+  const t = transport; transport = null; myId = null; st = null; lobby = null;
+  try { t?.stop?.(); } catch {}
+  if (t instanceof CastTransport) { try { cast.framework.CastContext.getInstance().endCurrentSession(false); } catch {} }
+  store.set('luz.last', 'null'); store.set('luz.cast', '0');
+  sair.ligado(false); overlay(null); inGame(false); show('s-join');
+  $('#join-err').textContent = msg || '';
+}
+const sair = montarSair({
+  T: (k, v) => T(k, v), amLeader,
+  emJogo: () => !!st && st.phase !== 'lobby' && st.phase !== 'end',
+  onEnd: () => send({ t: 'endgame' }),
+  onClose: () => {
+    send({ t: 'shutdown' });
+    const era = transport;
+    setTimeout(() => {
+      if (era instanceof CastTransport) { try { era.session.endSession?.(true); } catch {} try { cast.framework.CastContext.getInstance().endCurrentSession(true); } catch {} }
+      if (transport === era) largar(T('x.closed'));
+    }, 800);
+  },
+  onLeave: () => largar(),
+});
 
 // ---------------- mensagens da TV ----------------
 function onMessage(m) {
@@ -125,15 +153,17 @@ function onMessage(m) {
       document.documentElement.style.setProperty('--me', m.color);
       for (const el of $$('.me')) el.textContent = m.name;
       overlay(null);
+      sair.ligado(true);
       if (!st || st.phase === 'lobby') show('s-lobby');
       break;
+    case 'closed': largar(T('x.closed')); break; // o anfitrião desligou a TV
     case 'lobby': lobby = m; renderLobby(); break;
     case 'st': onState(m); break;
     case 'buzz': vib(m.ms || 40); break;
     case 'error':
       if (transport?.waitHost && transport.waitHost++ < 60) { setTimeout(() => transport?.retryHost?.(), 3000); break; }
       $('#join-err').textContent = m.code === 'full' ? T('c.full') : m.code === 'started' ? T('c.started') : (m.reason || '');
-      overlay(null); transport?.stop?.(); transport = null; show('s-join'); break;
+      overlay(null); transport?.stop?.(); transport = null; sair.ligado(false); show('s-join'); break;
     case 'host-gone': overlay(T('c.tvGone')); if (transport instanceof WSTransport) { transport.waitHost = 1; setTimeout(() => transport?.retryHost?.(), 3000); } break;
   }
 }
@@ -457,6 +487,7 @@ function applyLang() {
   traduzirPagina(LANG);
   $('#name').placeholder = T('c.player');
   if (FROM_TV) $('#btn-cast span').textContent = T('c.enterRoom');
+  sair.textos();
   renderLobby();
   if (st && st.phase !== 'lobby') { lastPhase = ''; onState(st); }
 }
@@ -534,7 +565,7 @@ if (LUZ.CAST_APP_ID !== 'CHANGE_ME') {
     ctx.addEventListener(cast.framework.CastContextEventType.SESSION_STATE_CHANGED, (e) => {
       if ((e.sessionState === cast.framework.SessionState.SESSION_RESUMED || e.sessionState === cast.framework.SessionState.SESSION_STARTED) && !transport) startCast(ctx.getCurrentSession());
       if (e.sessionState === cast.framework.SessionState.SESSION_ENDED && transport instanceof CastTransport) {
-        transport.stop(); transport = null; overlay(null); inGame(false); show('s-join');
+        transport.stop(); transport = null; overlay(null); inGame(false); sair.ligado(false); show('s-join');
         $('#join-err').textContent = T('c.castEnded', { b: $('#btn-cast span').textContent });
       }
     });

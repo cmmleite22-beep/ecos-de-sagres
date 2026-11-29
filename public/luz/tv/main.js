@@ -29,7 +29,7 @@ class TV {
     this.restaurar();
     this.net.on('join', (id, name, key) => this.join(id, name, key));
     this.net.on('leave', (id) => { this.L.leave(id); });
-    this.net.on('msg', (id, m) => this.L.action(id, m));
+    this.net.on('msg', (id, m) => this.msg(id, m));
     this.net.on('room', (code) => this.setRoom(code));
     setInterval(() => this.tick(), 100);
     const loop = () => { this.ilha.draw(this.L.tvState ? { phase: this.L.phase, sabo: this.L.saboInfo() } : null, this.L.clock); requestAnimationFrame(loop); };
@@ -53,6 +53,25 @@ class TV {
       this.lang = L.settings.lang;
       if (d.code) this.net.code = d.code; // o servidor de salas devolve o mesmo código, se ainda estiver livre
     } catch { try { cofre()?.removeItem(SAVE_KEY); } catch {} }
+  }
+  // só o anfitrião (o chefe da sala) termina o jogo ou desliga a TV
+  msg(id, m) {
+    const L = this.L;
+    if (m.t === 'endgame') {
+      if (id !== L.leader || L.phase === 'lobby') return;
+      L.toLobby(); this.restored = false; this.paused = 0; this.guardar();
+      this.toast(`🏁 ${esc(this.T('tv.ended'))}`);
+      return;
+    }
+    if (m.t === 'shutdown') {
+      if (id !== L.leader || this.fechado) return;
+      this.fechado = true;
+      try { cofre()?.removeItem(SAVE_KEY); } catch {}
+      this.som.mood?.('off');
+      this.net.close(this.T('tv.closed'));
+      return;
+    }
+    L.action(id, m);
   }
   join(id, name, key) {
     let r = this.L.join(id, name, key);
@@ -80,7 +99,7 @@ class TV {
     $('#pausa').classList.toggle('on', waiting && L.phase !== 'lobby');
     L.update(this.lt);
     this.sons(waiting);
-    if (now - this.lastSave > 1000) { this.lastSave = now; this.guardar(); }
+    if (now - this.lastSave > 1000 && !this.fechado) { this.lastSave = now; this.guardar(); }
     for (const e of L.events.splice(0)) this.onEvent(e);
     if (L.settings.lang !== this.lang) { this.lang = L.settings.lang; traduzirPagina(this.lang); this.ilha.relabel(); }
     if (L.dirty && now - this.lastSend > 150) {

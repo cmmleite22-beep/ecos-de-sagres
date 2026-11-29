@@ -3,6 +3,7 @@
 // Se a ligação cair (ecrã bloqueado, rede…), o telemóvel volta a entrar sozinho com o mesmo lugar.
 import { RISCA, wsUrl, STATIC_MODE } from '../config.js';
 import { TransporteOnline } from '../../shared/online.js';
+import { montarSair } from '../../shared/sair.js';
 import { Quadro, CORES, TAMANHOS, BORRACHA, W, H } from '../quadro.js';
 import { temaLista, temasDe, parseCustom } from '../palavras.js';
 import { LINGUAS, tr, traduzirPagina, detectarLingua, linguaValida, nomeLingua } from '../i18n.js';
@@ -85,6 +86,31 @@ document.addEventListener('visibilitychange', () => {
   transport.reconnect();
 });
 
+// ---------------- sair (../../shared/sair.js) ----------------
+// sair de propósito: sem voltar a entrar sozinho ao recarregar a página
+function largar(msg) {
+  const t = transport; transport = null; myId = null; st = null; lobby = null;
+  try { t?.stop?.(); } catch {}
+  if (t instanceof CastTransport) { try { cast.framework.CastContext.getInstance().endCurrentSession(false); } catch {} }
+  store.set('risca.last', 'null');
+  sair.ligado(false); overlay(null); show('s-join');
+  $('#join-err').textContent = msg || '';
+}
+const sair = montarSair({
+  T: (k, v) => T(k, v), amLeader: () => amLeader(),
+  emJogo: () => !!lobby && lobby.phase !== 'lobby',
+  onEnd: () => send({ t: 'endgame' }),
+  onClose: () => {
+    send({ t: 'shutdown' });
+    const era = transport;
+    setTimeout(() => {
+      if (era instanceof CastTransport) { try { era.session.endSession?.(true); } catch {} try { cast.framework.CastContext.getInstance().endCurrentSession(true); } catch {} }
+      if (transport === era) largar(T('x.closed'));
+    }, 800);
+  },
+  onLeave: () => largar(),
+});
+
 // ---------------- mensagens da TV ----------------
 function onMessage(m) {
   switch (m.t) {
@@ -94,6 +120,7 @@ function onMessage(m) {
       document.documentElement.style.setProperty('--c', m.color);
       for (const el of $$('.me')) el.textContent = m.name;
       overlay(null);
+      sair.ligado(true);
       if ($('#me-kid').checked) send({ t: 'kid', on: true });
       if (!st || st.phase === 'lobby') show('s-lobby');
       enviarPasse();
@@ -111,8 +138,9 @@ function onMessage(m) {
     case 'pimg': $('#pg-img').src = m.url; break;
     case 'pic': savePic(m.url, m.word); break;
     case 'buzz': navigator.vibrate?.(m.ms || 40); break;
-    case 'error': $('#join-err').textContent = m.code === 'full' ? T('c.full', { n: m.n }) : m.reason; overlay(null); transport?.stop?.(); transport = null; show('s-join'); break;
+    case 'error': $('#join-err').textContent = m.code === 'full' ? T('c.full', { n: m.n }) : m.reason; overlay(null); transport?.stop?.(); transport = null; sair.ligado(false); show('s-join'); break;
     case 'host-gone': transport?.stop?.(); overlay(T('c.tvGone')); break;
+    case 'closed': largar(T('x.closed')); break; // o anfitrião desligou a TV
   }
 }
 
@@ -248,6 +276,7 @@ $('#o-lang').innerHTML = LINGUAS.map(([c, n]) => `<option value="${c}">${esc(n)}
 $('#ui-lang').value = LANG;
 function applyLang() {
   traduzirPagina(LANG);
+  sair.textos();
   $('#name').placeholder = T('c.player');
   if (FROM_TV) { $('#btn-cast span').textContent = T('c.enterRoom'); $('#s-join .sub').textContent = T('c.roomOpen'); }
   renderThemes();
@@ -680,7 +709,7 @@ if (RISCA.CAST_APP_ID !== 'CHANGE_ME') {
     ctx.addEventListener(cast.framework.CastContextEventType.SESSION_STATE_CHANGED, (e) => {
       if ((e.sessionState === cast.framework.SessionState.SESSION_RESUMED || e.sessionState === cast.framework.SessionState.SESSION_STARTED) && !transport) startCast(ctx.getCurrentSession());
       if (e.sessionState === cast.framework.SessionState.SESSION_ENDED && transport instanceof CastTransport) {
-        transport = null; overlay(null); show('s-join'); $('#join-err').textContent = T('c.castEnded', { b: $('#btn-cast span').textContent });
+        transport = null; overlay(null); sair.ligado(false); show('s-join'); $('#join-err').textContent = T('c.castEnded', { b: $('#btn-cast span').textContent });
       }
     });
     // Já há ligação à TV (o jogador saiu do jogo e voltou a entrar)? Junta-se a ela.

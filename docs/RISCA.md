@@ -106,3 +106,11 @@ node tests/risca-e2e.mjs        # TV + 3 telemóveis simulados; capturas em shot
 node tests/risca-novidades.mjs  # voltar a entrar, equipas, modo pequenos, listas, Lápis de Ouro, Passa o Risco
 node tests/risca-cast-stub.mjs  # caminho Chromecast com o SDK simulado
 ```
+
+## Sair: anfitrião termina o jogo ou desliga a TV
+
+No telemóvel há um botão ⏻ no canto de baixo (e no Luz Falsa o botão «voltar» do Android abre o mesmo menu).
+Qualquer pessoa pode **sair só ela**: o lugar fica guardado e pode voltar a entrar (mas já não reentra sozinha ao
+recarregar). O anfitrião (o chefe da sala) tem ainda **Terminar o jogo** (a partida acaba e todos voltam à sala de
+espera) e **Desligar a TV** (os telemóveis voltam ao ecrã de entrar, a partida não fica guardada para retomar, a sala
+por código fecha e, no Chromecast, a app da TV fecha). Código em `public/shared/sair.js`; teste `tests/sair.mjs`.

@@ -47,6 +47,7 @@ export class Jogo {
   // Se a app da TV for reaberta a meio (p. ex. um telemóvel que volta a ligar-se ao Chromecast e a relança),
   // a partida volta: os jogadores reentram com a mesma chave e ficam com os pontos; recomeça na vez de quem desenhava.
   guardar() {
+    if (this.fechado) return; // TV desligada pelo anfitrião: nada para retomar
     try {
       if (this.phase === 'lobby' || this.phase === 'final' || this.phase === 'vote' || this.passa) { if (!this.retomar) cofre()?.removeItem(SAVE_KEY); return; }
       const t = this.turn, key = (id) => this.players.get(id)?.key || '';
@@ -197,6 +198,15 @@ export class Jogo {
         break;
       case 'again':
         if (this.phase === 'final') this.toLobby(); break;
+      case 'endgame': // só o anfitrião (o chefe da sala) termina o jogo: todos voltam à sala de espera
+        if (id === this.leader && this.phase !== 'lobby') this.toLobby('🏁 ' + this.t('tv.ended'));
+        break;
+      case 'shutdown': // só o anfitrião desliga a TV: o jogo fecha para todos e não fica guardado
+        if (id !== this.leader || this.fechado) return;
+        this.fechado = true;
+        try { cofre()?.removeItem(SAVE_KEY); } catch {}
+        this.net.close(this.t('tv.closed'));
+        break;
       case 'pick':
         if (this.phase === 'choose' && drawer) this.pick(+m.i); break;
       case 'pen': case 'fill': case 'undo': case 'clear':

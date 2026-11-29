@@ -5,6 +5,7 @@
 //     pelo código QR com ligação direta à TV (WebRTC). É o que deixa jogar com iPhone.
 import { RISCA, wsUrl, STATIC_MODE } from '../config.js';
 import { SalaOnline } from '../../shared/online.js';
+import { ecraFim } from '../../shared/sair.js';
 
 export class Net {
   constructor() { this.handlers = {}; this.code = null; this.ws = null; this.castCtx = null; }
@@ -55,6 +56,17 @@ export class Net {
     const q = window.__castQ || [];
     window.__castSink = handle;
     q.splice(0).forEach(handle);
+  }
+
+  // o anfitrião desligou a TV: avisa os telemóveis, fecha a sala e, no Chromecast, fecha a app
+  close(text) {
+    this.send(null, { t: 'closed' });
+    ecraFim(text);
+    setTimeout(() => {
+      this.online?.stop();
+      if (this.ws) { this.ws.onclose = null; try { this.ws.close(); } catch {} }
+      try { this.castCtx?.stop(); } catch {}
+    }, 1000);
   }
 
   dispatch(m) {
