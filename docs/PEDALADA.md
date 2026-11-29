@@ -89,6 +89,13 @@ por isso para atualizar é preciso desinstalar a versão anterior.
 - Política de privacidade: `public/pedalada/privacidade.html` (publicada em `https://cmmleite22-beep.github.io/ecos-de-sagres/pedalada/privacidade.html`).
 - Ficha da loja em `android-pedalada/loja/`: textos em `fichas.json` (pt-PT, pt-BR, en-US, fr-FR, es-ES e de-DE), ícone 512 e, numa pasta por língua, gráfico de destaque 1024×500 e capturas 1080×1920, geradas por `node android-pedalada/loja/capturas-loja.mjs`.
 
+## Versão completa (compra na app)
+
+- Só na app Android. Os primeiros treinos são grátis (`TREINOS_GRATIS` em `public/pedalada/config.js`, 3); conta cada treino que fica guardado no histórico (`pedalada.treinos`, todos os perfis juntos). Depois, `comecar()` abre `#janela-loja` em vez de começar.
+- A compra é única, produto `completa` na Google Play (o preço define-se na Play Console). `Loja.java` (vista pela página como `window.LojaNative`: `estado()` e `comprar()`) fala com a Google Play Billing e responde com `Pedalada.nativo({t:'loja', ok, completa, pendente, preco, msg})`. A página guarda `pedalada.completa` para funcionar sem internet; cada resposta completa da Google Play atualiza esse valor (um reembolso volta a bloquear).
+- No site (sem `LojaNative`) não há limite.
+- Termos de utilização: `public/pedalada/termos.html`.
+
 ## Línguas
 
 - A app está escrita em português de Portugal. `public/pedalada/i18n.js` traduz o que aparece no ecrã para português do Brasil, inglês, francês, espanhol e alemão: observa a página e troca cada texto pela tradução da tabela `T` (os números ficam de fora: `# km`). O que não estiver na tabela aparece em português.

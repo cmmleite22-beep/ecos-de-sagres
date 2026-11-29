@@ -269,8 +269,10 @@ assert.equal(await pg.evaluate(() => window.Pedalada.estado.ecra), 'pedalar', 'o
 // numa máquina lenta os 5 s podem passar entre o toque e o clique: volta-se a tocar até o «Terminar» responder
 for (let i = 0; ; i++) {
   await pg.mouse.click(120, 300);
-  await pg.waitForSelector('.barra-acoes:not(.escondida):not(.a-chegar)');
-  try { await pg.click('#bt-terminar', { timeout: 2500 }); break; } catch (e) { if (i >= 5) throw e; }
+  try {
+    await pg.waitForSelector('.barra-acoes:not(.escondida):not(.a-chegar)', { timeout: 4000 });
+    await pg.click('#bt-terminar', { timeout: 2500 }); break;
+  } catch (e) { if (i >= 10) throw e; }
 }
 assert.equal(await pg.textContent('#f-titulo'), 'Caminhada terminada!');
 console.log('✓ corrida na passadeira');
@@ -295,6 +297,55 @@ await pg.waitForFunction(() => document.querySelector('#bt-ligar').textContent =
 for (const l of ['pt-BR', 'fr', 'es']) { await pg.selectOption('#lingua', l); await pg.waitForFunction(() => document.querySelector('#bt-ligar').textContent !== 'Ligar bicicleta' || document.documentElement.lang === 'pt'); }
 assert.equal(await pg.textContent('#bt-ligar'), 'Conectar bicicleta');
 console.log('✓ línguas');
+
+// 2h. versão completa (app Android): 3 treinos grátis, depois pede a compra única pela Google Play
+pg = await browser.newPage({ locale: 'pt-PT', viewport: { width: 412, height: 915 } });
+pg.on('pageerror', (e) => erros.push(e.message));
+await pg.addInitScript(() => {
+  const loja = (window.__loja = { chamadas: [], comprada: false });
+  const diz = (o) => setTimeout(() => window.Pedalada.nativo(JSON.stringify({ t: 'loja', ok: true, ...o })), 30);
+  window.LojaNative = {
+    estado: () => { loja.chamadas.push('estado'); diz({ preco: '9,99 €' }); diz({ completa: loja.comprada, pendente: false }); },
+    comprar: () => { loja.chamadas.push('comprar'); loja.comprada = true; diz({ completa: true, pendente: false }); },
+  };
+});
+await pg.goto(url + '?rapido=5&leve=1');
+await pg.waitForFunction(() => /Treinos grátis por usar: 3/.test(document.getElementById('aviso-gratis').textContent));
+// um treino terminado gasta um dos grátis
+await pg.click('#bt-demo');
+await pg.waitForFunction(() => window.Pedalada.estado.bicicleta);
+await pg.click('.circuito[data-id="livre"]');
+await pg.waitForFunction(() => window.Pedalada.estado.volta && window.Pedalada.estado.volta.distancia > 60, null, { timeout: 60000 });
+await pg.evaluate(() => document.getElementById('bt-terminar').click());
+await pg.waitForSelector('#ecra-fim.ativo');
+assert.equal(await pg.evaluate(() => localStorage.getItem('pedalada.treinos')), '1');
+await pg.click('#bt-voltar');
+assert.match(await pg.textContent('#aviso-gratis'), /por usar: 2/);
+// com os grátis gastos, escolher um circuito abre a janela da compra em vez de começar
+await pg.evaluate(() => localStorage.setItem('pedalada.treinos', '3'));
+await pg.click('.circuito[data-id="livre"]');
+await pg.waitForSelector('#janela-loja:not(.oculto)');
+assert.equal(await pg.evaluate(() => window.Pedalada.estado.ecra), 'inicio');
+assert.match(await pg.textContent('#loja-texto'), /Já fizeste os 3 treinos grátis/);
+assert.equal(await pg.textContent('#bt-loja-comprar'), 'Desbloquear · 9,99 €');
+await pg.click('#bt-loja-fechar');
+assert.ok(await pg.isHidden('#janela-loja'));
+// «Já comprei» sem compra nenhuma avisa; comprar desbloqueia e deixa começar
+await pg.click('#aviso-gratis');
+await pg.click('#bt-loja-repor');
+await pg.waitForFunction(() => /Não encontrei nenhuma compra/.test(document.getElementById('mensagem').textContent));
+await pg.click('#bt-loja-comprar');
+await pg.waitForFunction(() => /está desbloqueada/.test(document.getElementById('mensagem').textContent));
+assert.ok(await pg.isHidden('#janela-loja'));
+assert.ok(await pg.isHidden('#aviso-gratis'));
+await pg.click('.circuito[data-id="livre"]');
+await pg.waitForSelector('#ecra-pedalar.ativo');
+// fora da app Android (site) não há loja nem limite
+pg = await pagina({ viewport: { width: 412, height: 915 } });
+await pg.evaluate(() => localStorage.setItem('pedalada.treinos', '9'));
+await pg.reload();
+assert.ok(await pg.isHidden('#aviso-gratis'));
+console.log('✓ versão completa depois dos treinos grátis');
 
 await browser.close();
 srv.close();
