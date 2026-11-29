@@ -7,12 +7,21 @@
   var RAPIDO = Math.max(1, Number(params.get('rapido')) || 1); // só para testes: acelera o tempo
 
   // ---------- definições guardadas ----------
+  // Perfis de ciclista (sem password): cada um tem o seu histórico, peso e dificuldade.
+  // O primeiro perfil (id '') usa as chaves antigas, para não se perder o que já estava guardado.
+  var POR_PERFIL = { historico: 1, peso: 1, dificuldade: 1 };
+  var perfilAtivo = '';
+  function chaveDe(chave) { return 'pedalada.' + (POR_PERFIL[chave] && perfilAtivo ? 'p.' + perfilAtivo + '.' : '') + chave; }
   function lerGuardado(chave, omissao) {
-    try { var v = localStorage.getItem('pedalada.' + chave); return v == null ? omissao : JSON.parse(v); } catch (e) { return omissao; }
+    try { var v = localStorage.getItem(chaveDe(chave)); return v == null ? omissao : JSON.parse(v); } catch (e) { return omissao; }
   }
   function guardar(chave, valor) {
-    try { localStorage.setItem('pedalada.' + chave, JSON.stringify(valor)); } catch (e) { /* sem armazenamento */ }
+    try { localStorage.setItem(chaveDe(chave), JSON.stringify(valor)); } catch (e) { /* sem armazenamento */ }
   }
+  var perfis = lerGuardado('perfis', [{ id: '', nome: 'Eu' }]);
+  if (!perfis.length) perfis = [{ id: '', nome: 'Eu' }];
+  perfilAtivo = lerGuardado('perfilAtivo', perfis[0].id);
+  if (!perfis.some(function (x) { return x.id === perfilAtivo; })) perfilAtivo = perfis[0].id;
   var cfg = { dificuldade: lerGuardado('dificuldade', 50), peso: lerGuardado('peso', 75) };
 
   var estado = P.estado = {
@@ -723,6 +732,7 @@
 
   // Botão «voltar» do Android: devolve false quando a app pode fechar.
   P.voltar = function () {
+    if (!$('janela-perfil').classList.contains('oculto')) { $('janela-perfil').classList.add('oculto'); return true; }
     if (!$('janela-voltas').classList.contains('oculto')) { $('janela-voltas').classList.add('oculto'); return true; }
     if (!$('janela-tv').classList.contains('oculto')) { fecharTvs(); return true; }
     if (!$('janela-procura').classList.contains('oculto')) { fecharProcura(); atualizarEstado('desligada', 'Bicicleta desligada'); return true; }
@@ -751,6 +761,70 @@
   $('bt-voltar').onclick = function () { mostrarEcra('inicio'); desenharHistorico(); enviarTv({ t: 'inicio' }); };
   $('bt-mais').onclick = function () { mudarInclinacaoLivre(1); };
   $('bt-menos').onclick = function () { mudarInclinacaoLivre(-1); };
+
+  // ---------- perfis ----------
+  function perfilAtual() { return perfis.filter(function (x) { return x.id === perfilAtivo; })[0] || perfis[0]; }
+  function desenharPerfis() {
+    var cx = $('lista-perfis');
+    cx.innerHTML = '';
+    perfis.forEach(function (pf) {
+      var bt = document.createElement('button');
+      bt.className = 'perfil' + (pf.id === perfilAtivo ? ' ativo' : '');
+      bt.innerHTML = '<i></i><span></span>';
+      bt.querySelector('i').textContent = (pf.nome || '?').trim().charAt(0).toUpperCase();
+      bt.querySelector('span').textContent = pf.nome;
+      bt.onclick = function () { escolherPerfil(pf.id); };
+      cx.appendChild(bt);
+    });
+    var novo = document.createElement('button');
+    novo.className = 'perfil novo';
+    novo.innerHTML = '<i>+</i><span>Novo</span>';
+    novo.onclick = function () { abrirNomePerfil(null); };
+    cx.appendChild(novo);
+    $('bt-perfil-apagar').classList.toggle('oculto', perfis.length < 2);
+  }
+  function escolherPerfil(id) {
+    perfilAtivo = id;
+    guardar('perfilAtivo', id);
+    cfg.dificuldade = lerGuardado('dificuldade', 50);
+    cfg.peso = lerGuardado('peso', 75);
+    ligarDeslizador('dificuldade', 'dificuldade', ' %');
+    ligarDeslizador('peso', 'peso', ' kg');
+    desenharPerfis();
+    desenharHistorico();
+  }
+  var perfilAEditar = null;
+  function abrirNomePerfil(pf) {
+    perfilAEditar = pf;
+    $('perfil-nome-titulo').textContent = pf ? 'Mudar o nome' : 'Novo perfil';
+    $('perfil-nome').value = pf ? pf.nome : '';
+    $('janela-perfil').classList.remove('oculto');
+    setTimeout(function () { $('perfil-nome').focus(); }, 50);
+  }
+  function guardarNomePerfil() {
+    var nome = $('perfil-nome').value.trim().slice(0, 18);
+    if (!nome) { $('perfil-nome').focus(); return; }
+    $('janela-perfil').classList.add('oculto');
+    if (perfilAEditar) { perfilAEditar.nome = nome; guardar('perfis', perfis); desenharPerfis(); return; }
+    var pf = { id: 'p' + Date.now().toString(36), nome: nome };
+    perfis.push(pf);
+    guardar('perfis', perfis);
+    escolherPerfil(pf.id);
+  }
+  function apagarPerfil() {
+    if (perfis.length < 2) return;
+    var id = perfilAtivo;
+    ['historico', 'peso', 'dificuldade'].forEach(function (k) { try { localStorage.removeItem(chaveDe(k)); } catch (e) { /* sem armazenamento */ } });
+    perfis = perfis.filter(function (x) { return x.id !== id; });
+    guardar('perfis', perfis);
+    escolherPerfil(perfis[0].id);
+  }
+  $('bt-perfil-nome').onclick = function () { abrirNomePerfil(perfilAtual()); };
+  $('bt-perfil-apagar').onclick = function () { var bt = this; confirmarDuasVezes(bt, 'Apagar perfil', apagarPerfil); };
+  $('bt-perfil-guardar').onclick = guardarNomePerfil;
+  $('bt-perfil-cancelar').onclick = function () { $('janela-perfil').classList.add('oculto'); };
+  $('perfil-nome').onkeydown = function (e) { if (e.key === 'Enter') guardarNomePerfil(); };
+  desenharPerfis();
 
   function ligarDeslizador(id, chave, sufixo) {
     var el = $(id);

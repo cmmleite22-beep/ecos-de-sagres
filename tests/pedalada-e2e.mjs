@@ -163,6 +163,30 @@ await pg.click('#bt-tv');
 assert.deepEqual(await pg.evaluate(() => window.__chamadas), ['procurar', 'escolher:r1', 'desligar']);
 console.log('✓ escolher TV na app Android');
 
+// 2e. perfis: cada ciclista tem o seu histórico e o seu peso
+pg = await pagina({ viewport: { width: 412, height: 915 } });
+await pg.evaluate(() => localStorage.setItem('pedalada.historico', JSON.stringify([{ nome: 'Costa Vicentina', id: 'vicentina', data: 1, distancia: 25000, tempo: 3120, subida: 283, kcal: 610, pot: 172, voltas: [], melhores: { 300: 236, 1200: 201 } }])));
+await pg.reload();
+assert.equal(await pg.locator('#lista-historico li').count(), 1);
+assert.equal(await pg.textContent('#pp-ftp'), '191');
+await pg.click('.perfil.novo');
+await pg.fill('#perfil-nome', 'Ana');
+await pg.click('#bt-perfil-guardar');
+assert.equal(await pg.textContent('.perfil.ativo span'), 'Ana');
+assert.ok(await pg.isHidden('#historico'), 'o perfil novo começa sem histórico');
+await pg.fill('#peso', '58');
+await pg.click('.perfil:not(.ativo):not(.novo)');
+assert.equal(await pg.locator('#lista-historico li').count(), 1);
+assert.equal(await pg.inputValue('#peso'), '75');
+await pg.reload();
+assert.equal(await pg.textContent('.perfil.ativo span'), 'Eu');
+await pg.click('.perfil:not(.ativo):not(.novo)');
+assert.equal(await pg.inputValue('#peso'), '58');
+await pg.click('#bt-perfil-apagar'); await pg.click('#bt-perfil-apagar');
+assert.equal(await pg.locator('.perfil:not(.novo)').count(), 1);
+assert.equal(await pg.locator('#lista-historico li').count(), 1);
+console.log('✓ perfis de ciclista');
+
 await browser.close();
 srv.close();
 if (erros.length) { console.error('Erros na página:', erros); process.exit(1); }

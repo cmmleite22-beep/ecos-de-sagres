@@ -51,3 +51,5 @@ por isso para atualizar é preciso desinstalar a versão anterior.
   (amostras de 1 em 1 segundo). O limiar (FTP) é o maior entre a melhor hora e 95 % dos melhores 20 min
   (ou 90 % de 10 min, ou 82 % de 5 min) e as zonas são percentagens do FTP.
 - As pedaladas podem ser apagadas uma a uma (na janela das voltas) ou todas, sempre com um segundo toque.
+- Perfis de ciclista, sem password: cada um tem o seu histórico, peso, dificuldade e perfil de potência
+  (chaves `pedalada.p.<id>.*`; o primeiro perfil usa as chaves antigas).

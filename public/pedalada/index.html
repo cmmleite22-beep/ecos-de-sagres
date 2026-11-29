@@ -38,6 +38,13 @@
       </div>
     </div>
 
+    <div class="cartao perfis">
+      <div class="perfis-topo"><h3>Quem vai pedalar?</h3>
+        <span><button id="bt-perfil-nome" class="ligacao">Mudar o nome</button><button id="bt-perfil-apagar" class="ligacao perigo oculto">Apagar perfil</button></span></div>
+      <div id="lista-perfis" class="lista-perfis"></div>
+      <p class="ajuda">Cada perfil guarda o seu histórico, o peso e o perfil de potência.</p>
+    </div>
+
     <div class="cartao afinar">
       <label>
         <span>Dificuldade das subidas <b id="val-dificuldade">50 %</b></span>
@@ -135,6 +142,17 @@
   </section>
 
   <!-- ===== Voltas desta pedalada / pormenor de uma pedalada antiga ===== -->
+  <div id="janela-perfil" class="janela oculto">
+    <div class="janela-caixa">
+      <h3 id="perfil-nome-titulo">Novo perfil</h3>
+      <input id="perfil-nome" class="campo" type="text" maxlength="18" placeholder="Nome" autocomplete="off">
+      <div class="janela-botoes">
+        <button id="bt-perfil-cancelar" class="botao">Cancelar</button>
+        <button id="bt-perfil-guardar" class="botao principal">Guardar</button>
+      </div>
+    </div>
+  </div>
+
   <div id="janela-voltas" class="janela oculto">
     <div class="janela-caixa larga">
       <h3 id="voltas-titulo">Voltas</h3>
