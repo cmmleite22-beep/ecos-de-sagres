@@ -22,12 +22,13 @@ for (const [L, d] of Object.entries(PASTA)) {
   await p.goto('file://' + tmp); await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(800);
   await p.screenshot({ path: `${out}/feature-graphic-1024x500.png` });
   fs.rmSync(tmp);
-  // Telemóvel: 1082x2202 passa de 2:1, corta-se ao meio para 1082x2164.
+  // Telemóvel: a Play Store só aceita 9:16; reduz-se para 1920 de altura e completa-se dos lados com a cor da noite.
   const tarefa = fs.readdirSync(src).find((f) => /^telemovel-tarefa-/.test(f) && f !== 'telemovel-tarefa-a-dois.png');
   TEL.forEach((n, i) => execFileSync('python3', ['-c', `
 from PIL import Image
-im=Image.open(${JSON.stringify(n === 'tarefa-taps' ? `${src}/${tarefa}` : `${src}/telemovel-${n}.png`)}).convert('RGB'); w,h=im.size; c=(h-2*w)//2
-im.crop((0,c,w,c+2*w)).save(${JSON.stringify(`${out}/phone-${i + 1}-${n === 'tarefa-taps' ? 'tarefa' : n}.png`)})`]));
+im=Image.open(${JSON.stringify(n === 'tarefa-taps' ? `${src}/${tarefa}` : `${src}/telemovel-${n}.png`)}).convert('RGB'); w,h=im.size
+im=im.resize((round(w*1920/h),1920),Image.LANCZOS); bg=Image.new('RGB',(1080,1920),im.getpixel((2,1910)))
+bg.paste(im,((1080-im.width)//2,0)); bg.save(${JSON.stringify(`${out}/phone-${i + 1}-${n === 'tarefa-taps' ? 'tarefa' : n}.png`)})`]));
   TV.forEach((n, i) => fs.copyFileSync(`${src}/tv-${n}.png`, `${out}/tv-${i + 1}-${n}.png`));
   console.log(L, 'ok');
 }
