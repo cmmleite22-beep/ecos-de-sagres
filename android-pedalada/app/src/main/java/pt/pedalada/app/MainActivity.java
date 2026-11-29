@@ -26,6 +26,7 @@ import androidx.webkit.WebViewAssetLoader;
 public class MainActivity extends AppCompatActivity {
     private WebView web;
     private BikeBridge ponte;
+    private Loja loja;
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     @Override
@@ -66,6 +67,8 @@ public class MainActivity extends AppCompatActivity {
         WebView.setWebContentsDebuggingEnabled(true);
         ponte = new BikeBridge(this, web);
         web.addJavascriptInterface(ponte, "BikeNative");
+        loja = new Loja(this, web);
+        web.addJavascriptInterface(loja, "LojaNative");
         web.loadUrl("https://appassets.androidplatform.net/assets/index.html");
 
         // botão «voltar»: primeiro pergunta à página (pausa a volta, fecha janelas); só depois sai
@@ -113,6 +116,7 @@ public class MainActivity extends AppCompatActivity {
     protected void onDestroy() {
         TreinoService.ligar(getApplicationContext(), false);
         if (ponte != null) ponte.fechar();
+        if (loja != null) loja.fechar();
         if (web != null) web.destroy();
         super.onDestroy();
     }

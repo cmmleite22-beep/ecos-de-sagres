@@ -21,6 +21,7 @@
       if (typeof ev === 'string') { try { ev = JSON.parse(ev); } catch (e) { return; } }
       if (ev.t === 'tv') { if (raiz.aoTv) raiz.aoTv(ev); return; }
       if (ev.t === 'tvs') { if (raiz.aoTvs) raiz.aoTvs(ev); return; }
+      if (ev.t === 'loja') { if (raiz.aoLoja) raiz.aoLoja(ev); return; }
       self._evento(ev);
     };
   }

@@ -397,9 +397,54 @@
     $('janela-voltas').classList.remove('oculto');
   }
 
+  // ---------- versão completa (só na app Android, onde existe window.LojaNative) ----------
+  // Os primeiros treinos são grátis; depois é pedida a compra única pela Google Play.
+  // A conta dos treinos é do telemóvel (todos os perfis juntos); a compra fica na conta Google.
+  var GRATIS = (P.config && P.config.TREINOS_GRATIS) || 3;
+  var loja = { existe: !!window.LojaNative, completa: !!lerGuardado('completa', false), preco: '', aComprar: false, aRepor: false };
+  function gratisRestantes() { return Math.max(0, GRATIS - lerGuardado('treinos', 0)); }
+  function bloqueada() { return loja.existe && !loja.completa && gratisRestantes() <= 0; }
+  function desenharLoja() {
+    var av = $('aviso-gratis'), n = gratisRestantes();
+    av.classList.toggle('oculto', !loja.existe || loja.completa);
+    av.textContent = n > 0 ? 'Treinos grátis por usar: ' + n + '. Ver a Pedalada completa' : 'Os treinos grátis acabaram. Desbloquear a Pedalada completa';
+    $('loja-texto').textContent = n > 0 ? 'Ainda tens treinos grátis: ' + n + '. Depois disso, a Pedalada completa deixa-te continuar a treinar sem limites.'
+      : 'Já fizeste os ' + GRATIS + ' treinos grátis. Desbloqueia a Pedalada completa para continuares a treinar sem limites.';
+    $('bt-loja-comprar').textContent = loja.preco ? 'Desbloquear · ' + loja.preco : 'Desbloquear';
+  }
+  function abrirLoja() {
+    desenharLoja();
+    $('janela-loja').classList.remove('oculto');
+    if (!loja.preco) { try { window.LojaNative.estado(); } catch (e) { /* sem loja */ } }
+  }
+  P.aoLoja = function (ev) {
+    if (ev.ok === false) {
+      var eraRepor = loja.aRepor;
+      loja.aComprar = loja.aRepor = false;
+      if (ev.msg === 'loja-indisponivel') { if (eraRepor || !$('janela-loja').classList.contains('oculto')) mensagem('Não foi possível falar com a Google Play. Confirma a ligação à internet.', 6000); }
+      else if (ev.msg === 'produto-indisponivel') mensagem('A compra ainda não está disponível. Tenta mais tarde.', 6000);
+      else if (ev.msg === 'compra-falhou') mensagem('A compra não foi concluída.', 6000);
+      return;
+    }
+    if (ev.preco) loja.preco = ev.preco;
+    if ('completa' in ev) {
+      var antes = loja.completa;
+      loja.completa = !!ev.completa;
+      guardar('completa', loja.completa);
+      if (loja.completa && (!antes || loja.aRepor)) {
+        $('janela-loja').classList.add('oculto');
+        mensagem('Obrigado! A Pedalada completa está desbloqueada.', 6000);
+      } else if (ev.pendente) mensagem('O pagamento está pendente. A Pedalada completa desbloqueia assim que for aprovado.', 7000);
+      else if (loja.aRepor) mensagem('Não encontrei nenhuma compra nesta conta Google.', 6000);
+      loja.aComprar = loja.aRepor = false;
+    }
+    desenharLoja();
+  };
+
   // ---------- pedalar ----------
   var wakeLock = null;
   function comecar(c) {
+    if (bloqueada()) { abrirLoja(); return; }
     var inicio = estado.bicicleta ? Promise.resolve() : (mensagem('Sem bicicleta ligada: a usar a bicicleta de demonstração.'), ligarDemo());
     inicio.then(function () {
       var p = C.construir(c);
@@ -704,6 +749,8 @@
         kcal: Math.round(tt.kcal), pot: v.corrida ? 0 : Math.round(tt.pot), cad: Math.round(tt.cad), fc: Math.round(tt.fc), fcMax: tt.fcMax, vel: tt.vel, voltas: voltasComAtual(v),
         melhores: v.corrida ? undefined : melhoresDe(v.amostras), potEstimada: !!v.algumaEstimada, corrida: v.corrida || undefined, caminhada: v.caminhada || undefined });
       guardar('historico', h.slice(0, 60));
+      guardar('treinos', lerGuardado('treinos', 0) + 1); // conta para os treinos grátis (ver «versão completa»)
+      desenharLoja();
     }
     $('f-titulo').textContent = v.caminhada ? (chegou ? 'Caminhada terminada!' : 'Caminhada guardada') : v.corrida ? (chegou ? 'Corrida terminada!' : 'Corrida guardada') : chegou ? 'Circuito terminado!' : 'Volta guardada';
     document.querySelector('.trofeu').textContent = chegou ? '🏁' : v.caminhada ? '🚶' : v.corrida ? '🏃' : '🚲';
@@ -829,6 +876,7 @@
     if (typeof ev === 'string') { try { ev = JSON.parse(ev); } catch (e) { return; } }
     if (ev.t === 'tv') P.aoTv(ev);
     else if (ev.t === 'tvs') P.aoTvs(ev);
+    else if (ev.t === 'loja') P.aoLoja(ev);
   };
   function iniciarTv() {
     if (!CFG.CAST_APP_ID || CFG.CAST_APP_ID === 'CHANGE_ME') return;
@@ -896,6 +944,7 @@
 
   // Botão «voltar» do Android: devolve false quando a app pode fechar.
   P.voltar = function () {
+    if (!$('janela-loja').classList.contains('oculto')) { $('janela-loja').classList.add('oculto'); return true; }
     if (!$('janela-perfil').classList.contains('oculto')) { $('janela-perfil').classList.add('oculto'); return true; }
     if (!$('janela-definicoes').classList.contains('oculto')) { $('janela-definicoes').classList.add('oculto'); return true; }
     if (!$('janela-voltas').classList.contains('oculto')) { $('janela-voltas').classList.add('oculto'); return true; }
@@ -913,6 +962,10 @@
 
   // ---------- eventos ----------
   $('bt-ligar').onclick = ligar;
+  $('aviso-gratis').onclick = abrirLoja;
+  $('bt-loja-fechar').onclick = function () { $('janela-loja').classList.add('oculto'); };
+  $('bt-loja-comprar').onclick = function () { loja.aComprar = true; try { window.LojaNative.comprar(); } catch (e) { mensagem('A compra não foi concluída.'); } };
+  $('bt-loja-repor').onclick = function () { loja.aRepor = true; try { window.LojaNative.estado(); } catch (e) { loja.aRepor = false; } };
   $('bt-demo').onclick = function () { ligarDemo(); };
   $('bt-desligar').onclick = desligar;
   $('bt-procura-cancelar').onclick = function () { fecharProcura(); };
@@ -1094,5 +1147,7 @@
   desenharAtividade();
   desenharLista();
   desenharHistorico();
+  desenharLoja();
+  if (loja.existe) { try { window.LojaNative.estado(); } catch (e) { /* sem loja */ } }
   window.addEventListener('resize', function () { if (estado.ecra === 'inicio') desenharLista(); });
 })(window.Pedalada);
