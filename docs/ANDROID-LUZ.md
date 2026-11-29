@@ -11,6 +11,22 @@ em ecrã inteiro com o Chrome por baixo, por isso o Chromecast funciona como no 
 - Assinatura: usa a mesma chave de upload do Risca (segredos `RISCA_KEYSTORE_B64` e `RISCA_KEYSTORE_PASS`, alias `risca`).
   A impressão SHA-256 dessa chave já está em `public/.well-known/assetlinks.json` para o pacote novo.
 
+## Partidas grátis e compra única (2,99 €)
+
+- O chefe da sala tem **10 partidas grátis por telemóvel**. Cada partida começada conta uma (também «Jogar de novo»).
+  Depois, desbloqueia o jogo para sempre com uma compra única na app (produto `anfitriao`, 2,99 €). Os convidados nunca pagam,
+  e se alguém na sala já tiver o jogo comprado a partida também começa.
+- Página: `public/luz/anfitriao.js` (Digital Goods API e Payment Request da Google Play, textos nas 7 línguas). A TV
+  (`public/luz/tv/main.js`, `pedirInicio`) pergunta à função na nuvem se a partida pode começar; o comando mostra o ecrã
+  «Desbloquear o jogo». Sem resposta do servidor, joga-se na mesma.
+- Servidor: função própria deste jogo, `farol` (`functions-farol/`, codebase `farol` no `firebase.json`), no mesmo
+  projeto Firebase do Risca mas com código e dados separados (`farol-compras`, `farol-experiencias`). Publica-se com o
+  workflow do Firebase, como a do Risca. A conta de serviço `risca-pagamentos` tem de ter acesso a esta app na
+  Play Console (Utilizadores e autorizações) para confirmar as compras. As partidas grátis mudam em `SALAS_GRATIS`.
+- App Android: `LauncherActivity` pergunta à Google Play, ao arrancar, se a conta já comprou e passa o token em `?compra=`;
+  `DelegationService` e `PaymentActivity` ligam a página à faturação da Google Play.
+- Só se cobra no site publicado. Para testar localmente: `node tests/luz-compras-logica.mjs`, e com `npm start` a correr `node tests/luz-anfitriao-e2e.mjs` (usa `?anfitriao`).
+
 ## Manuais em PDF
 
 O comando tem **📖 Manual** (no ecrã de entrada) com o manual completo e o manual para crianças, na língua escolhida.

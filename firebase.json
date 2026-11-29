@@ -41,6 +41,15 @@
         ".git",
         "*.log"
       ]
+    },
+    {
+      "source": "functions-farol",
+      "codebase": "farol",
+      "ignore": [
+        "node_modules",
+        ".git",
+        "*.log"
+      ]
     }
   ],
   "firestore": {

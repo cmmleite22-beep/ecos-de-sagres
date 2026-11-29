@@ -15,12 +15,18 @@ Esta página explica que dados o jogo usa.</p>
 <li>Um <b>identificador aleatório</b> guardado no próprio telemóvel, para voltar ao mesmo lugar se a ligação cair.</li>
 <li>As <b>preferências</b> (língua, regras da sala, nome), que ficam só no próprio telemóvel.</li>
 </ul>
+<h2>Partidas grátis e compra única</h2>
+<p>Quem é o chefe da sala tem 10 partidas grátis em cada telemóvel e depois pode desbloquear o jogo com uma compra única
+na app. Para isso, o nosso servidor (Google Firebase, na Europa) guarda apenas: o <b>identificador aleatório</b> do
+telemóvel e quantas partidas grátis já usou; e, para cada compra, um <b>resumo cifrado do recibo da Google Play</b>, o
+número da encomenda e o estado da compra. Não recebemos nomes, e-mails nem dados de pagamento: o pagamento é feito e
+guardado pela Google Play. Os convidados nunca pagam.</p>
 <h2>Onde ficam</h2>
 <p>Os nomes e as ações passam diretamente do telemóvel para a TV, pelo Chromecast ou por uma ligação direta WebRTC.
 Para os telemóveis encontrarem a TV pelo código QR, usamos o serviço gratuito PeerJS (peerjs.com), que só troca os dados
 técnicos de ligação e não recebe o conteúdo do jogo. Tudo desaparece quando o jogo termina.
-Não guardamos dados em servidores, não criamos contas, não temos compras, não usamos publicidade nem ferramentas de
-análise, e não partilhamos dados com terceiros. As preferências guardadas no telemóvel podem ser apagadas a qualquer
+Fora do que está descrito acima sobre as partidas grátis e a compra, não guardamos dados em servidores, não criamos
+contas, não usamos publicidade nem ferramentas de análise, e não partilhamos dados com terceiros. As preferências guardadas no telemóvel podem ser apagadas a qualquer
 momento limpando os dados da app ou do browser.</p>
 <h2>Crianças</h2>
 <p>O jogo pode ser usado por crianças com a supervisão de um adulto. Não pedimos dados pessoais além de um nome de
@@ -37,7 +43,8 @@ jogador, que pode ser uma alcunha.</p>
 <ul>
 <li>Player names and game actions go from the phone to the TV during the game (through Chromecast or a direct WebRTC connection) and are not stored on any server.</li>
 <li>To let phones find the TV from the QR code, the free PeerJS service (peerjs.com) exchanges technical connection data only, never the game content.</li>
-<li>No accounts, no purchases, no ads, no analytics, and no data shared with third parties.</li>
+<li>To count the host's 10 free games and check the one-time in-app purchase, our server (Google Firebase, in Europe) stores only a random identifier of the phone, how many free games it used, and for each purchase a hashed Google Play receipt, the order number and the purchase status. We never receive names, emails or payment details; payments are handled by Google Play. Guests never pay.</li>
+<li>No accounts, no ads, no analytics, and no data shared with third parties.</li>
 <li>Children may play with adult supervision. Preferences and a random reconnection identifier stay on the phone and can be deleted by clearing the app data.</li>
 <li>Google Cast is a Google service with its own privacy policy.</li>
 <li>Contact: through the app's page on Google Play.</li>

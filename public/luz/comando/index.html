@@ -58,6 +58,7 @@
   </div>
   <button id="btn-start" class="primary big" data-i18n="c.start">Começar</button>
   <p class="hint" id="start-info"></p>
+  <div id="anf" class="hidden"><p id="anf-line" class="hint"></p><button id="anf-unlock" class="hidden" data-i18n="a.unlock">⭐ Desbloquear o jogo</button></div>
 </section>
 
 <!-- papel secreto -->
@@ -109,6 +110,18 @@
 
 <!-- menu secreto (mochila) -->
 <div id="sheet" class="sheet hidden"><div class="inner"><button id="sheet-x" class="mini">✕</button><div id="sheet-body"></div></div></div>
+<!-- desbloquear o jogo (compra única na app Android, ver ../anfitriao.js) -->
+<div id="pay" class="sheet hidden"><div class="inner">
+  <h2 data-i18n="a.title">⭐ Desbloquear o jogo</h2>
+  <p id="pay-why" class="hint"></p>
+  <p data-i18n="a.pitch"></p>
+  <button id="pay-buy" class="primary big"></button>
+  <a id="pay-store" class="primary big btn hidden" target="_blank" rel="noopener" data-i18n="a.getApp">Abrir a app na Google Play</a>
+  <p id="pay-app" class="hint hidden" data-i18n="a.needApp"></p>
+  <button id="pay-restore" data-i18n="a.restore">Já comprei: restaurar a compra</button>
+  <p id="pay-msg" class="hint"></p>
+  <button id="pay-back" data-i18n="a.back">Voltar</button>
+</div></div>
 <div id="toast" class="hidden"></div>
 <div id="overlay" class="hidden"></div>
 <script type="module" src="comando.js"></script>

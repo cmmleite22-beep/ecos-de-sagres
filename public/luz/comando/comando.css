@@ -163,3 +163,12 @@ summary { font-weight: 800; cursor: pointer; }
 #manuais summary { display: inline-block; cursor: pointer; color: var(--lamp); font-weight: 700; padding: .5em 1em; border: 1px solid rgba(255,214,107,.4); border-radius: 2em; list-style: none; }
 #manuais summary::-webkit-details-marker { display: none; }
 #manuais .man { display: block; margin: .8em auto 0; max-width: 20em; padding: .7em 1em; border-radius: .8em; background: rgba(255,255,255,.08); color: #fff; text-decoration: none; font-weight: 600; }
+/* partidas grátis e desbloquear o jogo */
+#anf { display: grid; gap: 8px; }
+#anf-unlock { background: var(--lamp); color: #2a1d00; }
+#pay { z-index: 45; }
+#pay h2 { margin: 0; }
+#pay p { margin: 0; }
+a.btn { display: block; text-align: center; text-decoration: none; border-radius: 14px; font-weight: 800; }
+#pay-msg { white-space: pre-line; }
+#pay-msg.no { color: #ff8a80; opacity: 1; }
