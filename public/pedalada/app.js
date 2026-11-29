@@ -1011,7 +1011,7 @@
     escolherPerfil(perfis[0].id);
   }
   // aspeto do ciclista de cada perfil
-  var TIPOS = [['homem', 'Homem'], ['mulher', 'Mulher'], ['crianca', 'Criança']];
+  var TIPOS = [['homem', 'Homem'], ['mulher', 'Mulher'], ['menino', 'Menino'], ['menina', 'Menina']];
   var CORES_CAMISOLA = ['#e63946', '#1e88e5', '#2e7d32', '#ff8f00', '#8e24aa', '#f5f5f5', '#ec407a', '#263238'];
   var CORES_PELE = ['#f6d3b3', '#e8b896', '#c98e62', '#a5714a', '#6f4a32'];
   var CORES_CABELO = ['#1a1410', '#3a2a1c', '#7a4a22', '#d9b26f', '#b5482a', '#9a9a9a'];
@@ -1032,7 +1032,7 @@
     cx.innerHTML = '';
     TIPOS.forEach(function (t) {
       var bt = document.createElement('button');
-      bt.className = 'segmento' + (cfg.ciclista.tipo === t[0] ? ' ativo' : '');
+      bt.className = 'segmento' + ((cfg.ciclista.tipo === 'crianca' ? 'menino' : cfg.ciclista.tipo) === t[0] ? ' ativo' : ''); // 'crianca' é dos perfis antigos
       bt.textContent = t[1];
       bt.dataset.tipo = t[0];
       bt.onclick = function () { cfg.ciclista.tipo = t[0]; guardar('ciclista', cfg.ciclista); desenharCiclista(); };
