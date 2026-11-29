@@ -58,9 +58,10 @@ if (process.argv[2] === 'e2e') {
   ok(await tv.evaluate(() => !!__luz.L.list[0].walk), 'tocar numa sala continua a fazer andar');
   const role = await tv.evaluate(() => __luz.L.list[0].role);
 
-  // botão voltar: à primeira só avisa
+  // botão voltar: à primeira abre as opções de saída em vez de sair
   await p.goBack().catch(() => {}); await wait(300);
-  ok(/\/luz\/comando\//.test(p.url()) && await p.$eval('#toast', (e) => !e.classList.contains('hidden')), 'o botão voltar avisa em vez de sair');
+  ok(/\/luz\/comando\//.test(p.url()) && await p.$eval('#x-sheet', (e) => !e.classList.contains('hidden')), 'o botão voltar abre as opções de saída em vez de sair');
+  await p.click('#x-sheet [data-a="cancel"]');
 
   // 1) o telemóvel fecha a página: a TV fica à espera
   await p.close(); await wait(1500);
