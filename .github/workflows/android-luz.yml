@@ -1,0 +1,112 @@
+# Compila a app Android do «Quem Apagou o Farol?» (Trusted Web Activity) e publica o APK e o AAB numa release.
+# Assina com a mesma chave fixa de upload do Risca e Arrisca (segredos RISCA_KEYSTORE_B64/PASS): a Play Store aceita a mesma chave de upload em várias apps.
+name: App Android Quem Apagou o Farol
+
+on:
+  workflow_dispatch:
+    inputs:
+      site_url:
+        description: 'Endereço do site (sem / no fim). Vazio = variável RISCA_SITE_URL ou GitHub Pages'
+        required: false
+  push:
+    branches: [main]
+    paths:
+      - 'android-luz/**'
+      - '.github/workflows/android-luz.yml'
+  # nos pedidos de alteração só se confirma que compila (a release só se publica a partir do main)
+  pull_request:
+    paths:
+      - 'android-luz/**'
+      - '.github/workflows/android-luz.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+
+      - name: Chave de assinatura
+        env:
+          KEYSTORE_B64: ${{ secrets.RISCA_KEYSTORE_B64 }}
+          KEYSTORE_PASS: ${{ secrets.RISCA_KEYSTORE_PASS }}
+        run: |
+          set -e
+          if [ -n "$KEYSTORE_B64" ]; then
+            # Tolera o que vem colado do Cloud Shell: linhas partidas pelo terminal, espaços, o comando e o "nome@cloudshell:~$".
+            CLEAN=$(printf '%s' "$KEYSTORE_B64" | sed -E 's/(cmmleite22)?@cloudshell:[^$]*\$//g; s/base64 +-w0 +risca\.keystore( *; *echo)?//g' | tr -d ' \t\r\n')
+            if ! printf '%s' "$CLEAN" | base64 -d > /tmp/risca.keystore 2>/dev/null; then
+              echo "::error::O segredo RISCA_KEYSTORE_B64 não é texto base64 válido. Volte a copiar só o bloco de letras do comando base64 (ver docs/ANDROID-RISCA.md)."
+              exit 1
+            fi
+            echo "Ficheiro da chave: $(stat -c %s /tmp/risca.keystore) bytes, sha256 $(sha256sum /tmp/risca.keystore | cut -c1-16)…"
+            # Tira espaços e quebras de linha à volta da palavra-passe (é fácil copiá-los sem querer).
+            KEYSTORE_PASS=$(printf '%s' "$KEYSTORE_PASS" | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//')
+            if ! OUT=$(keytool -list -keystore /tmp/risca.keystore -storepass "${KEYSTORE_PASS:-android}" -alias risca 2>&1); then
+              echo "keytool: $(printf '%s' "$OUT" | grep -v -i 'pass' | head -3)"
+              echo "::error::A chave não abre com a palavra-passe RISCA_KEYSTORE_PASS (ou o ficheiro colado não é o risca.keystore completo)."
+              exit 1
+            fi
+            echo "Chave fixa lida com sucesso."
+            echo "KEYSTORE_PASS=${KEYSTORE_PASS:-android}" >> "$GITHUB_ENV"
+            echo "KEY_PASS=${KEYSTORE_PASS:-android}" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Sem o segredo RISCA_KEYSTORE_B64: a gerar uma chave temporária. Serve para testar; para a Play Store é preciso uma chave fixa (ver docs/ANDROID-RISCA.md)."
+            keytool -genkeypair -keystore /tmp/risca.keystore -storepass android -keypass android \
+              -alias risca -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Risca e Arrisca,O=Risca e Arrisca,C=PT"
+            echo "KEYSTORE_PASS=android" >> "$GITHUB_ENV"
+            echo "KEY_PASS=android" >> "$GITHUB_ENV"
+          fi
+          echo "KEYSTORE_PATH=/tmp/risca.keystore" >> "$GITHUB_ENV"
+          echo "KEY_ALIAS=risca" >> "$GITHUB_ENV"
+
+      - name: Compilar APK e AAB
+        env:
+          SITE_URL: ${{ inputs.site_url || 'https://risca-e-arrisca.web.app' }}
+        run: |
+          set -e
+          cd android-luz
+          gradle --no-daemon assembleRelease bundleRelease \
+            -PsiteUrl="$SITE_URL" -PversionCode="$GITHUB_RUN_NUMBER" -PversionName="1.0.$GITHUB_RUN_NUMBER"
+          mkdir -p /tmp/out
+          cp app/build/outputs/apk/release/app-release.apk /tmp/out/quem-apagou-o-farol.apk
+          cp app/build/outputs/bundle/release/app-release.aab /tmp/out/quem-apagou-o-farol.aab
+          FP=$(keytool -list -v -keystore "$KEYSTORE_PATH" -storepass "$KEYSTORE_PASS" -alias risca | sed -n 's/.*SHA256: //p')
+          {
+            echo "Site: $SITE_URL"
+            echo "Impressão digital SHA-256 da chave de upload: $FP"
+            echo
+            echo "assetlinks.json (para $SITE_URL/.well-known/ na raiz do domínio):"
+            echo "[{\"relation\":[\"delegate_permission/common.handle_all_urls\"],\"target\":{\"namespace\":\"android_app\",\"package_name\":\"pt.quemapagouofarol.app\",\"sha256_cert_fingerprints\":[\"$FP\"]}}]"
+          } > /tmp/out/LEIA-ME-chave.txt
+          cat /tmp/out/LEIA-ME-chave.txt
+          ls -la /tmp/out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: quem-apagou-o-farol-android
+          path: /tmp/out/*
+
+      - name: Publicar release
+        if: github.ref_name == 'main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          TAG="farol-android"
+          gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "$TAG" /tmp/out/* --target "$GITHUB_SHA" --prerelease \
+            --title "Quem Apagou o Farol? — app Android (${GITHUB_SHA::7})" \
+            --notes "App Android do Quem Apagou o Farol?. O APK instala-se diretamente no telemóvel; o AAB é o ficheiro para a Play Store. Instruções em docs/ANDROID-LUZ.md."

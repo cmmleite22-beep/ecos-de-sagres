@@ -1,0 +1,227 @@
+m001 Wer hat das Leuchtfeuer gelöscht? — Spielanleitung
+m002 Wer hat das Leuchtfeuer gelöscht?
+m003 Unter den Wärtern sind Piraten. Findet sie, bevor sie das Licht löschen.
+m004 <span class="kind">Spielanleitung</span>
+m005 <b>4 bis 10</b>Spieler
+m006 <b>15–25</b>Minuten
+m007 <b>8+</b>Jahre
+m008 <b>TV + 📱</b>ein Handy pro Person
+m009 Ein Spiel um Täuschen und Durchschauen für alle im selben Raum, mit Chromecast oder Google TV
+m010 Das Spiel auf einer Seite
+m011 Eine Nebelnacht auf der Nebelinsel, mitten auf den Azoren. Das Leuchtfeuer muss brennen, damit das Schiff an den Felsen vorbeikommt. Aber jemand will es auf Grund laufen sehen…
+m012 🧑‍✈️ Wärter
+m013 Sie sind in der Mehrheit. Sie laufen über die Insel und erledigen kleine <b>Aufgaben</b> auf dem Handy. Jede erledigte Aufgabe füllt den Leuchtturm-Balken auf dem Fernseher.
+m014 Sie <b>gewinnen</b>, wenn der Leuchtturm-Balken voll ist oder alle Piraten auf der Insel zurückgelassen wurden.
+m015 🏴‍☠️ Piraten
+m016 Sie sind als Wärter verkleidet. Sie tun so, als würden sie Aufgaben erledigen, <b>sabotieren</b> das Licht und <b>fangen</b> Wärter, wenn niemand hinsieht.
+m017 Sie <b>gewinnen</b>, wenn es so viele Piraten wie Wärter gibt oder wenn das Schiff auf Grund läuft, weil das Licht aus blieb.
+m018 So läuft eine Runde
+m019 <b>Geheime Rollen.</b> Jeder schaut heimlich auf dem Handy nach, ob er Wärter oder Pirat ist.
+m020 <b>Die Nacht.</b> Alle gehen von Ort zu Ort und erledigen Aufgaben. Der Fernseher zeigt die Insel und den Lichtstrahl, der verrät, wie viele Personen an jedem Ort sind.
+m021 <b>Jemand verschwindet.</b> Wer gefangen wird, wird zur <b>Möwe</b> und lässt seine <b>Mütze</b> auf dem Boden liegen.
+m022 <b>Versammlung.</b> Wer die Mütze findet, schlägt Alarm (oder jemand läutet die Glocke). Der Fernseher zeigt die Hinweise und alle diskutieren laut.
+m023 <b>Abstimmung.</b> Jeder stimmt auf dem Handy für die Person, die er für einen Piraten hält. Wer die meisten Stimmen hat, bleibt auf der Insel zurück.
+m024 Die Nacht geht weiter, bis ein Team gewinnt.
+m025 Was ihr braucht
+m026 Einen <b>Fernseher mit Chromecast oder Google TV</b>.
+m027 <b>Ein Handy pro Person</b>, im selben WLAN wie der Fernseher. Zum Verbinden mit dem Chromecast nimmt man <b>Chrome auf einem Android-Handy</b>.
+m028 4 bis 10 Personen im selben Raum. Zum Ausprobieren allein: siehe <b>Computerspieler</b> auf Seite 4.
+m029 Der <b>Fernseher ist öffentlich</b>: Er zeigt die Karte, die Hinweise, die Stimmen und die Ergebnisse.<br>Das <b>Handy ist geheim</b>: deine Rolle, deine Aufgaben und dein Logbuch. Zeig es niemandem!
+m030 Inhalt
+m031 1. Das Spiel auf einer Seite<span></span>2
+m032 2. Vorbereitung<span></span>3
+m033 3. Geheime Rollen<span></span>5
+m034 4. Die Nacht: laufen und Aufgaben<span></span>6
+m035 5. Der Lichtstrahl und das Logbuch<span></span>7
+m036 6. Die Piraten<span></span>8
+m037 7. Möwen, Mützen und Alarm<span></span>9
+m038 8. Versammlung und Abstimmung<span></span>10
+m039 9. Spielende und Tipps<span></span>11
+m040 10. Häufige Fragen<span></span>12
+m041 <span>Wer hat das Leuchtfeuer gelöscht? · Spielanleitung</span>
+m042 Vorbereitung
+m043 Das dauert eine Minute. Eine Person verbindet den Fernseher mit dem Spiel, die anderen steigen mit dem Handy ein.
+m044 Mit Chromecast verbinden
+m045 Öffne auf dem Android-Handy die App <b>Wer hat das Leuchtfeuer gelöscht?</b> (Google Play) oder in <b>Chrome</b> die Spielseite:<br><span style="font-size:8.6pt;word-break:break-all;color:#4b4436">cmmleite22-beep.github.io/ecos-de-sagres/luz/comando/</span>
+m046 Wähle die Sprache und gib <b>deinen Namen</b> ein.
+m047 Tippe auf <b>Mit Chromecast verbinden</b> und wähle deinen Fernseher. Das Spiel öffnet sich auf dem Fernseher.
+m048 Die anderen Spieler mit Android können dasselbe tun und denselben Fernseher wählen. Alle landen im selben Warteraum.
+m049 Keine App? Füge die Seite in Chrome zum Startbildschirm hinzu (<b>⋮ › Zum Startbildschirm hinzufügen</b>). Dann startet sie wie eine App.
+m050 Mit dem Raumcode
+m051 Sobald das Spiel läuft, zeigt der Fernseher einen <b>QR-Code</b> und einen <b>Code aus 4 Buchstaben</b>. Jedes Handy, auch ein iPhone, kann den QR-Code mit der Kamera scannen oder den Code eintippen und auf <b>Beitreten</b> tippen.
+m052 Der Startbildschirm auf dem Handy.
+m053 Der Warteraum auf dem Fernseher: der Code zum Beitreten, die Regeln in drei Sätzen und wer schon da ist. Jeder Spieler behält seine Farbe das ganze Spiel über.
+m054 Der Warteraum und die Regeln des Gastgebers
+m055 Die erste Person, die beitritt, ist der <span class="chip">Gastgeber</span>. Nur der Gastgeber ändert die Regeln, aber jeder kann auf <b>Starten</b> tippen, sobald mindestens 4 Spieler da sind.
+m056 Option
+m057 Was sie bewirkt
+m058 <b>Spielsprache</b>
+m059 Die Sprache des Fernsehers. Jedes Handy kann seine eigene haben: Portugiesisch, brasilianisches Portugiesisch, Englisch, Spanisch, Französisch, Deutsch und Chinesisch.
+m060 <b>Computerspieler</b>
+m061 0 bis 6 🤖-Spieler, um freie Plätze zu füllen (siehe unten).
+m062 <b>Piraten</b>
+m063 Automatisch: 1 Pirat bis 6 Personen, 2 bis 9 und 3 bei 10. Oder man wählt 1, 2 oder 3.
+m064 <b>Aufgaben pro Person</b>
+m065 3, 4, 5, 6 oder 8. Mehr Aufgaben, längere Nacht.
+m066 <b>Diskussionszeit</b>
+m067 30 s bis 2 min Gespräch vor der Abstimmung.
+m068 <b>Abstimmungszeit</b>
+m069 20 bis 60 Sekunden.
+m070 <b>Pause zwischen Fängen</b>
+m071 Wie lange ein Pirat warten muss, bis er wieder fangen kann (15 bis 45 s).
+m072 <b>Rolle von Ausgeschiedenen zeigen</b>
+m073 Der Fernseher sagt, ob die abgewählte Person ein Pirat war oder nicht.
+m074 <b>Ausguck</b>
+m075 Ein Wärter ist der Ausguck: Sein Logbuch zeigt die Namen derer, die der Lichtstrahl erfasst.
+m076 <b>Geheime Abstimmung</b>
+m077 Der Fernseher zeigt nicht, wer für wen gestimmt hat.
+m078 Die Regeln auf dem Handy des Gastgebers.
+m079 🤖 Allein ausprobieren: Computerspieler
+m080 Keine 4 Personen? Wähle im Warteraum <b>Computerspieler (zum Ausprobieren)</b> und stelle zum Beispiel <b>3</b> ein. Dann tippe auf <b>Starten</b>.
+m081 Die Computerspieler laufen über die Insel, erledigen Aufgaben, helfen bei Aufgaben zu zweit, reparieren das Licht, schlagen Alarm, wenn sie eine Mütze finden, und stimmen nach dem ab, was sie gesehen haben. Ist einer von ihnen der Pirat, sabotiert er und versucht dich zu fangen, wenn du allein bist.
+m082 Kommt noch eine Person dazu, wenn der Raum voll ist, macht ein Computerspieler ihr Platz.
+m083 Geheime Rollen
+m084 Wenn das Spiel beginnt, sagt der Fernseher, wie viele Piraten es gibt. Jeder erfährt seine Rolle heimlich auf dem Handy.
+m085 Der Fernseher verrät, wie viele Piraten unter euch sind, aber nicht, wer sie sind.
+m086 So siehst du deine Rolle
+m087 Verdecke den Bildschirm mit der Hand und achte darauf, dass niemand schaut.
+m088 <b>Halte den Finger</b> auf die Karte. Deine Rolle erscheint.
+m089 Nimm den Finger weg, dann ist die Rolle wieder verdeckt.
+m090 Du hast etwa 7 Sekunden, bevor die Nacht beginnt. Später kannst du deine Rolle im Rucksack 🎒 noch einmal ansehen.
+m091 Ausguck
+m092 Ist die Option an, ist einer der Wärter der <b>Ausguck</b>: Wenn der Lichtstrahl vorbeizieht, zeigt sein Logbuch die <b>Namen</b> der Anwesenden und nicht nur ihre Anzahl.
+m093 Mehr als ein Pirat?
+m094 Die Piraten wissen, wer die anderen Piraten sind. Sprecht euch mit Blicken ab, niemals laut!
+m095 Wärter.
+m096 Pirat.
+m097 Die Nacht: laufen und Aufgaben
+m098 Die Insel hat 10 Orte, die durch Wege verbunden sind. Alle beginnen auf dem Glockenplatz.
+m099 Der Hauptbildschirm des Handys während der Nacht.
+m100 Der Handybildschirm
+m101 <b>Oben:</b> wo du bist, die Uhrzeit der Nacht und der Leuchtturm-Balken.
+m102 <b>Die Karte:</b> Tippe auf einen <b>benachbarten</b> Ort (durch einen Weg verbunden), um dorthin zu gehen. Der Weg dauert ein paar Sekunden. Orte mit einem gelben Punkt haben Aufgaben für dich.
+m103 <b>Hier sind:</b> wer bei dir ist. Tippe auf einen Namen, um der Person zuzuwinken 👋.
+m104 <b>Aktionsknöpfe:</b> Sie erscheinen, wenn es dort, wo du bist, etwas zu tun gibt (eine Aufgabe, eine Mütze, die Glocke…).
+m105 <b>Meine Aufgaben:</b> die Liste, mit dem Ort jeder Aufgabe.
+m106 <b>Logbuch:</b> was du gesehen hast, mit Uhrzeit (Seite 7).
+m107 Die Aufgaben
+m108 Geh zum Ort der Aufgabe und tippe auf ihren Knopf. Ein Minispiel von 5 bis 15 Sekunden öffnet sich, immer mit einfachen Berührungen:
+m109 Ort
+m110 Aufgaben
+m111 Leuchtturm
+m112 Linse polieren (reiben)
+m113 Wärterhaus
+m114 Docht anzünden · Seekarten ordnen
+m115 Funkhütte
+m116 Funkgerät einstellen · Signale wiederholen
+m117 Steg
+m118 Tau aufrollen · <b>Boot hochziehen 🤝</b>
+m119 Windmühle
+m120 Mais mahlen · <b>Flügel drehen 🤝</b>
+m121 Lagerhaus · Zisterne
+m122 Netz flicken · Wasser pumpen
+m123 Garten · Höhle · Platz
+m124 Garten gießen · Muscheln sammeln · Laternen anzünden
+m125 Eines der Minispiele der Aufgaben.
+m126 🤝 Aufgaben zu zweit
+m127 <b>Boot hochziehen</b> und <b>Flügel drehen</b> brauchen zwei Personen am selben Ort. Eine beginnt, die andere tippt auf <b>Helfen</b>, und beide <b>halten den Finger</b> ein paar Sekunden lang gleichzeitig auf dem Knopf.
+m128 Der Fernseher nennt beide Namen. Das ist ein <b>Alibi</b>… aber Vorsicht: Auch ein Pirat kann helfen, nur um unschuldig zu wirken!
+m129 Die Aufgaben der Piraten sind nur gespielt: Sie füllen den Leuchtturm-Balken nicht. Ein Pirat kann zur Tarnung Aufgaben „erledigen“.
+m130 Der Lichtstrahl und das Logbuch
+m131 So werden Piraten entlarvt. Der Fernseher gibt allen Hinweise, und dein Handy merkt sich, was du gesehen hast.
+m132 Der Lichtstrahl dreht sich und zeigt, wie viele Gestalten an jedem beleuchteten Ort sind.
+m133 Der Lichtstrahl
+m134 Der Strahl dreht sich alle 14 Sekunden einmal ganz herum. Wenn er über einen Ort <b>im Freien</b> streicht, zeigt der Fernseher, <b>wie viele Personen</b> dort sind, aber nicht wer.
+m135 <b>Höhle, Lagerhaus, Funkhütte und Leuchtturm</b> bleiben dunkel: Der Strahl sieht sie nicht. Die Lieblingsorte der Piraten…
+m136 Was der Fernseher zeigt
+m137 Den <b>Leuchtturm-Balken</b>, der sich mit den Aufgaben der Wärter füllt.
+m138 Die <b>Uhrzeit der Nacht</b> (21:00, 21:01…), auf allen Handys gleich, damit ihr über dieselben Zeiten sprecht.
+m139 Erledigte <b>Aufgaben zu zweit</b>, mit Namen.
+m140 <b>Sabotagen</b> und die Zeit, die bleibt, um sie zu beheben.
+m141 Das Logbuch
+m142 Jedes Handy führt von selbst ein Logbuch mit Uhrzeiten: wo du warst, <b>wer kam</b>, <b>wer ging und wohin</b>, wer mit dir eine Aufgabe zu zweit erledigt hat und wer <b>durch eine Falltür verschwunden ist</b>.
+m143 Öffne in Versammlungen dein Logbuch und sag zum Beispiel: „Um 21:02 ging Felix von der Windmühle zur Höhle, und in der Höhle fiel die Mütze!“
+m144 Das Logbuch hält nur fest, was <b>du</b> gesehen hast. Die anderen können über ihres lügen… und auch ein Pirat hat ein Logbuch.
+m145 Der Fernseher meldet jede erledigte Aufgabe zu zweit, mit beiden Namen.
+m146 Die Piraten
+m147 Der Bildschirm des Piraten sieht aus wie der aller anderen. Die geheimen Aktionen stecken im <b>Rucksack 🎒</b> und im Tippen auf den Namen eines Spielers.
+m148 Einen Wärter fangen
+m149 Wenn du am selben Ort bist wie ein Wärter, tippe unter <b>Hier sind</b> auf seinen Namen und wähle <b>Fangen</b>. Für die anderen Spieler ist dieses Tippen nur ein Winken, deshalb merkt niemand, was du tust.
+m150 Nach einem Fang musst du ein paar Sekunden warten, bevor du wieder fangen kannst.
+m151 Sabotieren (im Rucksack)
+m152 Sabotage
+m153 Was passiert
+m154 <b>🚨 Licht löschen</b>
+m155 Die Wärter haben 45 s: Jemand muss die Laterne im <b>Leuchtturm</b> wieder anzünden und jemand das Schiff in der <b>Funkhütte</b> warnen. Schaffen sie es nicht, läuft das Schiff auf Grund und die Piraten gewinnen.
+m156 <b>🌫️ Nebel rufen</b>
+m157 30 s lang sehen die Wärter nur Gestalten ohne Namen, und der Lichtstrahl zeigt nichts.
+m158 <b>🔒 Verriegeln</b>
+m159 Ein Ort deiner Wahl ist 15 s lang gesperrt: Niemand kommt hinein oder hinaus.
+m160 Nach einer Sabotage muss man kurz warten, bevor man die nächste machen kann.
+m161 Falltüren
+m162 Nur Piraten benutzen sie. Es gibt Falltüren in der <b>Höhle</b>, der <b>Windmühle</b>, am <b>Steg</b> und im <b>Wärterhaus</b>. Wer am selben Ort ist, sieht dich verschwinden, und das landet in seinem Logbuch!
+m163 Der Rucksack des Piraten.
+m164 Licht aus: Der Fernseher wird rot und zählt die Zeit herunter. Die „!“-Punkte markieren Leuchtturm und Funkhütte.
+m165 Im Leuchtturm: Finger halten, um wieder anzuzünden.
+m166 Möwen, Mützen und Alarm
+m167 Der Fernseher macht kein Geräusch, wenn jemand gefangen wird: Nur das Handy des Gefangenen vibriert. Niemand weiß davon… bis jemand die Mütze findet.
+m168 Wer gefangen wird, wird zur Möwe.
+m169 🕊️ Zur Möwe werden
+m170 Wer gefangen wird, wird zur <b>Möwe</b>. Möwen:
+m171 fliegen weiter über die Insel, aber <b>niemand sieht sie</b>;
+m172 <b>stimmen nicht ab</b> und sprechen nicht in Versammlungen (still zuhören!);
+m173 <b>erledigen weiter Aufgaben</b>, um den Leuchtturm-Balken zu füllen.
+m174 Wo die Person gefangen wurde, bleibt ihre <b>verlorene Mütze</b> liegen.
+m175 🧢 Eine Mütze finden
+m176 Kommst du an einen Ort mit einer Mütze, erscheint der Knopf <b>Alarm schlagen</b>. Tippe darauf, und eine Versammlung beginnt.
+m177 🔔 Die Glocke läuten
+m178 Auf dem <b>Glockenplatz</b> kannst du die Glocke läuten, um alle zu einer Versammlung zu rufen, auch ohne Mütze. Jede Person darf sie nur <b>einmal pro Spiel</b> läuten. Nutze das gut!
+m179 Während das Licht aus ist, kann man keinen Alarm schlagen: Zuerst muss das Leuchtfeuer gerettet werden.
+m180 Eine Mütze auf dem Boden der Höhle.
+m181 Versammlung und Abstimmung
+m182 Alle halten an. Der Fernseher zeigt die Hinweistafel, und die Diskussion beginnt, laut, im Raum.
+m183 Die Hinweistafel: wo und wann die Mütze fiel, was der Lichtstrahl Minute für Minute gesehen hat und die Aufgaben zu zweit.
+m184 Die Hinweistafel
+m185 <b>Wo und wann:</b> „Laut Gezeiten fiel die Mütze in der Höhle zwischen 21:00 und 21:02.“
+m186 <b>Was der Leuchtturm sah:</b> wie viele Gestalten an jedem Ort waren, jede Minute.
+m187 <b>Aufgaben zu zweit:</b> wer zusammen war, und wo.
+m188 Diskutieren
+m189 Nutzt eure Logbücher. Wer war in der Nähe der Höhle? Wer sagte, er sei im Garten gewesen, aber der Leuchtturm sah den Garten leer? Wer verschwand durch eine Falltür?
+m190 Abstimmen
+m191 Wenn die Diskussionszeit vorbei ist, tippt jeder auf den Namen der Person, die er für einen Piraten hält, oder auf <b>Überspringen (niemand)</b>. Wer die meisten Stimmen hat, bleibt auf der Insel zurück. Bei Gleichstand oder wenn „überspringen“ gewinnt, scheidet niemand aus.
+m192 Eine Versammlung beendet jede laufende Sabotage.
+m193 Abstimmen auf dem Handy.
+m194 Spielende und Tipps
+m195 Das Ergebnis der Abstimmung: wer auf der Insel bleibt und, wenn die Option an ist, ob es ein Pirat war.
+m196 Am Ende verrät der Fernseher die Rollen aller.
+m197 Das Spiel endet, wenn ein Team gewinnt. Der Fernseher zeigt, wer gewonnen hat und welche Rolle jeder hatte. Für eine neue Runde tippt auf einem Handy auf <b>Nochmal spielen</b>: Alle kehren mit denselben Regeln in den Warteraum zurück.
+m198 Tipps für Wärter
+m199 Geht zu zweit oder in Gruppen, vor allem an dunklen Orten.
+m200 Schaut auf den Fernseher, wenn der Strahl vorbeizieht, und merkt euch die Zahlen.
+m201 Aufgaben zu zweit sind gute Alibis, aber keine Beweise.
+m202 Vergleicht vor der Abstimmung eure Logbücher. Eine Lüge passt meist nicht zum Lichtstrahl.
+m203 Im Zweifel stimmt für <b>Überspringen</b>: Einen Wärter abzuwählen hilft den Piraten.
+m204 Tipps für Piraten
+m205 Erledige Aufgaben nur zum Schein und hilf bei Aufgaben zu zweit, um Alibis zu sammeln.
+m206 Fang nur, wenn du mit jemandem allein bist, und flieh durch eine Falltür.
+m207 Der Nebel verbirgt die Namen: der beste Moment zum Zuschlagen.
+m208 Wenn das Licht aus ist, müssen sich die Wärter zwischen Leuchtturm und Funkhütte aufteilen.
+m209 Klage in der Versammlung ruhig an und nutze dein Logbuch. Wer sehr wenig sagt, wirkt auch verdächtig!
+m210 „Nochmal spielen“ auf dem Handy.
+m211 Häufige Fragen
+m212 Wenn etwas nicht klappt, fang hier an.
+m213 Der Knopf „Mit Chromecast verbinden“ erscheint nicht.
+m214 Prüfe, ob du die App oder <b>Chrome</b> auf einem <b>Android</b>-Handy im selben WLAN wie der Fernseher benutzt. Auf dem iPhone und in anderen Browsern erscheint Chromecast nicht: Tritt mit dem QR-Code vom Fernseher bei.
+m215 „Kein Chromecast in diesem Netzwerk gefunden“.
+m216 Der Fernseher oder der Chromecast ist in einem anderen WLAN oder ausgeschaltet. Schalte den Fernseher ein und öffne die Seite erneut.
+m217 Wo finde ich diese Anleitung?
+m218 Tippe auf dem Startbildschirm des Spiels auf <b>📖 Anleitung</b>. Dort gibt es die vollständige Anleitung und die Anleitung für Kinder, in 7 Sprachen.
+m219 Wie viele Spieler braucht man?
+m220 Mindestens 4 und höchstens 10. Zum Testen mit weniger Personen nehmt die <b>Computerspieler</b> im Warteraum.
+m221 Der Handybildschirm ging mitten im Spiel aus.
+m222 Das Spiel versucht, den Bildschirm anzulassen. Geht er aus, entsperre das Handy: Du bist wieder da, wo du warst.
+m223 Kann ich in einer anderen Sprache spielen?
+m224 Ja. Der Gastgeber wählt die Sprache des Fernsehers, und jede Person wählt die Sprache ihres Handys auf dem Startbildschirm. Es gibt 7 Sprachen.
+m225 Können die anderen auf meinem Handy sehen, dass ich Pirat bin?
+m226 Nicht, wenn du aufpasst. Der Bildschirm des Piraten sieht genauso aus wie der eines Wärters: Die geheimen Aktionen stecken im Rucksack 🎒 und im Tippen auf einen Namen (das bei Wärtern nur ein Winken ist).
+m227 Gute Nacht, Wärter. Haltet das Licht am Brennen… und traut nicht jedem. 🏮

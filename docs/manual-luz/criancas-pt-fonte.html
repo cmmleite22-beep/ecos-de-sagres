@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<title>Quem Apagou o Farol? — Manual para crianças</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bree+Serif&family=Nunito:wght@400;600;800;900&display=swap">
+<style>
+@page { size: A4; margin: 0; }
+:root { --lamp: #ffd66b; --amber: #8a5a00; --ink: #1d1a15; --paper: #fff8e6; --sea: #0b1a36; --red: #c62f25; --blue: #1673b8; --green: #23894c; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: Nunito, sans-serif; color: var(--ink); font-size: 14pt; line-height: 1.45; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.page { width: 210mm; height: 297mm; padding: 15mm 16mm 14mm; position: relative; overflow: hidden; page-break-after: always; background: var(--paper); }
+.page:last-child { page-break-after: auto; }
+.num { position: absolute; bottom: 7mm; right: 16mm; width: 10mm; height: 10mm; border-radius: 50%; background: var(--lamp); text-align: center; line-height: 10mm; font-weight: 900; font-size: 11pt; color: var(--sea); }
+h1, h2, h3 { font-family: 'Bree Serif', Georgia, serif; font-weight: 400; }
+h2 { font-size: 30pt; color: var(--sea); line-height: 1.1; margin-bottom: 4mm; }
+h2 .e { font-size: 34pt; margin-right: 2mm; }
+h3 { font-size: 18pt; color: var(--amber); margin: 3mm 0 1.5mm; }
+p { margin-bottom: 2.5mm; }
+b { font-weight: 900; }
+.f { color: var(--blue); font-weight: 900; } .p { color: var(--red); font-weight: 900; }
+.row { display: flex; gap: 6mm; align-items: center; }
+.col { flex: 1; min-width: 0; }
+.tv img { width: 100%; border-radius: 4mm; display: block; border: 1.2mm solid #222; box-shadow: 0 1.5mm 4mm rgba(0,0,0,.25); }
+.phone { width: 52mm; flex: none; }
+.phone img { width: 100%; display: block; border-radius: 5mm; border: 1.6mm solid #1a1a1a; box-shadow: 0 1.5mm 4mm rgba(0,0,0,.25); }
+.phone.s { width: 44mm; }
+.cut img { object-fit: cover; object-position: top; }
+.bubble { background: #fff; border-radius: 6mm; padding: 4mm 6mm; margin-bottom: 4mm; border: .8mm solid #f0dfb0; }
+.bubble.blue { border-color: #9cc8ea; background: #eef6fd; } .bubble.red { border-color: #f0a9a3; background: #fdeeed; } .bubble.green { border-color: #9ed3b2; background: #edf8f1; }
+.big { font-size: 17pt; }
+.steps { list-style: none; counter-reset: s; }
+.steps li { counter-increment: s; position: relative; padding-left: 13mm; margin-bottom: 3.5mm; min-height: 9mm; }
+.steps li::before { content: counter(s); position: absolute; left: 0; top: -.5mm; width: 9.5mm; height: 9.5mm; border-radius: 50%; background: var(--sea); color: var(--lamp); font-weight: 900; text-align: center; line-height: 9.5mm; font-size: 14pt; }
+.icons { list-style: none; }
+.icons li { display: flex; gap: 3mm; margin-bottom: 2.5mm; align-items: flex-start; }
+.icons li i { font-style: normal; font-size: 18pt; line-height: 1.2; width: 10mm; flex: none; text-align: center; }
+.star { background: var(--sea); color: #fff; border-radius: 6mm; padding: 4mm 6mm; font-size: 14pt; margin-bottom: 4mm; }
+.star b { color: var(--lamp); }
+.cap { font-size: 10.5pt; color: #6b6150; margin-top: 1.5mm; text-align: center; }
+/* capa */
+.cover { background: radial-gradient(ellipse at 78% 8%, rgba(255,214,107,.4), transparent 45%), linear-gradient(#08142b, #0b1f45 60%, #0e2a55); color: #fff; text-align: center; padding-top: 24mm; }
+.cover h1 { font-size: 46pt; color: var(--lamp); text-shadow: 0 0 6mm rgba(255,214,107,.55), 0 1.2mm 0 #6b4d10; line-height: 1; }
+.cover .sub { font-size: 19pt; margin-top: 5mm; }
+.cover .kind { display: inline-block; margin-top: 8mm; background: var(--lamp); color: var(--sea); border-radius: 10mm; padding: 2mm 8mm; font-size: 15pt; font-weight: 900; }
+.cover .pic { margin: 12mm 16mm 0; }
+.cover .pic img { width: 100%; border-radius: 4mm; box-shadow: 0 3mm 10mm rgba(0,0,0,.6); }
+.cover .teams { display: flex; gap: 6mm; margin: 11mm 16mm 0; }
+.cover .teams div { flex: 1; border-radius: 6mm; padding: 4mm; font-size: 14pt; }
+.cover .teams .tf { background: rgba(22,115,184,.35); } .cover .teams .tp { background: rgba(198,47,37,.4); }
+.cover .teams span { display: block; font-size: 30pt; }
+.adult { font-size: 11pt; }
+.adult h2 { font-size: 22pt; }
+.adult h3 { font-size: 14pt; }
+</style>
+</head>
+<body>
+
+<!-- CAPA -->
+<section class="page cover">
+  <h1>Quem Apagou o Farol?</h1>
+  <p class="sub">Um jogo de detetives numa ilha com um farol 🏝️</p>
+  <span class="kind">Manual para crianças</span>
+  <div class="pic"><img src="img/tv-ilha.jpg"></div>
+  <div class="teams">
+    <div class="tf"><span>🧑‍✈️</span><b>Faroleiros</b><br>mantêm a luz acesa</div>
+    <div class="tp"><span>🏴‍☠️</span><b>Piratas</b><br>querem apagá-la</div>
+  </div>
+</section>
+
+<!-- A HISTÓRIA -->
+<section class="page">
+  <h2><span class="e">🌙</span>A história</h2>
+  <p class="big">É de noite e há muito nevoeiro numa pequena ilha dos Açores.</p>
+  <p class="big">No alto da ilha há um <b>farol</b>. A luz do farol mostra o caminho aos barcos, para não baterem nas rochas.</p>
+  <div class="row" style="margin:5mm 0">
+    <div class="col bubble blue">
+      <h3 class="f" style="margin-top:0">🧑‍✈️ Os faroleiros</h3>
+      <p>Querem que a luz <b>fique acesa</b>.</p>
+      <p style="margin:0">Fazem pequenos trabalhos na ilha.</p>
+    </div>
+    <div class="col bubble red">
+      <h3 class="p" style="margin-top:0">🏴‍☠️ Os piratas</h3>
+      <p>Querem <b>apagar a luz</b>.</p>
+      <p style="margin:0">Estão disfarçados de faroleiros!</p>
+    </div>
+  </div>
+  <div class="star big">🤫 O grande segredo: <b>ninguém sabe quem são os piratas.</b><br>Vocês vão ter de descobrir, como verdadeiros detetives!</div>
+  <h3>Do que precisamos?</h3>
+  <ul class="icons">
+    <li><i>📺</i><span>Uma <b>televisão</b>. Toda a gente olha para ela.</span></li>
+    <li><i>📱</i><span>Um <b>telemóvel</b> para cada jogador. É <b>secreto</b>: não deixes ninguém espreitar!</span></li>
+    <li><i>👨‍👩‍👧‍👦</i><span>De <b>4 a 10 jogadores</b>. Um adulto ajuda a ligar o jogo (vê a última página).</span></li>
+  </ul>
+  <div class="tv" style="width:78%;margin:4mm auto 0"><img src="img/tv-papeis.jpg"><p class="cap">Quando o jogo começa, a TV diz quantos piratas há… mas não diz quem são!</p></div>
+  <span class="num">2</span>
+</section>
+
+<!-- QUEM SOU EU -->
+<section class="page">
+  <h2><span class="e">🃏</span>Quem sou eu?</h2>
+  <p class="big">No início, o teu telemóvel mostra um cartão. Ele diz se és <span class="f">faroleiro</span> ou <span class="p">pirata</span>.</p>
+  <ol class="steps big">
+    <li>Tapa o ecrã com a mão. Ninguém pode ver!</li>
+    <li><b>Carrega com o dedo</b> no cartão e não o tires.</li>
+    <li>Lê o teu papel e <b>tira o dedo</b>. Pronto, está escondido outra vez!</li>
+  </ol>
+  <div class="row" style="justify-content:center;gap:12mm;margin:5mm 0">
+    <div class="phone" style="width:66mm"><img src="img/telemovel-papel-faroleiro.jpg"><p class="cap">Se vires isto, és faroleiro.</p></div>
+    <div class="phone" style="width:66mm"><img src="img/telemovel-papel-pirata.jpg"><p class="cap">Se vires isto, és pirata!</p></div>
+  </div>
+  <div class="star">🤐 <b>Não digas a ninguém o que te saiu!</b> Nem com caretas. Esse é o segredo do jogo.</div>
+  <span class="num">3</span>
+</section>
+
+<!-- FAROLEIROS -->
+<section class="page">
+  <h2><span class="e">🧑‍✈️</span>Se és faroleiro</h2>
+  <div class="row" style="align-items:flex-start">
+    <div class="col">
+      <h3 style="margin-top:0">Passear pela ilha</h3>
+      <p>No teu telemóvel há um <b>mapa</b>. Toca num sítio <b>ao lado</b> do teu para andares até lá.</p>
+      <p>As bolinhas amarelas mostram onde tens trabalhos para fazer.</p>
+      <h3>Fazer trabalhos</h3>
+      <p>Quando chegas, aparece um botão. Toca nele e joga um <b>jogo rapidinho</b>: regar as plantas, bombear água, rodar uma roda…</p>
+      <p>Cada trabalho que fazes enche a <b>barra do farol</b> na televisão. 💡</p>
+      <div class="bubble green"><b>🎉 Ganhas quando:</b><br>a barra do farol fica cheia,<br>ou quando apanham todos os piratas.</div>
+    </div>
+    <div class="phone"><img src="img/telemovel-tarefa-a-dois.jpg"><p class="cap">O mapa e a lista dos teus trabalhos.</p></div>
+  </div>
+  <div class="row" style="align-items:flex-start;margin-top:2mm">
+    <div class="phone s cut"><img src="img/telemovel-tarefa-taps.jpg" style="height:60mm"><p class="cap">Um trabalho rapidinho no telemóvel.</p></div>
+    <div class="col">
+      <div class="bubble">
+        <h3 style="margin-top:0">🤝 Trabalhos a dois</h3>
+        <p>Alguns trabalhos precisam de <b>dois amigos</b>, como içar o bote. Os dois carregam no botão <b>ao mesmo tempo</b> e não tiram o dedo.</p>
+        <p style="margin:0">A televisão diz os vossos nomes. Assim todos sabem que estavam juntos!</p>
+      </div>
+    </div>
+  </div>
+  <span class="num">4</span>
+</section>
+
+<!-- PIRATAS -->
+<section class="page">
+  <h2><span class="e">🏴‍☠️</span>Se és pirata</h2>
+  <div class="row" style="align-items:flex-start">
+    <div class="col">
+      <p class="big">Finge que és faroleiro! Anda pela ilha e faz de conta que trabalhas. (Os teus trabalhos não enchem a barra.)</p>
+      <h3>🎒 A mochila secreta</h3>
+      <p>Toca na mochila, lá em cima. Lá dentro há truques de pirata:</p>
+      <ul class="icons">
+        <li><i>🚨</i><span><b>Apagar o farol.</b> Os faroleiros têm de correr para o Farol e para o Rádio para o acender outra vez!</span></li>
+        <li><i>🌫️</i><span><b>Chamar o nevoeiro.</b> Durante um bocadinho, ninguém vê os nomes.</span></li>
+        <li><i>🔒</i><span><b>Trancar uma sala.</b> Ninguém entra nem sai.</span></li>
+        <li><i>🕳️</i><span><b>Alçapões.</b> Passagens secretas para fugir depressa.</span></li>
+      </ul>
+    </div>
+    <div class="phone s"><img src="img/telemovel-mochila-pirata.jpg" style="height:80mm;object-fit:cover;object-position:top"><p class="cap">A mochila do pirata.</p></div>
+  </div>
+  <h3>Apanhar um faroleiro</h3>
+  <p>Quando estás <b>sozinho</b> com um faroleiro, toca no nome dele e escolhe <b>Apanhar</b>. Mas cuidado: se alguém te vir, vai contar a toda a gente!</p>
+  <div class="bubble red"><b>🏴‍☠️ Ganhas quando:</b> há tantos piratas como faroleiros, ou quando o farol fica apagado tempo demais e o barco bate nas rochas.</div>
+  <div class="tv" style="width:64%;margin:2mm auto 0"><img src="img/tv-apagao.jpg"><p class="cap">O farol apagou-se! A TV fica vermelha. Faroleiros, corram para o Farol e para o Rádio!</p></div>
+  <span class="num">5</span>
+</section>
+
+<!-- GAIVOTAS E BONÉS -->
+<section class="page">
+  <h2><span class="e">🕊️</span>Gaivotas e bonés</h2>
+  <div class="row" style="align-items:flex-start">
+    <div class="phone"><img src="img/telemovel-gaivota.jpg" style="height:96mm;object-fit:cover;object-position:top"><p class="cap">Foste apanhado? Agora és uma gaivota.</p></div>
+    <div class="col">
+      <h3 style="margin-top:0">Se fores apanhado</h3>
+      <p>Não faz mal! Transformas-te numa <b>gaivota</b>. 🕊️</p>
+      <p>As gaivotas continuam a voar e a fazer trabalhos para ajudar. Mas ninguém as vê, e <b>não podem falar nem votar</b>. Shhh!</p>
+      <p>No sítio onde foste apanhado fica o teu <b>boné</b> caído no chão. 🧢</p>
+    </div>
+  </div>
+  <div class="row" style="align-items:flex-start;margin-top:4mm">
+    <div class="col">
+      <h3 style="margin-top:0">Encontraste um boné?</h3>
+      <p>Toca em <b>Dar o alarme</b>! Todos param para uma reunião.</p>
+      <h3>🔔 O sino</h3>
+      <p>No <b>Largo do Sino</b> podes tocar o sino para chamar toda a gente. Só o podes fazer <b>uma vez</b> em cada jogo!</p>
+    </div>
+    <div class="phone"><img src="img/telemovel-bone.jpg" style="height:96mm;object-fit:cover;object-position:top"><p class="cap">Um boné na Gruta: dá o alarme!</p></div>
+  </div>
+  <span class="num">6</span>
+</section>
+
+<!-- REUNIÃO -->
+<section class="page">
+  <h2><span class="e">🕵️</span>Hora de ser detetive!</h2>
+  <p class="big">Na reunião, a televisão mostra <b>pistas</b>: onde caiu o boné e a que horas, e quantas pessoas a luz do farol viu em cada sítio.</p>
+  <div class="tv" style="margin:3mm 0 4mm"><img src="img/tv-reuniao.jpg"></div>
+  <div class="row" style="align-items:flex-start">
+    <div class="col">
+      <h3 style="margin-top:0">💬 Conversem</h3>
+      <p>Onde estavas? Quem viste? O teu telemóvel tem um <b>diário</b> que se lembra de tudo por ti.</p>
+      <h3>🗳️ Votem</h3>
+      <p>Cada um toca no nome de quem acha que é pirata. Quem tiver mais votos fica sozinho no ilhéu. ⛵</p>
+      <p>Não tens a certeza? Toca em <b>Saltar</b>.</p>
+    </div>
+    <div class="phone s"><img src="img/telemovel-votar.jpg"><p class="cap">Votar no telemóvel.</p></div>
+  </div>
+  <span class="num">7</span>
+</section>
+
+<!-- DICAS -->
+<section class="page">
+  <h2><span class="e">⭐</span>Truques de detetive</h2>
+  <div class="row" style="align-items:flex-start">
+    <div class="col bubble blue">
+      <h3 class="f" style="margin-top:0">Para faroleiros</h3>
+      <ul class="icons">
+        <li><i>👫</i><span>Andem com um amigo.</span></li>
+        <li><i>🔦</i><span>Olhem para a luz do farol na TV: ela conta as pessoas.</span></li>
+        <li><i>📖</i><span>Leiam o diário antes de falar.</span></li>
+        <li><i>🤔</i><span>Na dúvida, votem em Saltar.</span></li>
+      </ul>
+    </div>
+    <div class="col bubble red">
+      <h3 class="p" style="margin-top:0">Para piratas</h3>
+      <ul class="icons">
+        <li><i>🎭</i><span>Finge que fazes trabalhos.</span></li>
+        <li><i>👀</i><span>Só apanhas quem está sozinho.</span></li>
+        <li><i>🌫️</i><span>Usa o nevoeiro para te esconderes.</span></li>
+        <li><i>😇</i><span>Na reunião, fica calmo!</span></li>
+      </ul>
+    </div>
+  </div>
+  <div class="tv" style="width:80%;margin:4mm auto"><img src="img/tv-fim.jpg"><p class="cap">No fim, a TV mostra quem era quem. Para jogar outra vez, toquem em <b>Jogar de novo</b>.</p></div>
+  <div class="star" style="text-align:center">🏆 O mais importante: <b>divertirem-se</b>, e no fim rirem-se juntos das mentiras dos piratas!</div>
+  <span class="num">8</span>
+</section>
+
+<!-- PARA OS ADULTOS -->
+<section class="page adult">
+  <h2>👩‍🏫 Para os adultos: como ligar o jogo</h2>
+  <div class="row" style="align-items:flex-start">
+    <div class="col">
+      <h3 style="margin-top:0">No Chromecast ou na Google TV</h3>
+      <ol class="steps">
+        <li>Num telemóvel <b>Android</b>, na mesma rede Wi-Fi da TV, abrir a app <b>Quem Apagou o Farol?</b> (Google Play) ou, no <b>Chrome</b>:<br><b style="font-size:9.5pt;word-break:break-all">cmmleite22-beep.github.io/ecos-de-sagres/luz/comando/</b></li>
+        <li>Escrever o nome e tocar em <b>Ligar ao Chromecast</b>. Escolher a TV.</li>
+        <li>As crianças entram pelo código QR que aparece na TV (funciona também no iPhone).</li>
+        <li>Quando estiverem todos na sala de espera, tocar em <b>Começar</b>.</li>
+      </ol>
+      <h3>Manuais</h3>
+      <p>Este manual e o manual completo descarregam-se no jogo, em <b>📖 Manual</b>, em 7 línguas.</p>
+      <h3>Sugestões para crianças</h3>
+      <ul style="margin-left:5mm">
+        <li>Comecem com <b>1 pirata</b> e <b>3 ou 4 trabalhos</b> por pessoa.</li>
+        <li>Ponham o tempo de discussão em <b>90 s ou 2 min</b>, para todos falarem.</li>
+        <li>Liguem <b>Revelar o papel de quem sai</b>, para perceberem se acertaram.</li>
+        <li>Têm poucos jogadores? Escolham <b>Jogadores automáticos</b> (🤖) na sala de espera.</li>
+        <li>Expliquem que mentir faz parte do jogo, mas só durante o jogo. 😉</li>
+      </ul>
+    </div>
+    <div class="phone s"><img src="img/telemovel-sala-bots.jpg" style="height:100mm;object-fit:cover;object-position:top"><p class="cap">Sala de espera: as regras escolhidas pelo chefe.</p></div>
+  </div>
+  <div class="tv" style="width:78%;margin:4mm auto 0"><img src="img/tv-sala.jpg"><p class="cap">A TV na sala de espera, com o código para entrar.</p></div>
+  <span class="num">9</span>
+</section>
+
+</body>
+</html>

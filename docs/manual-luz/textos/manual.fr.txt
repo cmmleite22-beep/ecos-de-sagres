@@ -1,0 +1,227 @@
+m001 Qui a éteint le phare ? — Mode d’emploi
+m002 Qui a éteint le phare ?
+m003 Il y a des pirates parmi les gardiens. Démasquez-les avant qu’ils n’éteignent le phare.
+m004 <span class="kind">Mode d’emploi</span>
+m005 <b>4 à 10</b>joueurs
+m006 <b>15–25</b>minutes
+m007 <b>8+</b>ans
+m008 <b>TV + 📱</b>un téléphone chacun
+m009 Jeu de déduction sociale à jouer dans la même pièce, avec Chromecast ou Google TV
+m010 Le jeu en une page
+m011 Nuit de brouillard sur l’Îlot des Brumes, aux Açores. Le phare doit rester allumé pour que le navire passe au large des rochers. Mais quelqu’un veut le voir s’échouer…
+m012 🧑‍✈️ Gardiens
+m013 Ils sont la majorité. Ils se promènent sur l’île et font de petites <b>tâches</b> sur leur téléphone. Chaque tâche remplit la barre du phare à la télé.
+m014 Ils <b>gagnent</b> quand la barre du phare est pleine, ou quand tous les pirates ont été laissés sur l’îlot.
+m015 🏴‍☠️ Pirates
+m016 Ils sont déguisés en gardiens. Ils font semblant de faire des tâches, <b>sabotent</b> le phare et <b>capturent</b> des gardiens quand personne ne regarde.
+m017 Ils <b>gagnent</b> quand il y a autant de pirates que de gardiens, ou si le navire s’échoue parce que le phare est resté éteint.
+m018 Déroulement d’une partie
+m019 <b>Rôles secrets.</b> Chacun regarde en cachette sur son téléphone s’il est gardien ou pirate.
+m020 <b>La nuit.</b> Tout le monde va de lieu en lieu et fait des tâches. La télé montre l’île et le faisceau du phare, qui révèle combien de personnes se trouvent à chaque endroit.
+m021 <b>Quelqu’un disparaît.</b> Celui qui est capturé devient une <b>mouette</b> et laisse sa <b>casquette</b> par terre.
+m022 <b>Réunion.</b> Celui qui trouve la casquette donne l’alerte (ou quelqu’un sonne la cloche). La télé montre les indices et tout le monde discute à voix haute.
+m023 <b>Vote.</b> Chacun vote sur son téléphone pour celui qu’il croit pirate. Le plus voté reste sur l’îlot.
+m024 La nuit continue jusqu’à ce qu’une équipe gagne.
+m025 Ce qu’il faut
+m026 Une <b>télé avec Chromecast ou Google TV</b>.
+m027 <b>Un téléphone par personne</b>, sur le même réseau Wi-Fi que la télé. Pour se connecter au Chromecast, on utilise <b>Chrome sur un téléphone Android</b>.
+m028 De 4 à 10 personnes dans la même pièce. Pour essayer seul, voir les <b>joueurs automatiques</b> page 4.
+m029 La <b>télé est publique</b> : elle montre la carte, les indices, les votes et les résultats.<br>Le <b>téléphone est secret</b> : ton rôle, tes tâches et ton journal. Ne le montre à personne !
+m030 Sommaire
+m031 1. Le jeu en une page<span></span>2
+m032 2. Préparer le jeu<span></span>3
+m033 3. Rôles secrets<span></span>5
+m034 4. La nuit : se déplacer et faire des tâches<span></span>6
+m035 5. Le faisceau du phare et le journal<span></span>7
+m036 6. Les pirates<span></span>8
+m037 7. Mouettes, casquettes et alertes<span></span>9
+m038 8. Réunion et vote<span></span>10
+m039 9. Fin de partie et conseils<span></span>11
+m040 10. Questions fréquentes<span></span>12
+m041 <span>Qui a éteint le phare ? · Mode d’emploi</span>
+m042 Préparer le jeu
+m043 Ça prend une minute. Une personne connecte la télé au jeu et les autres entrent avec leur téléphone.
+m044 Se connecter au Chromecast
+m045 Sur un téléphone Android, ouvre l’appli <b>Qui a éteint le phare ?</b> (Google Play) ou, dans <b>Chrome</b>, la page du jeu :<br><span style="font-size:8.6pt;word-break:break-all;color:#4b4436">cmmleite22-beep.github.io/ecos-de-sagres/luz/comando/</span>
+m046 Choisis la langue et écris <b>ton prénom</b>.
+m047 Touche <b>Se connecter au Chromecast</b> et choisis ta télé. Le jeu s’ouvre sur la télé.
+m048 Les autres joueurs sur Android peuvent faire pareil et choisir la même télé. Tout le monde arrive dans la même salle d’attente.
+m049 Pas d’appli ? Dans Chrome, ajoute la page à l’écran d’accueil (<b>⋮ › Ajouter à l’écran d’accueil</b>). Elle s’ouvre comme une appli.
+m050 Avec le code de la salle
+m051 Quand le jeu est ouvert, la télé affiche un <b>code QR</b> et un <b>code de 4 lettres</b>. N’importe quel téléphone, iPhone compris, peut scanner le QR avec l’appareil photo, ou taper le code, puis toucher <b>Entrer</b>.
+m052 L’écran d’entrée sur le téléphone.
+m053 La salle d’attente à la télé : le code pour entrer, les règles en trois phrases et qui est arrivé. Chaque joueur garde sa couleur toute la partie.
+m054 La salle d’attente et les règles du chef
+m055 La première personne entrée est le <span class="chip">chef</span>. Seul le chef change les règles, mais n’importe qui peut toucher <b>Commencer</b> dès qu’il y a au moins 4 joueurs.
+m056 Option
+m057 Ce qu’elle fait
+m058 <b>Langue du jeu</b>
+m059 La langue de la télé. Chaque téléphone peut avoir la sienne : portugais, portugais du Brésil, anglais, espagnol, français, allemand et chinois.
+m060 <b>Joueurs automatiques</b>
+m061 De 0 à 6 joueurs 🤖 pour compléter les places (voir plus bas).
+m062 <b>Pirates</b>
+m063 Automatique : 1 pirate jusqu’à 6 personnes, 2 jusqu’à 9 et 3 à 10. Ou on choisit 1, 2 ou 3.
+m064 <b>Tâches par joueur</b>
+m065 3, 4, 5, 6 ou 8. Plus de tâches, nuit plus longue.
+m066 <b>Temps de discussion</b>
+m067 De 30 s à 2 min de discussion avant de voter.
+m068 <b>Temps de vote</b>
+m069 De 20 à 60 secondes.
+m070 <b>Attente entre captures</b>
+m071 Combien de temps un pirate attend avant de pouvoir capturer à nouveau (15 à 45 s).
+m072 <b>Révéler le rôle de celui qui part</b>
+m073 La télé dit si le joueur éliminé était pirate ou non.
+m074 <b>Vigie</b>
+m075 Un gardien est la Vigie : son journal montre les noms des personnes éclairées par le faisceau.
+m076 <b>Votes secrets</b>
+m077 La télé ne montre pas qui a voté pour qui.
+m078 Les règles sur le téléphone du chef.
+m079 🤖 Essayer seul : joueurs automatiques
+m080 Pas 4 personnes ? Dans la salle d’attente, choisis <b>Joueurs automatiques (pour essayer)</b> et mets, par exemple, <b>3</b>. Puis touche <b>Commencer</b>.
+m081 Les joueurs automatiques se promènent sur l’île, font des tâches, aident aux tâches à deux, réparent le phare, donnent l’alerte quand ils trouvent une casquette et votent selon ce qu’ils ont vu. Si l’un d’eux est le pirate, il sabote et essaie de te capturer quand tu es seul.
+m082 Si une autre personne arrive alors que la salle est pleine, un joueur automatique s’en va pour lui laisser la place.
+m083 Rôles secrets
+m084 Quand le jeu commence, la télé dit combien il y a de pirates. Chacun découvre son rôle sur son téléphone, en cachette.
+m085 La télé annonce combien il y a de pirates parmi vous, mais pas qui ils sont.
+m086 Comment voir son rôle
+m087 Cache l’écran avec la main et vérifie que personne ne regarde.
+m088 <b>Garde le doigt</b> sur la carte. Ton rôle apparaît.
+m089 Lève le doigt et le rôle se cache à nouveau.
+m090 Tu as environ 7 secondes avant le début de la nuit. Tu peux revoir ton rôle plus tard, dans le sac à dos 🎒.
+m091 Vigie
+m092 Si l’option est activée, l’un des gardiens est la <b>Vigie</b> : quand le faisceau du phare passe, son journal affiche les <b>noms</b> des personnes présentes, et pas seulement leur nombre.
+m093 Plusieurs pirates ?
+m094 Les pirates savent qui sont les autres pirates. Entendez-vous par des regards, jamais à voix haute !
+m095 Gardien.
+m096 Pirate.
+m097 La nuit : se déplacer et faire des tâches
+m098 L’île compte 10 lieux reliés par des chemins. Tout le monde commence sur la Place de la Cloche.
+m099 L’écran principal du téléphone pendant la nuit.
+m100 L’écran du téléphone
+m101 <b>En haut :</b> où tu es, l’heure de la nuit et la barre du phare.
+m102 <b>La carte :</b> touche un lieu <b>voisin</b> (relié par un chemin) pour y aller. Le trajet dure quelques secondes. Les lieux avec un point jaune ont des tâches pour toi.
+m103 <b>Ici :</b> qui est avec toi. Touche le nom de quelqu’un pour le saluer 👋.
+m104 <b>Boutons d’action :</b> ils apparaissent quand il y a quelque chose à faire là où tu es (une tâche, une casquette, la cloche…).
+m105 <b>Mes tâches :</b> la liste, avec le lieu de chacune.
+m106 <b>Journal de bord :</b> ce que tu as vu, avec les heures (page 7).
+m107 Les tâches
+m108 Va au lieu de la tâche et touche son bouton. Un mini-jeu de 5 à 15 secondes s’ouvre, toujours avec des gestes simples :
+m109 Lieu
+m110 Tâches
+m111 Phare
+m112 Polir la lentille (frotter)
+m113 Maison du gardien
+m114 Allumer la mèche · Ranger les cartes marines
+m115 Radio
+m116 Régler la radio · Répéter les signaux
+m117 Quai
+m118 Enrouler le cordage · <b>Hisser la barque 🤝</b>
+m119 Moulin
+m120 Moudre le maïs · <b>Tourner les ailes 🤝</b>
+m121 Entrepôt · Citerne
+m122 Raccommoder le filet · Pomper l’eau
+m123 Potager · Grotte · Place
+m124 Arroser le potager · Ramasser des coquillages · Allumer les lanternes
+m125 L’un des mini-jeux des tâches.
+m126 🤝 Tâches à deux
+m127 <b>Hisser la barque</b> et <b>Tourner les ailes</b> demandent deux personnes au même endroit. L’une commence, l’autre touche <b>Aider</b>, et les deux <b>gardent le doigt</b> sur le bouton en même temps pendant quelques secondes.
+m128 La télé annonce les deux noms. C’est un <b>alibi</b>… mais attention : un pirate peut aussi aider, juste pour paraître innocent !
+m129 Les tâches des pirates sont fausses : elles ne remplissent pas la barre du phare. Un pirate peut « faire » des tâches pour donner le change.
+m130 Le faisceau du phare et le journal
+m131 C’est comme ça qu’on démasque les pirates. La télé donne des indices à tous, et ton téléphone se souvient de ce que tu as vu.
+m132 Le faisceau du phare tourne et montre combien de silhouettes se trouvent à chaque endroit éclairé.
+m133 Le faisceau du phare
+m134 Le faisceau fait un tour complet toutes les 14 secondes. Quand il passe sur un lieu <b>en plein air</b>, la télé montre <b>combien de personnes</b> s’y trouvent, mais pas qui.
+m135 <b>Grotte, Entrepôt, Radio et Phare</b> restent dans le noir : le faisceau ne les voit pas. Ce sont les lieux préférés des pirates…
+m136 Ce que montre la télé
+m137 La <b>barre du phare</b>, qui se remplit avec les tâches des gardiens.
+m138 L’<b>heure de la nuit</b> (21:00, 21:01…), la même sur tous les téléphones, pour parler des mêmes heures.
+m139 Les <b>tâches à deux</b> terminées, avec les noms.
+m140 Les <b>sabotages</b> et le temps restant pour les réparer.
+m141 Le journal de bord
+m142 Chaque téléphone tient tout seul un journal avec les heures : où tu étais, <b>qui est arrivé</b>, <b>qui est parti et vers où</b>, qui a fait une tâche à deux avec toi et qui a <b>disparu par une trappe</b>.
+m143 En réunion, ouvre ton journal et sers-t’en pour dire, par exemple : « À 21:02 Lucas a quitté le Moulin pour la Grotte, et c’est dans la Grotte que la casquette est tombée ! »
+m144 Le journal n’enregistre que ce que <b>toi</b> tu as vu. Les autres peuvent mentir sur le leur… et un pirate a aussi un journal.
+m145 La télé annonce chaque tâche à deux terminée, avec les deux noms.
+m146 Les pirates
+m147 L’écran du pirate ressemble à celui des autres. Les actions secrètes sont cachées dans le <b>sac à dos 🎒</b> et dans le toucher sur le nom d’un joueur.
+m148 Capturer un gardien
+m149 Quand tu es au même endroit qu’un gardien, touche son nom sous <b>Ici</b> et choisis <b>Capturer</b>. Pour les autres joueurs, ce toucher sert seulement à saluer, donc personne ne voit ce que tu fais.
+m150 Après une capture, tu dois attendre quelques secondes avant de pouvoir capturer à nouveau.
+m151 Saboter (dans le sac à dos)
+m152 Sabotage
+m153 Ce qui se passe
+m154 <b>🚨 Éteindre le phare</b>
+m155 Les gardiens ont 45 s pour que quelqu’un rallume la lanterne au <b>Phare</b> et que quelqu’un prévienne le navire à la <b>Radio</b>. S’ils échouent, le navire s’échoue et les pirates gagnent.
+m156 <b>🌫️ Appeler le brouillard</b>
+m157 Pendant 30 s, les gardiens ne voient que des silhouettes, sans noms, et le faisceau ne montre rien.
+m158 <b>🔒 Verrouiller</b>
+m159 Un lieu au choix est fermé pendant 15 s : impossible d’y entrer ou d’en sortir.
+m160 Après un sabotage, il faut attendre un peu avant d’en faire un autre.
+m161 Trappes
+m162 Seuls les pirates les utilisent. Il y a des trappes dans la <b>Grotte</b>, le <b>Moulin</b>, le <b>Quai</b> et la <b>Maison du gardien</b>. Ceux qui sont au même endroit te voient disparaître, et ça s’inscrit dans leur journal !
+m163 Le sac à dos du pirate.
+m164 Phare éteint : la télé devient rouge et compte le temps. Les points « ! » marquent le Phare et la Radio.
+m165 Au Phare : garder le doigt appuyé pour rallumer.
+m166 Mouettes, casquettes et alertes
+m167 La télé ne fait aucun bruit quand quelqu’un est capturé : seul le téléphone du joueur capturé vibre. Personne ne le sait… jusqu’à ce que quelqu’un trouve la casquette.
+m168 Celui qui est capturé devient une mouette.
+m169 🕊️ Devenir mouette
+m170 Celui qui est capturé devient une <b>mouette</b>. Les mouettes :
+m171 continuent à voler sur l’île, mais <b>personne ne les voit</b> ;
+m172 <b>ne votent pas</b> et ne parlent pas en réunion (écoute en silence !) ;
+m173 continuent à <b>faire des tâches</b> pour aider à remplir la barre du phare.
+m174 Là où la personne a été capturée reste sa <b>casquette tombée</b>.
+m175 🧢 Trouver une casquette
+m176 Si tu arrives à un endroit avec une casquette, le bouton <b>Donner l’alerte</b> apparaît. Touche-le et une réunion commence.
+m177 🔔 Sonner la cloche
+m178 Sur la <b>Place de la Cloche</b>, tu peux sonner la cloche pour appeler tout le monde en réunion, même sans casquette. Chacun ne peut la sonner <b>qu’une fois par partie</b>. Utilise-la bien !
+m179 Pendant une panne du phare, on ne peut pas donner l’alerte : il faut d’abord sauver le phare.
+m180 Une casquette par terre dans la Grotte.
+m181 Réunion et vote
+m182 Tout le monde s’arrête. La télé affiche le tableau des indices et la discussion commence, à voix haute, dans la pièce.
+m183 Le tableau des indices : où et quand la casquette est tombée, ce que le faisceau a vu minute par minute et les tâches à deux.
+m184 Le tableau des indices
+m185 <b>Où et quand :</b> « D’après la marée, la casquette est tombée dans la Grotte entre 21:00 et 21:02. »
+m186 <b>Ce que le phare a vu :</b> combien de silhouettes il y avait à chaque endroit, chaque minute.
+m187 <b>Tâches à deux :</b> qui était ensemble, et où.
+m188 Discuter
+m189 Utilisez vos journaux. Qui était près de la Grotte ? Qui a dit être au Potager, alors que le phare a vu le Potager vide ? Qui a disparu par une trappe ?
+m190 Voter
+m191 Quand le temps de discussion est fini, chacun touche le nom de celui qu’il croit pirate, ou <b>Passer (personne)</b>. Le plus voté reste sur l’îlot. En cas d’égalité, ou si « passer » l’emporte, personne ne part.
+m192 Une réunion met fin à tout sabotage en cours.
+m193 Voter sur le téléphone.
+m194 Fin de partie et conseils
+m195 Le résultat du vote : qui reste sur l’îlot et, si l’option est activée, s’il était pirate.
+m196 À la fin, la télé révèle les rôles de tout le monde.
+m197 La partie se termine quand une équipe gagne. La télé montre qui a gagné et le rôle de chacun. Pour rejouer, touchez <b>Rejouer</b> sur un téléphone : tout le monde revient dans la salle d’attente, avec les mêmes règles.
+m198 Conseils pour les gardiens
+m199 Déplacez-vous à deux ou en groupe, surtout dans les lieux sombres.
+m200 Regardez la télé quand le faisceau passe et retenez les nombres.
+m201 Les tâches à deux sont de bons alibis, mais pas des preuves.
+m202 Avant de voter, comparez vos journaux. Un mensonge colle rarement avec le faisceau.
+m203 Dans le doute, votez <b>Passer</b> : éliminer un gardien aide les pirates.
+m204 Conseils pour les pirates
+m205 Fais semblant de faire tes tâches et aide aux tâches à deux pour gagner des alibis.
+m206 Ne capture que quand tu es seul avec quelqu’un, et fuis par une trappe.
+m207 Le brouillard cache les noms : c’est le meilleur moment pour agir.
+m208 Une panne du phare oblige les gardiens à se séparer entre le Phare et la Radio.
+m209 En réunion, accuse calmement et sers-toi de ton journal. Celui qui parle très peu paraît aussi suspect !
+m210 « Rejouer » sur le téléphone.
+m211 Questions fréquentes
+m212 Si quelque chose ne marche pas, commence par ici.
+m213 Le bouton « Se connecter au Chromecast » n’apparaît pas.
+m214 Vérifie que tu utilises l’appli ou <b>Chrome</b> sur un téléphone <b>Android</b>, sur le même réseau Wi-Fi que la télé. Sur iPhone et dans les autres navigateurs, le Chromecast n’apparaît pas : entre avec le code QR de la télé.
+m215 « Aucun Chromecast trouvé sur ce réseau ».
+m216 La télé ou le Chromecast est sur un autre réseau Wi-Fi, ou éteint. Allume la télé et rouvre la page.
+m217 Où trouver ce mode d’emploi ?
+m218 Sur l’écran d’entrée du jeu, touche <b>📖 Manuel</b>. Il y a le mode d’emploi complet et le livret pour enfants, en 7 langues.
+m219 Combien de joueurs faut-il ?
+m220 Au moins 4 et au plus 10. Pour tester à moins, utilisez les <b>joueurs automatiques</b> dans la salle d’attente.
+m221 L’écran du téléphone s’est éteint en pleine partie.
+m222 Le jeu essaie de garder l’écran allumé. S’il s’éteint, déverrouille le téléphone : tu reviens là où tu en étais.
+m223 Peut-on jouer dans une autre langue ?
+m224 Oui. Le chef choisit la langue de la télé et chacun choisit la langue de son téléphone sur l’écran d’entrée. Il y a 7 langues.
+m225 Les autres peuvent-ils voir sur mon téléphone que je suis pirate ?
+m226 Non, si tu fais attention. L’écran du pirate ressemble à celui d’un gardien : les actions secrètes sont dans le sac à dos 🎒 et dans le toucher sur un nom (qui, pour les gardiens, sert à saluer).
+m227 Bonne nuit, gardiens. Gardez la lumière allumée… et ne faites pas confiance à tout le monde. 🏮

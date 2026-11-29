@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<title>{{m001}}</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bree+Serif&family=Nunito:wght@400;600;800&display=swap">
+<style>
+@page { size: A4; margin: 0; }
+:root { --lamp: #ffd66b; --amber: #8a5a00; --ink: #1d1a15; --paper: #f7f0de; --sea: #0b1a36; --red: #b3261e; --blue: #0d6aa8; --green: #1f7a44; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: Nunito, sans-serif; color: var(--ink); font-size: 10.6pt; line-height: 1.45; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.page { width: 210mm; height: 297mm; padding: 16mm 17mm 14mm; position: relative; overflow: hidden; page-break-after: always; background: var(--paper); }
+.page:last-child { page-break-after: auto; }
+.foot { position: absolute; bottom: 7mm; left: 17mm; right: 17mm; display: flex; justify-content: space-between; font-size: 8pt; color: #8b7f68; border-top: .3mm solid #e0d3b5; padding-top: 2mm; }
+h1, h2, h3, .serif { font-family: 'Bree Serif', Georgia, serif; font-weight: 400; }
+h2 { font-size: 24pt; color: var(--sea); line-height: 1.1; margin-bottom: 1mm; }
+h2 .n { display: inline-block; background: var(--lamp); color: var(--sea); border-radius: 50%; width: 11mm; height: 11mm; text-align: center; line-height: 11mm; font-size: 17pt; margin-right: 3mm; vertical-align: 1mm; }
+.lead { font-size: 12pt; color: #4b4436; margin-bottom: 5mm; }
+h3 { font-size: 14pt; color: var(--amber); margin: 4mm 0 1.5mm; }
+p { margin-bottom: 2mm; }
+ul, ol { margin: 0 0 2.5mm 5mm; } li { margin-bottom: 1mm; }
+b { font-weight: 800; }
+.f { color: var(--blue); font-weight: 800; } .p { color: var(--red); font-weight: 800; }
+.row { display: flex; gap: 6mm; align-items: flex-start; }
+.col { flex: 1; min-width: 0; }
+figure { margin: 0 0 3mm; }
+figcaption { font-size: 8.6pt; color: #6b6150; margin-top: 1.2mm; line-height: 1.3; }
+.tv img { width: 100%; border-radius: 2.5mm; display: block; box-shadow: 0 1mm 3mm rgba(0,0,0,.25); border: .8mm solid #222; }
+.phone { width: 50mm; flex: none; }
+.phone img { width: 100%; display: block; border-radius: 4mm; border: 1.4mm solid #1a1a1a; box-shadow: 0 1mm 3mm rgba(0,0,0,.25); }
+.phone.s { width: 43mm; }
+.tv.narrow { width: 74%; margin-left: auto; margin-right: auto; }
+.phone.crop img { height: 72mm; object-fit: cover; object-position: top; }
+.phone.crop2 img { height: 88mm; object-fit: cover; object-position: top; }
+.box { background: #fff; border-radius: 3mm; padding: 3.5mm 4.5mm; margin-bottom: 3.5mm; border-left: 1.6mm solid var(--lamp); }
+.box.blue { border-color: var(--blue); } .box.red { border-color: var(--red); } .box.green { border-color: var(--green); }
+.box h4 { font-family: 'Bree Serif', serif; font-weight: 400; font-size: 12pt; margin-bottom: 1mm; }
+.tip { background: var(--sea); color: #fff; border-radius: 3mm; padding: 3mm 4.5mm; margin-bottom: 3.5mm; font-size: 10pt; }
+.tip b { color: var(--lamp); }
+table { width: 100%; border-collapse: collapse; font-size: 9.6pt; margin-bottom: 3mm; background: #fff; border-radius: 2mm; overflow: hidden; }
+th { background: var(--sea); color: #fff; text-align: left; padding: 1.6mm 2.5mm; font-weight: 800; }
+td { padding: 1.5mm 2.5mm; border-bottom: .3mm solid #eee3c8; vertical-align: top; }
+tr:last-child td { border-bottom: 0; }
+.steps { counter-reset: s; list-style: none; margin-left: 0; }
+.steps li { counter-increment: s; position: relative; padding-left: 9mm; margin-bottom: 2mm; }
+.steps li::before { content: counter(s); position: absolute; left: 0; top: -.3mm; width: 6.4mm; height: 6.4mm; border-radius: 50%; background: var(--sea); color: var(--lamp); font-weight: 800; text-align: center; line-height: 6.4mm; font-size: 9pt; }
+.chip { display: inline-block; background: var(--lamp); border-radius: 3mm; padding: 0 2mm; font-weight: 800; font-size: 9pt; }
+
+/* capa */
+.cover { background: radial-gradient(ellipse at 78% 8%, rgba(255,214,107,.35), transparent 45%), linear-gradient(#08142b, #0b1f45 60%, #0e2a55); color: #fff; padding: 0; }
+.cover .top { padding: 26mm 17mm 0; text-align: center; }
+.cover h1 { font-size: 46pt; color: var(--lamp); text-shadow: 0 0 6mm rgba(255,214,107,.55), 0 1.2mm 0 #6b4d10; line-height: 1; }
+.cover .sub { font-size: 15pt; margin-top: 4mm; opacity: .92; }
+.cover .kind { display: inline-block; margin-top: 7mm; border: .4mm solid rgba(255,214,107,.6); border-radius: 10mm; padding: 1.5mm 6mm; font-size: 11pt; letter-spacing: .3mm; color: var(--lamp); text-transform: uppercase; font-weight: 800; }
+.cover .pic { margin: 12mm 17mm 0; }
+.cover .pic img { width: 100%; border-radius: 3mm; box-shadow: 0 3mm 10mm rgba(0,0,0,.6); border: .8mm solid rgba(255,255,255,.15); }
+.cover .facts { display: flex; justify-content: center; gap: 4mm; margin: 11mm 17mm 0; }
+.cover .facts div { flex: 1; background: rgba(255,255,255,.08); border-radius: 3mm; padding: 3mm 2mm; text-align: center; font-size: 9.5pt; }
+.cover .facts b { display: block; font-family: 'Bree Serif', serif; font-weight: 400; font-size: 17pt; color: var(--lamp); }
+.cover .bottom { position: absolute; bottom: 11mm; left: 0; right: 0; text-align: center; font-size: 10pt; opacity: .7; }
+.toc { columns: 2; column-gap: 8mm; list-style: none; margin: 0; font-size: 10.5pt; }
+.toc li { break-inside: avoid; display: flex; gap: 2mm; margin-bottom: 1.4mm; }
+.toc li span { flex: 1; border-bottom: .4mm dotted #c9b98f; margin-bottom: 1.4mm; }
+</style>
+</head>
+<body>
+
+<!-- ============ CAPA ============ -->
+<section class="page cover">
+  <div class="top">
+    <h1>{{m002}}</h1>
+    <p class="sub">{{m003}}</p>
+    {{m004}}
+  </div>
+  <div class="pic"><img src="img/tv-ilha.jpg"></div>
+  <div class="facts">
+    <div>{{m005}}</div>
+    <div>{{m006}}</div>
+    <div>{{m007}}</div>
+    <div>{{m008}}</div>
+  </div>
+  <p class="bottom">{{m009}}</p>
+</section>
+
+<!-- ============ 1. O JOGO ============ -->
+<section class="page">
+  <h2><span class="n">1</span>{{m010}}</h2>
+  <p class="lead">{{m011}}</p>
+
+  <div class="row">
+    <div class="col">
+      <div class="box blue">
+        <h4 class="f">{{m012}}</h4>
+        <p>{{m013}}</p>
+        <p style="margin:0">{{m014}}</p>
+      </div>
+    </div>
+    <div class="col">
+      <div class="box red">
+        <h4 class="p">{{m015}}</h4>
+        <p>{{m016}}</p>
+        <p style="margin:0">{{m017}}</p>
+      </div>
+    </div>
+  </div>
+
+  <h3>{{m018}}</h3>
+  <ol class="steps">
+    <li>{{m019}}</li>
+    <li>{{m020}}</li>
+    <li>{{m021}}</li>
+    <li>{{m022}}</li>
+    <li>{{m023}}</li>
+    <li>{{m024}}</li>
+  </ol>
+
+  <h3>{{m025}}</h3>
+  <div class="row">
+    <div class="col">
+      <ul>
+        <li>{{m026}}</li>
+        <li>{{m027}}</li>
+        <li>{{m028}}</li>
+      </ul>
+    </div>
+    <div class="col">
+      <div class="tip">{{m029}}</div>
+    </div>
+  </div>
+
+  <h3>{{m030}}</h3>
+  <ul class="toc">
+    <li>{{m031}}</li>
+    <li>{{m032}}</li>
+    <li>{{m033}}</li>
+    <li>{{m034}}</li>
+    <li>{{m035}}</li>
+    <li>{{m036}}</li>
+    <li>{{m037}}</li>
+    <li>{{m038}}</li>
+    <li>{{m039}}</li>
+    <li>{{m040}}</li>
+  </ul>
+  <div class="foot">{{m041}}<span class="num">2</span></div>
+</section>
+
+<!-- ============ 2. PREPARAR ============ -->
+<section class="page">
+  <h2><span class="n">2</span>{{m042}}</h2>
+  <p class="lead">{{m043}}</p>
+
+  <div class="row">
+    <div class="col">
+      <h3 style="margin-top:0">{{m044}}</h3>
+      <ol class="steps">
+        <li>{{m045}}</li>
+        <li>{{m046}}</li>
+        <li>{{m047}}</li>
+        <li>{{m048}}</li>
+      </ol>
+      <div class="tip">{{m049}}</div>
+      <h3>{{m050}}</h3>
+      <p>{{m051}}</p>
+    </div>
+    <div class="phone crop2"><figure><img src="img/telemovel-entrar.jpg"><figcaption>{{m052}}</figcaption></figure></div>
+  </div>
+
+  <figure class="tv" style="margin-top:2mm"><img src="img/tv-sala.jpg"><figcaption>{{m053}}</figcaption></figure>
+  <div class="foot">{{m041}}<span class="num">3</span></div>
+</section>
+
+<!-- ============ 2b. SALA DE ESPERA ============ -->
+<section class="page">
+  <h2 style="font-size:19pt">{{m054}}</h2>
+  <p class="lead">{{m055}}</p>
+  <div class="row">
+    <div class="col">
+      <table>
+        <tr><th>{{m056}}</th><th>{{m057}}</th></tr>
+        <tr><td>{{m058}}</td><td>{{m059}}</td></tr>
+        <tr><td>{{m060}}</td><td>{{m061}}</td></tr>
+        <tr><td>{{m062}}</td><td>{{m063}}</td></tr>
+        <tr><td>{{m064}}</td><td>{{m065}}</td></tr>
+        <tr><td>{{m066}}</td><td>{{m067}}</td></tr>
+        <tr><td>{{m068}}</td><td>{{m069}}</td></tr>
+        <tr><td>{{m070}}</td><td>{{m071}}</td></tr>
+        <tr><td>{{m072}}</td><td>{{m073}}</td></tr>
+        <tr><td>{{m074}}</td><td>{{m075}}</td></tr>
+        <tr><td>{{m076}}</td><td>{{m077}}</td></tr>
+      </table>
+    </div>
+    <div class="phone s crop2"><figure><img src="img/telemovel-sala.jpg"><figcaption>{{m078}}</figcaption></figure></div>
+  </div>
+
+  <div class="box green" style="margin-top:2mm">
+    <div class="row" style="align-items:center">
+      <div class="col">
+        <h4>{{m079}}</h4>
+        <p>{{m080}}</p>
+        <p>{{m081}}</p>
+        <p style="margin:0">{{m082}}</p>
+      </div>
+      <div class="phone s crop"><img src="img/telemovel-sala-bots.jpg"></div>
+    </div>
+  </div>
+  <div class="foot">{{m041}}<span class="num">4</span></div>
+</section>
+
+<!-- ============ 3. PAPÉIS ============ -->
+<section class="page">
+  <h2><span class="n">3</span>{{m083}}</h2>
+  <p class="lead">{{m084}}</p>
+  <figure class="tv narrow"><img src="img/tv-papeis.jpg"><figcaption>{{m085}}</figcaption></figure>
+  <div class="row" style="margin-top:3mm">
+    <div class="col">
+      <h3 style="margin-top:0">{{m086}}</h3>
+      <ol class="steps">
+        <li>{{m087}}</li>
+        <li>{{m088}}</li>
+        <li>{{m089}}</li>
+      </ol>
+      <p>{{m090}}</p>
+      <div class="box blue"><h4 class="f">{{m091}}</h4>{{m092}}</div>
+      <div class="box red"><h4 class="p">{{m093}}</h4>{{m094}}</div>
+    </div>
+    <div class="phone s"><figure><img src="img/telemovel-papel-faroleiro.jpg"><figcaption>{{m095}}</figcaption></figure></div>
+    <div class="phone s"><figure><img src="img/telemovel-papel-pirata.jpg"><figcaption>{{m096}}</figcaption></figure></div>
+  </div>
+  <div class="foot">{{m041}}<span class="num">5</span></div>
+</section>
+
+<!-- ============ 4. A NOITE ============ -->
+<section class="page">
+  <h2><span class="n">4</span>{{m097}}</h2>
+  <p class="lead">{{m098}}</p>
+  <div class="row">
+    <div class="phone s"><figure><img src="img/telemovel-tarefa-a-dois.jpg"><figcaption>{{m099}}</figcaption></figure></div>
+    <div class="col">
+      <h3 style="margin-top:0">{{m100}}</h3>
+      <ul>
+        <li>{{m101}}</li>
+        <li>{{m102}}</li>
+        <li>{{m103}}</li>
+        <li>{{m104}}</li>
+        <li>{{m105}}</li>
+        <li>{{m106}}</li>
+      </ul>
+      <h3>{{m107}}</h3>
+      <p>{{m108}}</p>
+      <table>
+        <tr><th>{{m109}}</th><th>{{m110}}</th></tr>
+        <tr><td>{{m111}}</td><td>{{m112}}</td></tr>
+        <tr><td>{{m113}}</td><td>{{m114}}</td></tr>
+        <tr><td>{{m115}}</td><td>{{m116}}</td></tr>
+        <tr><td>{{m117}}</td><td>{{m118}}</td></tr>
+        <tr><td>{{m119}}</td><td>{{m120}}</td></tr>
+        <tr><td>{{m121}}</td><td>{{m122}}</td></tr>
+        <tr><td>{{m123}}</td><td>{{m124}}</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="row" style="margin-top:1mm">
+    <div class="phone s" style="width:36mm"><figure><img src="img/telemovel-tarefa-taps.jpg" style="height:52mm;object-fit:cover;object-position:top"><figcaption>{{m125}}</figcaption></figure></div>
+    <div class="col">
+      <div class="box"><h4>{{m126}}</h4>
+        <p>{{m127}}</p>
+        <p style="margin:0">{{m128}}</p></div>
+      <div class="tip">{{m129}}</div>
+    </div>
+  </div>
+  <div class="foot">{{m041}}<span class="num">6</span></div>
+</section>
+
+<!-- ============ 5. FEIXE E DIÁRIO ============ -->
+<section class="page">
+  <h2><span class="n">5</span>{{m130}}</h2>
+  <p class="lead">{{m131}}</p>
+  <figure class="tv narrow"><img src="img/tv-ilha.jpg"><figcaption>{{m132}}</figcaption></figure>
+  <div class="row" style="margin-top:2mm">
+    <div class="col">
+      <h3 style="margin-top:0">{{m133}}</h3>
+      <p>{{m134}}</p>
+      <p>{{m135}}</p>
+      <h3>{{m136}}</h3>
+      <ul>
+        <li>{{m137}}</li>
+        <li>{{m138}}</li>
+        <li>{{m139}}</li>
+        <li>{{m140}}</li>
+      </ul>
+    </div>
+    <div class="col">
+      <h3 style="margin-top:0">{{m141}}</h3>
+      <p>{{m142}}</p>
+      <p>{{m143}}</p>
+      <div class="tip">{{m144}}</div>
+      <figure class="tv" style="margin-top:2mm"><img src="img/tv-alibi.jpg"><figcaption>{{m145}}</figcaption></figure>
+    </div>
+  </div>
+  <div class="foot">{{m041}}<span class="num">7</span></div>
+</section>
+
+<!-- ============ 6. PIRATAS ============ -->
+<section class="page">
+  <h2><span class="n">6</span>{{m146}}</h2>
+  <p class="lead">{{m147}}</p>
+  <div class="row">
+    <div class="col">
+      <h3 style="margin-top:0">{{m148}}</h3>
+      <p>{{m149}}</p>
+      <p>{{m150}}</p>
+      <h3>{{m151}}</h3>
+      <table>
+        <tr><th>{{m152}}</th><th>{{m153}}</th></tr>
+        <tr><td>{{m154}}</td><td>{{m155}}</td></tr>
+        <tr><td>{{m156}}</td><td>{{m157}}</td></tr>
+        <tr><td>{{m158}}</td><td>{{m159}}</td></tr>
+      </table>
+      <p>{{m160}}</p>
+      <h3>{{m161}}</h3>
+      <p>{{m162}}</p>
+    </div>
+    <div class="phone"><figure><img src="img/telemovel-mochila-pirata.jpg"><figcaption>{{m163}}</figcaption></figure></div>
+  </div>
+  <div class="row" style="margin-top:1mm;align-items:flex-start">
+    <div class="col" style="flex:1.7"><figure class="tv"><img src="img/tv-apagao.jpg"><figcaption>{{m164}}</figcaption></figure></div>
+    <div class="phone s crop"><figure><img src="img/telemovel-apagao.jpg"><figcaption>{{m165}}</figcaption></figure></div>
+  </div>
+  <div class="foot">{{m041}}<span class="num">8</span></div>
+</section>
+
+<!-- ============ 7. GAIVOTAS E BONÉS ============ -->
+<section class="page">
+  <h2><span class="n">7</span>{{m166}}</h2>
+  <p class="lead">{{m167}}</p>
+  <div class="row">
+    <div class="phone"><figure><img src="img/telemovel-gaivota.jpg"><figcaption>{{m168}}</figcaption></figure></div>
+    <div class="col">
+      <h3 style="margin-top:0">{{m169}}</h3>
+      <p>{{m170}}</p>
+      <ul>
+        <li>{{m171}}</li>
+        <li>{{m172}}</li>
+        <li>{{m173}}</li>
+      </ul>
+      <p>{{m174}}</p>
+      <h3>{{m175}}</h3>
+      <p>{{m176}}</p>
+      <h3>{{m177}}</h3>
+      <p>{{m178}}</p>
+      <div class="tip">{{m179}}</div>
+    </div>
+    <div class="phone"><figure><img src="img/telemovel-bone.jpg"><figcaption>{{m180}}</figcaption></figure></div>
+  </div>
+  <div class="foot">{{m041}}<span class="num">9</span></div>
+</section>
+
+<!-- ============ 8. REUNIÃO ============ -->
+<section class="page">
+  <h2><span class="n">8</span>{{m181}}</h2>
+  <p class="lead">{{m182}}</p>
+  <figure class="tv"><img src="img/tv-reuniao.jpg"><figcaption>{{m183}}</figcaption></figure>
+  <div class="row" style="margin-top:2mm">
+    <div class="col">
+      <h3 style="margin-top:0">{{m184}}</h3>
+      <ul>
+        <li>{{m185}}</li>
+        <li>{{m186}}</li>
+        <li>{{m187}}</li>
+      </ul>
+      <h3>{{m188}}</h3>
+      <p>{{m189}}</p>
+      <h3>{{m190}}</h3>
+      <p>{{m191}}</p>
+      <p>{{m192}}</p>
+    </div>
+    <div class="phone s"><figure><img src="img/telemovel-votar.jpg"><figcaption>{{m193}}</figcaption></figure></div>
+  </div>
+  <div class="foot">{{m041}}<span class="num">10</span></div>
+</section>
+
+<!-- ============ 9. FIM ============ -->
+<section class="page">
+  <h2><span class="n">9</span>{{m194}}</h2>
+  <div class="row">
+    <div class="col"><figure class="tv"><img src="img/tv-resultado.jpg"><figcaption>{{m195}}</figcaption></figure></div>
+    <div class="col"><figure class="tv"><img src="img/tv-fim.jpg"><figcaption>{{m196}}</figcaption></figure></div>
+  </div>
+  <div class="row" style="margin-top:1mm">
+    <div class="col">
+      <p>{{m197}}</p>
+      <h3>{{m198}}</h3>
+      <ul>
+        <li>{{m199}}</li>
+        <li>{{m200}}</li>
+        <li>{{m201}}</li>
+        <li>{{m202}}</li>
+        <li>{{m203}}</li>
+      </ul>
+      <h3>{{m204}}</h3>
+      <ul>
+        <li>{{m205}}</li>
+        <li>{{m206}}</li>
+        <li>{{m207}}</li>
+        <li>{{m208}}</li>
+        <li>{{m209}}</li>
+      </ul>
+    </div>
+    <div class="phone s"><figure><img src="img/telemovel-fim.jpg"><figcaption>{{m210}}</figcaption></figure></div>
+  </div>
+  <div class="foot">{{m041}}<span class="num">11</span></div>
+</section>
+
+<!-- ============ 10. FAQ ============ -->
+<section class="page">
+  <h2><span class="n">10</span>{{m211}}</h2>
+  <p class="lead">{{m212}}</p>
+  <div class="box"><h4>{{m213}}</h4>{{m214}}</div>
+  <div class="box"><h4>{{m215}}</h4>{{m216}}</div>
+  <div class="box"><h4>{{m217}}</h4>{{m218}}</div>
+  <div class="box"><h4>{{m219}}</h4>{{m220}}</div>
+  <div class="box"><h4>{{m221}}</h4>{{m222}}</div>
+  <div class="box"><h4>{{m223}}</h4>{{m224}}</div>
+  <div class="box"><h4>{{m225}}</h4>{{m226}}</div>
+  <div class="tip" style="margin-top:4mm;text-align:center;font-size:11pt">{{m227}}</div>
+  <div class="foot">{{m041}}<span class="num">12</span></div>
+</section>
+
+</body>
+</html>

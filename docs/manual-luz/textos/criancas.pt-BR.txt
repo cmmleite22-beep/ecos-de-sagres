@@ -1,0 +1,103 @@
+c001 Quem Apagou o Farol? — Manual para crianças
+c002 Quem Apagou o Farol?
+c003 Um jogo de detetive numa ilha com um farol 🏝️
+c004 <span class="kind">Manual para crianças</span>
+c005 <span>🧑‍✈️</span><b>Faroleiros</b><br>mantêm a luz acesa
+c006 <span>🏴‍☠️</span><b>Piratas</b><br>querem apagá-la
+c007 <span class="e">🌙</span>A história
+c008 É noite e tem muita neblina numa pequena ilha dos Açores.
+c009 No alto da ilha tem um <b>farol</b>. A luz do farol mostra o caminho para os barcos, para eles não baterem nas rochas.
+c010 🧑‍✈️ Os faroleiros
+c011 Querem que a luz <b>fique acesa</b>.
+c012 Fazem pequenos trabalhos na ilha.
+c013 🏴‍☠️ Os piratas
+c014 Querem <b>apagar a luz</b>.
+c015 Estão disfarçados de faroleiros!
+c016 🤫 O grande segredo: <b>ninguém sabe quem são os piratas.</b><br>Vocês vão ter que descobrir, como verdadeiros detetives!
+c017 Do que precisamos?
+c018 <i>📺</i><span>Uma <b>televisão</b>. Todo mundo olha para ela.</span>
+c019 <i>📱</i><span>Um <b>celular</b> para cada jogador. Ele é <b>secreto</b>: não deixe ninguém espiar!</span>
+c020 <i>👨‍👩‍👧‍👦</i><span>De <b>4 a 10 jogadores</b>. Um adulto ajuda a ligar o jogo (veja a última página).</span>
+c021 Quando o jogo começa, a TV diz quantos piratas há… mas não diz quem são!
+c022 <span class="e">🃏</span>Quem sou eu?
+c023 No começo, seu celular mostra um cartão. Ele diz se você é <span class="f">faroleiro</span> ou <span class="p">pirata</span>.
+c024 Cubra a tela com a mão. Ninguém pode ver!
+c025 <b>Aperte com o dedo</b> no cartão e não solte.
+c026 Leia seu papel e <b>solte o dedo</b>. Pronto, está escondido de novo!
+c027 Se você vir isto, é faroleiro.
+c028 Se você vir isto, é pirata!
+c029 🤐 <b>Não conte para ninguém o que você tirou!</b> Nem fazendo careta. Esse é o segredo do jogo.
+c030 <span class="e">🧑‍✈️</span>Se você é faroleiro
+c031 Passear pela ilha
+c032 No seu celular tem um <b>mapa</b>. Toque em um lugar <b>do lado</b> do seu para andar até lá.
+c033 As bolinhas amarelas mostram onde você tem trabalhos para fazer.
+c034 Fazer trabalhos
+c035 Quando você chega, aparece um botão. Toque nele e jogue um <b>joguinho rápido</b>: regar as plantas, bombear água, girar uma roda…
+c036 Cada trabalho que você faz enche a <b>barra do farol</b> na televisão. 💡
+c037 <b>🎉 Você ganha quando:</b><br>a barra do farol fica cheia,<br>ou quando pegam todos os piratas.
+c038 O mapa e a lista dos seus trabalhos.
+c039 Um trabalho rapidinho no celular.
+c040 🤝 Trabalhos em dupla
+c041 Alguns trabalhos precisam de <b>dois amigos</b>, como içar o bote. Os dois apertam o botão <b>ao mesmo tempo</b> e não soltam o dedo.
+c042 A televisão diz os nomes de vocês. Assim todos sabem que vocês estavam juntos!
+c043 <span class="e">🏴‍☠️</span>Se você é pirata
+c044 Finja que é faroleiro! Ande pela ilha e faça de conta que está trabalhando. (Seus trabalhos não enchem a barra.)
+c045 🎒 A mochila secreta
+c046 Toque na mochila, lá em cima. Lá dentro tem truques de pirata:
+c047 <i>🚨</i><span><b>Apagar o farol.</b> Os faroleiros têm que correr para o Farol e para o Rádio para acender de novo!</span>
+c048 <i>🌫️</i><span><b>Chamar a neblina.</b> Por um tempinho, ninguém vê os nomes.</span>
+c049 <i>🔒</i><span><b>Trancar um lugar.</b> Ninguém entra nem sai.</span>
+c050 <i>🕳️</i><span><b>Alçapões.</b> Passagens secretas para fugir rapidinho.</span>
+c051 A mochila do pirata.
+c052 Pegar um faroleiro
+c053 Quando você está <b>sozinho</b> com um faroleiro, toque no nome dele e escolha <b>Pegar</b>. Mas cuidado: se alguém vir você, vai contar para todo mundo!
+c054 <b>🏴‍☠️ Você ganha quando:</b> há tantos piratas quanto faroleiros, ou quando o farol fica apagado tempo demais e o barco bate nas rochas.
+c055 O farol apagou! A TV fica vermelha. Faroleiros, corram para o Farol e para o Rádio!
+c056 <span class="e">🕊️</span>Gaivotas e bonés
+c057 Foi pego? Agora você é uma gaivota.
+c058 Se você for pego
+c059 Tudo bem! Você vira uma <b>gaivota</b>. 🕊️
+c060 As gaivotas continuam voando e fazendo trabalhos para ajudar. Mas ninguém as vê, e elas <b>não podem falar nem votar</b>. Shhh!
+c061 No lugar onde você foi pego fica o seu <b>boné</b> caído no chão. 🧢
+c062 Achou um boné?
+c063 Toque em <b>Dar o alarme</b>! Todos param para uma reunião.
+c064 🔔 O sino
+c065 No <b>Largo do Sino</b> você pode tocar o sino para chamar todo mundo. Só dá para fazer isso <b>uma vez</b> em cada jogo!
+c066 Um boné na Gruta: dê o alarme!
+c067 <span class="e">🕵️</span>Hora de ser detetive!
+c068 Na reunião, a televisão mostra <b>pistas</b>: onde e quando o boné caiu, e quantas pessoas a luz do farol viu em cada lugar.
+c069 💬 Conversem
+c070 Onde você estava? Quem você viu? Seu celular tem um <b>diário</b> que lembra tudo por você.
+c071 🗳️ Votem
+c072 Cada um toca no nome de quem acha que é pirata. Quem tiver mais votos fica sozinho na ilhota. ⛵
+c073 Não tem certeza? Toque em <b>Pular</b>.
+c074 Votar no celular.
+c075 <span class="e">⭐</span>Truques de detetive
+c076 Para faroleiros
+c077 <i>👫</i><span>Andem com um amigo.</span>
+c078 <i>🔦</i><span>Olhem a luz do farol na TV: ela conta as pessoas.</span>
+c079 <i>📖</i><span>Leiam o diário antes de falar.</span>
+c080 <i>🤔</i><span>Na dúvida, votem em Pular.</span>
+c081 Para piratas
+c082 <i>🎭</i><span>Finja que faz trabalhos.</span>
+c083 <i>👀</i><span>Só pegue quem está sozinho.</span>
+c084 <i>🌫️</i><span>Use a neblina para se esconder.</span>
+c085 <i>😇</i><span>Na reunião, fique calmo!</span>
+c086 No fim, a TV mostra quem era quem. Para jogar de novo, toquem em <b>Jogar de novo</b>.
+c087 🏆 O mais importante: <b>se divertir</b>, e no fim rir juntos das mentiras dos piratas!
+c088 👩‍🏫 Para os adultos: como ligar o jogo
+c089 No Chromecast ou na Google TV
+c090 Em um celular <b>Android</b>, na mesma rede Wi-Fi da TV, abrir o app <b>Quem Apagou o Farol?</b> (Google Play) ou, no <b>Chrome</b>:<br><b style="font-size:9.5pt;word-break:break-all">cmmleite22-beep.github.io/ecos-de-sagres/luz/comando/</b>
+c091 Digitar o nome e tocar em <b>Conectar ao Chromecast</b>. Escolher a TV.
+c092 As crianças entram pelo código QR que aparece na TV (funciona também no iPhone).
+c093 Quando estiverem todos na sala de espera, tocar em <b>Começar</b>.
+c094 Manuais
+c095 Este manual e o manual completo podem ser baixados no jogo, em <b>📖 Manual</b>, em 7 idiomas.
+c096 Sugestões para crianças
+c097 Comecem com <b>1 pirata</b> e <b>3 ou 4 trabalhos</b> por pessoa.
+c098 Coloquem o tempo de discussão em <b>90 s ou 2 min</b>, para todos falarem.
+c099 Liguem <b>Revelar o papel de quem sai</b>, para saberem se acertaram.
+c100 Poucos jogadores? Escolham <b>Jogadores automáticos</b> (🤖) na sala de espera.
+c101 Expliquem que mentir faz parte do jogo, mas só durante o jogo. 😉
+c102 Sala de espera: as regras escolhidas pelo líder.
+c103 A TV na sala de espera, com o código para entrar.

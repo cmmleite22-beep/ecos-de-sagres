@@ -1,5 +1,6 @@
 // Luz Falsa — teste ponta-a-ponta: TV + 5 telemóveis (Playwright), uma partida inteira.
 // Uso: npm start  &&  node tests/luz-e2e.mjs      (BASE=http://localhost:8080 por omissão; OUT = pasta das capturas)
+// LINGUA=en (ou pt-BR, es, fr, de, zh) tira as capturas nessa língua, para os manuais e a loja.
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 const { chromium, devices } = createRequire(import.meta.url)('playwright');
@@ -10,8 +11,16 @@ const b = await chromium.launch();
 const errs = [];
 const ok = (cond, msg) => { console.log((cond ? 'OK      ' : 'FALHOU  ') + msg); if (!cond) process.exitCode = 1; };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const LINGUA = process.env.LINGUA || 'pt';
+const LOCALE = { pt: 'pt-PT', 'pt-BR': 'pt-BR', en: 'en-GB', es: 'es-ES', fr: 'fr-FR', de: 'de-DE', zh: 'zh-CN' }[LINGUA] || 'pt-PT';
+const NOMES = {
+  pt: ['Joana', 'Miguel', 'Rita', 'Tiago', 'Inês'], 'pt-BR': ['Joana', 'Miguel', 'Rita', 'Tiago', 'Inês'],
+  en: ['Emma', 'Oliver', 'Grace', 'Jack', 'Lily'], es: ['Lucía', 'Pablo', 'Carmen', 'Diego', 'Marta'],
+  fr: ['Chloé', 'Lucas', 'Camille', 'Hugo', 'Léa'], de: ['Anna', 'Felix', 'Lena', 'Jonas', 'Mia'],
+  zh: ['小雨', '阿明', '丽丽', '大伟', '欣欣'],
+}[LINGUA] || ['Joana', 'Miguel', 'Rita', 'Tiago', 'Inês'];
 
-const tv = await b.newPage({ viewport: { width: 1280, height: 720 }, locale: 'pt-PT' });
+const tv = await b.newPage({ viewport: { width: 1280, height: 720 }, locale: LOCALE });
 tv.on('pageerror', (e) => errs.push('TV ' + e.message));
 await tv.goto(`${BASE}/luz/tv/`);
 await tv.waitForFunction(() => /^[A-Z]{4}$/.test(document.getElementById('room-code').textContent), null, { timeout: 30000 });
@@ -19,30 +28,32 @@ const code = await tv.$eval('#room-code', (e) => e.textContent);
 console.log('sala', code);
 const L = (fn, arg) => tv.evaluate(fn, arg);
 
-const names = ['Joana', 'Miguel', 'Rita', 'Tiago', 'Inês'];
+const names = NOMES;
+const [JOANA, MIGUEL, RITA] = names;
 const ph = {};
 for (const name of names) {
-  const ctx = await b.newContext({ ...devices['Pixel 7'], locale: 'pt-PT' });
+  const ctx = await b.newContext({ ...devices['Pixel 7'], locale: LOCALE });
   const p = await ctx.newPage();
   p.on('pageerror', (e) => errs.push(name + ' ' + e.message));
   await p.goto(`${BASE}/luz/comando/?room=${code}`);
   await p.fill('#name', name);
-  if (name === 'Joana') await p.screenshot({ path: `${OUT}/telemovel-entrar.png` });
+  if (name === JOANA) await p.screenshot({ path: `${OUT}/telemovel-entrar.png` });
   await p.click('#btn-join');
   await p.waitForSelector('#s-lobby:not(.hidden)', { timeout: 10000 });
   ph[name] = p;
 }
 await wait(500);
 ok(await L(() => __luz.L.players.size === 5), 'cinco telemóveis entram na sala');
-ok(await ph.Miguel.$eval('#opts', (e) => e.classList.contains('ro')), 'só o chefe muda as regras');
-await ph.Joana.selectOption('#o-tasks', '4');
-await ph.Joana.selectOption('#o-disc', '30');
+ok(await ph[MIGUEL].$eval('#opts', (e) => e.classList.contains('ro')), 'só o chefe muda as regras');
+if (LINGUA !== 'pt') await ph[JOANA].selectOption('#o-lang', LINGUA);
+await ph[JOANA].selectOption('#o-tasks', '4');
+await ph[JOANA].selectOption('#o-disc', '30');
 await wait(400);
 ok(await L(() => __luz.L.settings.tasks === 4 && __luz.L.settings.disc === 30), 'as regras do chefe chegam à TV');
 await tv.screenshot({ path: `${OUT}/tv-sala.png` });
-await ph.Joana.screenshot({ path: `${OUT}/telemovel-sala.png` });
+await ph[JOANA].screenshot({ path: `${OUT}/telemovel-sala.png` });
 
-await ph.Rita.click('#btn-start');
+await ph[RITA].click('#btn-start');
 await wait(600);
 ok(await L(() => __luz.L.phase === 'roles'), 'começa: papéis secretos');
 await tv.screenshot({ path: `${OUT}/tv-papeis.png` });
@@ -55,7 +66,7 @@ for (const n of [pirate, keepers[0]]) {
   const card = await ph[n].$('#role-card'); const bb = await card.boundingBox();
   await ph[n].mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2); await ph[n].mouse.down(); await wait(200);
   const txt = await ph[n].$eval('#role-in', (e) => e.textContent);
-  ok(n === pirate ? /Pirata/.test(txt) : /Faroleiro|Vigia/.test(txt), `${n} vê o seu papel ao segurar o cartão`);
+  ok(LINGUA !== 'pt' ? txt.trim().length > 0 : n === pirate ? /Pirata/.test(txt) : /Faroleiro|Vigia/.test(txt), `${n} vê o seu papel ao segurar o cartão`);
   await ph[n].screenshot({ path: `${OUT}/telemovel-papel-${n === pirate ? 'pirata' : 'faroleiro'}.png` });
   await ph[n].mouse.up();
 }

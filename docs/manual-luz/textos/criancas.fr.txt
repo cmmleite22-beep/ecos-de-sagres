@@ -1,0 +1,103 @@
+c001 Qui a éteint le phare ? — Livret pour enfants
+c002 Qui a éteint le phare ?
+c003 Un jeu de détectives sur une île avec un phare 🏝️
+c004 <span class="kind">Livret pour enfants</span>
+c005 <span>🧑‍✈️</span><b>Gardiens</b><br>gardent la lumière allumée
+c006 <span>🏴‍☠️</span><b>Pirates</b><br>veulent l’éteindre
+c007 <span class="e">🌙</span>L’histoire
+c008 C’est la nuit et il y a beaucoup de brouillard sur une petite île des Açores.
+c009 En haut de l’île, il y a un <b>phare</b>. Sa lumière montre le chemin aux bateaux, pour qu’ils ne se cognent pas contre les rochers.
+c010 🧑‍✈️ Les gardiens
+c011 Ils veulent que la lumière <b>reste allumée</b>.
+c012 Ils font de petits travaux sur l’île.
+c013 🏴‍☠️ Les pirates
+c014 Ils veulent <b>éteindre la lumière</b>.
+c015 Ils sont déguisés en gardiens !
+c016 🤫 Le grand secret : <b>personne ne sait qui sont les pirates.</b><br>Vous allez devoir le découvrir, comme de vrais détectives !
+c017 De quoi a-t-on besoin ?
+c018 <i>📺</i><span>Une <b>télévision</b>. Tout le monde la regarde.</span>
+c019 <i>📱</i><span>Un <b>téléphone</b> pour chaque joueur. Il est <b>secret</b> : ne laisse personne regarder !</span>
+c020 <i>👨‍👩‍👧‍👦</i><span>De <b>4 à 10 joueurs</b>. Un adulte aide à lancer le jeu (voir la dernière page).</span>
+c021 Quand le jeu commence, la télé dit combien il y a de pirates… mais pas qui ils sont !
+c022 <span class="e">🃏</span>Qui suis-je ?
+c023 Au début, ton téléphone montre une carte. Elle te dit si tu es <span class="f">gardien</span> ou <span class="p">pirate</span>.
+c024 Cache l’écran avec ta main. Personne ne doit voir !
+c025 <b>Appuie avec ton doigt</b> sur la carte et ne l’enlève pas.
+c026 Lis ton rôle et <b>enlève ton doigt</b>. Voilà, c’est caché à nouveau !
+c027 Si tu vois ça, tu es gardien.
+c028 Si tu vois ça, tu es pirate !
+c029 🤐 <b>Ne dis à personne ce que tu as eu !</b> Même pas avec des grimaces. C’est le secret du jeu.
+c030 <span class="e">🧑‍✈️</span>Si tu es gardien
+c031 Se promener sur l’île
+c032 Sur ton téléphone, il y a une <b>carte</b>. Touche un lieu <b>à côté</b> du tien pour y aller.
+c033 Les petits points jaunes montrent où tu as des travaux à faire.
+c034 Faire des travaux
+c035 Quand tu arrives, un bouton apparaît. Touche-le et joue à un <b>petit jeu rapide</b> : arroser les plantes, pomper l’eau, tourner une roue…
+c036 Chaque travail que tu fais remplit la <b>barre du phare</b> à la télé. 💡
+c037 <b>🎉 Tu gagnes quand :</b><br>la barre du phare est pleine,<br>ou quand tous les pirates sont attrapés.
+c038 La carte et la liste de tes travaux.
+c039 Un petit travail rapide sur le téléphone.
+c040 🤝 Travaux à deux
+c041 Certains travaux demandent <b>deux amis</b>, comme hisser la barque. Les deux appuient sur le bouton <b>en même temps</b> et n’enlèvent pas leur doigt.
+c042 La télé dit vos prénoms. Comme ça, tout le monde sait que vous étiez ensemble !
+c043 <span class="e">🏴‍☠️</span>Si tu es pirate
+c044 Fais semblant d’être gardien ! Promène-toi sur l’île et fais comme si tu travaillais. (Tes travaux ne remplissent pas la barre.)
+c045 🎒 Le sac à dos secret
+c046 Touche le sac à dos, en haut. Dedans, il y a des ruses de pirate :
+c047 <i>🚨</i><span><b>Éteindre le phare.</b> Les gardiens doivent courir au Phare et à la Radio pour le rallumer !</span>
+c048 <i>🌫️</i><span><b>Appeler le brouillard.</b> Pendant un petit moment, personne ne voit les noms.</span>
+c049 <i>🔒</i><span><b>Verrouiller un lieu.</b> Personne n’entre ni ne sort.</span>
+c050 <i>🕳️</i><span><b>Trappes.</b> Des passages secrets pour filer vite.</span>
+c051 Le sac à dos du pirate.
+c052 Attraper un gardien
+c053 Quand tu es <b>seul</b> avec un gardien, touche son nom et choisis <b>Capturer</b>. Mais attention : si quelqu’un te voit, il va le dire à tout le monde !
+c054 <b>🏴‍☠️ Tu gagnes quand :</b> il y a autant de pirates que de gardiens, ou quand le phare reste éteint trop longtemps et que le bateau se cogne contre les rochers.
+c055 Le phare s’est éteint ! La télé devient rouge. Gardiens, courez au Phare et à la Radio !
+c056 <span class="e">🕊️</span>Mouettes et casquettes
+c057 Attrapé ? Maintenant tu es une mouette.
+c058 Si tu es attrapé
+c059 Ce n’est pas grave ! Tu deviens une <b>mouette</b>. 🕊️
+c060 Les mouettes continuent à voler et à faire des travaux pour aider. Mais personne ne les voit, et elles <b>ne peuvent ni parler ni voter</b>. Chut !
+c061 Là où tu as été attrapé, ta <b>casquette</b> reste par terre. 🧢
+c062 Tu as trouvé une casquette ?
+c063 Touche <b>Donner l’alerte</b> ! Tout le monde s’arrête pour une réunion.
+c064 🔔 La cloche
+c065 Sur la <b>Place de la Cloche</b>, tu peux sonner la cloche pour appeler tout le monde. Tu ne peux le faire <b>qu’une fois</b> par partie !
+c066 Une casquette dans la Grotte : donne l’alerte !
+c067 <span class="e">🕵️</span>À toi de jouer, détective !
+c068 Pendant la réunion, la télé montre des <b>indices</b> : où et quand la casquette est tombée, et combien de personnes la lumière du phare a vues à chaque endroit.
+c069 💬 Discutez
+c070 Où étais-tu ? Qui as-tu vu ? Ton téléphone a un <b>journal</b> qui se souvient de tout pour toi.
+c071 🗳️ Votez
+c072 Chacun touche le nom de celui qu’il croit pirate. Celui qui a le plus de votes reste tout seul sur l’îlot. ⛵
+c073 Tu n’es pas sûr ? Touche <b>Passer</b>.
+c074 Voter sur le téléphone.
+c075 <span class="e">⭐</span>Astuces de détective
+c076 Pour les gardiens
+c077 <i>👫</i><span>Promenez-vous avec un ami.</span>
+c078 <i>🔦</i><span>Regardez la lumière du phare à la télé : elle compte les personnes.</span>
+c079 <i>📖</i><span>Lisez votre journal avant de parler.</span>
+c080 <i>🤔</i><span>Dans le doute, votez Passer.</span>
+c081 Pour les pirates
+c082 <i>🎭</i><span>Fais semblant de travailler.</span>
+c083 <i>👀</i><span>N’attrape que quelqu’un qui est seul.</span>
+c084 <i>🌫️</i><span>Utilise le brouillard pour te cacher.</span>
+c085 <i>😇</i><span>En réunion, reste calme !</span>
+c086 À la fin, la télé montre qui était qui. Pour rejouer, touchez <b>Rejouer</b>.
+c087 🏆 Le plus important : <b>s’amuser</b>, et à la fin rire ensemble des mensonges des pirates !
+c088 👩‍🏫 Pour les adultes : comment lancer le jeu
+c089 Sur Chromecast ou Google TV
+c090 Sur un téléphone <b>Android</b>, sur le même réseau Wi-Fi que la télé, ouvrir l’appli <b>Qui a éteint le phare ?</b> (Google Play) ou, dans <b>Chrome</b> :<br><b style="font-size:9.5pt;word-break:break-all">cmmleite22-beep.github.io/ecos-de-sagres/luz/comando/</b>
+c091 Écrire un prénom et toucher <b>Se connecter au Chromecast</b>. Choisir la télé.
+c092 Les enfants entrent avec le code QR affiché à la télé (ça marche aussi sur iPhone).
+c093 Quand tout le monde est dans la salle d’attente, toucher <b>Commencer</b>.
+c094 Livrets
+c095 Ce livret et le mode d’emploi complet se téléchargent dans le jeu, sous <b>📖 Manuel</b>, en 7 langues.
+c096 Conseils pour les enfants
+c097 Commencez avec <b>1 pirate</b> et <b>3 ou 4 travaux</b> par personne.
+c098 Mettez le temps de discussion à <b>90 s ou 2 min</b>, pour que tout le monde parle.
+c099 Activez <b>Révéler le rôle de celui qui part</b>, pour savoir s’ils ont vu juste.
+c100 Peu de joueurs ? Choisissez des <b>Joueurs automatiques</b> (🤖) dans la salle d’attente.
+c101 Expliquez que mentir fait partie du jeu, mais seulement pendant le jeu. 😉
+c102 Salle d’attente : les règles choisies par le chef.
+c103 La télé dans la salle d’attente, avec le code pour entrer.

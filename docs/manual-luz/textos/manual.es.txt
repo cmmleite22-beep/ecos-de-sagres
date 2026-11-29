@@ -1,0 +1,227 @@
+m001 ¿Quién Apagó el Faro? — Manual de instrucciones
+m002 ¿Quién Apagó el Faro?
+m003 Hay piratas entre los fareros. Descubridlos antes de que apaguen el faro.
+m004 <span class="kind">Manual de instrucciones</span>
+m005 <b>4 a 10</b>jugadores
+m006 <b>15–25</b>minutos
+m007 <b>8+</b>años
+m008 <b>TV + 📱</b>un móvil cada uno
+m009 Juego de deducción social para jugar en la misma sala, con Chromecast o Google TV
+m010 El juego en una página
+m011 Noche de niebla en el Islote de la Bruma, en las Azores. El faro tiene que seguir encendido para que el barco pase lejos de las rocas. Pero alguien quiere verlo encallar…
+m012 🧑‍✈️ Fareros
+m013 Son la mayoría. Recorren la isla y hacen pequeñas <b>tareas</b> en el móvil. Cada tarea hecha llena la barra del faro en la tele.
+m014 <b>Ganan</b> cuando la barra del faro se llena, o cuando todos los piratas se quedan en el islote.
+m015 🏴‍☠️ Piratas
+m016 Van disfrazados de fareros. Fingen hacer tareas, <b>sabotean</b> el faro y <b>atrapan</b> fareros cuando nadie mira.
+m017 <b>Ganan</b> cuando quedan tantos piratas como fareros, o si el barco encalla porque el faro se quedó apagado.
+m018 Cómo va una partida
+m019 <b>Papeles secretos.</b> Cada uno mira en el móvil, a escondidas, si es farero o pirata.
+m020 <b>La noche.</b> Todos van de sitio en sitio haciendo tareas. La tele muestra la isla y el haz del faro, que va revelando cuántas personas hay en cada sitio.
+m021 <b>Alguien desaparece.</b> Quien es atrapado se convierte en <b>gaviota</b> y deja su <b>gorra</b> en el suelo.
+m022 <b>Reunión.</b> Quien encuentra la gorra da la alarma (o alguien toca la campana). La tele muestra las pistas y todos discuten en voz alta.
+m023 <b>Votación.</b> Cada uno vota en el móvil a quien cree que es pirata. El más votado se queda en el islote.
+m024 La noche sigue hasta que gana uno de los equipos.
+m025 Qué hace falta
+m026 Una <b>tele con Chromecast o Google TV</b>.
+m027 <b>Un móvil por persona</b>, conectado a la misma red wifi que la tele. Para conectar al Chromecast se usa <b>Chrome en un móvil Android</b>.
+m028 De 4 a 10 personas en la misma sala. Para probar solo, mira los <b>jugadores automáticos</b> en la página 4.
+m029 La <b>tele es pública</b>: muestra el mapa, las pistas, los votos y los resultados.<br>El <b>móvil es secreto</b>: tu papel, tus tareas y tu diario. ¡No se lo enseñes a nadie!
+m030 Índice
+m031 1. El juego en una página<span></span>2
+m032 2. Preparar el juego<span></span>3
+m033 3. Papeles secretos<span></span>5
+m034 4. La noche: moverse y hacer tareas<span></span>6
+m035 5. El haz del faro y el diario<span></span>7
+m036 6. Los piratas<span></span>8
+m037 7. Gaviotas, gorras y alarmas<span></span>9
+m038 8. Reunión y votación<span></span>10
+m039 9. Fin del juego y consejos<span></span>11
+m040 10. Preguntas frecuentes<span></span>12
+m041 <span>¿Quién Apagó el Faro? · Manual de instrucciones</span>
+m042 Preparar el juego
+m043 Se tarda un minuto. Una persona conecta la tele al juego y las demás entran con el móvil.
+m044 Conectar al Chromecast
+m045 En el móvil Android, abre la app <b>¿Quién Apagó el Faro?</b> (Google Play) o, en <b>Chrome</b>, la página del juego:<br><span style="font-size:8.6pt;word-break:break-all;color:#4b4436">cmmleite22-beep.github.io/ecos-de-sagres/luz/comando/</span>
+m046 Elige el idioma y escribe <b>tu nombre</b>.
+m047 Toca <b>Conectar al Chromecast</b> y elige tu tele. El juego se abre en la tele.
+m048 Los demás jugadores con Android pueden hacer lo mismo y elegir la misma tele. Todos entran en la misma sala de espera.
+m049 ¿Sin la app? En Chrome, añade la página a la pantalla de inicio (<b>⋮ › Añadir a pantalla de inicio</b>). Queda como una app.
+m050 Con el código de la sala
+m051 Con el juego abierto, la tele muestra un <b>código QR</b> y un <b>código de 4 letras</b>. Cualquier móvil, también un iPhone, puede leer el QR con la cámara, o escribir el código, y tocar <b>Entrar</b>.
+m052 Pantalla de entrada en el móvil.
+m053 La sala de espera en la tele: el código para entrar, las reglas en tres frases y quién ha llegado. Cada jugador mantiene su color toda la partida.
+m054 La sala de espera y las reglas del jefe
+m055 La primera persona que entra es el <span class="chip">jefe</span>. Solo el jefe cambia las reglas, pero cualquiera puede tocar <b>Empezar</b> cuando haya al menos 4 jugadores.
+m056 Opción
+m057 Qué hace
+m058 <b>Idioma del juego</b>
+m059 El idioma de la tele. Cada móvil puede tener el suyo: portugués, portugués de Brasil, inglés, español, francés, alemán y chino.
+m060 <b>Jugadores automáticos</b>
+m061 De 0 a 6 jugadores 🤖 para llenar plazas (ver abajo).
+m062 <b>Piratas</b>
+m063 Automático: 1 pirata hasta 6 personas, 2 hasta 9 y 3 con 10. O se eligen 1, 2 o 3.
+m064 <b>Tareas por persona</b>
+m065 3, 4, 5, 6 u 8. Más tareas, noche más larga.
+m066 <b>Tiempo de discusión</b>
+m067 De 30 s a 2 min de charla antes de votar.
+m068 <b>Tiempo para votar</b>
+m069 De 20 a 60 segundos.
+m070 <b>Espera entre capturas</b>
+m071 Cuánto espera un pirata hasta poder atrapar otra vez (15 a 45 s).
+m072 <b>Revelar el papel de quien sale</b>
+m073 La tele dice si el votado era pirata o no.
+m074 <b>Vigía</b>
+m075 Un farero es el Vigía: ve en su diario los nombres de quienes ilumina el haz.
+m076 <b>Votos secretos</b>
+m077 La tele no muestra quién votó a quién.
+m078 Las reglas en el móvil del jefe.
+m079 🤖 Probar solo: jugadores automáticos
+m080 ¿No sois 4? En la sala de espera, elige <b>Jugadores automáticos (para probar)</b> y pon, por ejemplo, <b>3</b>. Luego toca <b>Empezar</b>.
+m081 Los jugadores automáticos recorren la isla, hacen tareas, ayudan en las tareas de dos, reparan el faro, dan la alarma cuando encuentran una gorra y votan según lo que vieron. Si uno de ellos es el pirata, sabotea e intenta atraparte cuando estés solo.
+m082 Si llega otra persona con la sala llena, sale un jugador automático para dejarle el sitio.
+m083 Papeles secretos
+m084 Cuando empieza el juego, la tele dice cuántos piratas hay. Cada uno descubre su papel en el móvil, a escondidas.
+m085 La tele anuncia cuántos piratas hay entre vosotros, pero no quiénes son.
+m086 Cómo ver tu papel
+m087 Tapa la pantalla con la mano y comprueba que nadie está mirando.
+m088 <b>Mantén el dedo</b> sobre la tarjeta. Aparece tu papel.
+m089 Suelta el dedo y el papel vuelve a quedar oculto.
+m090 Tienes unos 7 segundos antes de que empiece la noche. Puedes volver a ver tu papel más tarde, en la mochila 🎒.
+m091 Vigía
+m092 Si la opción está activada, uno de los fareros es el <b>Vigía</b>: cuando pasa el haz del faro, su diario muestra los <b>nombres</b> de quienes están allí, y no solo cuántos son.
+m093 ¿Más de un pirata?
+m094 Los piratas saben quiénes son los otros piratas. ¡Poneos de acuerdo con miradas, nunca en voz alta!
+m095 Farero.
+m096 Pirata.
+m097 La noche: moverse y hacer tareas
+m098 La isla tiene 10 sitios unidos por caminos. Todos empiezan en la Plaza de la Campana.
+m099 La pantalla principal del móvil durante la noche.
+m100 La pantalla del móvil
+m101 <b>Arriba:</b> dónde estás, la hora de la noche y la barra del faro.
+m102 <b>El mapa:</b> toca un sitio <b>vecino</b> (unido por un camino) para ir allí. El viaje tarda unos segundos. Los sitios con un punto amarillo tienen tareas tuyas.
+m103 <b>Aquí están:</b> quién está contigo. Toca el nombre de alguien para saludarle 👋.
+m104 <b>Botones de acción:</b> aparecen cuando hay algo que hacer donde estás (una tarea, una gorra, la campana…).
+m105 <b>Mis tareas:</b> la lista, con el sitio de cada una.
+m106 <b>Diario de a bordo:</b> lo que has visto, con horas (página 7).
+m107 Las tareas
+m108 Ve al sitio de la tarea y toca su botón. Se abre un minijuego de 5 a 15 segundos, siempre con toques sencillos:
+m109 Sitio
+m110 Tareas
+m111 Faro
+m112 Pulir la lente (frotar)
+m113 Casa del Farero
+m114 Encender la mecha · Ordenar las cartas náuticas
+m115 Radio
+m116 Sintonizar la radio · Repetir las señales
+m117 Muelle
+m118 Enrollar el cabo · <b>Izar el bote 🤝</b>
+m119 Molino
+m120 Moler el maíz · <b>Girar las aspas 🤝</b>
+m121 Almacén · Cisterna
+m122 Remendar la red · Bombear agua
+m123 Huerto · Cueva · Plaza
+m124 Regar el huerto · Recoger conchas · Encender los faroles
+m125 Uno de los minijuegos de las tareas.
+m126 🤝 Tareas de dos
+m127 <b>Izar el bote</b> y <b>Girar las aspas</b> necesitan dos personas en el mismo sitio. Una empieza, la otra toca <b>Ayudar</b>, y las dos <b>mantienen el dedo</b> en el botón a la vez durante unos segundos.
+m128 La tele anuncia los dos nombres. Es una <b>coartada</b>… pero cuidado: ¡un pirata también puede ayudar, solo para parecer inocente!
+m129 Las tareas de los piratas son de mentira: no llenan la barra del faro. Un pirata puede «hacer» tareas para disimular.
+m130 El haz del faro y el diario
+m131 Así se pilla a los piratas. La tele da pistas a todos, y el móvil recuerda lo que viste tú.
+m132 El haz del faro gira y muestra cuántas siluetas hay en cada sitio iluminado.
+m133 El haz del faro
+m134 El haz da una vuelta completa cada 14 segundos. Cuando pasa por un sitio <b>al aire libre</b>, la tele muestra <b>cuántas personas</b> hay, pero no quiénes son.
+m135 <b>Cueva, Almacén, Radio y Faro</b> quedan a oscuras: el haz no los ve. Son los sitios favoritos de los piratas…
+m136 Qué muestra la tele
+m137 La <b>barra del faro</b>, que se llena con las tareas de los fareros.
+m138 La <b>hora de la noche</b> (21:00, 21:01…), igual en todos los móviles, para hablar de las mismas horas.
+m139 Las <b>tareas de dos</b> hechas, con los nombres.
+m140 Los <b>sabotajes</b> y el tiempo que queda para resolverlos.
+m141 El diario de a bordo
+m142 Cada móvil guarda solo un diario con horas: dónde estuviste, <b>quién llegó</b>, <b>quién se fue y adónde</b>, quién hizo una tarea de dos contigo y quién <b>desapareció por una trampilla</b>.
+m143 En las reuniones, abre el diario y úsalo para decir, por ejemplo: «¡A las 21:02 Pablo se fue del Molino a la Cueva, y fue en la Cueva donde cayó la gorra!»
+m144 El diario solo apunta lo que viste <b>tú</b>. Los demás pueden mentir sobre el suyo… y un pirata también tiene diario.
+m145 La tele anuncia cada tarea de dos hecha, con los dos nombres.
+m146 Los piratas
+m147 La pantalla del pirata es igual que la de los demás. Las acciones secretas están escondidas en la <b>mochila 🎒</b> y en tocar el nombre de un jugador.
+m148 Atrapar a un farero
+m149 Cuando estás en el mismo sitio que un farero, toca su nombre en <b>Aquí están</b> y elige <b>Atrapar</b>. Para los demás jugadores ese toque solo sirve para saludar, así que nadie nota lo que haces.
+m150 Después de atrapar a alguien, tienes que esperar unos segundos para poder atrapar otra vez.
+m151 Sabotear (en la mochila)
+m152 Sabotaje
+m153 Qué pasa
+m154 <b>🚨 Apagar el faro</b>
+m155 Los fareros tienen 45 s para que alguien vuelva a encender la linterna en el <b>Faro</b> y alguien avise al barco en la <b>Radio</b>. Si fallan, el barco encalla y ganan los piratas.
+m156 <b>🌫️ Llamar a la niebla</b>
+m157 Durante 30 s los fareros solo ven siluetas, sin nombres, y el haz no muestra nada.
+m158 <b>🔒 Cerrar</b>
+m159 Un sitio a elegir queda 15 s sin que se pueda entrar ni salir.
+m160 Después de un sabotaje hay que esperar un poco para poder hacer otro.
+m161 Trampillas
+m162 Solo las usan los piratas. Hay trampillas en la <b>Cueva</b>, el <b>Molino</b>, el <b>Muelle</b> y la <b>Casa del Farero</b>. ¡Quien esté en el mismo sitio te ve desaparecer, y queda en su diario!
+m163 La mochila del pirata.
+m164 Faro apagado: la tele se pone roja y cuenta el tiempo. Los puntos «!» marcan el Faro y la Radio.
+m165 En el Faro: mantener el dedo para volver a encender.
+m166 Gaviotas, gorras y alarmas
+m167 La tele no hace ruido cuando atrapan a alguien: solo vibra el móvil del atrapado. Nadie se entera… hasta que alguien encuentra la gorra.
+m168 Quien es atrapado se convierte en gaviota.
+m169 🕊️ Convertirse en gaviota
+m170 Quien es atrapado se convierte en <b>gaviota</b>. Las gaviotas:
+m171 siguen volando por la isla, pero <b>nadie las ve</b>;
+m172 <b>no votan</b> y no hablan en las reuniones (¡escucha en silencio!);
+m173 siguen <b>haciendo tareas</b> para ayudar a llenar la barra del faro.
+m174 En el sitio donde atraparon a la persona queda su <b>gorra caída</b>.
+m175 🧢 Encontrar una gorra
+m176 Si llegas a un sitio con una gorra, aparece el botón <b>Dar la alarma</b>. Tócalo y empieza una reunión.
+m177 🔔 Tocar la campana
+m178 En la <b>Plaza de la Campana</b> puedes tocar la campana para llamar a todos a una reunión, aunque no haya gorra. Cada persona solo puede tocarla <b>una vez por partida</b>. ¡Úsala bien!
+m179 Durante un apagón no se puede dar la alarma: primero hay que salvar el faro.
+m180 Una gorra en el suelo de la Cueva.
+m181 Reunión y votación
+m182 Todos se paran. La tele muestra el tablero de pistas y empieza la discusión, en voz alta, en la sala.
+m183 El tablero de pistas: dónde y cuándo cayó la gorra, qué vio el haz del faro minuto a minuto y las tareas de dos.
+m184 El tablero de pistas
+m185 <b>Dónde y cuándo:</b> «Por la marea, la gorra cayó en la Cueva entre las 21:00 y las 21:02.»
+m186 <b>Qué vio el faro:</b> cuántas siluetas había en cada sitio, cada minuto.
+m187 <b>Tareas de dos:</b> quién estuvo junto, y dónde.
+m188 Discutir
+m189 Usad el diario de a bordo. ¿Quién estaba cerca de la Cueva? ¿Quién dijo que estaba en el Huerto, pero el faro vio el Huerto vacío? ¿Quién desapareció por una trampilla?
+m190 Votar
+m191 Cuando acaba el tiempo de discusión, cada uno toca el nombre de quien cree que es pirata, o <b>Saltar (nadie)</b>. El más votado se queda en el islote. Si hay empate, o si gana «saltar», no sale nadie.
+m192 Una reunión acaba con cualquier sabotaje que estuviera en marcha.
+m193 Votar en el móvil.
+m194 Fin del juego y consejos
+m195 El resultado de la votación: quién se queda en el islote y, si la opción está activada, si era pirata.
+m196 Al final, la tele revela los papeles de todos.
+m197 El juego acaba cuando gana un equipo. La tele muestra quién ganó y el papel de cada uno. Para jugar otra vez, tocad <b>Jugar otra vez</b> en el móvil: todos vuelven a la sala de espera, con las mismas reglas.
+m198 Consejos para fareros
+m199 Id en parejas o en grupo, sobre todo por los sitios oscuros.
+m200 Mirad la tele cuando pasa el haz y recordad los números.
+m201 Las tareas de dos son buenas coartadas, pero no pruebas.
+m202 Antes de votar, comparad los diarios. Una mentira no suele cuadrar con el haz.
+m203 En caso de duda, votad <b>Saltar</b>: expulsar a un farero ayuda a los piratas.
+m204 Consejos para piratas
+m205 Haz tareas de mentira y ayuda en las tareas de dos para ganar coartadas.
+m206 Atrapa solo cuando estés a solas con alguien, y huye por una trampilla.
+m207 La niebla esconde los nombres: es el mejor momento para actuar.
+m208 Un apagón obliga a los fareros a repartirse entre el Faro y la Radio.
+m209 En la reunión, acusa con calma y usa tu diario. ¡Quien habla muy poco también parece sospechoso!
+m210 «Jugar otra vez» en el móvil.
+m211 Preguntas frecuentes
+m212 Si algo no funciona, empieza por aquí.
+m213 No aparece el botón «Conectar al Chromecast».
+m214 Comprueba que usas la app o <b>Chrome</b> en un móvil <b>Android</b>, en la misma red wifi que la tele. En el iPhone y en otros navegadores el Chromecast no aparece: entra con el código QR de la tele.
+m215 «No se ha encontrado ningún Chromecast en esta red».
+m216 La tele o el Chromecast están en otra red wifi, o apagados. Enciende la tele y vuelve a abrir la página.
+m217 ¿Dónde encuentro este manual?
+m218 En la pantalla de entrada del juego, toca <b>📖 Manual</b>. Está el manual completo y el manual para niños, en 7 idiomas.
+m219 ¿Cuántos jugadores hacen falta?
+m220 Como mínimo 4 y como máximo 10. Para probar con menos gente, usad los <b>jugadores automáticos</b> en la sala de espera.
+m221 La pantalla del móvil se apagó en mitad de la partida.
+m222 El juego intenta mantener la pantalla encendida. Si se apaga, desbloquea el móvil: vuelves al punto donde estabas.
+m223 ¿Puedo jugar en otro idioma?
+m224 Sí. El jefe elige el idioma de la tele y cada persona elige el idioma de su móvil en la pantalla de entrada. Hay 7 idiomas.
+m225 ¿Pueden los demás ver en mi móvil que soy pirata?
+m226 No, si tienes cuidado. La pantalla del pirata parece igual a la de un farero: las acciones secretas están en la mochila 🎒 y en tocar un nombre (que para los fareros sirve para saludar).
+m227 Buenas noches, fareros. Mantened la luz encendida… y no os fiéis de todo el mundo. 🏮

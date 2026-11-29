@@ -1,0 +1,103 @@
+c001 Wer hat das Leuchtfeuer gelöscht? — Anleitung für Kinder
+c002 Wer hat das Leuchtfeuer gelöscht?
+c003 Ein Detektivspiel auf einer Insel mit Leuchtturm 🏝️
+c004 <span class="kind">Anleitung für Kinder</span>
+c005 <span>🧑‍✈️</span><b>Wärter</b><br>halten das Licht an
+c006 <span>🏴‍☠️</span><b>Piraten</b><br>wollen es löschen
+c007 <span class="e">🌙</span>Die Geschichte
+c008 Es ist Nacht und sehr neblig auf einer kleinen Insel der Azoren.
+c009 Oben auf der Insel steht ein <b>Leuchtturm</b>. Sein Licht zeigt den Schiffen den Weg, damit sie nicht gegen die Felsen fahren.
+c010 🧑‍✈️ Die Wärter
+c011 Sie wollen, dass das Licht <b>an bleibt</b>.
+c012 Sie erledigen kleine Arbeiten auf der Insel.
+c013 🏴‍☠️ Die Piraten
+c014 Sie wollen <b>das Licht löschen</b>.
+c015 Sie sind als Wärter verkleidet!
+c016 🤫 Das große Geheimnis: <b>Niemand weiß, wer die Piraten sind.</b><br>Ihr müsst es herausfinden, wie echte Detektive!
+c017 Was brauchen wir?
+c018 <i>📺</i><span>Einen <b>Fernseher</b>. Alle schauen darauf.</span>
+c019 <i>📱</i><span>Ein <b>Handy</b> für jeden Spieler. Es ist <b>geheim</b>: Lass niemanden draufschauen!</span>
+c020 <i>👨‍👩‍👧‍👦</i><span><b>4 bis 10 Spieler</b>. Ein Erwachsener hilft beim Starten (siehe letzte Seite).</span>
+c021 Wenn das Spiel beginnt, sagt der Fernseher, wie viele Piraten es gibt… aber nicht, wer sie sind!
+c022 <span class="e">🃏</span>Wer bin ich?
+c023 Am Anfang zeigt dein Handy eine Karte. Sie sagt dir, ob du <span class="f">Wärter</span> oder <span class="p">Pirat</span> bist.
+c024 Verdecke den Bildschirm mit der Hand. Niemand darf hinsehen!
+c025 <b>Drück mit dem Finger</b> auf die Karte und lass ihn dort.
+c026 Lies deine Rolle und <b>nimm den Finger weg</b>. Fertig, sie ist wieder versteckt!
+c027 Wenn du das siehst, bist du Wärter.
+c028 Wenn du das siehst, bist du Pirat!
+c029 🤐 <b>Sag niemandem, was du bekommen hast!</b> Auch nicht mit Grimassen. Das ist das Geheimnis des Spiels.
+c030 <span class="e">🧑‍✈️</span>Wenn du Wärter bist
+c031 Über die Insel laufen
+c032 Auf deinem Handy ist eine <b>Karte</b>. Tippe auf einen Ort <b>neben</b> deinem, um dorthin zu gehen.
+c033 Die gelben Pünktchen zeigen, wo du Arbeiten zu erledigen hast.
+c034 Arbeiten erledigen
+c035 Wenn du ankommst, erscheint ein Knopf. Tippe darauf und spiel ein <b>schnelles Spielchen</b>: Pflanzen gießen, Wasser pumpen, ein Rad drehen…
+c036 Jede Arbeit füllt den <b>Leuchtturm-Balken</b> auf dem Fernseher. 💡
+c037 <b>🎉 Du gewinnst, wenn:</b><br>der Leuchtturm-Balken voll ist,<br>oder alle Piraten gefangen sind.
+c038 Die Karte und die Liste deiner Arbeiten.
+c039 Eine schnelle Arbeit auf dem Handy.
+c040 🤝 Arbeiten zu zweit
+c041 Manche Arbeiten brauchen <b>zwei Freunde</b>, zum Beispiel das Boot hochziehen. Beide drücken <b>gleichzeitig</b> auf den Knopf und lassen den Finger drauf.
+c042 Der Fernseher sagt eure Namen. So wissen alle, dass ihr zusammen wart!
+c043 <span class="e">🏴‍☠️</span>Wenn du Pirat bist
+c044 Tu so, als wärst du Wärter! Lauf über die Insel und tu so, als würdest du arbeiten. (Deine Arbeiten füllen den Balken nicht.)
+c045 🎒 Der geheime Rucksack
+c046 Tippe oben auf den Rucksack. Darin sind Piratentricks:
+c047 <i>🚨</i><span><b>Licht löschen.</b> Die Wärter müssen zum Leuchtturm und zur Funkhütte rennen, um es wieder anzuzünden!</span>
+c048 <i>🌫️</i><span><b>Nebel rufen.</b> Eine kleine Weile sieht niemand die Namen.</span>
+c049 <i>🔒</i><span><b>Einen Ort verriegeln.</b> Niemand kommt hinein oder hinaus.</span>
+c050 <i>🕳️</i><span><b>Falltüren.</b> Geheimgänge, um schnell zu verschwinden.</span>
+c051 Der Rucksack des Piraten.
+c052 Einen Wärter fangen
+c053 Wenn du mit einem Wärter <b>allein</b> bist, tippe auf seinen Namen und wähle <b>Fangen</b>. Aber Vorsicht: Wenn dich jemand sieht, erzählt er es allen!
+c054 <b>🏴‍☠️ Du gewinnst, wenn:</b> es so viele Piraten wie Wärter gibt, oder wenn das Licht zu lange aus ist und das Schiff gegen die Felsen fährt.
+c055 Das Licht ist aus! Der Fernseher wird rot. Wärter, rennt zum Leuchtturm und zur Funkhütte!
+c056 <span class="e">🕊️</span>Möwen und Mützen
+c057 Gefangen? Jetzt bist du eine Möwe.
+c058 Wenn du gefangen wirst
+c059 Kein Problem! Du wirst eine <b>Möwe</b>. 🕊️
+c060 Möwen fliegen weiter und erledigen Arbeiten, um zu helfen. Aber niemand sieht sie, und sie <b>dürfen nicht reden und nicht abstimmen</b>. Pssst!
+c061 Wo du gefangen wurdest, bleibt deine <b>Mütze</b> auf dem Boden liegen. 🧢
+c062 Eine Mütze gefunden?
+c063 Tippe auf <b>Alarm schlagen</b>! Alle halten an für eine Versammlung.
+c064 🔔 Die Glocke
+c065 Auf dem <b>Glockenplatz</b> kannst du die Glocke läuten, um alle zu rufen. Das geht nur <b>einmal</b> pro Spiel!
+c066 Eine Mütze in der Höhle: Schlag Alarm!
+c067 <span class="e">🕵️</span>Zeit für Detektive!
+c068 In der Versammlung zeigt der Fernseher <b>Hinweise</b>: wo und wann die Mütze fiel und wie viele Personen das Licht des Leuchtturms an jedem Ort gesehen hat.
+c069 💬 Redet
+c070 Wo warst du? Wen hast du gesehen? Dein Handy hat ein <b>Logbuch</b>, das sich alles für dich merkt.
+c071 🗳️ Stimmt ab
+c072 Jeder tippt auf den Namen der Person, die er für einen Piraten hält. Wer die meisten Stimmen hat, bleibt allein auf der Insel zurück. ⛵
+c073 Nicht sicher? Tippe auf <b>Überspringen</b>.
+c074 Abstimmen auf dem Handy.
+c075 <span class="e">⭐</span>Detektivtricks
+c076 Für Wärter
+c077 <i>👫</i><span>Geht mit einem Freund.</span>
+c078 <i>🔦</i><span>Schaut auf das Leuchtturmlicht im Fernseher: Es zählt die Personen.</span>
+c079 <i>📖</i><span>Lest das Logbuch, bevor ihr redet.</span>
+c080 <i>🤔</i><span>Im Zweifel: Überspringen wählen.</span>
+c081 Für Piraten
+c082 <i>🎭</i><span>Tu so, als würdest du arbeiten.</span>
+c083 <i>👀</i><span>Fang nur, wer allein ist.</span>
+c084 <i>🌫️</i><span>Versteck dich im Nebel.</span>
+c085 <i>😇</i><span>Bleib in der Versammlung ruhig!</span>
+c086 Am Ende zeigt der Fernseher, wer wer war. Für eine neue Runde tippt auf <b>Nochmal spielen</b>.
+c087 🏆 Das Wichtigste: <b>Spaß haben</b>, und am Ende gemeinsam über die Flunkereien der Piraten lachen!
+c088 👩‍🏫 Für Erwachsene: So startet das Spiel
+c089 Auf Chromecast oder Google TV
+c090 Auf einem <b>Android</b>-Handy im selben WLAN wie der Fernseher die App <b>Wer hat das Leuchtfeuer gelöscht?</b> (Google Play) öffnen oder in <b>Chrome</b>:<br><b style="font-size:9.5pt;word-break:break-all">cmmleite22-beep.github.io/ecos-de-sagres/luz/comando/</b>
+c091 Einen Namen eingeben und auf <b>Mit Chromecast verbinden</b> tippen. Den Fernseher wählen.
+c092 Die Kinder treten mit dem QR-Code bei, der auf dem Fernseher erscheint (klappt auch mit dem iPhone).
+c093 Wenn alle im Warteraum sind, auf <b>Starten</b> tippen.
+c094 Anleitungen
+c095 Diese Anleitung und die vollständige Anleitung gibt es im Spiel unter <b>📖 Anleitung</b> zum Herunterladen, in 7 Sprachen.
+c096 Tipps für Kinder
+c097 Beginnt mit <b>1 Pirat</b> und <b>3 oder 4 Arbeiten</b> pro Person.
+c098 Stellt die Diskussionszeit auf <b>90 s oder 2 min</b>, damit alle zu Wort kommen.
+c099 Schaltet <b>Rolle von Ausgeschiedenen zeigen</b> ein, damit sie sehen, ob sie richtig lagen.
+c100 Wenig Spieler? Wählt im Warteraum <b>Computerspieler</b> (🤖).
+c101 Erklärt, dass Lügen zum Spiel gehört, aber nur während des Spiels. 😉
+c102 Warteraum: die Regeln, die der Gastgeber gewählt hat.
+c103 Der Fernseher im Warteraum, mit dem Code zum Beitreten.

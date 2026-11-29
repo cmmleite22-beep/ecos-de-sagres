@@ -1,0 +1,227 @@
+m001 Quem Apagou o Farol? — Manual de instruções
+m002 Quem Apagou o Farol?
+m003 Há piratas entre os faroleiros. Descubram quem são antes que apaguem o farol.
+m004 <span class="kind">Manual de instruções</span>
+m005 <b>4 a 10</b>jogadores
+m006 <b>15–25</b>minutos
+m007 <b>8+</b>anos
+m008 <b>TV + 📱</b>um celular cada
+m009 Jogo de dedução social para jogar na mesma sala, com o Chromecast ou a Google TV
+m010 O jogo em uma página
+m011 Noite de neblina na Ilhota da Bruma, nos Açores. O farol precisa ficar aceso para o navio passar longe das rochas. Mas tem gente querendo ver o navio encalhar…
+m012 🧑‍✈️ Faroleiros
+m013 São a maioria. Andam pela ilha e fazem pequenas <b>tarefas</b> no celular. Cada tarefa feita enche a barra do farol na TV.
+m014 <b>Ganham</b> quando a barra do farol fica cheia, ou quando todos os piratas forem deixados na ilhota.
+m015 🏴‍☠️ Piratas
+m016 Estão disfarçados de faroleiros. Fingem fazer tarefas, <b>sabotam</b> o farol e <b>pegam</b> faroleiros quando ninguém está vendo.
+m017 <b>Ganham</b> quando sobram tantos piratas quanto faroleiros, ou se o navio encalhar porque o farol ficou apagado.
+m018 Como funciona uma partida
+m019 <b>Papéis secretos.</b> Cada um vê no celular, escondido, se é faroleiro ou pirata.
+m020 <b>A noite.</b> Todo mundo anda de lugar em lugar e faz tarefas. A TV mostra a ilha e o facho do farol, que vai revelando quantas pessoas estão em cada lugar.
+m021 <b>Alguém desaparece.</b> Quem é pego vira <b>gaivota</b> e deixa o <b>boné</b> caído no chão.
+m022 <b>Reunião.</b> Quem acha o boné dá o alarme (ou alguém toca o sino). A TV mostra as pistas e todos discutem em voz alta.
+m023 <b>Votação.</b> Cada um vota no celular em quem acha que é pirata. O mais votado fica na ilhota.
+m024 A noite continua até uma das equipes ganhar.
+m025 O que é preciso
+m026 Uma <b>TV com Chromecast ou Google TV</b>.
+m027 Um <b>celular por pessoa</b>, conectado à mesma rede Wi-Fi da TV. Para conectar ao Chromecast, usa-se o <b>Chrome em um celular Android</b>.
+m028 De 4 a 10 pessoas na mesma sala. Para testar sozinho, veja os <b>jogadores automáticos</b> na página 4.
+m029 A <b>TV é pública</b>: mostra o mapa, as pistas, os votos e os resultados.<br>O <b>celular é secreto</b>: seu papel, suas tarefas e seu diário. Não mostre para ninguém!
+m030 Índice
+m031 1. O jogo em uma página<span></span>2
+m032 2. Preparar o jogo<span></span>3
+m033 3. Papéis secretos<span></span>5
+m034 4. A noite: andar e fazer tarefas<span></span>6
+m035 5. O facho do farol e o diário<span></span>7
+m036 6. Os piratas<span></span>8
+m037 7. Gaivotas, bonés e alarmes<span></span>9
+m038 8. Reunião e votação<span></span>10
+m039 9. Fim do jogo e dicas<span></span>11
+m040 10. Perguntas frequentes<span></span>12
+m041 <span>Quem Apagou o Farol? · Manual de instruções</span>
+m042 Preparar o jogo
+m043 Leva um minuto. Uma pessoa conecta a TV ao jogo e as outras entram pelo celular.
+m044 Conectar ao Chromecast
+m045 No celular Android, abra o app <b>Quem Apagou o Farol?</b> (Google Play) ou, no <b>Chrome</b>, a página do jogo:<br><span style="font-size:8.6pt;word-break:break-all;color:#4b4436">cmmleite22-beep.github.io/ecos-de-sagres/luz/comando/</span>
+m046 Escolha o idioma e digite <b>seu nome</b>.
+m047 Toque em <b>Conectar ao Chromecast</b> e escolha sua TV. O jogo abre na TV.
+m048 Os outros jogadores com Android podem fazer o mesmo e escolher a mesma TV. Todos entram na mesma sala de espera.
+m049 Sem o app? No Chrome, adicione a página à tela inicial (<b>⋮ › Adicionar à tela inicial</b>). Fica como um app.
+m050 Com o código da sala
+m051 Com o jogo aberto, a TV mostra um <b>código QR</b> e um <b>código de 4 letras</b>. Qualquer celular, inclusive o iPhone, pode ler o QR com a câmera, ou digitar o código, e tocar em <b>Entrar</b>.
+m052 Tela de entrada no celular.
+m053 A sala de espera na TV: o código para entrar, as regras em três frases e quem já chegou. A cor de cada jogador é a mesma o jogo todo.
+m054 A sala de espera e as regras do líder
+m055 A primeira pessoa a entrar é o <span class="chip">líder</span>. Só o líder muda as regras, mas qualquer pessoa pode tocar em <b>Começar</b> quando houver pelo menos 4 jogadores.
+m056 Opção
+m057 O que faz
+m058 <b>Idioma do jogo</b>
+m059 Idioma da TV. Cada celular pode ter o seu: português, português do Brasil, inglês, espanhol, francês, alemão e chinês.
+m060 <b>Jogadores automáticos</b>
+m061 De 0 a 6 jogadores 🤖 para completar a sala (veja abaixo).
+m062 <b>Piratas</b>
+m063 Automático: 1 pirata até 6 pessoas, 2 até 9 e 3 com 10. Ou escolha 1, 2 ou 3.
+m064 <b>Tarefas por pessoa</b>
+m065 3, 4, 5, 6 ou 8. Mais tarefas, noite mais longa.
+m066 <b>Tempo de discussão</b>
+m067 De 30 s a 2 min de conversa antes de votar.
+m068 <b>Tempo para votar</b>
+m069 De 20 a 60 segundos.
+m070 <b>Espera entre capturas</b>
+m071 Quanto tempo um pirata espera até poder pegar alguém de novo (15 a 45 s).
+m072 <b>Revelar o papel de quem sai</b>
+m073 A TV diz se quem foi votado era pirata ou não.
+m074 <b>Vigia</b>
+m075 Um faroleiro é o Vigia: vê no diário os nomes de quem o facho ilumina.
+m076 <b>Votos secretos</b>
+m077 A TV não mostra quem votou em quem.
+m078 As regras no celular do líder.
+m079 🤖 Testar sozinho: jogadores automáticos
+m080 Não tem 4 pessoas? Na sala de espera, escolha <b>Jogadores automáticos (para testar)</b> e coloque, por exemplo, <b>3</b>. Depois toque em <b>Começar</b>.
+m081 Os jogadores automáticos andam pela ilha, fazem tarefas, ajudam nas tarefas em dupla, consertam o farol, dão o alarme quando acham um boné e votam com base no que viram. Se um deles for o pirata, ele sabota e tenta pegar você quando estiver sozinho.
+m082 Se chegar mais uma pessoa com a sala cheia, um jogador automático sai para dar o lugar.
+m083 Papéis secretos
+m084 Quando o jogo começa, a TV diz quantos piratas há. Cada um descobre seu papel no celular, escondido.
+m085 A TV anuncia quantos piratas há entre vocês, mas não quem são.
+m086 Como ver o papel
+m087 Cubra a tela com a mão e confira se ninguém está espiando.
+m088 <b>Segure o dedo</b> sobre o cartão. O papel aparece.
+m089 Solte o dedo e o papel fica escondido de novo.
+m090 Você tem uns 7 segundos antes de a noite começar. Dá para ver o papel de novo mais tarde, na mochila 🎒.
+m091 Vigia
+m092 Se a opção estiver ligada, um dos faroleiros é o <b>Vigia</b>: quando o facho do farol passa, o diário dele mostra os <b>nomes</b> de quem está lá, e não só quantos são.
+m093 Mais de um pirata?
+m094 Os piratas sabem quem são os outros piratas. Combinem com olhares, nunca em voz alta!
+m095 Faroleiro.
+m096 Pirata.
+m097 A noite: andar e fazer tarefas
+m098 A ilha tem 10 lugares ligados por caminhos. Todo mundo começa no Largo do Sino.
+m099 A tela principal do celular durante a noite.
+m100 A tela do celular
+m101 <b>Em cima:</b> onde você está, a hora da noite e a barra do farol.
+m102 <b>O mapa:</b> toque em um lugar <b>vizinho</b> (ligado por um caminho) para ir até lá. A caminhada leva alguns segundos. Os lugares com um ponto amarelo têm tarefas suas.
+m103 <b>Aqui estão:</b> quem está com você. Toque no nome de alguém para acenar 👋.
+m104 <b>Botões de ação:</b> aparecem quando há algo para fazer onde você está (uma tarefa, um boné, o sino…).
+m105 <b>As minhas tarefas:</b> a lista, com o lugar de cada uma.
+m106 <b>Diário de bordo:</b> o que você viu, com horários (página 7).
+m107 As tarefas
+m108 Vá até o lugar da tarefa e toque no botão dela. Abre um minijogo de 5 a 15 segundos, sempre com toques simples:
+m109 Lugar
+m110 Tarefas
+m111 Farol
+m112 Polir a lente (esfregar)
+m113 Casa do Faroleiro
+m114 Acender o pavio · Arrumar as cartas náuticas
+m115 Rádio
+m116 Sintonizar o rádio · Repetir os sinais
+m117 Cais
+m118 Enrolar o cabo · <b>Içar o bote 🤝</b>
+m119 Moinho
+m120 Moer o milho · <b>Virar as velas 🤝</b>
+m121 Armazém · Cisterna
+m122 Remendar a rede · Bombear água
+m123 Horta · Gruta · Largo
+m124 Regar a horta · Apanhar conchas · Acender os lampiões
+m125 Um dos minijogos das tarefas.
+m126 🤝 Tarefas em dupla
+m127 <b>Içar o bote</b> e <b>Virar as velas</b> precisam de duas pessoas no mesmo lugar. Uma começa, a outra toca em <b>Ajudar</b>, e as duas <b>seguram o dedo</b> no botão ao mesmo tempo, por alguns segundos.
+m128 A TV anuncia os dois nomes. É um <b>álibi</b>… mas cuidado: um pirata também pode ajudar, só para parecer inocente!
+m129 As tarefas dos piratas são de mentira: não enchem a barra do farol. Um pirata pode «fazer» tarefas para disfarçar.
+m130 O facho do farol e o diário
+m131 É aqui que os piratas são descobertos. A TV dá pistas para todos, e o celular lembra o que você viu.
+m132 O facho do farol gira e mostra quantos vultos há em cada lugar iluminado.
+m133 O facho do farol
+m134 O facho dá uma volta completa a cada 14 segundos. Quando passa por um lugar <b>ao ar livre</b>, a TV mostra <b>quantas pessoas</b> estão lá, mas não quem são.
+m135 <b>Gruta, Armazém, Rádio e Farol</b> ficam no escuro: o facho não os vê. São os lugares preferidos dos piratas…
+m136 O que a TV mostra
+m137 A <b>barra do farol</b>, que enche com as tarefas dos faroleiros.
+m138 A <b>hora da noite</b> (21:00, 21:01…), igual em todos os celulares, para todos falarem dos mesmos horários.
+m139 As <b>tarefas em dupla</b> feitas, com os nomes.
+m140 As <b>sabotagens</b> e o tempo que falta para resolvê-las.
+m141 O diário de bordo
+m142 Cada celular guarda sozinho um diário com horários: onde você esteve, <b>quem chegou</b>, <b>quem saiu e para onde</b>, quem fez uma tarefa em dupla com você e quem <b>sumiu por um alçapão</b>.
+m143 Nas reuniões, abra o diário e use-o para dizer, por exemplo: «Às 21:02 o Miguel saiu do Moinho para a Gruta, e foi na Gruta que caiu o boné!»
+m144 O diário só registra o que <b>você</b> viu. Os outros podem mentir sobre o deles… e um pirata também tem diário.
+m145 A TV anuncia cada tarefa em dupla feita, com os dois nomes.
+m146 Os piratas
+m147 A tela do pirata é igual à dos outros. As ações secretas ficam escondidas na <b>mochila 🎒</b> e no toque no nome de um jogador.
+m148 Pegar um faroleiro
+m149 Quando você está no mesmo lugar que um faroleiro, toque no nome dele em <b>Aqui estão</b> e escolha <b>Pegar</b>. Para os outros jogadores, esse toque serve só para acenar, então ninguém percebe o que você está fazendo.
+m150 Depois de pegar alguém, você precisa esperar alguns segundos até poder pegar de novo.
+m151 Sabotar (na mochila)
+m152 Sabotagem
+m153 O que acontece
+m154 <b>🚨 Apagar o farol</b>
+m155 Os faroleiros têm 45 s para alguém reacender a lanterna no <b>Farol</b> e alguém avisar o navio no <b>Rádio</b>. Se não conseguirem, o navio encalha e os piratas ganham.
+m156 <b>🌫️ Chamar a neblina</b>
+m157 Durante 30 s os faroleiros só veem vultos, sem nomes, e o facho não mostra nada.
+m158 <b>🔒 Trancar</b>
+m159 Um lugar à sua escolha fica 15 s sem que ninguém possa entrar nem sair.
+m160 Depois de uma sabotagem, é preciso esperar um pouco até poder fazer outra.
+m161 Alçapões
+m162 Só os piratas usam. Há alçapões na <b>Gruta</b>, no <b>Moinho</b>, no <b>Cais</b> e na <b>Casa do Faroleiro</b>. Quem estiver no mesmo lugar vê você sumir, e isso fica no diário dele!
+m163 A mochila do pirata.
+m164 Farol apagado: a TV fica vermelha e conta o tempo. Os pontos «!» marcam o Farol e o Rádio.
+m165 No Farol: segure o dedo para reacender.
+m166 Gaivotas, bonés e alarmes
+m167 A TV não faz barulho quando alguém é pego: só o celular de quem foi pego vibra. Ninguém fica sabendo… até alguém achar o boné.
+m168 Quem é pego vira gaivota.
+m169 🕊️ Virar gaivota
+m170 Quem é pego vira <b>gaivota</b>. As gaivotas:
+m171 continuam voando pela ilha, mas <b>ninguém as vê</b>;
+m172 <b>não votam</b> e não falam nas reuniões (fique ouvindo, calado!);
+m173 continuam <b>fazendo tarefas</b> para ajudar a encher a barra do farol.
+m174 No lugar onde a pessoa foi pega fica o <b>boné caído</b> dela.
+m175 🧢 Achar um boné
+m176 Se você chegar a um lugar com um boné, aparece o botão <b>Dar o alarme</b>. Toque nele e começa uma reunião.
+m177 🔔 Tocar o sino
+m178 No <b>Largo do Sino</b> você pode tocar o sino para chamar todo mundo para uma reunião, mesmo sem boné. Cada pessoa só pode tocar <b>uma vez por jogo</b>. Use bem!
+m179 Durante um apagão não dá para dar o alarme: primeiro é preciso salvar o farol.
+m180 Um boné no chão da Gruta.
+m181 Reunião e votação
+m182 Todos param. A TV mostra o quadro de pistas e começa a discussão, em voz alta, na sala.
+m183 O quadro de pistas: onde e quando caiu o boné, o que o facho do farol viu minuto a minuto e as tarefas em dupla.
+m184 O quadro de pistas
+m185 <b>Onde e quando:</b> «Pela maré, o boné caiu na Gruta entre 21:00 e 21:02.»
+m186 <b>O que o farol viu:</b> quantos vultos havia em cada lugar, a cada minuto.
+m187 <b>Tarefas em dupla:</b> quem esteve junto, e onde.
+m188 Discutir
+m189 Usem o diário de bordo. Quem estava perto da Gruta? Quem disse que estava na Horta, mas o farol viu a Horta vazia? Quem sumiu por um alçapão?
+m190 Votar
+m191 Quando o tempo de discussão acaba, cada um toca no nome de quem acha que é pirata, ou em <b>Pular (ninguém)</b>. O mais votado fica na ilhota. Se der empate, ou se o «pular» ganhar, ninguém sai.
+m192 Uma reunião encerra qualquer sabotagem que estivesse acontecendo.
+m193 Votar no celular.
+m194 Fim do jogo e dicas
+m195 O resultado da votação: quem fica na ilhota e, se a opção estiver ligada, se era pirata.
+m196 No fim, a TV revela os papéis de todos.
+m197 O jogo acaba quando uma equipe ganha. A TV mostra quem ganhou e o papel de cada um. Para jogar de novo, toquem em <b>Jogar de novo</b> no celular: todos voltam para a sala de espera, com as mesmas regras.
+m198 Dicas para faroleiros
+m199 Andem em duplas ou em grupo, principalmente nos lugares escuros.
+m200 Olhem para a TV quando o facho passa e guardem os números.
+m201 As tarefas em dupla são bons álibis, mas não são provas.
+m202 Antes de votar, comparem os diários. Uma mentira costuma não bater com o facho.
+m203 Na dúvida, votem em <b>Pular</b>: expulsar um faroleiro ajuda os piratas.
+m204 Dicas para piratas
+m205 Faça tarefas de mentira e ajude nas tarefas em dupla para ganhar álibis.
+m206 Só pegue alguém quando estiver sozinho com a pessoa, e fuja por um alçapão.
+m207 A neblina esconde os nomes: é a melhor hora para agir.
+m208 Um apagão obriga os faroleiros a se dividirem entre o Farol e o Rádio.
+m209 Na reunião, acuse com calma e use seu diário. Quem fala muito pouco também parece suspeito!
+m210 «Jogar de novo» no celular.
+m211 Perguntas frequentes
+m212 Se alguma coisa não funcionar, comece por aqui.
+m213 Não aparece o botão «Conectar ao Chromecast».
+m214 Confira se você está usando o app ou o <b>Chrome</b> em um celular <b>Android</b>, na mesma rede Wi-Fi da TV. No iPhone e em outros navegadores o Chromecast não aparece: entre com o código QR da TV.
+m215 «Nenhum Chromecast encontrado nesta rede».
+m216 A TV ou o Chromecast está em outra rede Wi-Fi, ou desligado. Ligue a TV e abra a página de novo.
+m217 Onde encontro este manual?
+m218 Na tela de entrada do jogo, toque em <b>📖 Manual</b>. Tem o manual completo e o manual para crianças, em 7 idiomas.
+m219 Quantos jogadores são necessários?
+m220 No mínimo 4 e no máximo 10. Para testar com menos pessoas, usem os <b>jogadores automáticos</b> na sala de espera.
+m221 A tela do celular apagou no meio do jogo.
+m222 O jogo tenta manter a tela ligada. Se ela apagar, desbloqueie o celular: você volta ao ponto onde estava.
+m223 Posso jogar em outro idioma?
+m224 Sim. O líder escolhe o idioma da TV e cada pessoa escolhe o idioma do seu celular na tela de entrada. São 7 idiomas.
+m225 Os outros conseguem ver no meu celular se eu sou pirata?
+m226 Não, se você tomar cuidado. A tela do pirata parece igual à de um faroleiro: as ações secretas ficam na mochila 🎒 e no toque em um nome (que, para os faroleiros, serve para acenar).
+m227 Boa noite, faroleiros. Mantenham a luz acesa… e não confiem em todo mundo. 🏮
