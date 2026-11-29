@@ -29,7 +29,10 @@ from PIL import Image
 im=Image.open(${JSON.stringify(n === 'tarefa-taps' ? `${src}/${tarefa}` : `${src}/telemovel-${n}.png`)}).convert('RGB'); w,h=im.size
 im=im.resize((round(w*1920/h),1920),Image.LANCZOS); bg=Image.new('RGB',(1080,1920),im.getpixel((2,1910)))
 bg.paste(im,((1080-im.width)//2,0)); bg.save(${JSON.stringify(`${out}/phone-${i + 1}-${n === 'tarefa-taps' ? 'tarefa' : n}.png`)})`]));
-  TV.forEach((n, i) => fs.copyFileSync(`${src}/tv-${n}.png`, `${out}/tv-${i + 1}-${n}.png`));
+  // TV: 1920x1080, que serve também para as capturas de tablet de 7 e 10 polegadas (lado mínimo 1080).
+  TV.forEach((n, i) => execFileSync('python3', ['-c', `
+from PIL import Image
+Image.open(${JSON.stringify(`${src}/tv-${n}.png`)}).convert('RGB').resize((1920,1080),Image.LANCZOS).save(${JSON.stringify(`${out}/tv-${i + 1}-${n}.png`)})`]));
   console.log(L, 'ok');
 }
 await b.close();
