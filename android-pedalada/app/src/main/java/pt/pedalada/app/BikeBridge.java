@@ -25,8 +25,8 @@ import android.os.ParcelUuid;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 
-import androidx.mediarouter.app.MediaRouteChooserDialog;
 import androidx.mediarouter.media.MediaRouteSelector;
+import androidx.mediarouter.media.MediaRouter;
 
 import com.google.android.gms.cast.framework.CastContext;
 import com.google.android.gms.cast.framework.CastSession;
@@ -385,19 +385,84 @@ public class BikeBridge {
     @JavascriptInterface
     public boolean castDisponivel() { return cast != null; }
 
+    // Lista de TVs feita pela própria página (sem as janelas do Android, que fechavam a app):
+    // o MediaRouter procura os Chromecasts e a página mostra-os; ao escolher um, o Cast liga-se.
+    private MediaRouter router;
+    private MediaRouteSelector seletor;
+    private final MediaRouter.Callback ouvinteRotas = new MediaRouter.Callback() {
+        @Override public void onRouteAdded(MediaRouter r, MediaRouter.RouteInfo rota) { enviarListaTvs(); }
+        @Override public void onRouteChanged(MediaRouter r, MediaRouter.RouteInfo rota) { enviarListaTvs(); }
+        @Override public void onRouteRemoved(MediaRouter r, MediaRouter.RouteInfo rota) { enviarListaTvs(); }
+    };
+
+    private void enviarListaTvs() {
+        if (router == null || seletor == null) return;
+        JSONArray lista = new JSONArray();
+        for (MediaRouter.RouteInfo rota : router.getRoutes()) {
+            if (rota.isDefault() || !rota.isEnabled() || !rota.matchesSelector(seletor)) continue;
+            try { lista.put(new JSONObject().put("id", rota.getId()).put("nome", String.valueOf(rota.getName()))); } catch (Exception ignorado) { }
+        }
+        try { emitir(ev("tvs").put("lista", lista)); } catch (Exception ignorado) { }
+    }
+
     @JavascriptInterface
-    public void escolherTv() {
+    public void procurarTvs() {
         main.post(() -> {
-            if (cast == null) { erro("O Chromecast não está disponível neste telemóvel."); return; }
-            CastSession s = cast.getSessionManager().getCurrentCastSession();
-            if (s != null && s.isConnected()) { cast.getSessionManager().endCurrentSession(true); return; }
-            MediaRouteSelector sel = cast.getMergedSelector();
-            if (sel == null) { erro("O Chromecast ainda não está pronto. Tenta daqui a pouco."); return; }
-            MediaRouteChooserDialog janela = new MediaRouteChooserDialog(atividade);
-            janela.setRouteSelector(sel);
-            janela.setTitle("Mostrar na TV");
-            janela.show();
+            try {
+                if (cast == null) { tvErro("O Chromecast não está disponível neste telemóvel (faltam os Serviços do Google Play)."); return; }
+                CastSession s = cast.getSessionManager().getCurrentCastSession();
+                if (s != null && s.isConnected()) { tv("ligada", s); return; }
+                seletor = cast.getMergedSelector();
+                if (seletor == null) { tvErro("O Chromecast ainda não está pronto. Tenta daqui a pouco."); return; }
+                router = MediaRouter.getInstance(atividade);
+                router.addCallback(seletor, ouvinteRotas, MediaRouter.CALLBACK_FLAG_PERFORM_ACTIVE_SCAN);
+                enviarListaTvs();
+            } catch (Throwable t) {
+                tvErro("Não foi possível procurar TVs: " + t);
+            }
         });
+    }
+
+    @JavascriptInterface
+    public void pararProcuraTvs() {
+        main.post(() -> { try { if (router != null) router.removeCallback(ouvinteRotas); } catch (Throwable ignorado) { } });
+    }
+
+    @JavascriptInterface
+    public void escolherTvId(final String id) {
+        main.post(() -> {
+            try {
+                if (router == null) return;
+                for (MediaRouter.RouteInfo rota : router.getRoutes()) {
+                    if (rota.getId().equals(id)) { router.selectRoute(rota); break; }
+                }
+                router.removeCallback(ouvinteRotas);
+            } catch (Throwable t) {
+                tvErro("Não foi possível ligar à TV: " + t);
+            }
+        });
+    }
+
+    @JavascriptInterface
+    public void desligarTv() {
+        main.post(() -> { try { if (cast != null) cast.getSessionManager().endCurrentSession(true); } catch (Throwable ignorado) { } });
+    }
+
+    // compatibilidade com a primeira versão da página
+    @JavascriptInterface
+    public void escolherTv() { procurarTvs(); }
+
+    private void tvErro(String msg) {
+        try { emitir(ev("tv").put("estado", "erro").put("msg", msg)); } catch (Exception ignorado) { }
+    }
+
+    /** Erro que fechou a app da última vez (guardado pelo MainActivity), para a página mostrar. */
+    @JavascriptInterface
+    public String ultimoErro() {
+        android.content.SharedPreferences sp = atividade.getSharedPreferences("pedalada", Context.MODE_PRIVATE);
+        String e = sp.getString("erro", "");
+        sp.edit().remove("erro").apply();
+        return e;
     }
 
     @JavascriptInterface

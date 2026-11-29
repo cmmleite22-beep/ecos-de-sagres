@@ -436,10 +436,43 @@
     if (ev.estado === 'ligada') tvLigou(ev.nome);
     else if (ev.estado === 'desligada') tvDesligou();
     else if (ev.estado === 'falhou') { tvDesligou(); mensagem('Não foi possível ligar à TV.'); }
+    else if (ev.estado === 'erro') { fecharTvs(); mensagem('Erro na TV: ' + (ev.msg || '?'), 9000); }
+    if (ev.estado === 'ligada' || ev.estado === 'falhou') fecharTvs(true);
+  };
+  // Lista de TVs desenhada na página (o diálogo nativo do Android fechava a app em alguns telemóveis).
+  function abrirTvs() {
+    $('lista-tvs').innerHTML = '<li class="ajuda">À procura de TVs…</li>';
+    $('janela-tv').classList.remove('oculto');
+    try { window.BikeNative.procurarTvs(); } catch (e) { fecharTvs(); mensagem('Erro na TV: ' + e.message, 9000); }
+  }
+  function fecharTvs(semParar) {
+    if ($('janela-tv').classList.contains('oculto')) return;
+    $('janela-tv').classList.add('oculto');
+    if (!semParar) { try { window.BikeNative.pararProcuraTvs(); } catch (e) { /* sem ponte */ } }
+  }
+  P.aoTvs = function (ev) {
+    var ul = $('lista-tvs');
+    var lista = ev.lista || [];
+    ul.innerHTML = '';
+    if (!lista.length) { ul.innerHTML = '<li class="ajuda">À procura de TVs…</li>'; return; }
+    lista.forEach(function (d) {
+      var li = document.createElement('li');
+      var bt = document.createElement('button');
+      bt.innerHTML = '<span><b></b><small>Chromecast</small></span>';
+      bt.querySelector('b').textContent = d.nome || 'TV';
+      bt.onclick = function () {
+        fecharTvs(true);
+        mensagem('A ligar a ' + (d.nome || 'TV') + '…');
+        try { window.BikeNative.escolherTvId(d.id); } catch (e) { mensagem('Erro na TV: ' + e.message, 9000); }
+      };
+      li.appendChild(bt);
+      ul.appendChild(li);
+    });
   };
   P.nativo = P.nativo || function (ev) {
     if (typeof ev === 'string') { try { ev = JSON.parse(ev); } catch (e) { return; } }
     if (ev.t === 'tv') P.aoTv(ev);
+    else if (ev.t === 'tvs') P.aoTvs(ev);
   };
   function iniciarTv() {
     if (!CFG.CAST_APP_ID || CFG.CAST_APP_ID === 'CHANGE_ME') return;
@@ -468,7 +501,12 @@
     document.head.appendChild(sc);
   }
   function botaoTv() {
-    if (tv.tipo === 'nativo') { window.BikeNative.escolherTv(); return; }
+    if (tv.tipo === 'nativo') {
+      if (tv.ligada) { if (window.BikeNative.desligarTv) window.BikeNative.desligarTv(); }
+      else if (window.BikeNative.procurarTvs) abrirTvs();
+      else window.BikeNative.escolherTv();
+      return;
+    }
     if (tv.tipo === 'web') {
       var ctx = cast.framework.CastContext.getInstance();
       if (tv.ligada) ctx.endCurrentSession(true);
@@ -477,10 +515,17 @@
   }
   $('bt-tv').onclick = botaoTv;
   $('bt-tv2').onclick = botaoTv;
+  $('bt-tv-cancelar').onclick = function () { fecharTvs(); };
   iniciarTv();
+  // Se a app fechou com um erro da última vez, mostra-o para se poder reportar.
+  try {
+    var erroAnterior = window.BikeNative && window.BikeNative.ultimoErro && window.BikeNative.ultimoErro();
+    if (erroAnterior) mensagem('A app fechou da última vez: ' + String(erroAnterior).split('\n')[0], 12000);
+  } catch (e) { /* sem ponte */ }
 
   // Botão «voltar» do Android: devolve false quando a app pode fechar.
   P.voltar = function () {
+    if (!$('janela-tv').classList.contains('oculto')) { fecharTvs(); return true; }
     if (!$('janela-procura').classList.contains('oculto')) { fecharProcura(); atualizarEstado('desligada', 'Bicicleta desligada'); return true; }
     if (estado.ecra === 'pedalar') {
       if (estado.volta && !estado.volta.pausada) { estado.volta.pausada = true; atualizarPausa(); mensagem('Em pausa. Carrega «Terminar» para sair do circuito.'); }

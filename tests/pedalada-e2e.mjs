@@ -64,7 +64,8 @@ const erros = [];
 async function pagina(opcoes, query = '') {
   const pg = await browser.newPage(opcoes);
   pg.on('pageerror', (e) => erros.push(e.message));
-  pg.on('console', (m) => { if (m.type() === 'error') erros.push(m.text()); });
+  // falhas de rede para fora (ex.: SDK do Cast em gstatic) não contam; um 404 local continua a contar
+  pg.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource: net::ERR_/.test(m.text())) erros.push(m.text()); });
   await pg.goto(url + query);
   return pg;
 }
@@ -132,6 +133,33 @@ await pg.waitForFunction(() => window.Pedalada.estado.demo.inclinacao >= 3.9, nu
 await pg.click('#bt-terminar');
 await pg.waitForSelector('#ecra-fim.ativo');
 console.log('✓ treino livre');
+
+// 2d. app Android: o botão TV abre uma lista na página (sem janelas nativas) e liga à TV escolhida
+pg = await browser.newPage({ viewport: { width: 412, height: 915 } });
+pg.on('pageerror', (e) => erros.push(e.message));
+await pg.addInitScript(() => {
+  const chamadas = (window.__chamadas = []);
+  window.BikeNative = {
+    castDisponivel: () => true,
+    procurarTvs: () => { chamadas.push('procurar'); setTimeout(() => window.Pedalada.nativo(JSON.stringify({ t: 'tvs', lista: [{ id: 'r1', nome: 'TV da sala' }] })), 50); },
+    pararProcuraTvs: () => chamadas.push('parar'),
+    escolherTvId: (id) => { chamadas.push('escolher:' + id); setTimeout(() => window.Pedalada.nativo(JSON.stringify({ t: 'tv', estado: 'ligada', nome: 'TV da sala' })), 50); },
+    desligarTv: () => chamadas.push('desligar'),
+    enviarTv: () => {},
+    ultimoErro: () => 'java.lang.IllegalStateException: teste\n\tat x',
+  };
+});
+await pg.goto(url);
+await pg.waitForFunction(() => /fechou da última vez/.test(document.getElementById('mensagem').textContent));
+await pg.click('#bt-tv');
+await pg.waitForSelector('#lista-tvs button');
+assert.equal(await pg.textContent('#lista-tvs b'), 'TV da sala');
+await pg.click('#lista-tvs button');
+await pg.waitForFunction(() => /A mostrar na TV da sala/.test(document.getElementById('mensagem').textContent));
+assert.ok(await pg.isHidden('#janela-tv'));
+await pg.click('#bt-tv');
+assert.deepEqual(await pg.evaluate(() => window.__chamadas), ['procurar', 'escolher:r1', 'desligar']);
+console.log('✓ escolher TV na app Android');
 
 await browser.close();
 srv.close();

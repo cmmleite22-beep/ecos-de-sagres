@@ -27,6 +27,17 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle estado) {
         super.onCreate(estado);
+        // se a app fechar com um erro, guarda-o para a página o mostrar na próxima vez
+        final Thread.UncaughtExceptionHandler anterior = Thread.getDefaultUncaughtExceptionHandler();
+        Thread.setDefaultUncaughtExceptionHandler((fio, erro) -> {
+            try {
+                java.io.StringWriter sw = new java.io.StringWriter();
+                erro.printStackTrace(new java.io.PrintWriter(sw));
+                String txt = sw.toString();
+                getSharedPreferences("pedalada", MODE_PRIVATE).edit().putString("erro", txt.substring(0, Math.min(1500, txt.length()))).commit();
+            } catch (Throwable ignorado) { }
+            if (anterior != null) anterior.uncaughtException(fio, erro);
+        });
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         web = new WebView(this);
         web.setBackgroundColor(0xFF0F1720);
