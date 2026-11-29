@@ -46,29 +46,49 @@ jobs:
         env:
           KEYSTORE_B64: ${{ secrets.PEDALADA_KEYSTORE_B64 }}
           KEYSTORE_PASS: ${{ secrets.PEDALADA_KEYSTORE_PASS }}
+          # sem chave própria usa-se a chave fixa do Risca e Arrisca, que já está guardada nos segredos
+          RISCA_B64: ${{ secrets.RISCA_KEYSTORE_B64 }}
+          RISCA_PASS: ${{ secrets.RISCA_KEYSTORE_PASS }}
         run: |
           set -e
+          ALIAS=pedalada
+          if [ -z "$KEYSTORE_B64" ] && [ -n "$RISCA_B64" ]; then
+            KEYSTORE_B64=$(printf '%s' "$RISCA_B64" | sed -E 's/(cmmleite22)?@cloudshell:[^$]*\$//g; s/base64 +-w0 +risca\.keystore( *; *echo)?//g')
+            KEYSTORE_PASS="$RISCA_PASS"
+            ALIAS=risca
+          fi
           if [ -n "$KEYSTORE_B64" ]; then
             printf '%s' "$KEYSTORE_B64" | tr -d ' \t\r\n' | base64 -d > /tmp/pedalada.keystore
+            KEYSTORE_PASS=$(printf '%s' "$KEYSTORE_PASS" | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//')
+            if ! keytool -list -keystore /tmp/pedalada.keystore -storepass "${KEYSTORE_PASS:-android}" -alias "$ALIAS" > /dev/null 2>&1; then
+              echo "::error::A chave fixa não abre com a palavra-passe guardada."
+              exit 1
+            fi
+            echo "Chave fixa lida com sucesso (nome $ALIAS)."
             echo "KEYSTORE_PASS=${KEYSTORE_PASS:-android}" >> "$GITHUB_ENV"
             echo "KEY_PASS=${KEYSTORE_PASS:-android}" >> "$GITHUB_ENV"
+            echo "CHAVE_FIXA=sim" >> "$GITHUB_ENV"
           else
-            echo "::warning::Sem o segredo PEDALADA_KEYSTORE_B64: chave temporária (para atualizar a app é preciso desinstalar a anterior)."
+            echo "::warning::Sem chave fixa nos segredos: chave temporária (para atualizar a app é preciso desinstalar a anterior, e não serve para a Play Store)."
             keytool -genkeypair -keystore /tmp/pedalada.keystore -storepass android -keypass android \
               -alias pedalada -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Pedalada,O=Pedalada,C=PT"
             echo "KEYSTORE_PASS=android" >> "$GITHUB_ENV"
             echo "KEY_PASS=android" >> "$GITHUB_ENV"
+            echo "CHAVE_FIXA=nao" >> "$GITHUB_ENV"
           fi
           echo "KEYSTORE_PATH=/tmp/pedalada.keystore" >> "$GITHUB_ENV"
-          echo "KEY_ALIAS=pedalada" >> "$GITHUB_ENV"
+          echo "KEY_ALIAS=$ALIAS" >> "$GITHUB_ENV"
 
-      - name: Compilar APK
+      - name: Compilar APK e AAB (o AAB é o ficheiro que a Play Store pede)
         run: |
           set -e
           cd android-pedalada
-          gradle --no-daemon assembleRelease -PversionCode="$GITHUB_RUN_NUMBER" -PversionName="1.0.$GITHUB_RUN_NUMBER"
+          # a Play Store exige um número de versão sempre maior: parte do número da compilação
+          gradle --no-daemon assembleRelease bundleRelease -PversionCode="$GITHUB_RUN_NUMBER" -PversionName="1.0.$GITHUB_RUN_NUMBER"
           mkdir -p /tmp/out
           cp app/build/outputs/apk/release/app-release.apk /tmp/out/pedalada.apk
+          cp app/build/outputs/bundle/release/app-release.aab /tmp/out/pedalada.aab
+          echo "Chave fixa: $CHAVE_FIXA; SHA-256 $(keytool -list -v -keystore "$KEYSTORE_PATH" -storepass "$KEYSTORE_PASS" -alias "$KEY_ALIAS" | sed -n 's/.*SHA256: //p')"
           ls -la /tmp/out
 
       - uses: actions/upload-artifact@v4
@@ -85,6 +105,6 @@ jobs:
           TAG="pedalada-$RAMO"
           [ "$GITHUB_REF_NAME" = "main" ] && TAG="pedalada"
           gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
-          gh release create "$TAG" /tmp/out/pedalada.apk --target "$GITHUB_SHA" --prerelease \
+          gh release create "$TAG" /tmp/out/pedalada.apk /tmp/out/pedalada.aab --target "$GITHUB_SHA" --prerelease \
             --title "Pedalada — app Android (${GITHUB_SHA::7})" \
             --notes "App Android Pedalada: circuitos para bicicleta estática com a resistência comandada pela app (Bluetooth FTMS) e Chromecast. Instala o APK diretamente no telemóvel."

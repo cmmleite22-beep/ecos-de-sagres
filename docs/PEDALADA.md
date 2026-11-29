@@ -81,3 +81,10 @@ por isso para atualizar é preciso desinstalar a versão anterior.
 - Definições do perfil (aspeto, peso, nome, apagar) num submenu (`#janela-definicoes`).
 - Os botões do lado escondem-se ao fim de 5 s e voltam ao tocar; em pausa ficam à vista.
 - Cartões dos circuitos: o perfil de inclinação tem contorno (`contorno: true` em `Cena.desenharPerfil`).
+
+## Play Store
+
+- A compilação (`android-pedalada.yml`) gera `pedalada.apk` e `pedalada.aab` (o AAB é o que a Play Console pede). Assina com o segredo `PEDALADA_KEYSTORE_B64`/`PEDALADA_KEYSTORE_PASS`; se não existir, usa a chave fixa do Risca e Arrisca (`RISCA_KEYSTORE_B64`, nome `risca`). Só sem nenhuma das duas é que usa uma chave temporária.
+- O número da versão é o número da compilação (`versionCode` = número da execução, `versionName` = `1.0.<número>`).
+- Política de privacidade: `public/pedalada/privacidade.html` (publicada em `https://cmmleite22-beep.github.io/ecos-de-sagres/pedalada/privacidade.html`).
+- Ficha da loja em `android-pedalada/loja/`: textos em `fichas.json` (pt-PT e en-US), ícone 512, gráfico de destaque 1024×500 e capturas 1080×1920, geradas por `node android-pedalada/loja/capturas-loja.mjs`.

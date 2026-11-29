@@ -1,0 +1,74 @@
+// Gera as imagens da ficha da Play Store: ícone 512, gráfico de destaque 1024×500 e capturas 1080×1920.
+// Uso (na raiz do repositório, depois de npm ci e com o Playwright instalado): node android-pedalada/loja/capturas-loja.mjs
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import fs from 'node:fs';
+import { join, extname, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+const aqui = dirname(fileURLToPath(import.meta.url));
+const repo = join(aqui, '..', '..');
+const { chromium } = createRequire(join(repo, 'tests', 'x.js'))('playwright');
+const raiz = join(repo, 'public');
+const F = JSON.parse(fs.readFileSync(join(aqui, 'fichas.json'), 'utf8'));
+const tipos = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.ogg': 'audio/ogg', '.png': 'image/png' };
+const srv = createServer(async (req, res) => {
+  try {
+    const p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    const f = p.startsWith('/vendor/addons/') ? join(repo, 'node_modules/three/examples/jsm', p.slice(15)) : p.startsWith('/vendor/') ? join(repo, 'node_modules/three/build', p.slice(8)) : join(raiz, p.endsWith('/') ? p + 'index.html' : p);
+    const dados = await readFile(f); res.writeHead(200, { 'content-type': tipos[extname(f)] || 'application/octet-stream' }); res.end(dados);
+  } catch { res.writeHead(404); res.end(); }
+}).listen(0);
+const base = `http://127.0.0.1:${srv.address().port}/pedalada/`;
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+
+// capturas do telemóvel: [nome, circuito, metros, câmara, atividade, ciclista]
+const CENAS = [
+  ['1-estrada', 'sete-cidades', 2600, 0, 'bici', { tipo: 'mulher', camisola: '#e63946', pele: '#e8b896', cabelo: '#3a2a1c' }],
+  ['2-guiador', 'douro', 900, 3, 'bici', { tipo: 'homem', camisola: '#1e88e5', pele: '#c98e62', cabelo: '#1a1410' }],
+  ['3-corrida', 'marginal', 700, 0, 'corrida', { tipo: 'homem', camisola: '#ff8f00', pele: '#a5714a', cabelo: '#1a1410' }],
+  ['4-serra', 'torre', 9000, 1, 'bici', { tipo: 'menina', camisola: '#ec407a', pele: '#f6d3b3', cabelo: '#7a4a22' }],
+];
+async function cena(pg, [nome, circ, m, cam, atividade, cic], ficheiro) {
+  await pg.goto(base + `?qualidade=alta&atividade=${atividade}`);
+  await pg.evaluate((c) => { localStorage.setItem('pedalada.ciclista', JSON.stringify(c)); }, cic);
+  await pg.reload();
+  await pg.click('#bt-demo');
+  await pg.waitForFunction(() => window.Pedalada.estado.bicicleta);
+  await pg.evaluate((id) => window.Pedalada.comecar(id), circ);
+  await pg.waitForFunction(() => window.Pedalada.estado.volta);
+  await pg.evaluate(([m, cam]) => { const e = window.Pedalada.estado; e.volta.distancia = m; e.camara = cam; }, [m, cam]);
+  await pg.waitForTimeout(12000);
+  await pg.screenshot({ path: ficheiro });
+  console.log(ficheiro);
+}
+const tel = await browser.newPage({ viewport: { width: 432, height: 768 }, deviceScaleFactor: 2.5 });
+await tel.goto(base); await tel.waitForTimeout(2500);
+await tel.screenshot({ path: join(aqui, 'captura-0-circuitos.png') });
+for (const c of CENAS) await cena(tel, c, join(aqui, `captura-${c[0]}.png`));
+await tel.close();
+// fundo do gráfico de destaque: uma vista larga, sem painel
+const largo = await browser.newPage({ viewport: { width: 1024, height: 500 } });
+await cena(largo, ['fundo', 'sete-cidades', 2600, 1, 'bici', CENAS[0][5]], join(aqui, 'fundo-tmp.png'));
+await largo.addStyleTag({ content: '#ecra-pedalar > :not(canvas) { display: none !important; }' });
+await largo.waitForTimeout(2500);
+await largo.screenshot({ path: join(aqui, 'fundo-tmp.png') });
+const fundo = fs.readFileSync(join(aqui, 'fundo-tmp.png')).toString('base64');
+fs.unlinkSync(join(aqui, 'fundo-tmp.png'));
+const icone = fs.readFileSync(join(raiz, 'pedalada', 'icone.svg'), 'utf8');
+for (const [lingua, f] of Object.entries(F)) {
+  await largo.setContent(`<body style="margin:0;width:1024px;height:500px;overflow:hidden;font-family:system-ui,sans-serif;background:url(data:image/png;base64,${fundo}) center/cover">
+    <div style="position:absolute;inset:0;background:linear-gradient(90deg,rgba(14,10,26,.9) 0%,rgba(14,10,26,.62) 45%,rgba(14,10,26,0) 78%)"></div>
+    <div style="position:absolute;left:56px;top:96px;width:560px;color:#fff">
+      <div style="display:flex;align-items:center;gap:22px"><div style="width:112px;height:112px;border-radius:26px;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,.5)">${icone}</div>
+      <div style="font-size:84px;font-weight:800;letter-spacing:-2px">Pedalada</div></div>
+      <div style="margin-top:34px;font-size:35px;line-height:1.22;font-weight:600;color:#ffd08a">${f.grafico}</div>
+    </div></body>`);
+  await largo.waitForTimeout(400);
+  await largo.screenshot({ path: join(aqui, `grafico-destaque-${lingua}-1024x500.png`) });
+}
+// ícone 512 (quadrado inteiro: a Play Store arredonda os cantos)
+await largo.setViewportSize({ width: 512, height: 512 });
+await largo.setContent(`<body style="margin:0">${icone.replace('rx="112"', 'rx="0"')}</body>`);
+await largo.screenshot({ path: join(aqui, 'icone-512.png') });
+await browser.close(); srv.close();
