@@ -11,7 +11,7 @@
     // Three.js: no site está em /vendor/; dentro da app Android vem em vendor/ ao lado desta página
     (function () {
       var base = location.hostname === 'appassets.androidplatform.net' ? './vendor/' : '../vendor/';
-      document.write('<script type="importmap">{"imports":{"three":"' + base + 'three.module.js"}}<\/script>');
+      document.write('<script type="importmap">{"imports":{"three":"' + base + 'three.module.js","three/addons/":"' + base + 'addons/"}}<\/script>');
     })();
   </script>
 </head>
@@ -55,43 +55,49 @@
     <div id="lista-circuitos" class="grelha"></div>
 
     <div id="historico" class="cartao historico oculto">
-      <h3>Últimas voltas</h3>
+      <h3>Pedaladas feitas</h3>
+      <p id="historico-total" class="ajuda"></p>
       <ul id="lista-historico"></ul>
     </div>
   </section>
 
   <!-- ===== A pedalar ===== -->
   <section id="ecra-pedalar" class="ecra">
-    <div class="cena-caixa">
-      <canvas id="cena"></canvas>
-      <div class="cena-topo">
-        <div class="circuito-nome"><b id="p-nome">Circuito</b><span id="p-local"></span></div>
-        <div id="p-inclinacao" class="inclinacao">0,0 %</div>
-      </div>
-      <div id="aviso-manual" class="aviso-manual oculto">Põe a bicicleta no nível <b id="nivel-recomendado">5</b></div>
-      <div id="aviso-pedala" class="aviso-pedala oculto">Pedala para começar!</div>
-      <div id="na-tv" class="na-tv oculto"><span class="ico-tv"></span> A mostrar na TV</div>
-      <div id="controlo-livre" class="controlo-livre oculto">
-        <button id="bt-menos" class="redondo">−</button>
-        <button id="bt-mais" class="redondo">+</button>
-      </div>
+    <canvas id="cena"></canvas>
+    <div id="na-tv" class="na-tv oculto"><span class="ico-tv"></span> A mostrar na TV</div>
+    <div class="cena-topo">
+      <div class="circuito-nome vidro"><b id="p-nome">Circuito</b><span id="p-local"></span></div>
+      <div id="p-inclinacao" class="inclinacao">0,0 %</div>
     </div>
-    <canvas id="perfil"></canvas>
-    <div class="metricas">
-      <div class="metrica"><span>Velocidade</span><b id="m-vel">0,0</b><small>km/h</small></div>
-      <div class="metrica"><span>Cadência</span><b id="m-cad">0</b><small>rpm</small></div>
-      <div class="metrica"><span>Potência</span><b id="m-pot">0</b><small id="m-pot-u">W</small></div>
-      <div class="metrica"><span>Distância</span><b id="m-dist">0,00</b><small id="m-dist-total">km</small></div>
-      <div class="metrica"><span>Subida</span><b id="m-subida">0</b><small>m</small></div>
-      <div class="metrica"><span>Tempo</span><b id="m-tempo">0:00</b><small id="m-falta"></small></div>
-      <div class="metrica"><span>Mudança</span><b id="m-mud">–</b><small id="m-mud-u"></small></div>
-      <div class="metrica"><span>Resistência</span><b id="m-res">–</b><small id="m-res-u"></small></div>
-      <div class="metrica" id="metrica-fc"><span>Pulsação</span><b id="m-fc">–</b><small>bpm</small></div>
+    <div id="aviso-manual" class="aviso-manual vidro oculto">Põe a bicicleta no nível <b id="nivel-recomendado">5</b></div>
+    <div id="aviso-pedala" class="aviso-pedala vidro oculto">Pedala para começar!</div>
+    <div id="aviso-volta" class="aviso-volta vidro oculto"></div>
+    <div id="controlo-livre" class="controlo-livre oculto">
+      <button id="bt-mais" class="redondo vidro">+</button>
+      <button id="bt-menos" class="redondo vidro">−</button>
     </div>
     <div class="barra-acoes">
-      <button id="bt-tv2" class="botao botao-tv oculto"><span class="ico-tv"></span><span class="txt">TV</span></button>
-      <button id="bt-pausa" class="botao">Pausa</button>
-      <button id="bt-terminar" class="botao perigo">Terminar</button>
+      <button id="bt-camara" class="botao vidro" title="Mudar a câmara"><span class="ico">◉</span><span id="txt-camara">Câmara</span></button>
+      <button id="bt-som" class="botao vidro" title="Som"><span class="ico">♪</span><span id="txt-som">Som</span></button>
+      <button id="bt-tv2" class="botao vidro botao-tv oculto"><span class="ico-tv"></span><span class="txt">TV</span></button>
+      <button id="bt-voltas" class="botao vidro"><span class="ico">↻</span><span>Voltas</span></button>
+      <button id="bt-pausa" class="botao vidro">Pausa</button>
+      <button id="bt-terminar" class="botao vidro perigo">Terminar</button>
+    </div>
+    <div class="painel vidro">
+      <canvas id="perfil"></canvas>
+      <div class="metricas">
+        <div class="metrica destaque"><span>Velocidade</span><b id="m-vel">0,0</b><small>km/h</small></div>
+        <div class="metrica"><span>Potência</span><b id="m-pot">0</b><small id="m-pot-u">W</small></div>
+        <div class="metrica"><span>Cadência</span><b id="m-cad">0</b><small>rpm</small></div>
+        <div class="metrica" id="metrica-fc"><span>Pulsação</span><b id="m-fc">–</b><small>bpm</small></div>
+        <div class="metrica"><span>Calorias</span><b id="m-kcal">0</b><small>kcal</small></div>
+        <div class="metrica"><span>Distância</span><b id="m-dist">0,00</b><small id="m-dist-total">km</small></div>
+        <div class="metrica"><span>Tempo</span><b id="m-tempo">0:00</b><small id="m-falta"></small></div>
+        <div class="metrica"><span>Subida</span><b id="m-subida">0</b><small>m</small></div>
+        <div class="metrica"><span>Mudança</span><b id="m-mud">–</b><small id="m-mud-u"></small></div>
+        <div class="metrica"><span>Resistência</span><b id="m-res">–</b><small id="m-res-u"></small></div>
+      </div>
     </div>
   </section>
 
@@ -102,16 +108,31 @@
       <h2 id="f-titulo">Circuito terminado!</h2>
       <p id="f-nome"></p>
       <div class="resumo">
-        <div><span>Distância</span><b id="f-dist"></b></div>
-        <div><span>Tempo</span><b id="f-tempo"></b></div>
-        <div><span>Velocidade média</span><b id="f-vel"></b></div>
-        <div><span>Subida</span><b id="f-subida"></b></div>
-        <div><span>Potência média</span><b id="f-pot"></b></div>
-        <div><span>Calorias (aprox.)</span><b id="f-kcal"></b></div>
+        <div class="vidro"><span>Distância</span><b id="f-dist"></b></div>
+        <div class="vidro"><span>Tempo</span><b id="f-tempo"></b></div>
+        <div class="vidro"><span>Velocidade média</span><b id="f-vel"></b></div>
+        <div class="vidro"><span>Subida</span><b id="f-subida"></b></div>
+        <div class="vidro"><span>Potência média</span><b id="f-pot"></b></div>
+        <div class="vidro"><span>Calorias</span><b id="f-kcal"></b></div>
+        <div class="vidro"><span>Cadência média</span><b id="f-cad"></b></div>
+        <div class="vidro"><span>Pulsação média</span><b id="f-fc"></b></div>
       </div>
+      <div id="f-voltas" class="tabela-voltas"></div>
       <button id="bt-voltar" class="botao principal">Voltar aos circuitos</button>
     </div>
   </section>
+
+  <!-- ===== Voltas desta pedalada / pormenor de uma pedalada antiga ===== -->
+  <div id="janela-voltas" class="janela oculto">
+    <div class="janela-caixa larga">
+      <h3 id="voltas-titulo">Voltas</h3>
+      <p id="voltas-resumo" class="ajuda"></p>
+      <div id="voltas-lista" class="tabela-voltas"></div>
+      <div class="janela-botoes">
+        <button id="bt-voltas-fechar" class="botao">Fechar</button>
+      </div>
+    </div>
+  </div>
 
   <!-- ===== Escolher bicicleta (app Android) ===== -->
   <div id="janela-procura" class="janela oculto">
@@ -145,6 +166,7 @@
   <script src="circuitos.js"></script>
   <script src="ligacao.js"></script>
   <script src="cena.js"></script>
+  <script src="som.js"></script>
   <script src="app.js"></script>
   <script type="module" src="mundo3d.js" onerror="window.Pedalada.sem3d=true"></script>
 </body>

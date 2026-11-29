@@ -8,7 +8,7 @@
 <script>
   window.IS_CAST = /CrKey/i.test(navigator.userAgent) || new URLSearchParams(location.search).has('cast');
   if (window.IS_CAST) document.write('<script src="https://www.gstatic.com/cast/sdk/libs/caf_receiver/v3/cast_receiver_framework.js"><\/script>');
-  document.write('<script type="importmap">{"imports":{"three":"../../vendor/three.module.js"}}<\/script>');
+  document.write('<script type="importmap">{"imports":{"three":"../../vendor/three.module.js","three/addons/":"../../vendor/addons/"}}<\/script>');
 </script>
 <script>
   // Receiver Cast: arranca já; as mensagens que chegarem antes da página estar pronta ficam em fila.
@@ -39,20 +39,22 @@
 
   <div class="hud">
     <div class="hud-topo">
-      <div class="nome"><b id="nome">Circuito</b><span id="local"></span></div>
+      <div class="nome vidro"><b id="nome">Circuito</b><span id="local"></span></div>
       <div id="inclinacao" class="inclinacao">0,0 %</div>
     </div>
-    <div id="aviso" class="aviso oculto"></div>
-    <div class="hud-baixo">
+    <div id="aviso" class="aviso vidro oculto"></div>
+    <div id="aviso-volta" class="aviso-volta vidro oculto"><b></b><span></span></div>
+    <div class="hud-baixo vidro">
       <canvas id="perfil"></canvas>
       <div class="metricas">
-        <div><span>km/h</span><b id="vel">0,0</b></div>
-        <div><span>rpm</span><b id="cad">0</b></div>
+        <div class="destaque"><span>km/h</span><b id="vel">0,0</b></div>
         <div><span>watts</span><b id="pot">0</b></div>
-        <div><span>km</span><b id="dist">0,00</b><small id="dist-total"></small></div>
-        <div><span>subida</span><b id="subida">0</b><small>m</small></div>
-        <div><span>tempo</span><b id="tempo">0:00</b></div>
+        <div><span>rpm</span><b id="cad">0</b></div>
         <div id="caixa-fc"><span>bpm</span><b id="fc">–</b></div>
+        <div><span>kcal</span><b id="kcal">0</b></div>
+        <div><span>km</span><b id="dist">0,00</b><small id="dist-total"></small></div>
+        <div><span>tempo</span><b id="tempo">0:00</b></div>
+        <div><span>subida</span><b id="subida">0</b><small>m</small></div>
         <div><span>mudança</span><b id="mud">–</b></div>
       </div>
     </div>
@@ -61,16 +63,18 @@
   <section id="fim" class="fim oculto">
     <h1 id="fim-titulo">Circuito terminado!</h1>
     <div class="resumo">
-      <div><span>Distância</span><b id="f-dist"></b></div>
-      <div><span>Tempo</span><b id="f-tempo"></b></div>
-      <div><span>Subida</span><b id="f-subida"></b></div>
-      <div><span>Potência média</span><b id="f-pot"></b></div>
+      <div class="vidro"><span>Distância</span><b id="f-dist"></b></div>
+      <div class="vidro"><span>Tempo</span><b id="f-tempo"></b></div>
+      <div class="vidro"><span>Subida</span><b id="f-subida"></b></div>
+      <div class="vidro"><span>Potência média</span><b id="f-pot"></b></div>
+      <div class="vidro"><span>Calorias</span><b id="f-kcal"></b></div>
     </div>
   </section>
 
   <script src="../config.js"></script>
   <script src="../circuitos.js"></script>
   <script src="../cena.js"></script>
+  <script src="../som.js"></script>
   <script src="tv.js"></script>
   <script type="module" src="../mundo3d.js"></script>
 </body>

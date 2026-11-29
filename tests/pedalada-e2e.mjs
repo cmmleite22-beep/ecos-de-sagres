@@ -52,10 +52,12 @@ const tipos = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 const srv = createServer(async (req, res) => {
   try {
     const p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
-    const ficheiro = p.startsWith('/vendor/') ? join(raiz, '..', 'node_modules', 'three', 'build', p.slice(8))
+    const ficheiro = p.startsWith('/vendor/addons/') ? join(raiz, '..', 'node_modules', 'three', 'examples', 'jsm', p.slice(15))
+      : p.startsWith('/vendor/') ? join(raiz, '..', 'node_modules', 'three', 'build', p.slice(8))
       : join(raiz, p.endsWith('/') ? p + 'index.html' : p);
+    const dados = await readFile(ficheiro);
     res.writeHead(200, { 'content-type': tipos[extname(ficheiro)] || 'application/octet-stream' });
-    res.end(await readFile(ficheiro));
+    res.end(dados);
   } catch { res.writeHead(404); res.end(); }
 }).listen(0);
 const url = `http://127.0.0.1:${srv.address().port}/pedalada/`;
@@ -110,7 +112,7 @@ assert.ok(await pg.isVisible('#historico'));
 console.log('✓ 3 voltas com simulação de inclinação e volta extra');
 
 // 2b. bicicleta só com nível de resistência (sem simulação), telemóvel deitado, Covilhã à Torre
-pg = await pagina({ viewport: { width: 915, height: 412 }, deviceScaleFactor: 2 }, '?rapido=20&demo=nivel');
+pg = await pagina({ viewport: { width: 915, height: 412 }, deviceScaleFactor: 2 }, '?rapido=20&demo=nivel&leve=1');
 await pg.click('#bt-demo');
 await pg.waitForFunction(() => window.Pedalada.estado.bicicleta && window.Pedalada.estado.bicicleta.modo === 'resistencia');
 await pg.click('.circuito[data-id="torre"]');

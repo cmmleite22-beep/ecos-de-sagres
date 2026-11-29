@@ -32,3 +32,17 @@ circuito por Chromecast.
 O workflow `android-pedalada.yml` compila o APK e publica-o na release `pedalada-<ramo>`
 (ou `pedalada` a partir do main). Sem o segredo `PEDALADA_KEYSTORE_B64` a chave é temporária,
 por isso para atualizar é preciso desinstalar a versão anterior.
+
+## Versão com o motor 3D novo
+
+- `mundo3d.js` desenha o mundo; `mundo3d-temas.js` tem um cenário por circuito (céu, luz, vegetação,
+  aldeias, mar, lagoas, mar de nuvens), `mundo3d-modelos.js` os modelos (árvores, casas, ciclista) e
+  `mundo3d-efeitos.js` o céu, a água, as texturas e os efeitos de velocidade.
+- Três níveis de qualidade: alta e média no telemóvel (desce sozinha se o aparelho não aguentar ~30
+  imagens por segundo; `?qualidade=alta|media` fixa-a) e leve no Chromecast (`?leve=1`).
+- O relevo é exagerado 1,8× na imagem e a berma da estrada tem a cor da inclinação, como o gráfico.
+- Botão de câmara (atrás, perto, guiador, de lado, aérea, de frente); a TV segue a escolha.
+- Calorias: trabalho mecânico ÷ 4184 ÷ 0,24 (rendimento humano de 24 %). Cada volta fica registada
+  com distância, tempo, velocidade, potência, cadência, pulsação média e calorias (treino livre: de 5 em 5 km).
+- `som.js` + `sons/` (créditos em `sons/CREDITOS.md`).
+- A app Android fica em ecrã inteiro e escolhe a TV numa lista da própria página.

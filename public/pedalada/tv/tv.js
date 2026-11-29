@@ -33,11 +33,18 @@
       $('fim').classList.add('oculto');
       document.body.classList.remove('espera');
       if (mundo) mundo.definirCircuito(perfil);
+      if (P.Som) P.Som.iniciar(m.info.cenario);
     } else if (m.t === 'estado' && perfil) {
       est = m;
       // corrige a posição sem saltos (exceto se estiver muito longe)
       if (Math.abs(m.d - d) > 40) d = m.d;
       fisica.dePe = m.pe; fisica.encolhido = m.enc; fisica.inclinacaoLateral = m.lat || 0;
+    } else if (m.t === 'volta') {
+      var av = $('aviso-volta');
+      av.querySelector('b').textContent = m.titulo; av.querySelector('span').textContent = m.texto;
+      av.classList.remove('oculto');
+      clearTimeout(receber.tv); receber.tv = setTimeout(function () { av.classList.add('oculto'); }, 8000);
+      if (P.Som) P.Som.tocar('campainha');
     } else if (m.t === 'livre' && perfil) {
       C.aplicarInclinacaoLivre(perfil, m.distancia, m.alvo);
     } else if (m.t === 'fim') {
@@ -46,9 +53,12 @@
       $('f-tempo').textContent = tempoTxt(m.tempo);
       $('f-subida').textContent = Math.round(m.subida) + ' m';
       $('f-pot').textContent = Math.round(m.potencia) + ' W';
+      $('f-kcal').textContent = Math.round(m.kcal || 0) + ' kcal';
+      if (P.Som) P.Som.parar();
       $('fim').classList.remove('oculto');
     } else if (m.t === 'inicio' || m.t === 'saiu') {
       perfil = null; est = null;
+      if (P.Som) P.Som.parar();
       document.body.classList.add('espera');
       $('fim').classList.add('oculto');
       $('espera-texto').textContent = m.t === 'saiu' ? 'O telemóvel desligou-se. Volta a ligar a TV na app.' : 'Escolhe um circuito no telemóvel para começar.';
@@ -73,9 +83,10 @@
     }
     if (perfil) {
       if (!mundo && P.Mundo3D) {
-        try { mundo = P.Mundo3D.criarMundo($('cena'), { leve: leve }); mundo.definirCircuito(perfil); } catch (e) { console.warn(e); }
+        try { mundo = P.Mundo3D.criarMundo($('cena'), { leve: leve, qualidade: new URLSearchParams(location.search).get('qualidade') || (leve ? null : 'media') }); mundo.definirCircuito(perfil); } catch (e) { console.warn(e); }
       }
-      if (mundo) mundo.atualizar({ distancia: d, angPedal: angPedal, fisica: fisica, camaraTv: true }, dt);
+      if (mundo) mundo.atualizar({ distancia: d, angPedal: angPedal, fisica: fisica, camaraTv: true, camara: est ? est.cam || 0 : 0 }, dt);
+      if (P.Som && est) P.Som.atualizar({ v: est.pausa ? 0 : est.v, cad: est.cad, pausa: est.pausa, mudanca: est.mud ? { prato: est.mud, carreto: 0 } : null, altitude: C.altitudeEm(perfil, d) });
       Cena.desenharPerfil($('perfil'), perfil, d);
     }
     requestAnimationFrame(ciclo);
@@ -90,6 +101,7 @@
     $('pot').textContent = est.pot;
     $('dist').textContent = num(d / 1000, 2);
     $('subida').textContent = est.subida;
+    $('kcal').textContent = est.kcal || 0;
     $('tempo').textContent = tempoTxt(est.tempo);
     if (perfil.circular) {
       var volta = Math.floor(d / perfil.volta) + 1;

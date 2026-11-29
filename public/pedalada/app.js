@@ -176,6 +176,12 @@
   // ---------- lista de circuitos ----------
   function hojeSemente() { var d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); }
   function todosCircuitos() { return C.lista.concat([C.aleatorio(hojeSemente()), C.livre]); }
+  // cores do céu de cada cenário (as mesmas do mundo 3D), para o postal de cada circuito
+  var CEUS = {
+    alentejo: ['#2f6fd8', '#ffb469', '#ffe0a0'], marginal: ['#3a4fc8', '#ff8a6a', '#ffd08a'], vicentina: ['#1f63d6', '#7fc4ff', '#ffe6b0'],
+    setecidades: ['#1c6fe0', '#6ec0ff', '#d9f4ff'], faial: ['#1257cf', '#58b4ff', '#fff0c2'], campo: ['#1e73e6', '#74c6ff', '#e8f7c8'],
+    douro: ['#2a66cc', '#ffb070', '#ffe2b0'], sintra: ['#2a7fc8', '#9fe0d8', '#fff2c0'], estrela: ['#1450c8', '#6aa8ff', '#ffd8b0'], madeira: ['#2a3fb8', '#ff7a8a', '#ffc070'],
+  };
   function desenharLista() {
     var grelha = $('lista-circuitos');
     grelha.innerHTML = '';
@@ -184,7 +190,9 @@
       var bt = document.createElement('button');
       bt.className = 'circuito';
       bt.dataset.id = c.id;
-      bt.innerHTML = '<canvas></canvas><div class="corpo"><h4></h4><div class="local"></div><p></p><div class="numeros"></div></div>';
+      var ce = CEUS[c.cenario] || CEUS.campo;
+      bt.innerHTML = '<div class="postal"><i class="sol"></i><canvas></canvas></div><div class="corpo"><h4></h4><div class="local"></div><p></p><div class="numeros"></div></div>';
+      bt.querySelector('.postal').style.background = 'linear-gradient(180deg,' + ce[0] + ' 0%,' + ce[1] + ' 62%,' + ce[2] + ' 100%)';
       bt.querySelector('h4').textContent = c.nome;
       bt.querySelector('.local').innerHTML = '<span class="nivel n' + (c.dificuldade || 0) + '"></span> ';
       bt.querySelector('.local .nivel').textContent = C.DIFICULDADES[c.dificuldade || 0] || 'Livre';
@@ -201,14 +209,81 @@
     var h = lerGuardado('historico', []);
     $('historico').classList.toggle('oculto', !h.length);
     $('lista-historico').innerHTML = '';
-    h.slice(0, 6).forEach(function (v) {
+    var km = 0, kcal = 0, tempo = 0;
+    h.forEach(function (v) { km += v.distancia / 1000; kcal += v.kcal || 0; tempo += v.tempo || 0; });
+    $('historico-total').textContent = h.length + (h.length === 1 ? ' pedalada' : ' pedaladas') + ' · ' + num(km, 1) + ' km · ' + tempoTxt(tempo) + ' · ' + Math.round(kcal) + ' kcal. Toca numa para ver as voltas.';
+    h.slice(0, 12).forEach(function (v) {
       var li = document.createElement('li');
-      li.innerHTML = '<span><b></b> · <span class="d"></span></span><span class="n"></span>';
+      li.innerHTML = '<button><span><b></b> · <span class="d"></span></span><span class="n"></span></button>';
       li.querySelector('b').textContent = v.nome;
       li.querySelector('.d').textContent = new Date(v.data).toLocaleDateString('pt-PT', { day: 'numeric', month: 'short' });
-      li.querySelector('.n').textContent = num(v.distancia / 1000, 1) + ' km · ' + tempoTxt(v.tempo) + (v.terminado ? ' 🏁' : '');
+      li.querySelector('.n').innerHTML = num(v.distancia / 1000, 1) + ' km · ' + tempoTxt(v.tempo) + (v.kcal != null ? ' · <i>' + Math.round(v.kcal) + ' kcal</i>' : '') + (v.fc ? ' · ' + Math.round(v.fc) + ' bpm' : '') + (v.terminado ? ' 🏁' : '');
+      li.querySelector('button').onclick = function () { abrirVoltas(v); };
       $('lista-historico').appendChild(li);
     });
+  }
+
+  // ---------- voltas: tempos, calorias, pulsação… de cada volta ----------
+  var KCAL_POR_JOULE = 1 / 4184 / 0.24; // o corpo gasta ~4 vezes a energia que chega aos pedais (rendimento de 24 %)
+  function novoAcumulador(dist) { return { tempo: 0, energia: 0, cadSoma: 0, cadT: 0, fcSoma: 0, fcT: 0, fcMax: 0, subida: 0, dist0: dist || 0 }; }
+  function acumular(a, dt, pot, cad, fc, subiu) {
+    a.tempo += dt; a.energia += pot * dt; a.subida += subiu;
+    if (cad > 0) { a.cadSoma += cad * dt; a.cadT += dt; }
+    if (fc > 0) { a.fcSoma += fc * dt; a.fcT += dt; if (fc > a.fcMax) a.fcMax = fc; }
+  }
+  function resumoDe(a, distancia, n, parcial) {
+    return {
+      n: n, parcial: !!parcial, distancia: Math.round(distancia), tempo: Math.round(a.tempo), subida: Math.round(a.subida),
+      vel: a.tempo > 0 ? (distancia / a.tempo) * 3.6 : 0, pot: a.tempo > 0 ? a.energia / a.tempo : 0,
+      cad: a.cadT > 0 ? a.cadSoma / a.cadT : 0, fc: a.fcT > 0 ? a.fcSoma / a.fcT : 0, fcMax: a.fcMax, kcal: a.energia * KCAL_POR_JOULE,
+    };
+  }
+  function tamanhoVolta(p) { return p.circular && !p.info.livre ? p.volta : 5000; }
+  function fecharVolta(v, p) {
+    var r = resumoDe(v.acVolta, v.distancia - v.acVolta.dist0, v.voltas.length + 1);
+    v.voltas.push(r);
+    v.acVolta = novoAcumulador(v.distancia);
+    var el = $('aviso-volta');
+    el.innerHTML = '<b></b><span></span>';
+    el.querySelector('b').textContent = (p.info.livre ? 'Parcial ' : 'Volta ') + r.n + ' feita · ' + tempoTxt(r.tempo);
+    el.querySelector('span').textContent = num(r.vel, 1) + ' km/h · ' + Math.round(r.pot) + ' W · ' + Math.round(r.kcal) + ' kcal' + (r.fc ? ' · ' + Math.round(r.fc) + ' bpm' : '');
+    el.classList.remove('oculto');
+    clearTimeout(fecharVolta.t);
+    fecharVolta.t = setTimeout(function () { el.classList.add('oculto'); }, 7000);
+    enviarTv({ t: 'volta', titulo: el.querySelector('b').textContent, texto: el.querySelector('span').textContent });
+    if (P.Som) P.Som.tocar('campainha');
+  }
+  function voltasComAtual(v) {
+    var l = v.voltas.slice();
+    if (v.acVolta.tempo > 3) l.push(resumoDe(v.acVolta, v.distancia - v.acVolta.dist0, l.length + 1, true));
+    return l;
+  }
+  function tabelaVoltas(el, voltas, total) {
+    if (!voltas || !voltas.length) { el.innerHTML = '<div class="vazio">Ainda não há voltas registadas.</div>'; return; }
+    var temFc = voltas.some(function (r) { return r.fc > 0; });
+    var h = '<table><tr><th>Volta</th><th>Tempo</th><th>km</th><th>km/h</th><th>W</th><th>rpm</th>' + (temFc ? '<th>bpm</th><th>máx.</th>' : '') + '<th>kcal</th><th>subida</th></tr>';
+    function linha(r, nome, cls) {
+      return '<tr class="' + (cls || '') + '"><td>' + nome + '</td><td>' + tempoTxt(r.tempo) + '</td><td>' + num(r.distancia / 1000, 2) + '</td><td>' + num(r.vel, 1) + '</td><td>' + Math.round(r.pot) + '</td><td>' + Math.round(r.cad) + '</td>'
+        + (temFc ? '<td>' + (r.fc ? Math.round(r.fc) : '–') + '</td><td>' + (r.fcMax ? Math.round(r.fcMax) : '–') + '</td>' : '') + '<td>' + Math.round(r.kcal) + '</td><td>' + Math.round(r.subida) + ' m</td></tr>';
+    }
+    voltas.forEach(function (r) { h += linha(r, r.n + (r.parcial ? ' (a meio)' : ''), r.parcial ? 'atual' : ''); });
+    if (total && voltas.length > 1) h += linha(total, 'Total', 'atual');
+    el.innerHTML = h + '</table>';
+  }
+  function abrirVoltas(antiga) {
+    var v = estado.volta;
+    if (antiga) {
+      $('voltas-titulo').textContent = antiga.nome;
+      $('voltas-resumo').textContent = new Date(antiga.data).toLocaleString('pt-PT', { dateStyle: 'long', timeStyle: 'short' }) + ' · ' + num(antiga.distancia / 1000, 2) + ' km em ' + tempoTxt(antiga.tempo)
+        + (antiga.kcal != null ? ' · ' + Math.round(antiga.kcal) + ' kcal' : '') + (antiga.pot ? ' · ' + Math.round(antiga.pot) + ' W' : '') + (antiga.fc ? ' · ' + Math.round(antiga.fc) + ' bpm de média' : '');
+      tabelaVoltas($('voltas-lista'), antiga.voltas || [], antiga);
+    } else if (v) {
+      $('voltas-titulo').textContent = 'Voltas desta pedalada';
+      var t = resumoDe(v.acTotal, v.distancia, 0);
+      $('voltas-resumo').textContent = num(v.distancia / 1000, 2) + ' km · ' + tempoTxt(v.tempo) + ' · ' + Math.round(t.kcal) + ' kcal' + (t.fc ? ' · ' + Math.round(t.fc) + ' bpm de média' : ' · sem pulsação (a bicicleta não a está a enviar)');
+      tabelaVoltas($('voltas-lista'), voltasComAtual(v), t);
+    }
+    $('janela-voltas').classList.remove('oculto');
   }
 
   // ---------- pedalar ----------
@@ -219,7 +294,9 @@
       var p = C.construir(c);
       C.trajeto(p);
       estado.perfil = p;
-      estado.volta = { distancia: 0, tempo: 0, subida: 0, energia: 0, velocidade: 0, angPedal: 0, pausada: false, terminada: false, inclinLivre: 0, relogio: 0, potencia: 0, fisica: new C.Fisica({ massa: cfg.peso }) };
+      estado.volta = { distancia: 0, tempo: 0, subida: 0, energia: 0, velocidade: 0, angPedal: 0, pausada: false, terminada: false, inclinLivre: 0, relogio: 0, potencia: 0, fisica: new C.Fisica({ massa: cfg.peso }), voltas: [], acVolta: novoAcumulador(0), acTotal: novoAcumulador(0) };
+      $('aviso-volta').classList.add('oculto');
+      if (P.Som) P.Som.iniciar(c.cenario);
       enviarTv({ t: 'circuito', info: c });
       $('p-nome').textContent = c.nome;
       $('p-local').textContent = c.local;
@@ -289,9 +366,17 @@
     var antes = C.altitudeEm(p, v.distancia);
     v.distancia += v.velocidade * dt;
     var depois = C.altitudeEm(p, v.distancia);
-    if (depois > antes) v.subida += depois - antes;
-    if (v.velocidade > 0.3 || cad > 0) v.tempo += dt;
+    var subiu = depois > antes ? depois - antes : 0;
+    v.subida += subiu;
+    if (v.velocidade > 0.3 || cad > 0) {
+      v.tempo += dt;
+      var fc = fresco ? d.pulsacao || 0 : 0;
+      acumular(v.acVolta, dt, pot, cad, fc, subiu);
+      acumular(v.acTotal, dt, pot, cad, fc, subiu);
+    }
     v.energia += pot * dt;
+    v.kcal = v.energia * KCAL_POR_JOULE;
+    if (v.distancia - v.acVolta.dist0 >= tamanhoVolta(p)) fecharVolta(v, p);
     v.angPedal += (cad / 60) * Math.PI * 2 * dt;
     if (!p.info.livre && !v.completo && v.distancia >= p.distancia) {
       v.completo = true;
@@ -306,11 +391,12 @@
     $('na-tv').classList.toggle('oculto', !tv.ligada);
     if (tv.ligada) return;
     if (!mundo && P.Mundo3D && !estado.usar2d) {
-      try { mundo = P.Mundo3D.criarMundo($('cena'), { leve: params.get('leve') === '1' }); } catch (e) { estado.usar2d = true; console.warn('Sem 3D:', e); }
+      try { mundo = P.Mundo3D.criarMundo($('cena'), { leve: params.get('leve') === '1', qualidade: params.get('qualidade') }); } catch (e) { estado.usar2d = true; console.warn('Sem 3D:', e); }
     }
     if (mundo) {
       if (mundoPerfil !== p) { mundo.definirCircuito(p); mundoPerfil = p; }
-      mundo.atualizar({ distancia: v.distancia, angPedal: v.angPedal, fisica: v.fisica }, dt || 0.016);
+      mundo.atualizar({ distancia: v.distancia, angPedal: v.angPedal, fisica: v.fisica, camara: estado.camara || 0 }, dt || 0.016);
+      P.mundo = mundo;
       return;
     }
     esperou3d += dt || 0.016;
@@ -336,11 +422,12 @@
     $('m-pot-u').textContent = v.potenciaEstimada ? 'W (estimada)' : 'W';
     $('m-dist').textContent = num(v.distancia / 1000, 2);
     $('m-subida').textContent = Math.round(v.subida);
+    $('m-kcal').textContent = Math.round(v.kcal || 0);
+    if (P.Som) P.Som.atualizar({ v: v.velocidade, cad: v.cadencia || 0, pausa: v.pausada, mudanca: v.fisica.relacao, altitude: C.altitudeEm(p, v.distancia), travar: v.fisica.travar, mudo: tv.ligada });
     $('m-tempo').textContent = tempoTxt(v.tempo);
     if (p.circular) {
       var volta = Math.floor(v.distancia / p.volta) + 1;
       $('p-local').textContent = (volta <= p.voltas ? 'Volta ' + volta + ' de ' + p.voltas : 'Volta ' + volta + ' (extra)') + ' · ' + p.info.local;
-      if (v.voltaAtual && volta > v.voltaAtual && volta <= p.voltas) mensagem(volta === p.voltas ? 'Última volta!' : 'Volta ' + volta + ' de ' + p.voltas, 3000);
       v.voltaAtual = volta;
     }
     if (!p.info.livre && !v.completo && v.velocidade > 0.5) $('m-falta').textContent = 'faltam ' + num((p.distancia - v.distancia) / 1000, 1) + ' km';
@@ -370,8 +457,10 @@
     if (wakeLock) { try { wakeLock.release(); } catch (e) { /* já libertado */ } wakeLock = null; }
     var h = lerGuardado('historico', []);
     if (v.distancia > 50) {
-      h.unshift({ nome: p.info.nome, data: Date.now(), distancia: Math.round(v.distancia), tempo: Math.round(v.tempo), subida: Math.round(v.subida), terminado: !!chegou });
-      guardar('historico', h.slice(0, 20));
+      var tt = resumoDe(v.acTotal, v.distancia, 0);
+      h.unshift({ nome: p.info.nome, id: p.info.id, data: Date.now(), distancia: Math.round(v.distancia), tempo: Math.round(v.tempo), subida: Math.round(v.subida), terminado: !!chegou,
+        kcal: Math.round(tt.kcal), pot: Math.round(tt.pot), cad: Math.round(tt.cad), fc: Math.round(tt.fc), fcMax: tt.fcMax, vel: tt.vel, voltas: voltasComAtual(v) });
+      guardar('historico', h.slice(0, 60));
     }
     $('f-titulo').textContent = chegou ? 'Circuito terminado!' : 'Volta guardada';
     document.querySelector('.trofeu').textContent = chegou ? '🏁' : '🚲';
@@ -381,10 +470,15 @@
     $('f-vel').textContent = num(v.tempo > 0 ? (v.distancia / v.tempo) * 3.6 : 0, 1) + ' km/h';
     $('f-subida').textContent = Math.round(v.subida) + ' m';
     $('f-pot').textContent = Math.round(v.tempo > 0 ? v.energia / v.tempo : 0) + ' W';
-    // ~4,2 kJ por kcal e eficiência humana de ~24 %: kcal ≈ kJ mecânicos
-    $('f-kcal').textContent = Math.round(v.energia / 1000) + ' kcal';
+    var tot = resumoDe(v.acTotal, v.distancia, 0);
+    $('f-kcal').textContent = Math.round(tot.kcal) + ' kcal';
+    $('f-cad').textContent = tot.cad ? Math.round(tot.cad) + ' rpm' : '–';
+    $('f-fc').textContent = tot.fc ? Math.round(tot.fc) + ' bpm' : '–';
+    tabelaVoltas($('f-voltas'), voltasComAtual(v), tot);
+    $('aviso-volta').classList.add('oculto');
+    if (P.Som) P.Som.parar();
     mostrarEcra('fim');
-    enviarTv({ t: 'fim', chegou: !!chegou, distancia: v.distancia, tempo: v.tempo, subida: v.subida, potencia: v.tempo > 0 ? v.energia / v.tempo : 0 });
+    enviarTv({ t: 'fim', chegou: !!chegou, distancia: v.distancia, tempo: v.tempo, subida: v.subida, potencia: v.tempo > 0 ? v.energia / v.tempo : 0, kcal: tot.kcal, fc: tot.fc });
   }
 
   // ---------- Chromecast: a TV mostra o mundo 3D e o telemóvel fica de comando ----------
@@ -412,6 +506,7 @@
       tempo: Math.round(v.tempo), subida: Math.round(v.subida), fc: d.pulsacao || 0, pausa: !!v.pausada,
       pe: !!v.fisica.dePe, enc: !!v.fisica.encolhido, lat: Math.round((v.fisica.inclinacaoLateral || 0) * 100) / 100,
       mud: v.fisica.relacao.prato + '×' + v.fisica.relacao.carreto,
+      kcal: Math.round(v.kcal || 0), cam: estado.camara || 0,
       nivel: b && b.modo === 'manual' ? Math.max(1, Math.round(1 + v.fracao * ((b.gama ? Math.round(b.gama.max / 10) : 16) - 1))) : 0,
     };
   }
@@ -532,6 +627,19 @@
   $('bt-tv').onclick = botaoTv;
   $('bt-tv2').onclick = botaoTv;
   $('bt-tv-cancelar').onclick = function () { fecharTvs(); };
+  // câmara: o botão vai rodando pelas vistas (a escolha fica guardada e também vale para a TV)
+  var NOMES_CAM = ['Atrás', 'Rente à estrada', 'Guiador', 'De lado', 'Aérea', 'De frente'];
+  estado.camara = lerGuardado('camara', 0) % NOMES_CAM.length;
+  function mostrarCamara() { $('txt-camara').textContent = NOMES_CAM[estado.camara]; }
+  $('bt-camara').onclick = function () { estado.camara = (estado.camara + 1) % NOMES_CAM.length; guardar('camara', estado.camara); mostrarCamara(); if (tv.ligada) enviarTv(estadoParaTv()); };
+  mostrarCamara();
+  // som
+  var somLigado = lerGuardado('som', true);
+  function mostrarSom() { $('txt-som').textContent = somLigado ? 'Som' : 'Sem som'; $('bt-som').classList.toggle('desligado', !somLigado); if (P.Som) P.Som.ligar(somLigado); }
+  $('bt-som').onclick = function () { somLigado = !somLigado; guardar('som', somLigado); mostrarSom(); };
+  mostrarSom();
+  $('bt-voltas').onclick = function () { abrirVoltas(); };
+  $('bt-voltas-fechar').onclick = function () { $('janela-voltas').classList.add('oculto'); };
   iniciarTv();
   // Se a app fechou com um erro da última vez, mostra-o para se poder reportar.
   try {
@@ -541,6 +649,7 @@
 
   // Botão «voltar» do Android: devolve false quando a app pode fechar.
   P.voltar = function () {
+    if (!$('janela-voltas').classList.contains('oculto')) { $('janela-voltas').classList.add('oculto'); return true; }
     if (!$('janela-tv').classList.contains('oculto')) { fecharTvs(); return true; }
     if (!$('janela-procura').classList.contains('oculto')) { fecharProcura(); atualizarEstado('desligada', 'Bicicleta desligada'); return true; }
     if (estado.ecra === 'pedalar') {

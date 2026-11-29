@@ -14,26 +14,26 @@
     {
       id: 'marginal', km: 40, voltas: 2, nome: 'Marginal de Lisboa a Cascais', local: 'Lisboa', dificuldade: 1,
       descricao: 'Ida e volta junto ao mar, plano para rolar depressa.',
-      cenario: 'mar', alturaInicial: 5, marEsquerda: 1e9, curvas: 0.6,
+      cenario: 'marginal', alturaInicial: 5, marEsquerda: 1e9, curvas: 0.6,
       trocos: [[2, 0.3], [1, 1.2], [1, -1], [3, 0.2], [0.6, 2], [0.6, -2], [3, 0], [1, 1], [1, -1.2], [3, 0.2], [0.8, 1.5], [1, -1.4], [2, 0]],
     },
     {
       id: 'vicentina', km: 25, nome: 'Costa Vicentina', local: 'Aljezur, Algarve', dificuldade: 2,
       descricao: 'Falésias sobre o Atlântico, com um sobe e desce suave.',
-      cenario: 'falesia', alturaInicial: 60, marEsquerda: 1e9, curvas: 0.9,
+      cenario: 'vicentina', alturaInicial: 60, marEsquerda: 1e9, curvas: 0.9,
       trocos: [[2, 1], [1, 3], [1.5, -2], [2, 2.5], [1, -3.5], [2, 1], [1.2, 4], [1.5, -3], [2, 0.5]],
     },
     {
       id: 'sete-cidades', km: 32, nome: 'Lagoa das Sete Cidades', local: 'São Miguel, Açores', dificuldade: 2,
       descricao: 'Ao longo da costa, subida à Vista do Rei e descida pelas lagoas Azul e Verde.',
-      cenario: 'acores', alturaInicial: 40, curvas: 1.2, marEsquerda: 0.12,
+      cenario: 'setecidades', alturaInicial: 40, curvas: 1.2, marEsquerda: 0.12,
       lagos: [{ f: 0.38, lat: 330, raio: 230, cor: '#2a6fb0' }, { f: 0.43, lat: 360, raio: 200, cor: '#2f8a6a' }],
       trocos: [[1.5, 1], [2, 4.5], [2, 6.5], [1, 3], [1.5, 8], [0.8, 2], [1, -3], [2.5, -6.5], [1.2, -2], [2.5, 0.5]],
     },
     {
       id: 'faial', km: 45, nome: 'Volta ao Faial', local: 'Faial, Açores', dificuldade: 2,
       descricao: 'Sobe e desce constante à beira-mar, com vista para o Pico.',
-      cenario: 'acores', alturaInicial: 20, marEsquerda: 1e9, curvas: 1,
+      cenario: 'faial', alturaInicial: 20, marEsquerda: 1e9, curvas: 1,
       trocos: [[1.5, 3], [1, 5], [1.5, -3], [1, -5], [2, 2], [1.2, 6], [0.8, 2], [2, -4], [1.5, 1], [1, 4.5], [2, -3.5], [1.5, 0.5], [1, 3], [1.5, -4], [2, 0]],
     },
     {
@@ -51,19 +51,19 @@
     {
       id: 'sintra', km: 21, voltas: 3, nome: 'Serra de Sintra', local: 'Sintra', dificuldade: 3,
       descricao: '3 voltas pela floresta cerrada, com curvas apertadas junto ao Palácio da Pena.',
-      cenario: 'floresta', alturaInicial: 200, curvas: 2.2,
+      cenario: 'sintra', alturaInicial: 200, curvas: 2.2,
       trocos: [[1, 3], [1.2, 7], [0.8, 9], [1, 6], [0.8, 10], [1, 5], [1.5, -6], [1, -8], [1.2, -2], [0.5, 1]],
     },
     {
       id: 'torre', km: 40, nome: 'Covilhã à Torre', local: 'Serra da Estrela', dificuldade: 3,
       descricao: 'Sobe à Torre, a grande subida de Portugal continental (quase 1200 m), e desce pela outra encosta.',
-      cenario: 'serra', alturaInicial: 650, curvas: 1.4,
+      cenario: 'estrela', alturaInicial: 650, curvas: 1.4,
       trocos: [[2, 5.5], [3, 7], [1.5, 4], [3, 7.5], [1, 3], [2, 6], [3, 7], [1.5, 4.5], [2, 6.5], [1, 3]],
     },
     {
       id: 'arieiro', km: 44, nome: 'Pico do Arieiro', local: 'Madeira', dificuldade: 4,
       descricao: 'Rampas duras desde o Funchal até aos 1800 m e descida vertiginosa. Só para pernas fortes!',
-      cenario: 'serra', alturaInicial: 60, curvas: 1.6,
+      cenario: 'madeira', alturaInicial: 60, curvas: 1.6,
       trocos: [[1.5, 9], [2, 11], [1, 7], [2.5, 10], [1.5, 8], [2, 9.5], [1, 6], [2.5, 8.5], [2, 7], [1.5, 8], [1.5, 6], [1, 4]],
     },
   ];

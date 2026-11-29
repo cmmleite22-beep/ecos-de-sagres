@@ -10,6 +10,13 @@ def castAppId = (configJs =~ /CAST_APP_ID:\s*'([^']*)'/)[0][1]
 def vendorDir = new File(layout.buildDirectory.get().asFile, 'vendor-assets')
 tasks.register('copiarThree', Copy) {
     from('../../node_modules/three/build') { include 'three.module.js' }
+    // passes de pós-processamento (brilho) usados pelo mundo 3D
+    from('../../node_modules/three/examples/jsm') {
+        include 'postprocessing/EffectComposer.js', 'postprocessing/RenderPass.js', 'postprocessing/UnrealBloomPass.js', 'postprocessing/OutputPass.js'
+        include 'postprocessing/ShaderPass.js', 'postprocessing/Pass.js', 'postprocessing/MaskPass.js'
+        include 'shaders/CopyShader.js', 'shaders/LuminosityHighPassShader.js', 'shaders/OutputShader.js'
+        into 'addons'
+    }
     into(new File(vendorDir, 'vendor'))
 }
 
