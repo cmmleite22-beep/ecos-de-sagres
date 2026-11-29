@@ -180,7 +180,12 @@ await pg.fill('#perfil-nome', 'Ana');
 await pg.click('#bt-perfil-guardar');
 assert.equal(await pg.textContent('.perfil.ativo span'), 'Ana');
 assert.ok(await pg.isHidden('#historico'), 'o perfil novo começa sem histórico');
+assert.ok(await pg.isHidden('#cic-tipo'), 'as definições do perfil ficam num submenu');
+await pg.click('#bt-perfil-definicoes');
+assert.equal(await pg.textContent('#definicoes-titulo'), 'Definições de Ana');
 await pg.fill('#peso', '58');
+await pg.click('#cic-tipo [data-tipo="mulher"]');
+await pg.click('#bt-definicoes-fechar');
 await pg.click('.perfil:not(.ativo):not(.novo)');
 assert.equal(await pg.locator('#lista-historico li').count(), 1);
 assert.equal(await pg.inputValue('#peso'), '75');
@@ -188,12 +193,15 @@ await pg.reload();
 assert.equal(await pg.textContent('.perfil.ativo span'), 'Eu');
 await pg.click('.perfil:not(.ativo):not(.novo)');
 assert.equal(await pg.inputValue('#peso'), '58');
+await pg.click('#bt-perfil-definicoes');
+assert.ok(await pg.locator('#cic-tipo [data-tipo="mulher"].ativo').count(), 'o ciclista fica guardado no perfil');
 await pg.click('#bt-perfil-apagar'); await pg.click('#bt-perfil-apagar');
 assert.equal(await pg.locator('.perfil:not(.novo)').count(), 1);
 assert.equal(await pg.locator('#lista-historico li').count(), 1);
 console.log('✓ perfis de ciclista');
 
 // 2f. corrida na passadeira: 2 km, a app lê a velocidade e só mexe na inclinação (nunca no tapete)
+await pg.close(); // as páginas antigas continuam a desenhar e roubam tempo às novas
 pg = await pagina({ viewport: { width: 915, height: 412 } }, '?rapido=20&leve=1');
 await pg.click('#atividade [data-atividade="corrida"]');
 assert.equal(await pg.textContent('#bt-ligar'), 'Ligar passadeira');
@@ -217,12 +225,30 @@ await pg.click('#bt-voltar');
 assert.match(await pg.textContent('#lista-historico li b'), /🏃/);
 assert.ok(await pg.isHidden('#perfil-potencia'), 'a corrida não entra no perfil de potência');
 // passadeira que não envia a velocidade: escolhe-se no ecrã
+await pg.close(); // as páginas antigas continuam a desenhar e roubam tempo às novas
 pg = await pagina({ viewport: { width: 915, height: 412 } }, '?rapido=5&leve=1&atividade=corrida');
 await pg.evaluate(() => window.Pedalada.ligarDemo({ passadeira: true, velocidade: 0 }).then(() => { window.Pedalada.estado.demo.aoDados = function () {}; window.Pedalada.estado.bicicleta.dados = {}; window.Pedalada.comecar('marginal'); }));
 await pg.waitForSelector('#controlo-vel:not(.oculto)', { timeout: 60000 });
 await pg.click('#bt-vel-mais');
 assert.equal(await pg.textContent('#vel-manual'), '8,5');
 await pg.waitForFunction(() => window.Pedalada.estado.volta.distancia > 20, null, { timeout: 60000 });
+// caminhada: mesma passadeira, distâncias mais curtas, a pé pelo passeio
+await pg.close(); // as páginas antigas continuam a desenhar e roubam tempo às novas
+pg = await pagina({ viewport: { width: 412, height: 915 } }, '?rapido=20&leve=1&esconder=1');
+await pg.click('#atividade [data-atividade="caminhada"]');
+assert.equal(await pg.textContent('#titulo-perfis'), 'Quem vai caminhar?');
+await pg.click('#meta-corrida button >> text=1 km');
+await pg.evaluate(() => window.Pedalada.comecar('marginal'));
+await pg.waitForFunction(() => window.Pedalada.estado.volta && window.Pedalada.estado.volta.completo, null, { timeout: 120000 });
+r = await pg.evaluate(() => ({ v: window.Pedalada.estado.volta.velocidade * 3.6, cam: window.Pedalada.estado.volta.caminhada }));
+assert.ok(r.cam && r.v > 3.5 && r.v < 6.5, 'caminha a cerca de 5 km/h: ' + r.v);
+// os botões do lado escondem-se ao fim de 5 s e voltam ao tocar no ecrã
+await pg.waitForSelector('.barra-acoes.escondida', { state: 'attached', timeout: 15000 });
+await pg.mouse.click(120, 300);
+await pg.waitForSelector('.barra-acoes:not(.escondida)');
+await pg.waitForTimeout(600);
+await pg.click('#bt-terminar');
+assert.equal(await pg.textContent('#f-titulo'), 'Caminhada terminada!');
 console.log('✓ corrida na passadeira');
 
 await browser.close();

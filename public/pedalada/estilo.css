@@ -270,11 +270,22 @@ input[type=range] { width: 100%; accent-color: var(--ouro2); height: 28px; }
 .ciclista-opcoes + .ajuda { margin-top: 12px; }
 
 /* ---------- atividade (bicicleta ou corrida) e corrida na passadeira ---------- */
-.segmentos.atividade { align-self: flex-start; margin: 0 0 12px; background: rgba(255, 255, 255, .04); }
-.segmentos.atividade .segmento { padding: 11px 22px; font-size: 16px; font-weight: 700; }
+.segmentos.atividade { margin: 0 0 12px; background: rgba(255, 255, 255, .04); max-width: 560px; }
+.segmentos.atividade .segmento { flex: 1; padding: 11px 6px; font-size: 15px; font-weight: 700; white-space: nowrap; }
 .linha-meta { margin: 0 0 14px; flex-wrap: wrap; }
 .linha-meta > span { width: auto; }
 .controlo-vel { position: absolute; left: 50%; top: 34%; transform: translateX(-50%); display: flex; align-items: center; gap: 16px; padding: 10px 14px; }
 .controlo-vel > div { text-align: center; min-width: 120px; }
 .controlo-vel b { display: block; font-size: 34px; font-weight: 800; line-height: 1; }
 .controlo-vel small { color: var(--suave); font-size: 12px; }
+
+/* definições do perfil (submenu) */
+.perfis-topo .ligacao { white-space: nowrap; }
+.definicoes-peso { margin-top: 16px; display: block; }
+#janela-definicoes .janela-botoes { flex-wrap: wrap; }
+#janela-perfil { z-index: 11; }
+.cartao.afinar { grid-template-columns: 1fr; }
+
+/* botões do lado: escondem-se sozinhos e voltam ao tocar */
+.barra-acoes { transition: opacity .45s, transform .45s; }
+.barra-acoes.escondida { opacity: 0; transform: translateX(14px); pointer-events: none; }

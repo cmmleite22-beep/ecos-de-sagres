@@ -41,15 +41,8 @@
 
     <div class="cartao perfis">
       <div class="perfis-topo"><h3 id="titulo-perfis">Quem vai pedalar?</h3>
-        <span><button id="bt-perfil-nome" class="ligacao">Mudar o nome</button><button id="bt-perfil-apagar" class="ligacao perigo oculto">Apagar perfil</button></span></div>
+        <button id="bt-perfil-definicoes" class="ligacao">Definições do perfil</button></div>
       <div id="lista-perfis" class="lista-perfis"></div>
-      <div class="ciclista-opcoes">
-        <div class="linha-opcao"><span id="rotulo-ciclista">Ciclista</span><div id="cic-tipo" class="segmentos"></div></div>
-        <div class="linha-opcao"><span>Camisola</span><div id="cic-camisola" class="amostras"></div></div>
-        <div class="linha-opcao"><span>Pele</span><div id="cic-pele" class="amostras"></div></div>
-        <div class="linha-opcao"><span>Cabelo</span><div id="cic-cabelo" class="amostras"></div></div>
-      </div>
-      <p class="ajuda">Cada perfil guarda o seu ciclista, o histórico, o peso e o perfil de potência.</p>
     </div>
 
     <div class="cartao afinar">
@@ -58,15 +51,10 @@
         <input id="dificuldade" type="range" min="10" max="100" step="5" value="50">
         <small id="ajuda-dificuldade">100 % = a inclinação real. Com menos, as subidas custam menos.</small>
       </label>
-      <label>
-        <span>O teu peso <b id="val-peso">75 kg</b></span>
-        <input id="peso" type="range" min="30" max="150" step="1" value="75">
-        <small>Serve para calcular a velocidade na estrada virtual.</small>
-      </label>
     </div>
 
     <h3 class="titulo-seccao">Escolhe um circuito</h3>
-    <div id="linha-meta" class="linha-opcao linha-meta oculto"><span>Distância da corrida</span><div id="meta-corrida" class="segmentos"></div></div>
+    <div id="linha-meta" class="linha-opcao linha-meta oculto"><span id="rotulo-meta">Distância da corrida</span><div id="meta-corrida" class="segmentos"></div></div>
     <div id="lista-circuitos" class="grelha"></div>
 
     <div id="historico" class="cartao historico oculto">
@@ -155,6 +143,32 @@
   </section>
 
   <!-- ===== Voltas desta pedalada / pormenor de uma pedalada antiga ===== -->
+  <!-- ===== Definições do perfil: aspeto, peso, nome ===== -->
+  <div id="janela-definicoes" class="janela oculto">
+    <div class="janela-caixa">
+      <h3 id="definicoes-titulo">Definições do perfil</h3>
+      <div class="ciclista-opcoes">
+        <div class="linha-opcao"><span id="rotulo-ciclista">Ciclista</span><div id="cic-tipo" class="segmentos"></div></div>
+        <div class="linha-opcao"><span>Camisola</span><div id="cic-camisola" class="amostras"></div></div>
+        <div class="linha-opcao"><span>Pele</span><div id="cic-pele" class="amostras"></div></div>
+        <div class="linha-opcao"><span>Cabelo</span><div id="cic-cabelo" class="amostras"></div></div>
+      </div>
+      <div class="afinar definicoes-peso">
+        <label>
+          <span>O teu peso <b id="val-peso">75 kg</b></span>
+          <input id="peso" type="range" min="30" max="150" step="1" value="75">
+          <small>Serve para calcular a velocidade na estrada virtual e as calorias.</small>
+        </label>
+      </div>
+      <p class="ajuda">Cada perfil guarda o seu ciclista, o histórico, o peso e o perfil de potência.</p>
+      <div class="janela-botoes">
+        <button id="bt-perfil-apagar" class="botao perigo oculto">Apagar perfil</button>
+        <button id="bt-perfil-nome" class="botao">Mudar o nome</button>
+        <button id="bt-definicoes-fechar" class="botao principal">Fechar</button>
+      </div>
+    </div>
+  </div>
+
   <div id="janela-perfil" class="janela oculto">
     <div class="janela-caixa">
       <h3 id="perfil-nome-titulo">Novo perfil</h3>

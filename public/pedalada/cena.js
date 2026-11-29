@@ -274,6 +274,16 @@
       ctx.fillRect(px, yv, passoPx + 0.5, H - yv);
     }
     ctx.globalAlpha = 1;
+    if (opcoes.contorno) {
+      // contorno: uma sombra escura fina e uma linha clara por cima, para o perfil se destacar da imagem de fundo
+      var linha = function (cor, largura, dy) {
+        ctx.beginPath();
+        for (var q = 0; q <= W; q += 2) { var yy = Y(C.altitudeEm(p, inicio + (q / W) * (fim - inicio))) + dy; if (q) ctx.lineTo(q, yy); else ctx.moveTo(q, yy); }
+        ctx.strokeStyle = cor; ctx.lineWidth = largura; ctx.lineJoin = 'round'; ctx.stroke();
+      };
+      linha('rgba(8, 12, 22, .55)', 3.5, 0.5);
+      linha('rgba(255, 255, 255, .9)', 1.4, 0);
+    }
     if (distancia != null) {
       var x = X(distancia);
       ctx.fillStyle = '#fff';

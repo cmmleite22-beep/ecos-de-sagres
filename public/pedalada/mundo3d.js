@@ -135,7 +135,7 @@ function criarMundo(canvas, opcoes) {
     ciclista = criarCiclista({ sombras: !leve, rico: !leve, simples: leve, tipo: o.tipo, cores: { camisola: o.camisola, pele: o.pele, cabelo: o.cabelo, quadro: o.quadro } });
     ciclista.grupo.add(rasto.grupo);
     cena.add(ciclista.grupo);
-    ciclista.grupo.visible = modoMundo !== 'corrida';
+    ciclista.grupo.visible = modoMundo === 'bici';
     modoAnt = '';
     cfgCic = o;
     if (corredor) { cena.remove(corredor.grupo); corredor = null; }
@@ -148,11 +148,11 @@ function criarMundo(canvas, opcoes) {
     cena.add(corredor.grupo);
   }
   function definirModo(m) {
-    m = m === 'corrida' ? 'corrida' : 'bici';
+    m = m === 'corrida' || m === 'caminhada' ? m : 'bici';
     if (m === modoMundo) return;
     modoMundo = m;
-    ciclista.grupo.visible = m !== 'corrida';
-    if (corredor) corredor.grupo.visible = m === 'corrida';
+    ciclista.grupo.visible = m === 'bici';
+    if (corredor) corredor.grupo.visible = m !== 'bici';
     bots.forEach((b) => { b.ativo = false; });
     modoAnt = '';
   }
@@ -182,13 +182,14 @@ function criarMundo(canvas, opcoes) {
   function pt(m) { const p = C.pontoEm(perfil, m); p.alt = p.y; p.y = (p.y - alt0) * EX; return p; }
 
   function colocarBot(b, d, inicio) {
-    if (modoMundo === 'corrida') {
+    if (modoMundo !== 'bici') {
       // a pé anda-se devagar: os outros aparecem mais perto, e quem é mais rápido vem de trás
-      const rapido = b.sentido === 1 && (b.tipo === 'bici' || (b.tipo === 'correr' && b.v > vel + 0.3));
+      const rapido = b.sentido === 1 && (b.tipo === 'bici' || b.v > vel + 0.3);
       const frente = inicio ? 12 + rBot() * 260 : 140 + rBot() * 220;
       b.s = rapido && !inicio ? d - 35 - rBot() * 70 : d + frente;
       if (b.tipo === 'bici') b.lat = b.sentido === 1 ? 0.4 : -1.9;
       else if (b.tipo === 'correr') b.lat = b.sentido === 1 ? (rBot() < 0.5 ? 0.5 : 2.6) + rBot() * 0.3 : -1.2 - rBot() * 1.2; // corredores na estrada
+      else if (modoMundo === 'caminhada') b.lat = rBot() < 0.65 ? 5.25 + rBot() * 0.45 : -(4.6 + rBot() * 0.8); // no passeio, ao lado de quem joga
       else b.lat = (rBot() < 0.6 ? 1 : -1) * (4.6 + rBot() * 0.8); // quem caminha vai no passeio
       b.ativo = true;
       return;
@@ -210,13 +211,13 @@ function criarMundo(canvas, opcoes) {
         b.pedal += (b.v > 1 ? 75 + b.potencia / 10 : 0) / 60 * Math.PI * 2 * dt;
         b.roda += (b.v / 0.335) * dt;
         const perto = b.sentido === 1 && Math.abs(b.s - d) < 6;
-        b.latAlvo = modoMundo === 'corrida' ? (b.sentido === 1 ? 0.4 : -1.9) : b.sentido === 1 ? (perto ? 0.1 : 1.6) : -1.7;
+        b.latAlvo = modoMundo !== 'bici' ? (b.sentido === 1 ? 0.4 : -1.9) : b.sentido === 1 ? (perto ? 0.1 : 1.6) : -1.7;
         b.lat += (b.latAlvo - b.lat) * Math.min(1, dt * 1.5);
       } else {
         b.s += b.v * b.sentido * dt;
         b.fase += b.v * dt * (b.tipo === 'correr' ? 3.2 : 4.6);
       }
-      const tras = modoMundo === 'corrida' ? 130 : 200, longe = modoMundo === 'corrida' ? 480 : 900;
+      const tras = modoMundo !== 'bici' ? 130 : 200, longe = modoMundo !== 'bici' ? 480 : 900;
       if (b.s < d - tras || b.s > d + longe || (perfil.info.livre && (b.s > perfil.distancia || b.s < 0))) { colocarBot(b, d, false); continue; }
       const c = pt(b.s), f = pt(b.s + b.sentido * 1.2), t = pt(b.s - b.sentido * 1.2);
       const yaw = Math.PI / 2 - c.rumo + (b.sentido === -1 ? Math.PI : 0);
@@ -867,15 +868,17 @@ function criarMundo(canvas, opcoes) {
     const pitch = Math.atan2(frente.y - tras.y, 2.4);
     const lateral = (e.fisica && e.fisica.inclinacaoLateral) || 0;
     const lx = Math.cos(p.rumo), lz = Math.sin(p.rumo), fx = Math.sin(p.rumo), fz = -Math.cos(p.rumo);
-    const cx = p.x + lx * 1.6, cz = p.z + lz * 1.6;
+    // a caminhar vai-se pelo passeio; de bicicleta e a correr, pela estrada
+    const latJ = modoMundo === 'caminhada' ? 4.45 : 1.6, dl = latJ - 1.6;
+    const cx = p.x + lx * latJ, cz = p.z + lz * latJ;
     ciclista.grupo.position.set(cx, p.y + 0.05, cz);
     ciclista.grupo.rotation.set(lateral, Math.PI / 2 - p.rumo, pitch, 'YZX');
-    if (modoMundo === 'corrida') {
+    if (modoMundo !== 'bici') {
       if (!corredor) criarCorredor();
       // abaixo de ~7 km/h caminha; acima, corre. A passada acompanha a velocidade do tapete.
       const aCorrer = vel > 1.9;
       faseCorrida += vel * dt * (aCorrer ? 3.2 : 4.6);
-      corredor.grupo.position.set(cx, p.y + 0.03, cz);
+      corredor.grupo.position.set(cx, p.y + (modoMundo === 'caminhada' ? 0.14 : 0.03), cz);
       corredor.grupo.rotation.set(0, Math.PI / 2 - p.rumo, 0);
       corredor.animar(vel > 0.15 ? faseCorrida : 0.0001, aCorrer);
     } else {
@@ -885,33 +888,38 @@ function criarMundo(canvas, opcoes) {
     // câmara
     const modo = CAMARAS[((e.camara || 0) % CAMARAS.length + CAMARAS.length) % CAMARAS.length];
     if (modo !== modoAnt) { ciclista.primeiraPessoa(modo === 'guiador'); primeiro = primeiro || modoAnt !== ''; modoAnt = modo; }
-    if (corredor) corredor.grupo.visible = modoMundo === 'corrida' && modo !== 'guiador';
+    if (corredor) corredor.grupo.visible = modoMundo !== 'bici' && modo !== 'guiador';
     const tv = e.camaraTv ? 1.25 : 1;
     const NIV = 0.5; // a câmara só acompanha metade da inclinação: assim vê-se a estrada a subir e a descer
-    const atras = (dist, alto, ladoC) => { const pc = pt(Math.max(0, d - dist)); alvoPos.set(pc.x + Math.cos(pc.rumo) * ladoC, p.y + (pc.y - p.y) * NIV + alto, pc.z + Math.sin(pc.rumo) * ladoC); };
-    const adiante = (dist, alto, ladoC) => { const pa = pt(d + dist); alvoOlhar.set(pa.x + Math.cos(pa.rumo) * ladoC, p.y + (pa.y - p.y) * NIV + alto, pa.z + Math.sin(pa.rumo) * ladoC); };
+    const atras = (dist, alto, ladoC) => { ladoC += dl; const pc = pt(Math.max(0, d - dist)); alvoPos.set(pc.x + Math.cos(pc.rumo) * ladoC, p.y + (pc.y - p.y) * NIV + alto, pc.z + Math.sin(pc.rumo) * ladoC); };
+    const adiante = (dist, alto, ladoC) => { ladoC += dl; const pa = pt(d + dist); alvoOlhar.set(pa.x + Math.cos(pa.rumo) * ladoC, p.y + (pa.y - p.y) * NIV + alto, pa.z + Math.sin(pa.rumo) * ladoC); };
     let suavidade = 4, fov = 56;
     if (modo === 'seguir') { atras(5.4 * tv, 2.15 * tv, 1.45); adiante(12, 1.15, 1.35); }
     else if (modo === 'longe') { atras(9.5 * tv, 3.3 * tv, 1.45); adiante(9, 0.7, 1.4); fov = 52; }
     else if (modo === 'perto') { atras(3.7 * tv, 1.15, 0.5); adiante(16, 1.0, 1.5); fov = 64; }
     else if (modo === 'guiador') {
-      alvoPos.set(cx + fx * 0.32, p.y + 1.56 + (e.fisica && e.fisica.dePe ? 0.18 : 0), cz + fz * 0.32);
-      const pa = pt(d + 22); alvoOlhar.set(pa.x + Math.cos(pa.rumo) * 1.6, pa.y + 1.0, pa.z + Math.sin(pa.rumo) * 1.6);
+      if (modoMundo === 'bici') { // olhos do ciclista, a olhar um pouco para baixo para se ver o guiador
+        alvoPos.set(cx, p.y + 1.5, cz);
+        const pg = pt(d + 14); alvoOlhar.set(pg.x + Math.cos(pg.rumo) * 1.6, p.y + (pg.y - p.y) + 0.2, pg.z + Math.sin(pg.rumo) * 1.6);
+      } else {
+        alvoPos.set(cx + fx * 0.32, p.y + 1.56, cz + fz * 0.32);
+        const pa = pt(d + 22); alvoOlhar.set(pa.x + Math.cos(pa.rumo) * latJ, pa.y + 1.0, pa.z + Math.sin(pa.rumo) * latJ);
+      }
       suavidade = 14; fov = 70;
     } else if (modo === 'lado') { alvoPos.set(cx - lx * 6.2 + fx * 2.2, p.y + 1.35, cz - lz * 6.2 + fz * 2.2); alvoOlhar.set(cx + fx * 0.8, p.y + 0.95, cz + fz * 0.8); suavidade = 6; fov = 48; }
     else if (modo === 'drone') { atras(19, 12, 0.5); adiante(14, 0.5, 1.5); fov = 50; }
-    else { const pa = pt(d + 7.5); alvoPos.set(pa.x + Math.cos(pa.rumo) * 0.4, pa.y + 1.5, pa.z + Math.sin(pa.rumo) * 0.4); alvoOlhar.set(cx, p.y + 1.0, cz); suavidade = 6; fov = 46; }
+    else { const pa = pt(d + 7.5); alvoPos.set(pa.x + Math.cos(pa.rumo) * (0.4 + dl), pa.y + 1.5, pa.z + Math.sin(pa.rumo) * (0.4 + dl)); alvoOlhar.set(cx, p.y + 1.0, cz); suavidade = 6; fov = 46; }
     const f = primeiro || camPos.distanceToSquared(alvoPos) > 3600 ? 1 : 1 - Math.exp(-dt * suavidade);
     camPos.lerp(alvoPos, f); camAlvo.lerp(alvoOlhar, f);
     primeiro = false;
     atualizarBots(d, dt);
     camara.position.copy(camPos);
     // tremor leve a alta velocidade e campo de visão a abrir: dá a sensação de velocidade
-    const vk = Math.max(0, Math.min(1, (vel - 2.5) / 10));
+    const vk = Math.max(0, Math.min(1, (vel - 6) / 12));
     camara.position.y += Math.sin(tempo * 31) * 0.012 * vk;
     camara.lookAt(camAlvo);
     const retrato = camara.aspect < 1;
-    const fovAlvo = (retrato ? fov + 16 : fov) + vk * 14;
+    const fovAlvo = (retrato ? fov + 16 : fov) + vk * 9;
     // o painel tapa a parte de baixo do ecrã: a imagem sobe metade dessa altura, para o ciclista ficar todo à vista
     const desvio = Math.round(Math.max(0, Math.min(0.45, e.painel || 0)) * 50) / 100;
     if (desvio !== desvioAnt) { desvioAnt = desvio; if (desvio) camara.setViewOffset(1, 1, 0, desvio, 1, 1); else camara.clearViewOffset(); camara.updateProjectionMatrix(); }

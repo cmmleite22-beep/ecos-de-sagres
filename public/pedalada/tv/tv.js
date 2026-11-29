@@ -15,7 +15,7 @@
     return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(ss).padStart(2, '0');
   }
 
-  var ciclista = null, ciclistaPosto = '', corrida = false, meta = 0;
+  var ciclista = null, ciclistaPosto = '', corrida = false, caminhada = false, meta = 0;
   function ritmoTxt(ms) { if (!(ms > 0.3)) return '–'; var seg = Math.round(1000 / ms); return Math.floor(seg / 60) + ':' + String(seg % 60).padStart(2, '0'); }
   function rotulo(id, txt) { $(id).parentNode.querySelector('span').textContent = txt; }
   function receber(m) {
@@ -25,7 +25,7 @@
     if (m.t === 'circuito') {
       perfil = C.construir(m.info);
       ciclista = m.ciclista || null;
-      corrida = !!m.corrida; meta = m.meta || 0;
+      corrida = !!m.corrida; caminhada = !!m.caminhada; meta = m.meta || 0;
       rotulo('pot', corrida ? 'min/km' : 'watts');
       rotulo('cad', corrida ? 'média' : 'rpm');
       if (m.inclinacoes) {
@@ -55,7 +55,7 @@
     } else if (m.t === 'livre' && perfil) {
       C.aplicarInclinacaoLivre(perfil, m.distancia, m.alvo);
     } else if (m.t === 'fim') {
-      $('fim-titulo').textContent = m.corrida ? (m.chegou ? 'Corrida terminada!' : 'Corrida guardada') : m.chegou ? 'Circuito terminado!' : 'Volta guardada';
+      $('fim-titulo').textContent = m.caminhada ? (m.chegou ? 'Caminhada terminada!' : 'Caminhada guardada') : m.corrida ? (m.chegou ? 'Corrida terminada!' : 'Corrida guardada') : m.chegou ? 'Circuito terminado!' : 'Volta guardada';
       rotulo('f-pot', m.corrida ? 'Ritmo médio' : 'Potência média');
       $('f-dist').textContent = num(m.distancia / 1000, 2) + ' km';
       $('f-tempo').textContent = tempoTxt(m.tempo);
@@ -95,7 +95,7 @@
         try { mundo = P.Mundo3D.criarMundo($('cena'), { leve: leve, qualidade: new URLSearchParams(location.search).get('qualidade') || (leve ? null : 'media') }); mundo.definirCircuito(perfil); } catch (e) { console.warn(e); }
       }
       if (mundo && ciclista && mundo.definirCiclista && JSON.stringify(ciclista) !== ciclistaPosto) { ciclistaPosto = JSON.stringify(ciclista); mundo.definirCiclista(ciclista); }
-      if (mundo && mundo.definirModo) mundo.definirModo(corrida ? 'corrida' : 'bici');
+      if (mundo && mundo.definirModo) mundo.definirModo(caminhada ? 'caminhada' : corrida ? 'corrida' : 'bici');
       if (mundo) mundo.atualizar({ distancia: d, angPedal: angPedal, fisica: fisica, camaraTv: true, camara: est ? est.cam || 0 : 0, painel: fracaoPainel() }, dt);
       if (P.Som && est) P.Som.atualizar({ v: est.pausa ? 0 : est.v, cad: est.cad, pausa: est.pausa, mudanca: est.mud ? { prato: est.mud, carreto: 0 } : null, altitude: C.altitudeEm(perfil, d), corrida: corrida });
       Cena.desenharPerfil($('perfil'), perfil, d);

@@ -71,3 +71,13 @@ por isso para atualizar é preciso desinstalar a versão anterior.
   ciclistas na estrada e pessoas a caminhar no passeio, nos dois sentidos. A TV recebe `corrida` na mensagem `circuito`.
 - Câmaras: há uma vista nova «Atrás, de longe», e a imagem sobe metade da altura do painel (`painel` em
   `mundo.atualizar`) para o ciclista não ficar tapado. Balizas com refletor de 8 em 8 m dão a noção de velocidade.
+
+## Caminhada, guiador e afinações (29/11/2026)
+
+- Terceira atividade **Caminhada**: usa a mesma passadeira que a corrida, com metas de 1, 2, 3, 5 km ou sem fim; no
+  mundo 3D (`definirModo('caminhada')`) a figura vai pelo passeio.
+- Vista «Guiador»: o corpo esconde-se e aparece um guiador próprio (`criarGuiador` em `mundo3d-modelos.js`).
+- De pé, as mãos e os pés acompanham o balanço da bicicleta (`comBici`). O quadro foi redesenhado para não tocar na roda.
+- Definições do perfil (aspeto, peso, nome, apagar) num submenu (`#janela-definicoes`).
+- Os botões do lado escondem-se ao fim de 5 s e voltam ao tocar; em pausa ficam à vista.
+- Cartões dos circuitos: o perfil de inclinação tem contorno (`contorno: true` em `Cena.desenharPerfil`).
