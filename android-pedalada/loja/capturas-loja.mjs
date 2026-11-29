@@ -23,6 +23,7 @@ const base = `http://127.0.0.1:${srv.address().port}/pedalada/`;
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 
 // capturas do telemóvel: [nome, circuito, metros, câmara, atividade, ciclista]
+let lingua = 'pt';
 const CENAS = [
   ['1-estrada', 'sete-cidades', 2600, 0, 'bici', { tipo: 'mulher', camisola: '#e63946', pele: '#e8b896', cabelo: '#3a2a1c' }],
   ['2-guiador', 'douro', 900, 3, 'bici', { tipo: 'homem', camisola: '#1e88e5', pele: '#c98e62', cabelo: '#1a1410' }],
@@ -30,7 +31,7 @@ const CENAS = [
   ['4-serra', 'torre', 9000, 1, 'bici', { tipo: 'menina', camisola: '#ec407a', pele: '#f6d3b3', cabelo: '#7a4a22' }],
 ];
 async function cena(pg, [nome, circ, m, cam, atividade, cic], ficheiro) {
-  await pg.goto(base + `?qualidade=alta&atividade=${atividade}`);
+  await pg.goto(base + `?qualidade=alta&atividade=${atividade}&lingua=${lingua}`);
   await pg.evaluate((c) => { localStorage.setItem('pedalada.ciclista', JSON.stringify(c)); }, cic);
   await pg.reload();
   await pg.click('#bt-demo');
@@ -42,11 +43,18 @@ async function cena(pg, [nome, circ, m, cam, atividade, cic], ficheiro) {
   await pg.screenshot({ path: ficheiro });
   console.log(ficheiro);
 }
-const tel = await browser.newPage({ viewport: { width: 432, height: 768 }, deviceScaleFactor: 2.5 });
-await tel.goto(base); await tel.waitForTimeout(2500);
-await tel.screenshot({ path: join(aqui, 'captura-0-circuitos.png') });
-for (const c of CENAS) await cena(tel, c, join(aqui, `captura-${c[0]}.png`));
-await tel.close();
+// uma pasta por língua da ficha, com as capturas na língua da app
+const APP = { 'pt-PT': 'pt', 'pt-BR': 'pt-BR', 'en-US': 'en', 'fr-FR': 'fr', 'es-ES': 'es', 'de-DE': 'de' };
+for (const loja of Object.keys(F)) {
+  lingua = APP[loja];
+  fs.mkdirSync(join(aqui, loja), { recursive: true });
+  const tel = await browser.newPage({ viewport: { width: 432, height: 768 }, deviceScaleFactor: 2.5 });
+  await tel.goto(base + '?lingua=' + lingua); await tel.waitForTimeout(2500);
+  await tel.screenshot({ path: join(aqui, loja, 'captura-0-circuitos.png') });
+  for (const c of CENAS) await cena(tel, c, join(aqui, loja, `captura-${c[0]}.png`));
+  await tel.close();
+}
+lingua = 'pt';
 // fundo do gráfico de destaque: uma vista larga, sem painel
 const largo = await browser.newPage({ viewport: { width: 1024, height: 500 } });
 await cena(largo, ['fundo', 'sete-cidades', 2600, 1, 'bici', CENAS[0][5]], join(aqui, 'fundo-tmp.png'));
@@ -65,7 +73,7 @@ for (const [lingua, f] of Object.entries(F)) {
       <div style="margin-top:34px;font-size:35px;line-height:1.22;font-weight:600;color:#ffd08a">${f.grafico}</div>
     </div></body>`);
   await largo.waitForTimeout(400);
-  await largo.screenshot({ path: join(aqui, `grafico-destaque-${lingua}-1024x500.png`) });
+  await largo.screenshot({ path: join(aqui, lingua, 'grafico-destaque-1024x500.png') });
 }
 // ícone 512 (quadrado inteiro: a Play Store arredonda os cantos)
 await largo.setViewportSize({ width: 512, height: 512 });

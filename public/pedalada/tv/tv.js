@@ -22,6 +22,7 @@
     if (typeof m === 'string') { try { m = JSON.parse(m); } catch (e) { return; } }
     if (!m || !m.t) return;
     ultimaMsg = performance.now();
+    if (m.lingua && P.I18n && m.lingua !== P.I18n.lingua()) P.I18n.definir(m.lingua);
     if (m.t === 'circuito') {
       perfil = C.construir(m.info);
       ciclista = m.ciclista || null;

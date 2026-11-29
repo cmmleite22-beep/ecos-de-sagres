@@ -87,4 +87,15 @@ por isso para atualizar é preciso desinstalar a versão anterior.
 - A compilação (`android-pedalada.yml`) gera `pedalada.apk` e `pedalada.aab` (o AAB é o que a Play Console pede). Assina com o segredo `PEDALADA_KEYSTORE_B64`/`PEDALADA_KEYSTORE_PASS`; se não existir, usa a chave fixa do Risca e Arrisca (`RISCA_KEYSTORE_B64`, nome `risca`). Só sem nenhuma das duas é que usa uma chave temporária.
 - O número da versão é o número da compilação (`versionCode` = número da execução, `versionName` = `1.0.<número>`).
 - Política de privacidade: `public/pedalada/privacidade.html` (publicada em `https://cmmleite22-beep.github.io/ecos-de-sagres/pedalada/privacidade.html`).
-- Ficha da loja em `android-pedalada/loja/`: textos em `fichas.json` (pt-PT e en-US), ícone 512, gráfico de destaque 1024×500 e capturas 1080×1920, geradas por `node android-pedalada/loja/capturas-loja.mjs`.
+- Ficha da loja em `android-pedalada/loja/`: textos em `fichas.json` (pt-PT, pt-BR, en-US, fr-FR, es-ES e de-DE), ícone 512 e, numa pasta por língua, gráfico de destaque 1024×500 e capturas 1080×1920, geradas por `node android-pedalada/loja/capturas-loja.mjs`.
+
+## Línguas
+
+- A app está escrita em português de Portugal. `public/pedalada/i18n.js` traduz o que aparece no ecrã para português do Brasil, inglês, francês, espanhol e alemão: observa a página e troca cada texto pela tradução da tabela `T` (os números ficam de fora: `# km`). O que não estiver na tabela aparece em português.
+- A língua inicial é a do telemóvel (outras línguas caem no inglês); muda-se no fundo do ecrã inicial e fica guardada (`pedalada.lingua`). A TV usa a língua do telemóvel, que vai nas mensagens Cast (`lingua`).
+- Para ver textos por traduzir: `COLETAR=/tmp/textos.json node tests/pedalada-e2e.mjs` junta todos os textos que apareceram no ecrã durante os testes.
+- Textos novos: escrever em português no código e acrescentar uma linha à tabela `T`.
+
+## Treino com o ecrã bloqueado
+
+O ciclo do treino corre no desenho do ecrã; com a app escondida, um relógio (`setInterval` em `app.js`) continua as contas e o envio para a TV. Na app Android, `TreinoService` (serviço em primeiro plano do tipo `connectedDevice`, com notificação e wake lock) mantém a app acordada durante o treino; liga-se em `BikeNative.treino(true)` ao começar e desliga-se ao terminar. Na Play Console isto obriga a declarar o serviço em primeiro plano.
