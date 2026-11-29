@@ -26,7 +26,7 @@ const TXT = {};
 TXT.pt = {
   'c.oBots': 'Jogadores automáticos (para experimentar)', 'c.none': 'Nenhum', 'c.needMoreBots': 'Faltam {n} jogadores. Para experimentar com menos pessoas, junta jogadores automáticos acima.', 'tv.setBots': '{n} automáticos',
 
-  name: 'Luz Falsa',
+  name: 'Quem Apagou o Farol?',
   'role.f': 'Faroleiro', 'role.p': 'Pirata', 'role.vigia': 'Vigia',
   'room.farol': 'Farol', 'room.radio': 'Rádio', 'room.casa': 'Casa do Faroleiro', 'room.largo': 'Largo do Sino', 'room.moinho': 'Moinho',
   'room.horta': 'Horta', 'room.cisterna': 'Cisterna', 'room.armazem': 'Armazém', 'room.cais': 'Cais', 'room.gruta': 'Gruta',
@@ -159,7 +159,7 @@ TXT['pt-BR'] = {
 TXT.en = {
   'c.oBots': 'Bot players (to try it out)', 'c.none': 'None', 'c.needMoreBots': '{n} more players needed. To try it with fewer people, add bot players above.', 'tv.setBots': '{n} bots',
 
-  name: 'False Light',
+  name: 'Who Put Out the Lighthouse?',
   'role.f': 'Keeper', 'role.p': 'Pirate', 'role.vigia': 'Lookout',
   'room.farol': 'Lighthouse', 'room.radio': 'Radio Hut', 'room.casa': "Keeper's House", 'room.largo': 'Bell Square', 'room.moinho': 'Windmill',
   'room.horta': 'Garden', 'room.cisterna': 'Cistern', 'room.armazem': 'Storehouse', 'room.cais': 'Pier', 'room.gruta': 'Cave',
@@ -239,7 +239,7 @@ TXT.en = {
 TXT.es = {
   'c.oBots': 'Jugadores automáticos (para probar)', 'c.none': 'Ninguno', 'c.needMoreBots': 'Faltan {n} jugadores. Para probar con menos gente, añade jugadores automáticos arriba.', 'tv.setBots': '{n} automáticos',
 
-  name: 'Luz Falsa',
+  name: '¿Quién Apagó el Faro?',
   'role.f': 'Farero', 'role.p': 'Pirata', 'role.vigia': 'Vigía',
   'room.farol': 'Faro', 'room.radio': 'Radio', 'room.casa': 'Casa del Farero', 'room.largo': 'Plaza de la Campana', 'room.moinho': 'Molino',
   'room.horta': 'Huerto', 'room.cisterna': 'Cisterna', 'room.armazem': 'Almacén', 'room.cais': 'Muelle', 'room.gruta': 'Cueva',
@@ -319,7 +319,7 @@ TXT.es = {
 TXT.fr = {
   'c.oBots': 'Joueurs automatiques (pour essayer)', 'c.none': 'Aucun', 'c.needMoreBots': 'Il manque {n} joueurs. Pour essayer à moins, ajoute des joueurs automatiques ci-dessus.', 'tv.setBots': '{n} automatiques',
 
-  name: 'Fausse Lumière',
+  name: 'Qui a éteint le phare ?',
   'role.f': 'Gardien', 'role.p': 'Pirate', 'role.vigia': 'Vigie',
   'room.farol': 'Phare', 'room.radio': 'Radio', 'room.casa': 'Maison du gardien', 'room.largo': 'Place de la Cloche', 'room.moinho': 'Moulin',
   'room.horta': 'Potager', 'room.cisterna': 'Citerne', 'room.armazem': 'Entrepôt', 'room.cais': 'Quai', 'room.gruta': 'Grotte',
@@ -399,7 +399,7 @@ TXT.fr = {
 TXT.de = {
   'c.oBots': 'Computerspieler (zum Ausprobieren)', 'c.none': 'Keine', 'c.needMoreBots': 'Es fehlen {n} Spieler. Zum Ausprobieren mit weniger Leuten oben Computerspieler hinzufügen.', 'tv.setBots': '{n} Computerspieler',
 
-  name: 'Falsches Licht',
+  name: 'Wer hat das Leuchtfeuer gelöscht?',
   'role.f': 'Wärter', 'role.p': 'Pirat', 'role.vigia': 'Ausguck',
   'room.farol': 'Leuchtturm', 'room.radio': 'Funkhütte', 'room.casa': 'Wärterhaus', 'room.largo': 'Glockenplatz', 'room.moinho': 'Windmühle',
   'room.horta': 'Garten', 'room.cisterna': 'Zisterne', 'room.armazem': 'Lagerhaus', 'room.cais': 'Steg', 'room.gruta': 'Höhle',
@@ -479,7 +479,7 @@ TXT.de = {
 TXT.zh = {
   'c.oBots': '电脑玩家（用来试玩）', 'c.none': '无', 'c.needMoreBots': '还差 {n} 名玩家。人少时可以在上面添加电脑玩家试玩。', 'tv.setBots': '{n} 名电脑玩家',
 
-  name: '假灯塔',
+  name: '谁熄灭了灯塔？',
   'role.f': '守塔人', 'role.p': '海盗', 'role.vigia': '瞭望员',
   'room.farol': '灯塔', 'room.radio': '电台', 'room.casa': '守塔人小屋', 'room.largo': '钟楼广场', 'room.moinho': '风车',
   'room.horta': '菜园', 'room.cisterna': '水池', 'room.armazem': '仓库', 'room.cais': '码头', 'room.gruta': '岩洞',

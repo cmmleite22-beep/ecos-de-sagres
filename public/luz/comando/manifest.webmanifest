@@ -1,6 +1,6 @@
 {
-  "name": "Luz Falsa",
-  "short_name": "Luz Falsa",
+  "name": "Quem Apagou o Farol?",
+  "short_name": "O Farol",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
