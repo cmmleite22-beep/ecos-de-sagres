@@ -487,6 +487,9 @@ function applyLang() {
   traduzirPagina(LANG);
   $('#name').placeholder = T('c.player');
   if (FROM_TV) $('#btn-cast span').textContent = T('c.enterRoom');
+  // manuais em PDF na língua do telemóvel (public/luz/manual/<língua>/), para descarregar
+  $('#man-full').href = `../manual/${LANG}/manual.pdf`; $('#man-full').download = `farol-manual-${LANG}.pdf`;
+  $('#man-kids').href = `../manual/${LANG}/criancas.pdf`; $('#man-kids').download = `farol-manual-kids-${LANG}.pdf`;
   sair.textos();
   renderLobby();
   if (st && st.phase !== 'lobby') { lastPhase = ''; onState(st); }

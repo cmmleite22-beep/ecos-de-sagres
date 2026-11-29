@@ -24,6 +24,7 @@ export function detectarLingua() {
 
 const TXT = {};
 TXT.pt = {
+  'c.manual': '📖 Manual', 'c.manFull': 'Manual completo', 'c.manKids': 'Manual para crianças',
   'c.oBots': 'Jogadores automáticos (para experimentar)', 'c.none': 'Nenhum', 'c.needMoreBots': 'Faltam {n} jogadores. Para experimentar com menos pessoas, junta jogadores automáticos acima.', 'tv.setBots': '{n} automáticos',
 
   name: 'Quem Apagou o Farol?',
@@ -112,6 +113,7 @@ TXT.pt = {
 };
 
 TXT['pt-BR'] = {
+  'c.manual': '📖 Manual', 'c.manFull': 'Manual completo', 'c.manKids': 'Manual para crianças',
   'c.oBots': 'Jogadores automáticos (para testar)', 'c.none': 'Nenhum', 'c.needMoreBots': 'Faltam {n} jogadores. Para testar com menos pessoas, adicione jogadores automáticos acima.',
 
   'role.f': 'Faroleiro', 'room.casa': 'Casa do Faroleiro', 'task.cartas': 'Arrumar as cartas náuticas', 'task.lampioes': 'Acender os lampiões',
@@ -157,6 +159,7 @@ TXT['pt-BR'] = {
 };
 
 TXT.en = {
+  'c.manual': '📖 Manual', 'c.manFull': 'Full manual', 'c.manKids': 'Children\'s manual',
   'c.oBots': 'Bot players (to try it out)', 'c.none': 'None', 'c.needMoreBots': '{n} more players needed. To try it with fewer people, add bot players above.', 'tv.setBots': '{n} bots',
 
   name: 'Who Put Out the Lighthouse?',
@@ -237,6 +240,7 @@ TXT.en = {
 };
 
 TXT.es = {
+  'c.manual': '📖 Manual', 'c.manFull': 'Manual completo', 'c.manKids': 'Manual para niños',
   'c.oBots': 'Jugadores automáticos (para probar)', 'c.none': 'Ninguno', 'c.needMoreBots': 'Faltan {n} jugadores. Para probar con menos gente, añade jugadores automáticos arriba.', 'tv.setBots': '{n} automáticos',
 
   name: '¿Quién Apagó el Faro?',
@@ -317,6 +321,7 @@ TXT.es = {
 };
 
 TXT.fr = {
+  'c.manual': '📖 Manuel', 'c.manFull': 'Mode d’emploi complet', 'c.manKids': 'Livret pour enfants',
   'c.oBots': 'Joueurs automatiques (pour essayer)', 'c.none': 'Aucun', 'c.needMoreBots': 'Il manque {n} joueurs. Pour essayer à moins, ajoute des joueurs automatiques ci-dessus.', 'tv.setBots': '{n} automatiques',
 
   name: 'Qui a éteint le phare ?',
@@ -397,6 +402,7 @@ TXT.fr = {
 };
 
 TXT.de = {
+  'c.manual': '📖 Anleitung', 'c.manFull': 'Vollständige Anleitung', 'c.manKids': 'Anleitung für Kinder',
   'c.oBots': 'Computerspieler (zum Ausprobieren)', 'c.none': 'Keine', 'c.needMoreBots': 'Es fehlen {n} Spieler. Zum Ausprobieren mit weniger Leuten oben Computerspieler hinzufügen.', 'tv.setBots': '{n} Computerspieler',
 
   name: 'Wer hat das Leuchtfeuer gelöscht?',
@@ -477,6 +483,7 @@ TXT.de = {
 };
 
 TXT.zh = {
+  'c.manual': '📖 说明书', 'c.manFull': '完整版说明书', 'c.manKids': '儿童说明书',
   'c.oBots': '电脑玩家（用来试玩）', 'c.none': '无', 'c.needMoreBots': '还差 {n} 名玩家。人少时可以在上面添加电脑玩家试玩。', 'tv.setBots': '{n} 名电脑玩家',
 
   name: '谁熄灭了灯塔？',

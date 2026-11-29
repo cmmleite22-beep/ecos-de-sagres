@@ -92,6 +92,11 @@ telemóvel com navegador, incluindo iPhone (Safari), onde o Chromecast do Chrome
 - `public/luz/i18n.js` — textos em pt, pt-BR, en, es, fr, de, zh.
 - Canal Cast `urn:x-cast:pt.luzfalsa.game`; servidor de salas igual aos outros jogos (até 10 lugares).
 
+## App Android e manuais
+
+App para a Play Store em `android-luz/` e manuais em PDF nas 7 línguas, descarregáveis no comando (📖 Manual). Ver [ANDROID-LUZ.md](ANDROID-LUZ.md).
+Política de privacidade: `public/luz/privacidade.html`.
+
 ## Chromecast
 
 Aplicação Cast **6D6CECDF** (publicada, não listada na loja). Receiver:

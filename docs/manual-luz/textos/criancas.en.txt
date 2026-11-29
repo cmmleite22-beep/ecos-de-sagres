@@ -1,0 +1,103 @@
+c001 Who Put Out the Lighthouse? — Children's manual
+c002 Who Put Out the Lighthouse?
+c003 A detective game on an island with a lighthouse 🏝️
+c004 <span class="kind">Children's manual</span>
+c005 <span>🧑‍✈️</span><b>Keepers</b><br>keep the light on
+c006 <span>🏴‍☠️</span><b>Pirates</b><br>want to put it out
+c007 <span class="e">🌙</span>The story
+c008 It's night-time and very foggy on a small island in the Azores.
+c009 At the top of the island there is a <b>lighthouse</b>. Its light shows the boats the way, so they don't hit the rocks.
+c010 🧑‍✈️ The keepers
+c011 They want the light to <b>stay on</b>.
+c012 They do small jobs around the island.
+c013 🏴‍☠️ The pirates
+c014 They want to <b>put out the light</b>.
+c015 They are disguised as keepers!
+c016 🤫 The big secret: <b>nobody knows who the pirates are.</b><br>You'll have to find out, like real detectives!
+c017 What do we need?
+c018 <i>📺</i><span>A <b>television</b>. Everyone looks at it.</span>
+c019 <i>📱</i><span>A <b>phone</b> for each player. It's <b>secret</b>: don't let anyone peek!</span>
+c020 <i>👨‍👩‍👧‍👦</i><span><b>4 to 10 players</b>. A grown-up helps start the game (see the last page).</span>
+c021 When the game starts, the TV says how many pirates there are… but not who they are!
+c022 <span class="e">🃏</span>Who am I?
+c023 At the start, your phone shows a card. It tells you if you are a <span class="f">keeper</span> or a <span class="p">pirate</span>.
+c024 Cover the screen with your hand. Nobody can see!
+c025 <b>Press your finger</b> on the card and keep it there.
+c026 Read your role and <b>lift your finger</b>. There, it's hidden again!
+c027 If you see this, you're a keeper.
+c028 If you see this, you're a pirate!
+c029 🤐 <b>Don't tell anyone what you got!</b> Not even with funny faces. That's the secret of the game.
+c030 <span class="e">🧑‍✈️</span>If you're a keeper
+c031 Walking around the island
+c032 Your phone has a <b>map</b>. Tap a place <b>next to</b> yours to walk there.
+c033 The yellow dots show where you have jobs to do.
+c034 Doing jobs
+c035 When you get there, a button appears. Tap it and play a <b>quick game</b>: water the plants, pump water, turn a wheel…
+c036 Every job you do fills the <b>lighthouse bar</b> on the TV. 💡
+c037 <b>🎉 You win when:</b><br>the lighthouse bar is full,<br>or when all the pirates are caught.
+c038 The map and your list of jobs.
+c039 A quick job on the phone.
+c040 🤝 Jobs for two
+c041 Some jobs need <b>two friends</b>, like hoisting the boat. Both press the button <b>at the same time</b> and keep their fingers there.
+c042 The TV says your names. That way everyone knows you were together!
+c043 <span class="e">🏴‍☠️</span>If you're a pirate
+c044 Pretend you're a keeper! Walk around the island and act as if you're working. (Your jobs don't fill the bar.)
+c045 🎒 The secret backpack
+c046 Tap the backpack at the top. Inside there are pirate tricks:
+c047 <i>🚨</i><span><b>Put out the light.</b> The keepers must run to the Lighthouse and the Radio Hut to light it again!</span>
+c048 <i>🌫️</i><span><b>Call the fog.</b> For a little while, nobody sees names.</span>
+c049 <i>🔒</i><span><b>Lock a room.</b> Nobody gets in or out.</span>
+c050 <i>🕳️</i><span><b>Trapdoors.</b> Secret passages to escape quickly.</span>
+c051 The pirate's backpack.
+c052 Catching a keeper
+c053 When you are <b>alone</b> with a keeper, tap their name and choose <b>Catch</b>. But careful: if someone sees you, they'll tell everyone!
+c054 <b>🏴‍☠️ You win when:</b> there are as many pirates as keepers, or when the lighthouse stays dark too long and the boat hits the rocks.
+c055 The light went out! The TV turns red. Keepers, run to the Lighthouse and the Radio Hut!
+c056 <span class="e">🕊️</span>Gulls and caps
+c057 Caught? Now you're a gull.
+c058 If you get caught
+c059 That's OK! You turn into a <b>gull</b>. 🕊️
+c060 Gulls keep flying and doing jobs to help. But nobody can see them, and they <b>can't talk or vote</b>. Shhh!
+c061 Where you were caught, your <b>cap</b> is left on the ground. 🧢
+c062 Found a cap?
+c063 Tap <b>Raise the alarm</b>! Everyone stops for a meeting.
+c064 🔔 The bell
+c065 At the <b>Bell Square</b> you can ring the bell to call everyone. You can only do it <b>once</b> each game!
+c066 A cap in the Cave: raise the alarm!
+c067 <span class="e">🕵️</span>Detective time!
+c068 In the meeting, the TV shows <b>clues</b>: where and when the cap fell, and how many people the lighthouse light saw in each place.
+c069 💬 Talk
+c070 Where were you? Who did you see? Your phone has a <b>logbook</b> that remembers everything for you.
+c071 🗳️ Vote
+c072 Everyone taps the name of who they think is a pirate. Whoever gets the most votes stays alone on the islet. ⛵
+c073 Not sure? Tap <b>Skip</b>.
+c074 Voting on the phone.
+c075 <span class="e">⭐</span>Detective tricks
+c076 For keepers
+c077 <i>👫</i><span>Walk with a friend.</span>
+c078 <i>🔦</i><span>Watch the lighthouse light on the TV: it counts people.</span>
+c079 <i>📖</i><span>Read your logbook before you talk.</span>
+c080 <i>🤔</i><span>Not sure? Vote Skip.</span>
+c081 For pirates
+c082 <i>🎭</i><span>Pretend to do jobs.</span>
+c083 <i>👀</i><span>Only catch someone who is alone.</span>
+c084 <i>🌫️</i><span>Use the fog to hide.</span>
+c085 <i>😇</i><span>Stay calm in the meeting!</span>
+c086 At the end, the TV shows who was who. To play again, tap <b>Play again</b>.
+c087 🏆 The most important thing: <b>have fun</b>, and laugh together at the pirates' fibs at the end!
+c088 👩‍🏫 For grown-ups: how to start the game
+c089 On Chromecast or Google TV
+c090 On an <b>Android</b> phone, on the same Wi-Fi network as the TV, open the <b>Who Put Out the Lighthouse?</b> app (Google Play) or, in <b>Chrome</b>:<br><b style="font-size:9.5pt;word-break:break-all">cmmleite22-beep.github.io/ecos-de-sagres/luz/comando/</b>
+c091 Type a name and tap <b>Connect to Chromecast</b>. Choose the TV.
+c092 The children join with the QR code on the TV (it works on iPhone too).
+c093 When everyone is in the waiting room, tap <b>Start</b>.
+c094 Manuals
+c095 This manual and the full manual can be downloaded in the game, under <b>📖 Manual</b>, in 7 languages.
+c096 Tips for children
+c097 Start with <b>1 pirate</b> and <b>3 or 4 jobs</b> per person.
+c098 Set the discussion time to <b>90 s or 2 min</b>, so everyone gets to talk.
+c099 Turn on <b>Reveal the role of whoever leaves</b>, so they know if they got it right.
+c100 Not many players? Choose <b>Bot players</b> (🤖) in the waiting room.
+c101 Explain that lying is part of the game, but only during the game. 😉
+c102 Waiting room: the rules chosen by the host.
+c103 The TV in the waiting room, with the code to join.

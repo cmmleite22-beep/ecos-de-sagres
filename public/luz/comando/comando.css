@@ -157,3 +157,9 @@ summary { font-weight: 800; cursor: pointer; }
 .role-mini { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; background: #f4ead2; color: #1b1712; border-radius: 16px; padding: 12px; }
 .role-mini .r-emoji { font-size: 2.6rem; }
 .role-mini .r-name { font-size: 1.6rem; }
+
+/* manuais em PDF (ecrã de entrada) */
+#manuais { margin-top: 4vh; text-align: center; }
+#manuais summary { display: inline-block; cursor: pointer; color: var(--lamp); font-weight: 700; padding: .5em 1em; border: 1px solid rgba(255,214,107,.4); border-radius: 2em; list-style: none; }
+#manuais summary::-webkit-details-marker { display: none; }
+#manuais .man { display: block; margin: .8em auto 0; max-width: 20em; padding: .7em 1em; border-radius: .8em; background: rgba(255,255,255,.08); color: #fff; text-decoration: none; font-weight: 600; }

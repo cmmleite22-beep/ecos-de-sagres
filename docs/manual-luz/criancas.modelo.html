@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<title>{{c001}}</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bree+Serif&family=Nunito:wght@400;600;800;900&display=swap">
+<style>
+@page { size: A4; margin: 0; }
+:root { --lamp: #ffd66b; --amber: #8a5a00; --ink: #1d1a15; --paper: #fff8e6; --sea: #0b1a36; --red: #c62f25; --blue: #1673b8; --green: #23894c; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: Nunito, sans-serif; color: var(--ink); font-size: 14pt; line-height: 1.45; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.page { width: 210mm; height: 297mm; padding: 15mm 16mm 14mm; position: relative; overflow: hidden; page-break-after: always; background: var(--paper); }
+.page:last-child { page-break-after: auto; }
+.num { position: absolute; bottom: 7mm; right: 16mm; width: 10mm; height: 10mm; border-radius: 50%; background: var(--lamp); text-align: center; line-height: 10mm; font-weight: 900; font-size: 11pt; color: var(--sea); }
+h1, h2, h3 { font-family: 'Bree Serif', Georgia, serif; font-weight: 400; }
+h2 { font-size: 30pt; color: var(--sea); line-height: 1.1; margin-bottom: 4mm; }
+h2 .e { font-size: 34pt; margin-right: 2mm; }
+h3 { font-size: 18pt; color: var(--amber); margin: 3mm 0 1.5mm; }
+p { margin-bottom: 2.5mm; }
+b { font-weight: 900; }
+.f { color: var(--blue); font-weight: 900; } .p { color: var(--red); font-weight: 900; }
+.row { display: flex; gap: 6mm; align-items: center; }
+.col { flex: 1; min-width: 0; }
+.tv img { width: 100%; border-radius: 4mm; display: block; border: 1.2mm solid #222; box-shadow: 0 1.5mm 4mm rgba(0,0,0,.25); }
+.phone { width: 52mm; flex: none; }
+.phone img { width: 100%; display: block; border-radius: 5mm; border: 1.6mm solid #1a1a1a; box-shadow: 0 1.5mm 4mm rgba(0,0,0,.25); }
+.phone.s { width: 44mm; }
+.cut img { object-fit: cover; object-position: top; }
+.bubble { background: #fff; border-radius: 6mm; padding: 4mm 6mm; margin-bottom: 4mm; border: .8mm solid #f0dfb0; }
+.bubble.blue { border-color: #9cc8ea; background: #eef6fd; } .bubble.red { border-color: #f0a9a3; background: #fdeeed; } .bubble.green { border-color: #9ed3b2; background: #edf8f1; }
+.big { font-size: 17pt; }
+.steps { list-style: none; counter-reset: s; }
+.steps li { counter-increment: s; position: relative; padding-left: 13mm; margin-bottom: 3.5mm; min-height: 9mm; }
+.steps li::before { content: counter(s); position: absolute; left: 0; top: -.5mm; width: 9.5mm; height: 9.5mm; border-radius: 50%; background: var(--sea); color: var(--lamp); font-weight: 900; text-align: center; line-height: 9.5mm; font-size: 14pt; }
+.icons { list-style: none; }
+.icons li { display: flex; gap: 3mm; margin-bottom: 2.5mm; align-items: flex-start; }
+.icons li i { font-style: normal; font-size: 18pt; line-height: 1.2; width: 10mm; flex: none; text-align: center; }
+.star { background: var(--sea); color: #fff; border-radius: 6mm; padding: 4mm 6mm; font-size: 14pt; margin-bottom: 4mm; }
+.star b { color: var(--lamp); }
+.cap { font-size: 10.5pt; color: #6b6150; margin-top: 1.5mm; text-align: center; }
+/* capa */
+.cover { background: radial-gradient(ellipse at 78% 8%, rgba(255,214,107,.4), transparent 45%), linear-gradient(#08142b, #0b1f45 60%, #0e2a55); color: #fff; text-align: center; padding-top: 24mm; }
+.cover h1 { font-size: 46pt; color: var(--lamp); text-shadow: 0 0 6mm rgba(255,214,107,.55), 0 1.2mm 0 #6b4d10; line-height: 1; }
+.cover .sub { font-size: 19pt; margin-top: 5mm; }
+.cover .kind { display: inline-block; margin-top: 8mm; background: var(--lamp); color: var(--sea); border-radius: 10mm; padding: 2mm 8mm; font-size: 15pt; font-weight: 900; }
+.cover .pic { margin: 12mm 16mm 0; }
+.cover .pic img { width: 100%; border-radius: 4mm; box-shadow: 0 3mm 10mm rgba(0,0,0,.6); }
+.cover .teams { display: flex; gap: 6mm; margin: 11mm 16mm 0; }
+.cover .teams div { flex: 1; border-radius: 6mm; padding: 4mm; font-size: 14pt; }
+.cover .teams .tf { background: rgba(22,115,184,.35); } .cover .teams .tp { background: rgba(198,47,37,.4); }
+.cover .teams span { display: block; font-size: 30pt; }
+.adult { font-size: 11pt; }
+.adult h2 { font-size: 22pt; }
+.adult h3 { font-size: 14pt; }
+</style>
+</head>
+<body>
+
+<!-- CAPA -->
+<section class="page cover">
+  <h1>{{c002}}</h1>
+  <p class="sub">{{c003}}</p>
+  {{c004}}
+  <div class="pic"><img src="img/tv-ilha.jpg"></div>
+  <div class="teams">
+    <div class="tf">{{c005}}</div>
+    <div class="tp">{{c006}}</div>
+  </div>
+</section>
+
+<!-- A HISTÓRIA -->
+<section class="page">
+  <h2>{{c007}}</h2>
+  <p class="big">{{c008}}</p>
+  <p class="big">{{c009}}</p>
+  <div class="row" style="margin:5mm 0">
+    <div class="col bubble blue">
+      <h3 class="f" style="margin-top:0">{{c010}}</h3>
+      <p>{{c011}}</p>
+      <p style="margin:0">{{c012}}</p>
+    </div>
+    <div class="col bubble red">
+      <h3 class="p" style="margin-top:0">{{c013}}</h3>
+      <p>{{c014}}</p>
+      <p style="margin:0">{{c015}}</p>
+    </div>
+  </div>
+  <div class="star big">{{c016}}</div>
+  <h3>{{c017}}</h3>
+  <ul class="icons">
+    <li>{{c018}}</li>
+    <li>{{c019}}</li>
+    <li>{{c020}}</li>
+  </ul>
+  <div class="tv" style="width:78%;margin:4mm auto 0"><img src="img/tv-papeis.jpg"><p class="cap">{{c021}}</p></div>
+  <span class="num">2</span>
+</section>
+
+<!-- QUEM SOU EU -->
+<section class="page">
+  <h2>{{c022}}</h2>
+  <p class="big">{{c023}}</p>
+  <ol class="steps big">
+    <li>{{c024}}</li>
+    <li>{{c025}}</li>
+    <li>{{c026}}</li>
+  </ol>
+  <div class="row" style="justify-content:center;gap:12mm;margin:5mm 0">
+    <div class="phone" style="width:66mm"><img src="img/telemovel-papel-faroleiro.jpg"><p class="cap">{{c027}}</p></div>
+    <div class="phone" style="width:66mm"><img src="img/telemovel-papel-pirata.jpg"><p class="cap">{{c028}}</p></div>
+  </div>
+  <div class="star">{{c029}}</div>
+  <span class="num">3</span>
+</section>
+
+<!-- FAROLEIROS -->
+<section class="page">
+  <h2>{{c030}}</h2>
+  <div class="row" style="align-items:flex-start">
+    <div class="col">
+      <h3 style="margin-top:0">{{c031}}</h3>
+      <p>{{c032}}</p>
+      <p>{{c033}}</p>
+      <h3>{{c034}}</h3>
+      <p>{{c035}}</p>
+      <p>{{c036}}</p>
+      <div class="bubble green">{{c037}}</div>
+    </div>
+    <div class="phone"><img src="img/telemovel-tarefa-a-dois.jpg"><p class="cap">{{c038}}</p></div>
+  </div>
+  <div class="row" style="align-items:flex-start;margin-top:2mm">
+    <div class="phone s cut"><img src="img/telemovel-tarefa-taps.jpg" style="height:60mm"><p class="cap">{{c039}}</p></div>
+    <div class="col">
+      <div class="bubble">
+        <h3 style="margin-top:0">{{c040}}</h3>
+        <p>{{c041}}</p>
+        <p style="margin:0">{{c042}}</p>
+      </div>
+    </div>
+  </div>
+  <span class="num">4</span>
+</section>
+
+<!-- PIRATAS -->
+<section class="page">
+  <h2>{{c043}}</h2>
+  <div class="row" style="align-items:flex-start">
+    <div class="col">
+      <p class="big">{{c044}}</p>
+      <h3>{{c045}}</h3>
+      <p>{{c046}}</p>
+      <ul class="icons">
+        <li>{{c047}}</li>
+        <li>{{c048}}</li>
+        <li>{{c049}}</li>
+        <li>{{c050}}</li>
+      </ul>
+    </div>
+    <div class="phone s"><img src="img/telemovel-mochila-pirata.jpg" style="height:80mm;object-fit:cover;object-position:top"><p class="cap">{{c051}}</p></div>
+  </div>
+  <h3>{{c052}}</h3>
+  <p>{{c053}}</p>
+  <div class="bubble red">{{c054}}</div>
+  <div class="tv" style="width:64%;margin:2mm auto 0"><img src="img/tv-apagao.jpg"><p class="cap">{{c055}}</p></div>
+  <span class="num">5</span>
+</section>
+
+<!-- GAIVOTAS E BONÉS -->
+<section class="page">
+  <h2>{{c056}}</h2>
+  <div class="row" style="align-items:flex-start">
+    <div class="phone"><img src="img/telemovel-gaivota.jpg" style="height:96mm;object-fit:cover;object-position:top"><p class="cap">{{c057}}</p></div>
+    <div class="col">
+      <h3 style="margin-top:0">{{c058}}</h3>
+      <p>{{c059}}</p>
+      <p>{{c060}}</p>
+      <p>{{c061}}</p>
+    </div>
+  </div>
+  <div class="row" style="align-items:flex-start;margin-top:4mm">
+    <div class="col">
+      <h3 style="margin-top:0">{{c062}}</h3>
+      <p>{{c063}}</p>
+      <h3>{{c064}}</h3>
+      <p>{{c065}}</p>
+    </div>
+    <div class="phone"><img src="img/telemovel-bone.jpg" style="height:96mm;object-fit:cover;object-position:top"><p class="cap">{{c066}}</p></div>
+  </div>
+  <span class="num">6</span>
+</section>
+
+<!-- REUNIÃO -->
+<section class="page">
+  <h2>{{c067}}</h2>
+  <p class="big">{{c068}}</p>
+  <div class="tv" style="margin:3mm 0 4mm"><img src="img/tv-reuniao.jpg"></div>
+  <div class="row" style="align-items:flex-start">
+    <div class="col">
+      <h3 style="margin-top:0">{{c069}}</h3>
+      <p>{{c070}}</p>
+      <h3>{{c071}}</h3>
+      <p>{{c072}}</p>
+      <p>{{c073}}</p>
+    </div>
+    <div class="phone s"><img src="img/telemovel-votar.jpg"><p class="cap">{{c074}}</p></div>
+  </div>
+  <span class="num">7</span>
+</section>
+
+<!-- DICAS -->
+<section class="page">
+  <h2>{{c075}}</h2>
+  <div class="row" style="align-items:flex-start">
+    <div class="col bubble blue">
+      <h3 class="f" style="margin-top:0">{{c076}}</h3>
+      <ul class="icons">
+        <li>{{c077}}</li>
+        <li>{{c078}}</li>
+        <li>{{c079}}</li>
+        <li>{{c080}}</li>
+      </ul>
+    </div>
+    <div class="col bubble red">
+      <h3 class="p" style="margin-top:0">{{c081}}</h3>
+      <ul class="icons">
+        <li>{{c082}}</li>
+        <li>{{c083}}</li>
+        <li>{{c084}}</li>
+        <li>{{c085}}</li>
+      </ul>
+    </div>
+  </div>
+  <div class="tv" style="width:80%;margin:4mm auto"><img src="img/tv-fim.jpg"><p class="cap">{{c086}}</p></div>
+  <div class="star" style="text-align:center">{{c087}}</div>
+  <span class="num">8</span>
+</section>
+
+<!-- PARA OS ADULTOS -->
+<section class="page adult">
+  <h2>{{c088}}</h2>
+  <div class="row" style="align-items:flex-start">
+    <div class="col">
+      <h3 style="margin-top:0">{{c089}}</h3>
+      <ol class="steps">
+        <li>{{c090}}</li>
+        <li>{{c091}}</li>
+        <li>{{c092}}</li>
+        <li>{{c093}}</li>
+      </ol>
+      <h3>{{c094}}</h3>
+      <p>{{c095}}</p>
+      <h3>{{c096}}</h3>
+      <ul style="margin-left:5mm">
+        <li>{{c097}}</li>
+        <li>{{c098}}</li>
+        <li>{{c099}}</li>
+        <li>{{c100}}</li>
+        <li>{{c101}}</li>
+      </ul>
+    </div>
+    <div class="phone s"><img src="img/telemovel-sala-bots.jpg" style="height:100mm;object-fit:cover;object-position:top"><p class="cap">{{c102}}</p></div>
+  </div>
+  <div class="tv" style="width:78%;margin:4mm auto 0"><img src="img/tv-sala.jpg"><p class="cap">{{c103}}</p></div>
+  <span class="num">9</span>
+</section>
+
+</body>
+</html>

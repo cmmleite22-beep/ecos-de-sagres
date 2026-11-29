@@ -1,0 +1,103 @@
+c001 ¿Quién Apagó el Faro? — Manual para niños
+c002 ¿Quién Apagó el Faro?
+c003 Un juego de detectives en una isla con un faro 🏝️
+c004 <span class="kind">Manual para niños</span>
+c005 <span>🧑‍✈️</span><b>Fareros</b><br>mantienen la luz encendida
+c006 <span>🏴‍☠️</span><b>Piratas</b><br>quieren apagarla
+c007 <span class="e">🌙</span>La historia
+c008 Es de noche y hay mucha niebla en una pequeña isla de las Azores.
+c009 En lo alto de la isla hay un <b>faro</b>. La luz del faro enseña el camino a los barcos, para que no choquen contra las rocas.
+c010 🧑‍✈️ Los fareros
+c011 Quieren que la luz <b>siga encendida</b>.
+c012 Hacen pequeños trabajos en la isla.
+c013 🏴‍☠️ Los piratas
+c014 Quieren <b>apagar la luz</b>.
+c015 ¡Van disfrazados de fareros!
+c016 🤫 El gran secreto: <b>nadie sabe quiénes son los piratas.</b><br>¡Tendréis que descubrirlo, como auténticos detectives!
+c017 ¿Qué necesitamos?
+c018 <i>📺</i><span>Una <b>tele</b>. Todos la miran.</span>
+c019 <i>📱</i><span>Un <b>móvil</b> para cada jugador. Es <b>secreto</b>: ¡no dejes que nadie lo mire!</span>
+c020 <i>👨‍👩‍👧‍👦</i><span>De <b>4 a 10 jugadores</b>. Un adulto ayuda a poner el juego (mira la última página).</span>
+c021 Cuando empieza el juego, la tele dice cuántos piratas hay… ¡pero no quiénes son!
+c022 <span class="e">🃏</span>¿Quién soy?
+c023 Al principio, tu móvil muestra una tarjeta. Te dice si eres <span class="f">farero</span> o <span class="p">pirata</span>.
+c024 Tapa la pantalla con la mano. ¡Nadie puede verla!
+c025 <b>Aprieta con el dedo</b> la tarjeta y no lo quites.
+c026 Lee tu papel y <b>quita el dedo</b>. ¡Listo, otra vez escondido!
+c027 Si ves esto, eres farero.
+c028 Si ves esto, ¡eres pirata!
+c029 🤐 <b>¡No le digas a nadie lo que te ha tocado!</b> Ni con muecas. Ese es el secreto del juego.
+c030 <span class="e">🧑‍✈️</span>Si eres farero
+c031 Pasear por la isla
+c032 En tu móvil hay un <b>mapa</b>. Toca un sitio <b>al lado</b> del tuyo para ir allí.
+c033 Los puntitos amarillos muestran dónde tienes trabajos que hacer.
+c034 Hacer trabajos
+c035 Cuando llegas, aparece un botón. Tócalo y juega un <b>juego rapidito</b>: regar las plantas, bombear agua, girar una rueda…
+c036 Cada trabajo que haces llena la <b>barra del faro</b> en la tele. 💡
+c037 <b>🎉 Ganas cuando:</b><br>la barra del faro se llena,<br>o cuando atrapan a todos los piratas.
+c038 El mapa y la lista de tus trabajos.
+c039 Un trabajo rapidito en el móvil.
+c040 🤝 Trabajos de dos
+c041 Algunos trabajos necesitan <b>dos amigos</b>, como izar el bote. Los dos aprietan el botón <b>a la vez</b> y no quitan el dedo.
+c042 La tele dice vuestros nombres. ¡Así todos saben que estabais juntos!
+c043 <span class="e">🏴‍☠️</span>Si eres pirata
+c044 ¡Haz como si fueras farero! Pasea por la isla y finge que trabajas. (Tus trabajos no llenan la barra.)
+c045 🎒 La mochila secreta
+c046 Toca la mochila, arriba. Dentro hay trucos de pirata:
+c047 <i>🚨</i><span><b>Apagar el faro.</b> ¡Los fareros tienen que correr al Faro y a la Radio para encenderlo otra vez!</span>
+c048 <i>🌫️</i><span><b>Llamar a la niebla.</b> Durante un ratito, nadie ve los nombres.</span>
+c049 <i>🔒</i><span><b>Cerrar un sitio.</b> Nadie entra ni sale.</span>
+c050 <i>🕳️</i><span><b>Trampillas.</b> Pasadizos secretos para escapar deprisa.</span>
+c051 La mochila del pirata.
+c052 Atrapar a un farero
+c053 Cuando estás <b>a solas</b> con un farero, toca su nombre y elige <b>Atrapar</b>. Pero cuidado: ¡si alguien te ve, se lo contará a todos!
+c054 <b>🏴‍☠️ Ganas cuando:</b> hay tantos piratas como fareros, o cuando el faro está apagado demasiado tiempo y el barco choca contra las rocas.
+c055 ¡Se ha apagado el faro! La tele se pone roja. ¡Fareros, corred al Faro y a la Radio!
+c056 <span class="e">🕊️</span>Gaviotas y gorras
+c057 ¿Te han atrapado? Ahora eres una gaviota.
+c058 Si te atrapan
+c059 ¡No pasa nada! Te conviertes en <b>gaviota</b>. 🕊️
+c060 Las gaviotas siguen volando y haciendo trabajos para ayudar. Pero nadie las ve, y <b>no pueden hablar ni votar</b>. ¡Chist!
+c061 En el sitio donde te atraparon queda tu <b>gorra</b> en el suelo. 🧢
+c062 ¿Has encontrado una gorra?
+c063 ¡Toca <b>Dar la alarma</b>! Todos paran para una reunión.
+c064 🔔 La campana
+c065 En la <b>Plaza de la Campana</b> puedes tocar la campana para llamar a todos. ¡Solo puedes hacerlo <b>una vez</b> en cada partida!
+c066 Una gorra en la Cueva: ¡da la alarma!
+c067 <span class="e">🕵️</span>¡Hora de ser detective!
+c068 En la reunión, la tele muestra <b>pistas</b>: dónde y cuándo cayó la gorra, y cuántas personas vio la luz del faro en cada sitio.
+c069 💬 Hablad
+c070 ¿Dónde estabas? ¿A quién viste? Tu móvil tiene un <b>diario</b> que lo recuerda todo por ti.
+c071 🗳️ Votad
+c072 Cada uno toca el nombre de quien cree que es pirata. Quien tenga más votos se queda solo en el islote. ⛵
+c073 ¿No estás seguro? Toca <b>Saltar</b>.
+c074 Votar en el móvil.
+c075 <span class="e">⭐</span>Trucos de detective
+c076 Para fareros
+c077 <i>👫</i><span>Id con un amigo.</span>
+c078 <i>🔦</i><span>Mirad la luz del faro en la tele: cuenta a las personas.</span>
+c079 <i>📖</i><span>Leed el diario antes de hablar.</span>
+c080 <i>🤔</i><span>Si dudáis, votad Saltar.</span>
+c081 Para piratas
+c082 <i>🎭</i><span>Haz como que trabajas.</span>
+c083 <i>👀</i><span>Atrapa solo a quien está solo.</span>
+c084 <i>🌫️</i><span>Usa la niebla para esconderte.</span>
+c085 <i>😇</i><span>¡En la reunión, mantén la calma!</span>
+c086 Al final, la tele muestra quién era quién. Para jugar otra vez, tocad <b>Jugar otra vez</b>.
+c087 🏆 Lo más importante: <b>divertirse</b>, ¡y al final reírse juntos de las mentiras de los piratas!
+c088 👩‍🏫 Para los adultos: cómo poner el juego
+c089 En Chromecast o Google TV
+c090 En un móvil <b>Android</b>, en la misma red wifi que la tele, abrir la app <b>¿Quién Apagó el Faro?</b> (Google Play) o, en <b>Chrome</b>:<br><b style="font-size:9.5pt;word-break:break-all">cmmleite22-beep.github.io/ecos-de-sagres/luz/comando/</b>
+c091 Escribir el nombre y tocar <b>Conectar al Chromecast</b>. Elegir la tele.
+c092 Los niños entran con el código QR que aparece en la tele (también funciona en iPhone).
+c093 Cuando estén todos en la sala de espera, tocar <b>Empezar</b>.
+c094 Manuales
+c095 Este manual y el manual completo se descargan en el juego, en <b>📖 Manual</b>, en 7 idiomas.
+c096 Sugerencias para niños
+c097 Empezad con <b>1 pirata</b> y <b>3 o 4 trabajos</b> por persona.
+c098 Poned el tiempo de discusión en <b>90 s o 2 min</b>, para que todos hablen.
+c099 Activad <b>Revelar el papel de quien sale</b>, para que sepan si han acertado.
+c100 ¿Pocos jugadores? Elegid <b>Jugadores automáticos</b> (🤖) en la sala de espera.
+c101 Explicad que mentir forma parte del juego, pero solo durante el juego. 😉
+c102 Sala de espera: las reglas elegidas por el jefe.
+c103 La tele en la sala de espera, con el código para entrar.

@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<title>Quem Apagou o Farol? — Manual de instruções</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bree+Serif&family=Nunito:wght@400;600;800&display=swap">
+<style>
+@page { size: A4; margin: 0; }
+:root { --lamp: #ffd66b; --amber: #8a5a00; --ink: #1d1a15; --paper: #f7f0de; --sea: #0b1a36; --red: #b3261e; --blue: #0d6aa8; --green: #1f7a44; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: Nunito, sans-serif; color: var(--ink); font-size: 10.6pt; line-height: 1.45; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.page { width: 210mm; height: 297mm; padding: 16mm 17mm 14mm; position: relative; overflow: hidden; page-break-after: always; background: var(--paper); }
+.page:last-child { page-break-after: auto; }
+.foot { position: absolute; bottom: 7mm; left: 17mm; right: 17mm; display: flex; justify-content: space-between; font-size: 8pt; color: #8b7f68; border-top: .3mm solid #e0d3b5; padding-top: 2mm; }
+h1, h2, h3, .serif { font-family: 'Bree Serif', Georgia, serif; font-weight: 400; }
+h2 { font-size: 24pt; color: var(--sea); line-height: 1.1; margin-bottom: 1mm; }
+h2 .n { display: inline-block; background: var(--lamp); color: var(--sea); border-radius: 50%; width: 11mm; height: 11mm; text-align: center; line-height: 11mm; font-size: 17pt; margin-right: 3mm; vertical-align: 1mm; }
+.lead { font-size: 12pt; color: #4b4436; margin-bottom: 5mm; }
+h3 { font-size: 14pt; color: var(--amber); margin: 4mm 0 1.5mm; }
+p { margin-bottom: 2mm; }
+ul, ol { margin: 0 0 2.5mm 5mm; } li { margin-bottom: 1mm; }
+b { font-weight: 800; }
+.f { color: var(--blue); font-weight: 800; } .p { color: var(--red); font-weight: 800; }
+.row { display: flex; gap: 6mm; align-items: flex-start; }
+.col { flex: 1; min-width: 0; }
+figure { margin: 0 0 3mm; }
+figcaption { font-size: 8.6pt; color: #6b6150; margin-top: 1.2mm; line-height: 1.3; }
+.tv img { width: 100%; border-radius: 2.5mm; display: block; box-shadow: 0 1mm 3mm rgba(0,0,0,.25); border: .8mm solid #222; }
+.phone { width: 50mm; flex: none; }
+.phone img { width: 100%; display: block; border-radius: 4mm; border: 1.4mm solid #1a1a1a; box-shadow: 0 1mm 3mm rgba(0,0,0,.25); }
+.phone.s { width: 43mm; }
+.tv.narrow { width: 74%; margin-left: auto; margin-right: auto; }
+.phone.crop img { height: 72mm; object-fit: cover; object-position: top; }
+.phone.crop2 img { height: 88mm; object-fit: cover; object-position: top; }
+.box { background: #fff; border-radius: 3mm; padding: 3.5mm 4.5mm; margin-bottom: 3.5mm; border-left: 1.6mm solid var(--lamp); }
+.box.blue { border-color: var(--blue); } .box.red { border-color: var(--red); } .box.green { border-color: var(--green); }
+.box h4 { font-family: 'Bree Serif', serif; font-weight: 400; font-size: 12pt; margin-bottom: 1mm; }
+.tip { background: var(--sea); color: #fff; border-radius: 3mm; padding: 3mm 4.5mm; margin-bottom: 3.5mm; font-size: 10pt; }
+.tip b { color: var(--lamp); }
+table { width: 100%; border-collapse: collapse; font-size: 9.6pt; margin-bottom: 3mm; background: #fff; border-radius: 2mm; overflow: hidden; }
+th { background: var(--sea); color: #fff; text-align: left; padding: 1.6mm 2.5mm; font-weight: 800; }
+td { padding: 1.5mm 2.5mm; border-bottom: .3mm solid #eee3c8; vertical-align: top; }
+tr:last-child td { border-bottom: 0; }
+.steps { counter-reset: s; list-style: none; margin-left: 0; }
+.steps li { counter-increment: s; position: relative; padding-left: 9mm; margin-bottom: 2mm; }
+.steps li::before { content: counter(s); position: absolute; left: 0; top: -.3mm; width: 6.4mm; height: 6.4mm; border-radius: 50%; background: var(--sea); color: var(--lamp); font-weight: 800; text-align: center; line-height: 6.4mm; font-size: 9pt; }
+.chip { display: inline-block; background: var(--lamp); border-radius: 3mm; padding: 0 2mm; font-weight: 800; font-size: 9pt; }
+
+/* capa */
+.cover { background: radial-gradient(ellipse at 78% 8%, rgba(255,214,107,.35), transparent 45%), linear-gradient(#08142b, #0b1f45 60%, #0e2a55); color: #fff; padding: 0; }
+.cover .top { padding: 26mm 17mm 0; text-align: center; }
+.cover h1 { font-size: 46pt; color: var(--lamp); text-shadow: 0 0 6mm rgba(255,214,107,.55), 0 1.2mm 0 #6b4d10; line-height: 1; }
+.cover .sub { font-size: 15pt; margin-top: 4mm; opacity: .92; }
+.cover .kind { display: inline-block; margin-top: 7mm; border: .4mm solid rgba(255,214,107,.6); border-radius: 10mm; padding: 1.5mm 6mm; font-size: 11pt; letter-spacing: .3mm; color: var(--lamp); text-transform: uppercase; font-weight: 800; }
+.cover .pic { margin: 12mm 17mm 0; }
+.cover .pic img { width: 100%; border-radius: 3mm; box-shadow: 0 3mm 10mm rgba(0,0,0,.6); border: .8mm solid rgba(255,255,255,.15); }
+.cover .facts { display: flex; justify-content: center; gap: 4mm; margin: 11mm 17mm 0; }
+.cover .facts div { flex: 1; background: rgba(255,255,255,.08); border-radius: 3mm; padding: 3mm 2mm; text-align: center; font-size: 9.5pt; }
+.cover .facts b { display: block; font-family: 'Bree Serif', serif; font-weight: 400; font-size: 17pt; color: var(--lamp); }
+.cover .bottom { position: absolute; bottom: 11mm; left: 0; right: 0; text-align: center; font-size: 10pt; opacity: .7; }
+.toc { columns: 2; column-gap: 8mm; list-style: none; margin: 0; font-size: 10.5pt; }
+.toc li { break-inside: avoid; display: flex; gap: 2mm; margin-bottom: 1.4mm; }
+.toc li span { flex: 1; border-bottom: .4mm dotted #c9b98f; margin-bottom: 1.4mm; }
+</style>
+</head>
+<body>
+
+<!-- ============ CAPA ============ -->
+<section class="page cover">
+  <div class="top">
+    <h1>Quem Apagou o Farol?</h1>
+    <p class="sub">Há piratas entre os faroleiros. Descubram-nos antes que apaguem o farol.</p>
+    <span class="kind">Manual de instruções</span>
+  </div>
+  <div class="pic"><img src="img/tv-ilha.jpg"></div>
+  <div class="facts">
+    <div><b>4 a 10</b>jogadores</div>
+    <div><b>15–25</b>minutos</div>
+    <div><b>8+</b>anos</div>
+    <div><b>TV + 📱</b>um telemóvel cada</div>
+  </div>
+  <p class="bottom">Jogo de dedução social para jogar na mesma sala, com o Chromecast ou a Google TV</p>
+</section>
+
+<!-- ============ 1. O JOGO ============ -->
+<section class="page">
+  <h2><span class="n">1</span>O jogo numa página</h2>
+  <p class="lead">Noite de nevoeiro no Ilhéu da Bruma, nos Açores. O farol tem de ficar aceso para o navio passar ao largo das rochas. Mas há quem queira vê-lo encalhar…</p>
+
+  <div class="row">
+    <div class="col">
+      <div class="box blue">
+        <h4 class="f">🧑‍✈️ Faroleiros</h4>
+        <p>São a maioria. Andam pela ilha e fazem pequenas <b>tarefas</b> no telemóvel. Cada tarefa feita enche a barra do farol na TV.</p>
+        <p style="margin:0"><b>Ganham</b> quando a barra do farol fica cheia, ou quando todos os piratas forem deixados no ilhéu.</p>
+      </div>
+    </div>
+    <div class="col">
+      <div class="box red">
+        <h4 class="p">🏴‍☠️ Piratas</h4>
+        <p>Estão disfarçados de faroleiros. Fingem fazer tarefas, <b>sabotam</b> o farol e <b>apanham</b> faroleiros quando ninguém está a ver.</p>
+        <p style="margin:0"><b>Ganham</b> quando ficam tantos piratas como faroleiros, ou se o navio encalhar porque o farol ficou apagado.</p>
+      </div>
+    </div>
+  </div>
+
+  <h3>Como corre uma partida</h3>
+  <ol class="steps">
+    <li><b>Papéis secretos.</b> Cada um vê no telemóvel, às escondidas, se é faroleiro ou pirata.</li>
+    <li><b>A noite.</b> Toda a gente anda de sala em sala e faz tarefas. A TV mostra a ilha e o feixe do farol, que vai revelando quantas pessoas estão em cada sítio.</li>
+    <li><b>Alguém desaparece.</b> Quem é apanhado vira <b>gaivota</b> e deixa o <b>boné</b> caído no chão.</li>
+    <li><b>Reunião.</b> Quem encontra o boné dá o alarme (ou alguém toca o sino). A TV mostra as pistas e todos discutem em voz alta.</li>
+    <li><b>Votação.</b> Cada um vota no telemóvel em quem acha que é pirata. O mais votado fica no ilhéu.</li>
+    <li>A noite continua até uma das equipas ganhar.</li>
+  </ol>
+
+  <h3>O que é preciso</h3>
+  <div class="row">
+    <div class="col">
+      <ul>
+        <li>Uma <b>TV com Chromecast ou Google TV</b>.</li>
+        <li>Um <b>telemóvel por pessoa</b>, ligado à mesma rede Wi-Fi da TV. Para ligar ao Chromecast usa-se o <b>Chrome num telemóvel Android</b>.</li>
+        <li>De 4 a 10 pessoas na mesma sala. Para experimentar sozinho, ver os <b>jogadores automáticos</b> na página 4.</li>
+      </ul>
+    </div>
+    <div class="col">
+      <div class="tip">A <b>TV é pública</b>: mostra o mapa, as pistas, os votos e os resultados.<br>O <b>telemóvel é secreto</b>: o teu papel, as tuas tarefas e o teu diário. Não o mostres a ninguém!</div>
+    </div>
+  </div>
+
+  <h3>Índice</h3>
+  <ul class="toc">
+    <li>1. O jogo numa página<span></span>2</li>
+    <li>2. Preparar o jogo<span></span>3</li>
+    <li>3. Papéis secretos<span></span>5</li>
+    <li>4. A noite: andar e fazer tarefas<span></span>6</li>
+    <li>5. O feixe do farol e o diário<span></span>7</li>
+    <li>6. Os piratas<span></span>8</li>
+    <li>7. Gaivotas, bonés e alarmes<span></span>9</li>
+    <li>8. Reunião e votação<span></span>10</li>
+    <li>9. Fim do jogo e dicas<span></span>11</li>
+    <li>10. Perguntas frequentes<span></span>12</li>
+  </ul>
+  <div class="foot"><span>Quem Apagou o Farol? · Manual de instruções</span><span class="num">2</span></div>
+</section>
+
+<!-- ============ 2. PREPARAR ============ -->
+<section class="page">
+  <h2><span class="n">2</span>Preparar o jogo</h2>
+  <p class="lead">Leva um minuto. Uma pessoa liga a TV ao jogo e as outras entram com o telemóvel.</p>
+
+  <div class="row">
+    <div class="col">
+      <h3 style="margin-top:0">Ligar ao Chromecast</h3>
+      <ol class="steps">
+        <li>No telemóvel Android, abre a app <b>Quem Apagou o Farol?</b> (Google Play) ou, no <b>Chrome</b>, a página do jogo:<br><span style="font-size:8.6pt;word-break:break-all;color:#4b4436">cmmleite22-beep.github.io/ecos-de-sagres/luz/comando/</span></li>
+        <li>Escolhe a língua e escreve <b>o teu nome</b>.</li>
+        <li>Toca em <b>Ligar ao Chromecast</b> e escolhe a tua TV. O jogo abre na TV.</li>
+        <li>Os outros jogadores com Android podem fazer o mesmo e escolher a mesma TV. Entram todos na mesma sala de espera.</li>
+      </ol>
+      <div class="tip">Sem a app? No Chrome, guarda a página no ecrã principal (<b>⋮ › Adicionar ao ecrã principal</b>). Fica como uma app.</div>
+      <h3>Com o código da sala</h3>
+      <p>Com o jogo aberto, a TV mostra um <b>código QR</b> e um <b>código de 4 letras</b>. Qualquer telemóvel, também o iPhone, pode ler o QR com a câmara, ou escrever o código, e tocar em <b>Entrar</b>.</p>
+    </div>
+    <div class="phone crop2"><figure><img src="img/telemovel-entrar.jpg"><figcaption>Ecrã de entrada no telemóvel.</figcaption></figure></div>
+  </div>
+
+  <figure class="tv" style="margin-top:2mm"><img src="img/tv-sala.jpg"><figcaption>A sala de espera na TV: o código para entrar, as regras em três frases e quem já chegou. A cor de cada jogador mantém-se o jogo todo.</figcaption></figure>
+  <div class="foot"><span>Quem Apagou o Farol? · Manual de instruções</span><span class="num">3</span></div>
+</section>
+
+<!-- ============ 2b. SALA DE ESPERA ============ -->
+<section class="page">
+  <h2 style="font-size:19pt">A sala de espera e as regras do chefe</h2>
+  <p class="lead">A primeira pessoa a entrar é o <span class="chip">chefe</span>. Só o chefe muda as regras, mas qualquer pessoa pode tocar em <b>Começar</b> quando houver pelo menos 4 jogadores.</p>
+  <div class="row">
+    <div class="col">
+      <table>
+        <tr><th>Opção</th><th>O que faz</th></tr>
+        <tr><td><b>Língua do jogo</b></td><td>Língua da TV. Cada telemóvel pode ter a sua: português, português do Brasil, inglês, espanhol, francês, alemão e chinês.</td></tr>
+        <tr><td><b>Jogadores automáticos</b></td><td>De 0 a 6 jogadores 🤖 para preencher lugares (ver abaixo).</td></tr>
+        <tr><td><b>Piratas</b></td><td>Automático: 1 pirata até 6 pessoas, 2 até 9 e 3 com 10. Ou escolhe-se 1, 2 ou 3.</td></tr>
+        <tr><td><b>Tarefas por pessoa</b></td><td>3, 4, 5, 6 ou 8. Mais tarefas, noite mais longa.</td></tr>
+        <tr><td><b>Tempo de discussão</b></td><td>30 s a 2 min de conversa antes de votar.</td></tr>
+        <tr><td><b>Tempo para votar</b></td><td>20 a 60 segundos.</td></tr>
+        <tr><td><b>Espera entre capturas</b></td><td>Quanto tempo um pirata espera até poder apanhar outra vez (15 a 45 s).</td></tr>
+        <tr><td><b>Revelar o papel de quem sai</b></td><td>A TV diz se quem foi votado era pirata ou não.</td></tr>
+        <tr><td><b>Vigia</b></td><td>Um faroleiro é o Vigia: vê no diário os nomes de quem o feixe ilumina.</td></tr>
+        <tr><td><b>Votos secretos</b></td><td>A TV não mostra quem votou em quem.</td></tr>
+      </table>
+    </div>
+    <div class="phone s crop2"><figure><img src="img/telemovel-sala.jpg"><figcaption>As regras no telemóvel do chefe.</figcaption></figure></div>
+  </div>
+
+  <div class="box green" style="margin-top:2mm">
+    <div class="row" style="align-items:center">
+      <div class="col">
+        <h4>🤖 Experimentar sozinho: jogadores automáticos</h4>
+        <p>Não tens 4 pessoas? Na sala de espera, escolhe <b>Jogadores automáticos (para experimentar)</b> e põe, por exemplo, <b>3</b>. Depois toca em <b>Começar</b>.</p>
+        <p>Os jogadores automáticos andam pela ilha, fazem tarefas, ajudam nas tarefas a dois, reparam o farol, dão o alarme quando encontram um boné e votam com base no que viram. Se um deles for o pirata, sabota e tenta apanhar-te quando estiveres sozinho.</p>
+        <p style="margin:0">Se chegar mais uma pessoa com a sala cheia, sai um jogador automático para lhe dar o lugar.</p>
+      </div>
+      <div class="phone s crop"><img src="img/telemovel-sala-bots.jpg"></div>
+    </div>
+  </div>
+  <div class="foot"><span>Quem Apagou o Farol? · Manual de instruções</span><span class="num">4</span></div>
+</section>
+
+<!-- ============ 3. PAPÉIS ============ -->
+<section class="page">
+  <h2><span class="n">3</span>Papéis secretos</h2>
+  <p class="lead">Quando o jogo começa, a TV diz quantos piratas há. Cada um descobre o seu papel no telemóvel, às escondidas.</p>
+  <figure class="tv narrow"><img src="img/tv-papeis.jpg"><figcaption>A TV anuncia quantos piratas há entre vós, mas não quem são.</figcaption></figure>
+  <div class="row" style="margin-top:3mm">
+    <div class="col">
+      <h3 style="margin-top:0">Como ver o papel</h3>
+      <ol class="steps">
+        <li>Tapa o ecrã com a mão e confirma que ninguém está a espreitar.</li>
+        <li><b>Mantém o dedo</b> em cima do cartão. O papel aparece.</li>
+        <li>Solta o dedo e o papel volta a ficar escondido.</li>
+      </ol>
+      <p>Tens cerca de 7 segundos antes de a noite começar. Podes voltar a ver o papel mais tarde, na mochila 🎒.</p>
+      <div class="box blue"><h4 class="f">Vigia</h4>Se a opção estiver ligada, um dos faroleiros é o <b>Vigia</b>: quando o feixe do farol passa, o diário dele mostra os <b>nomes</b> de quem lá está, e não só quantos são.</div>
+      <div class="box red"><h4 class="p">Mais de um pirata?</h4>Os piratas sabem quem são os outros piratas. Combinem com olhares, nunca em voz alta!</div>
+    </div>
+    <div class="phone s"><figure><img src="img/telemovel-papel-faroleiro.jpg"><figcaption>Faroleiro.</figcaption></figure></div>
+    <div class="phone s"><figure><img src="img/telemovel-papel-pirata.jpg"><figcaption>Pirata.</figcaption></figure></div>
+  </div>
+  <div class="foot"><span>Quem Apagou o Farol? · Manual de instruções</span><span class="num">5</span></div>
+</section>
+
+<!-- ============ 4. A NOITE ============ -->
+<section class="page">
+  <h2><span class="n">4</span>A noite: andar e fazer tarefas</h2>
+  <p class="lead">A ilha tem 10 sítios ligados por caminhos. Toda a gente começa no Largo do Sino.</p>
+  <div class="row">
+    <div class="phone s"><figure><img src="img/telemovel-tarefa-a-dois.jpg"><figcaption>O ecrã principal do telemóvel durante a noite.</figcaption></figure></div>
+    <div class="col">
+      <h3 style="margin-top:0">O ecrã do telemóvel</h3>
+      <ul>
+        <li><b>Em cima:</b> onde estás, a hora da noite e a barra do farol.</li>
+        <li><b>O mapa:</b> toca num sítio <b>vizinho</b> (ligado por um caminho) para ires para lá. A viagem demora uns segundos. As salas com um ponto amarelo têm tarefas tuas.</li>
+        <li><b>Aqui estão:</b> quem está contigo. Toca no nome de alguém para lhe acenar 👋.</li>
+        <li><b>Botões de ação:</b> aparecem quando há alguma coisa para fazer onde estás (uma tarefa, um boné, o sino…).</li>
+        <li><b>As minhas tarefas:</b> a lista, com o sítio de cada uma.</li>
+        <li><b>Diário de bordo:</b> o que viste, com horas (página 7).</li>
+      </ul>
+      <h3>As tarefas</h3>
+      <p>Vai ao sítio da tarefa e toca no botão dela. Abre-se um minijogo de 5 a 15 segundos, sempre com toques simples:</p>
+      <table>
+        <tr><th>Sítio</th><th>Tarefas</th></tr>
+        <tr><td>Farol</td><td>Polir a lente (esfregar)</td></tr>
+        <tr><td>Casa do Faroleiro</td><td>Acender o pavio · Arrumar as cartas náuticas</td></tr>
+        <tr><td>Rádio</td><td>Sintonizar o rádio · Repetir os sinais</td></tr>
+        <tr><td>Cais</td><td>Enrolar o cabo · <b>Içar o bote 🤝</b></td></tr>
+        <tr><td>Moinho</td><td>Moer o milho · <b>Virar as velas 🤝</b></td></tr>
+        <tr><td>Armazém · Cisterna</td><td>Remendar a rede · Bombear água</td></tr>
+        <tr><td>Horta · Gruta · Largo</td><td>Regar a horta · Apanhar conchas · Acender os lampiões</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="row" style="margin-top:1mm">
+    <div class="phone s" style="width:36mm"><figure><img src="img/telemovel-tarefa-taps.jpg" style="height:52mm;object-fit:cover;object-position:top"><figcaption>Um dos minijogos das tarefas.</figcaption></figure></div>
+    <div class="col">
+      <div class="box"><h4>🤝 Tarefas a dois</h4>
+        <p><b>Içar o bote</b> e <b>Virar as velas</b> precisam de duas pessoas no mesmo sítio. Uma começa, a outra toca em <b>Ajudar</b>, e as duas <b>mantêm o dedo</b> no botão ao mesmo tempo, durante uns segundos.</p>
+        <p style="margin:0">A TV anuncia os dois nomes. É um <b>álibi</b>… mas cuidado: um pirata também pode ajudar, só para parecer inocente!</p></div>
+      <div class="tip">As tarefas dos piratas são a fingir: não enchem a barra do farol. Um pirata pode «fazer» tarefas para disfarçar.</div>
+    </div>
+  </div>
+  <div class="foot"><span>Quem Apagou o Farol? · Manual de instruções</span><span class="num">6</span></div>
+</section>
+
+<!-- ============ 5. FEIXE E DIÁRIO ============ -->
+<section class="page">
+  <h2><span class="n">5</span>O feixe do farol e o diário</h2>
+  <p class="lead">É aqui que se apanham os piratas. A TV dá pistas a todos, e o telemóvel lembra-se do que tu viste.</p>
+  <figure class="tv narrow"><img src="img/tv-ilha.jpg"><figcaption>O feixe do farol roda e mostra quantos vultos há em cada sítio iluminado.</figcaption></figure>
+  <div class="row" style="margin-top:2mm">
+    <div class="col">
+      <h3 style="margin-top:0">O feixe do farol</h3>
+      <p>O feixe dá uma volta completa a cada 14 segundos. Quando passa por um sítio <b>ao ar livre</b>, a TV mostra <b>quantas pessoas</b> estão lá, mas não quem são.</p>
+      <p><b>Gruta, Armazém, Rádio e Farol</b> ficam às escuras: o feixe não os vê. São os sítios preferidos dos piratas…</p>
+      <h3>O que a TV mostra</h3>
+      <ul>
+        <li>A <b>barra do farol</b>, que enche com as tarefas dos faroleiros.</li>
+        <li>A <b>hora da noite</b> (21:00, 21:01…), igual em todos os telemóveis, para falarem das mesmas horas.</li>
+        <li>As <b>tarefas a dois</b> feitas, com os nomes.</li>
+        <li>As <b>sabotagens</b> e o tempo que falta para as resolver.</li>
+      </ul>
+    </div>
+    <div class="col">
+      <h3 style="margin-top:0">O diário de bordo</h3>
+      <p>Cada telemóvel guarda sozinho um diário com horas: onde estiveste, <b>quem chegou</b>, <b>quem saiu e para onde</b>, quem fez uma tarefa a dois contigo e quem <b>desapareceu por um alçapão</b>.</p>
+      <p>Nas reuniões, abre o diário e usa-o para dizer, por exemplo: «Às 21:02 o Miguel saiu do Moinho para a Gruta, e foi na Gruta que caiu o boné!»</p>
+      <div class="tip">O diário só regista o que <b>tu</b> viste. Os outros podem mentir sobre o deles… e um pirata também tem diário.</div>
+      <figure class="tv" style="margin-top:2mm"><img src="img/tv-alibi.jpg"><figcaption>A TV anuncia cada tarefa a dois feita, com os dois nomes.</figcaption></figure>
+    </div>
+  </div>
+  <div class="foot"><span>Quem Apagou o Farol? · Manual de instruções</span><span class="num">7</span></div>
+</section>
+
+<!-- ============ 6. PIRATAS ============ -->
+<section class="page">
+  <h2><span class="n">6</span>Os piratas</h2>
+  <p class="lead">O ecrã do pirata é igual ao dos outros. As ações secretas estão escondidas na <b>mochila 🎒</b> e no toque no nome de um jogador.</p>
+  <div class="row">
+    <div class="col">
+      <h3 style="margin-top:0">Apanhar um faroleiro</h3>
+      <p>Quando estás no mesmo sítio que um faroleiro, toca no nome dele em <b>Aqui estão</b> e escolhe <b>Apanhar</b>. Para os outros jogadores, esse toque serve só para acenar, por isso ninguém percebe o que estás a fazer.</p>
+      <p>Depois de apanhares alguém, tens de esperar uns segundos até poderes apanhar outra vez.</p>
+      <h3>Sabotar (na mochila)</h3>
+      <table>
+        <tr><th>Sabotagem</th><th>O que acontece</th></tr>
+        <tr><td><b>🚨 Apagar o farol</b></td><td>Os faroleiros têm 45 s para alguém reacender a lanterna no <b>Farol</b> e alguém avisar o navio no <b>Rádio</b>. Se falharem, o navio encalha e os piratas ganham.</td></tr>
+        <tr><td><b>🌫️ Chamar o nevoeiro</b></td><td>Durante 30 s os faroleiros só veem vultos, sem nomes, e o feixe não mostra nada.</td></tr>
+        <tr><td><b>🔒 Trancar</b></td><td>Um sítio à escolha fica 15 s sem se poder entrar nem sair.</td></tr>
+      </table>
+      <p>Depois de uma sabotagem é preciso esperar um pouco até poder fazer outra.</p>
+      <h3>Alçapões</h3>
+      <p>Só os piratas os usam. Há alçapões na <b>Gruta</b>, no <b>Moinho</b>, no <b>Cais</b> e na <b>Casa do Faroleiro</b>. Quem estiver na mesma sala vê-te desaparecer, e isso fica no diário dele!</p>
+    </div>
+    <div class="phone"><figure><img src="img/telemovel-mochila-pirata.jpg"><figcaption>A mochila do pirata.</figcaption></figure></div>
+  </div>
+  <div class="row" style="margin-top:1mm;align-items:flex-start">
+    <div class="col" style="flex:1.7"><figure class="tv"><img src="img/tv-apagao.jpg"><figcaption>Farol apagado: a TV fica vermelha e conta o tempo. Os pontos «!» marcam o Farol e o Rádio.</figcaption></figure></div>
+    <div class="phone s crop"><figure><img src="img/telemovel-apagao.jpg"><figcaption>No Farol: manter o dedo para reacender.</figcaption></figure></div>
+  </div>
+  <div class="foot"><span>Quem Apagou o Farol? · Manual de instruções</span><span class="num">8</span></div>
+</section>
+
+<!-- ============ 7. GAIVOTAS E BONÉS ============ -->
+<section class="page">
+  <h2><span class="n">7</span>Gaivotas, bonés e alarmes</h2>
+  <p class="lead">A TV não faz barulho quando alguém é apanhado: só o telemóvel de quem foi apanhado vibra. Ninguém fica a saber… até alguém encontrar o boné.</p>
+  <div class="row">
+    <div class="phone"><figure><img src="img/telemovel-gaivota.jpg"><figcaption>Quem é apanhado vira gaivota.</figcaption></figure></div>
+    <div class="col">
+      <h3 style="margin-top:0">🕊️ Virar gaivota</h3>
+      <p>Quem é apanhado vira <b>gaivota</b>. As gaivotas:</p>
+      <ul>
+        <li>continuam a voar pela ilha, mas <b>ninguém as vê</b>;</li>
+        <li><b>não votam</b> e não falam nas reuniões (fica a ouvir, calado!);</li>
+        <li>continuam a <b>fazer tarefas</b> para ajudar a encher a barra do farol.</li>
+      </ul>
+      <p>No sítio onde a pessoa foi apanhada fica o seu <b>boné caído</b>.</p>
+      <h3>🧢 Encontrar um boné</h3>
+      <p>Se chegares a um sítio com um boné, aparece o botão <b>Dar o alarme</b>. Toca nele e começa uma reunião.</p>
+      <h3>🔔 Tocar o sino</h3>
+      <p>No <b>Largo do Sino</b> podes tocar o sino para chamar toda a gente para uma reunião, mesmo sem boné. Cada pessoa só o pode tocar <b>uma vez por jogo</b>. Usa-o bem!</p>
+      <div class="tip">Durante um apagão não se pode dar o alarme: primeiro há que salvar o farol.</div>
+    </div>
+    <div class="phone"><figure><img src="img/telemovel-bone.jpg"><figcaption>Um boné no chão da Gruta.</figcaption></figure></div>
+  </div>
+  <div class="foot"><span>Quem Apagou o Farol? · Manual de instruções</span><span class="num">9</span></div>
+</section>
+
+<!-- ============ 8. REUNIÃO ============ -->
+<section class="page">
+  <h2><span class="n">8</span>Reunião e votação</h2>
+  <p class="lead">Todos param. A TV mostra o quadro de pistas e começa a discussão, em voz alta, na sala.</p>
+  <figure class="tv"><img src="img/tv-reuniao.jpg"><figcaption>O quadro de pistas: onde e quando caiu o boné, o que o feixe do farol viu minuto a minuto e as tarefas a dois.</figcaption></figure>
+  <div class="row" style="margin-top:2mm">
+    <div class="col">
+      <h3 style="margin-top:0">O quadro de pistas</h3>
+      <ul>
+        <li><b>Onde e quando:</b> «Pela maré, o boné caiu na Gruta entre as 21:00 e as 21:02.»</li>
+        <li><b>O que o farol viu:</b> quantos vultos havia em cada sítio, a cada minuto.</li>
+        <li><b>Tarefas a dois:</b> quem esteve junto, e onde.</li>
+      </ul>
+      <h3>Discutir</h3>
+      <p>Usem o diário de bordo. Quem estava perto da Gruta? Quem disse que estava na Horta, mas o farol viu a Horta vazia? Quem desapareceu por um alçapão?</p>
+      <h3>Votar</h3>
+      <p>Quando o tempo de discussão acaba, cada um toca no nome de quem acha que é pirata, ou em <b>Saltar (ninguém)</b>. O mais votado fica no ilhéu. Se houver empate, ou se ganhar o «saltar», ninguém sai.</p>
+      <p>Uma reunião acaba com qualquer sabotagem que estivesse a decorrer.</p>
+    </div>
+    <div class="phone s"><figure><img src="img/telemovel-votar.jpg"><figcaption>Votar no telemóvel.</figcaption></figure></div>
+  </div>
+  <div class="foot"><span>Quem Apagou o Farol? · Manual de instruções</span><span class="num">10</span></div>
+</section>
+
+<!-- ============ 9. FIM ============ -->
+<section class="page">
+  <h2><span class="n">9</span>Fim do jogo e dicas</h2>
+  <div class="row">
+    <div class="col"><figure class="tv"><img src="img/tv-resultado.jpg"><figcaption>O resultado da votação: quem fica no ilhéu e, se a opção estiver ligada, se era pirata.</figcaption></figure></div>
+    <div class="col"><figure class="tv"><img src="img/tv-fim.jpg"><figcaption>No fim, a TV revela os papéis de todos.</figcaption></figure></div>
+  </div>
+  <div class="row" style="margin-top:1mm">
+    <div class="col">
+      <p>O jogo acaba quando uma equipa ganha. A TV mostra quem ganhou e o papel de cada um. Para jogar outra vez, toquem em <b>Jogar de novo</b> no telemóvel: voltam todos à sala de espera, com as mesmas regras.</p>
+      <h3>Dicas para faroleiros</h3>
+      <ul>
+        <li>Andem aos pares ou em grupo, sobretudo nos sítios às escuras.</li>
+        <li>Olhem para a TV quando o feixe passa e lembrem-se dos números.</li>
+        <li>As tarefas a dois são bons álibis, mas não provas.</li>
+        <li>Antes de votar, comparem os diários. Uma mentira costuma não bater certo com o feixe.</li>
+        <li>Na dúvida, votem em <b>Saltar</b>: expulsar um faroleiro ajuda os piratas.</li>
+      </ul>
+      <h3>Dicas para piratas</h3>
+      <ul>
+        <li>Faz tarefas a fingir e ajuda nas tarefas a dois para ganhar álibis.</li>
+        <li>Apanha só quando estás sozinho com alguém, e foge por um alçapão.</li>
+        <li>O nevoeiro esconde os nomes: é a melhor altura para agir.</li>
+        <li>Um apagão obriga os faroleiros a separar-se entre o Farol e o Rádio.</li>
+        <li>Na reunião, acusa com calma e usa o teu diário. Quem fala muito pouco também parece suspeito!</li>
+      </ul>
+    </div>
+    <div class="phone s"><figure><img src="img/telemovel-fim.jpg"><figcaption>«Jogar de novo» no telemóvel.</figcaption></figure></div>
+  </div>
+  <div class="foot"><span>Quem Apagou o Farol? · Manual de instruções</span><span class="num">11</span></div>
+</section>
+
+<!-- ============ 10. FAQ ============ -->
+<section class="page">
+  <h2><span class="n">10</span>Perguntas frequentes</h2>
+  <p class="lead">Se alguma coisa não funcionar, começa por aqui.</p>
+  <div class="box"><h4>Não aparece o botão «Ligar ao Chromecast».</h4>Confirma que usas a app ou o <b>Chrome</b> num telemóvel <b>Android</b>, na mesma rede Wi-Fi da TV. No iPhone e noutros browsers o Chromecast não aparece: entra com o código QR da TV.</div>
+  <div class="box"><h4>«Nenhum Chromecast encontrado nesta rede».</h4>A TV ou o Chromecast está noutra rede Wi-Fi, ou desligado. Liga a TV e volta a abrir a página.</div>
+  <div class="box"><h4>Onde encontro este manual?</h4>No ecrã de entrada do jogo, toca em <b>📖 Manual</b>. Há o manual completo e o manual para crianças, em 7 línguas.</div>
+  <div class="box"><h4>Quantos jogadores são precisos?</h4>No mínimo 4 e no máximo 10. Para testar com menos pessoas, usem os <b>jogadores automáticos</b> na sala de espera.</div>
+  <div class="box"><h4>O ecrã do telemóvel apagou-se a meio do jogo.</h4>O jogo tenta manter o ecrã ligado. Se se apagar, desbloqueia o telemóvel: voltas ao ponto onde estavas.</div>
+  <div class="box"><h4>Posso jogar noutra língua?</h4>Sim. O chefe escolhe a língua da TV e cada pessoa escolhe a língua do seu telemóvel no ecrã de entrada. Há 7 línguas.</div>
+  <div class="box"><h4>Os outros conseguem ver no meu telemóvel se sou pirata?</h4>Não, se tiveres cuidado. O ecrã do pirata parece igual ao de um faroleiro: as ações secretas estão na mochila 🎒 e no toque num nome (que para os faroleiros serve para acenar).</div>
+  <div class="tip" style="margin-top:4mm;text-align:center;font-size:11pt">Boa noite, faroleiros. Mantenham a luz acesa… e não confiem em toda a gente. 🏮</div>
+  <div class="foot"><span>Quem Apagou o Farol? · Manual de instruções</span><span class="num">12</span></div>
+</section>
+
+</body>
+</html>

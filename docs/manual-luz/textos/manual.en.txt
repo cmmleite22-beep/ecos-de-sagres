@@ -1,0 +1,227 @@
+m001 Who Put Out the Lighthouse? — Instruction manual
+m002 Who Put Out the Lighthouse?
+m003 There are pirates among the keepers. Find them before they put out the light.
+m004 <span class="kind">Instruction manual</span>
+m005 <b>4 to 10</b>players
+m006 <b>15–25</b>minutes
+m007 <b>8+</b>years
+m008 <b>TV + 📱</b>one phone each
+m009 A social deduction game to play in the same room, with Chromecast or Google TV
+m010 The game on one page
+m011 A foggy night on Mist Islet, in the Azores. The lighthouse must stay lit so the ship can pass clear of the rocks. But someone wants to see it run aground…
+m012 🧑‍✈️ Keepers
+m013 They are the majority. They walk around the island and do small <b>tasks</b> on their phones. Each task fills the lighthouse bar on the TV.
+m014 They <b>win</b> when the lighthouse bar is full, or when all the pirates have been left on the islet.
+m015 🏴‍☠️ Pirates
+m016 They are disguised as keepers. They pretend to do tasks, <b>sabotage</b> the lighthouse and <b>catch</b> keepers when nobody is looking.
+m017 They <b>win</b> when there are as many pirates as keepers, or if the ship runs aground because the light went out.
+m018 How a game goes
+m019 <b>Secret roles.</b> Everyone secretly checks on their phone whether they are a keeper or a pirate.
+m020 <b>The night.</b> Everyone walks from place to place doing tasks. The TV shows the island and the lighthouse beam, which reveals how many people are in each place.
+m021 <b>Someone disappears.</b> Whoever is caught becomes a <b>gull</b> and leaves their <b>cap</b> on the ground.
+m022 <b>Meeting.</b> Whoever finds the cap raises the alarm (or someone rings the bell). The TV shows the clues and everyone argues out loud.
+m023 <b>Vote.</b> Everyone votes on their phone for who they think is a pirate. The player with the most votes stays on the islet.
+m024 The night goes on until one team wins.
+m025 What you need
+m026 A <b>TV with Chromecast or Google TV</b>.
+m027 <b>One phone per person</b>, on the same Wi-Fi network as the TV. To connect to the Chromecast you use <b>Chrome on an Android phone</b>.
+m028 4 to 10 people in the same room. To try it on your own, see the <b>bot players</b> on page 4.
+m029 The <b>TV is public</b>: it shows the map, the clues, the votes and the results.<br>Your <b>phone is secret</b>: your role, your tasks and your logbook. Don't show it to anyone!
+m030 Contents
+m031 1. The game on one page<span></span>2
+m032 2. Setting up<span></span>3
+m033 3. Secret roles<span></span>5
+m034 4. The night: walking and tasks<span></span>6
+m035 5. The lighthouse beam and the logbook<span></span>7
+m036 6. The pirates<span></span>8
+m037 7. Gulls, caps and alarms<span></span>9
+m038 8. Meeting and vote<span></span>10
+m039 9. End of the game and tips<span></span>11
+m040 10. Frequently asked questions<span></span>12
+m041 <span>Who Put Out the Lighthouse? · Instruction manual</span>
+m042 Setting up
+m043 It takes a minute. One person connects the TV to the game and the others join with their phones.
+m044 Connecting to Chromecast
+m045 On an Android phone, open the <b>Who Put Out the Lighthouse?</b> app (Google Play) or, in <b>Chrome</b>, the game page:<br><span style="font-size:8.6pt;word-break:break-all;color:#4b4436">cmmleite22-beep.github.io/ecos-de-sagres/luz/comando/</span>
+m046 Choose your language and type <b>your name</b>.
+m047 Tap <b>Connect to Chromecast</b> and choose your TV. The game opens on the TV.
+m048 Other players with Android can do the same and choose the same TV. Everyone ends up in the same waiting room.
+m049 No app? In Chrome, add the page to your home screen (<b>⋮ › Add to Home screen</b>). It works like an app.
+m050 With the room code
+m051 Once the game is open, the TV shows a <b>QR code</b> and a <b>4-letter code</b>. Any phone, iPhone included, can scan the QR code with the camera, or type the code, and tap <b>Join</b>.
+m052 The join screen on the phone.
+m053 The waiting room on the TV: the code to join, the rules in three sentences and who has arrived. Each player keeps their colour for the whole game.
+m054 The waiting room and the host's rules
+m055 The first person to join is the <span class="chip">host</span>. Only the host changes the rules, but anyone can tap <b>Start</b> once there are at least 4 players.
+m056 Option
+m057 What it does
+m058 <b>Game language</b>
+m059 The TV language. Each phone can have its own: Portuguese, Brazilian Portuguese, English, Spanish, French, German and Chinese.
+m060 <b>Bot players</b>
+m061 0 to 6 🤖 players to fill empty seats (see below).
+m062 <b>Pirates</b>
+m063 Automatic: 1 pirate up to 6 people, 2 up to 9 and 3 with 10. Or choose 1, 2 or 3.
+m064 <b>Tasks per player</b>
+m065 3, 4, 5, 6 or 8. More tasks, longer night.
+m066 <b>Discussion time</b>
+m067 30 s to 2 min of talking before the vote.
+m068 <b>Voting time</b>
+m069 20 to 60 seconds.
+m070 <b>Wait between catches</b>
+m071 How long a pirate must wait before catching again (15 to 45 s).
+m072 <b>Reveal the role of whoever leaves</b>
+m073 The TV says whether the voted-out player was a pirate or not.
+m074 <b>Lookout</b>
+m075 One keeper is the Lookout: their logbook shows the names of the people lit by the beam.
+m076 <b>Secret votes</b>
+m077 The TV doesn't show who voted for whom.
+m078 The rules on the host's phone.
+m079 🤖 Playing on your own: bot players
+m080 Not 4 people? In the waiting room, choose <b>Bot players (to try it out)</b> and set, for example, <b>3</b>. Then tap <b>Start</b>.
+m081 The bots walk around the island, do tasks, help with two-person tasks, repair the lighthouse, raise the alarm when they find a cap and vote based on what they saw. If one of them is the pirate, it sabotages and tries to catch you when you are alone.
+m082 If another person arrives when the room is full, a bot leaves to make room.
+m083 Secret roles
+m084 When the game starts, the TV says how many pirates there are. Everyone finds out their role on their phone, in secret.
+m085 The TV announces how many pirates are among you, but not who they are.
+m086 How to see your role
+m087 Cover the screen with your hand and make sure nobody is peeking.
+m088 <b>Hold your finger</b> on the card. Your role appears.
+m089 Lift your finger and the role is hidden again.
+m090 You have about 7 seconds before the night begins. You can check your role again later, in the backpack 🎒.
+m091 Lookout
+m092 If the option is on, one of the keepers is the <b>Lookout</b>: when the lighthouse beam passes, their logbook shows the <b>names</b> of the people there, not just how many.
+m093 More than one pirate?
+m094 The pirates know who the other pirates are. Plot with glances, never out loud!
+m095 Keeper.
+m096 Pirate.
+m097 The night: walking and tasks
+m098 The island has 10 places linked by paths. Everyone starts at the Bell Square.
+m099 The phone's main screen during the night.
+m100 The phone screen
+m101 <b>At the top:</b> where you are, the time of night and the lighthouse bar.
+m102 <b>The map:</b> tap a <b>neighbouring</b> place (linked by a path) to go there. The walk takes a few seconds. Places with a yellow dot have tasks for you.
+m103 <b>Here:</b> who is with you. Tap someone's name to wave at them 👋.
+m104 <b>Action buttons:</b> they appear when there is something to do where you are (a task, a cap, the bell…).
+m105 <b>My tasks:</b> the list, with the place of each one.
+m106 <b>Logbook:</b> what you saw, with times (page 7).
+m107 The tasks
+m108 Go to the task's place and tap its button. A mini-game of 5 to 15 seconds opens, always with simple taps:
+m109 Place
+m110 Tasks
+m111 Lighthouse
+m112 Polish the lens (rub)
+m113 Keeper's House
+m114 Light the wick · Sort the sea charts
+m115 Radio Hut
+m116 Tune the radio · Repeat the signals
+m117 Pier
+m118 Coil the rope · <b>Hoist the boat 🤝</b>
+m119 Windmill
+m120 Grind the corn · <b>Turn the sails 🤝</b>
+m121 Storehouse · Cistern
+m122 Mend the net · Pump water
+m123 Garden · Cave · Square
+m124 Water the garden · Collect shells · Light the lanterns
+m125 One of the task mini-games.
+m126 🤝 Two-person tasks
+m127 <b>Hoist the boat</b> and <b>Turn the sails</b> need two people in the same place. One starts, the other taps <b>Help</b>, and both <b>hold their finger</b> on the button at the same time for a few seconds.
+m128 The TV announces both names. It's an <b>alibi</b>… but careful: a pirate can help too, just to look innocent!
+m129 Pirates' tasks are fake: they don't fill the lighthouse bar. A pirate can "do" tasks as a disguise.
+m130 The lighthouse beam and the logbook
+m131 This is how pirates get caught. The TV gives clues to everyone, and your phone remembers what you saw.
+m132 The lighthouse beam turns and shows how many figures are in each place it lights.
+m133 The lighthouse beam
+m134 The beam makes a full turn every 14 seconds. When it passes an <b>outdoor</b> place, the TV shows <b>how many people</b> are there, but not who.
+m135 <b>Cave, Storehouse, Radio Hut and Lighthouse</b> stay dark: the beam can't see them. The pirates' favourite places…
+m136 What the TV shows
+m137 The <b>lighthouse bar</b>, which fills with the keepers' tasks.
+m138 The <b>time of night</b> (21:00, 21:01…), the same on every phone, so you can talk about the same times.
+m139 Finished <b>two-person tasks</b>, with names.
+m140 <b>Sabotage</b> and the time left to fix it.
+m141 The logbook
+m142 Each phone keeps a logbook with times by itself: where you were, <b>who arrived</b>, <b>who left and where to</b>, who did a two-person task with you and who <b>disappeared through a trapdoor</b>.
+m143 In meetings, open the logbook and use it to say, for example: "At 21:02 Oliver left the Windmill for the Cave, and the cap fell in the Cave!"
+m144 The logbook only records what <b>you</b> saw. Others can lie about theirs… and a pirate has a logbook too.
+m145 The TV announces each finished two-person task, with both names.
+m146 The pirates
+m147 The pirate's screen looks like everyone else's. The secret actions are hidden in the <b>backpack 🎒</b> and in tapping a player's name.
+m148 Catching a keeper
+m149 When you are in the same place as a keeper, tap their name under <b>Here</b> and choose <b>Catch</b>. For other players that tap only waves, so nobody can tell what you are doing.
+m150 After catching someone, you must wait a few seconds before you can catch again.
+m151 Sabotage (in the backpack)
+m152 Sabotage
+m153 What happens
+m154 <b>🚨 Put out the light</b>
+m155 The keepers have 45 s for someone to relight the lantern at the <b>Lighthouse</b> and someone to warn the ship at the <b>Radio Hut</b>. If they fail, the ship runs aground and the pirates win.
+m156 <b>🌫️ Call the fog</b>
+m157 For 30 s the keepers only see figures, without names, and the beam shows nothing.
+m158 <b>🔒 Lock</b>
+m159 A place of your choice can't be entered or left for 15 s.
+m160 After a sabotage you must wait a little before you can do another.
+m161 Trapdoors
+m162 Only pirates use them. There are trapdoors in the <b>Cave</b>, the <b>Windmill</b>, the <b>Pier</b> and the <b>Keeper's House</b>. Anyone in the same place sees you vanish, and it goes into their logbook!
+m163 The pirate's backpack.
+m164 Light out: the TV turns red and counts down. The "!" marks show the Lighthouse and the Radio Hut.
+m165 At the Lighthouse: hold your finger to relight.
+m166 Gulls, caps and alarms
+m167 The TV makes no sound when someone is caught: only the caught player's phone vibrates. Nobody knows… until someone finds the cap.
+m168 Whoever is caught becomes a gull.
+m169 🕊️ Becoming a gull
+m170 Whoever is caught becomes a <b>gull</b>. Gulls:
+m171 keep flying around the island, but <b>nobody can see them</b>;
+m172 <b>don't vote</b> and don't speak in meetings (just listen, quietly!);
+m173 keep <b>doing tasks</b> to help fill the lighthouse bar.
+m174 Where the person was caught, their <b>dropped cap</b> stays behind.
+m175 🧢 Finding a cap
+m176 If you reach a place with a cap, the <b>Raise the alarm</b> button appears. Tap it and a meeting begins.
+m177 🔔 Ringing the bell
+m178 At the <b>Bell Square</b> you can ring the bell to call everyone to a meeting, even without a cap. Each person can ring it only <b>once per game</b>. Use it well!
+m179 During a blackout you can't raise the alarm: save the lighthouse first.
+m180 A cap on the ground in the Cave.
+m181 Meeting and vote
+m182 Everyone stops. The TV shows the clue board and the discussion begins, out loud, in the room.
+m183 The clue board: where and when the cap fell, what the lighthouse beam saw minute by minute, and the two-person tasks.
+m184 The clue board
+m185 <b>Where and when:</b> "Judging by the tide, the cap fell in the Cave between 21:00 and 21:02."
+m186 <b>What the lighthouse saw:</b> how many figures were in each place, every minute.
+m187 <b>Two-person tasks:</b> who was together, and where.
+m188 Discuss
+m189 Use your logbooks. Who was near the Cave? Who said they were in the Garden, but the lighthouse saw the Garden empty? Who disappeared through a trapdoor?
+m190 Vote
+m191 When discussion time is over, everyone taps the name of who they think is a pirate, or <b>Skip (nobody)</b>. The player with the most votes stays on the islet. If there's a tie, or "skip" wins, nobody leaves.
+m192 A meeting ends any sabotage that was going on.
+m193 Voting on the phone.
+m194 End of the game and tips
+m195 The vote result: who stays on the islet and, if the option is on, whether they were a pirate.
+m196 At the end, the TV reveals everyone's roles.
+m197 The game ends when a team wins. The TV shows who won and each player's role. To play again, tap <b>Play again</b> on a phone: everyone goes back to the waiting room, with the same rules.
+m198 Tips for keepers
+m199 Move in pairs or groups, especially in the dark places.
+m200 Watch the TV when the beam passes and remember the numbers.
+m201 Two-person tasks are good alibis, but not proof.
+m202 Before voting, compare logbooks. A lie usually doesn't match the beam.
+m203 When in doubt, vote <b>Skip</b>: voting out a keeper helps the pirates.
+m204 Tips for pirates
+m205 Fake your tasks and help with two-person tasks to earn alibis.
+m206 Only catch when you are alone with someone, and escape through a trapdoor.
+m207 The fog hides names: it's the best moment to strike.
+m208 A blackout forces the keepers to split between the Lighthouse and the Radio Hut.
+m209 In the meeting, accuse calmly and use your logbook. Saying very little also looks suspicious!
+m210 "Play again" on the phone.
+m211 Frequently asked questions
+m212 If something doesn't work, start here.
+m213 The "Connect to Chromecast" button doesn't appear.
+m214 Make sure you are using the app or <b>Chrome</b> on an <b>Android</b> phone, on the same Wi-Fi network as the TV. Chromecast doesn't appear on iPhone or in other browsers: join with the QR code on the TV.
+m215 "No Chromecast found on this network".
+m216 The TV or the Chromecast is on another Wi-Fi network, or switched off. Turn on the TV and open the page again.
+m217 Where can I find this manual?
+m218 On the game's join screen, tap <b>📖 Manual</b>. There is the full manual and the children's manual, in 7 languages.
+m219 How many players are needed?
+m220 At least 4 and at most 10. To test with fewer people, use the <b>bot players</b> in the waiting room.
+m221 The phone screen went off in the middle of the game.
+m222 The game tries to keep the screen on. If it goes off, unlock the phone: you'll be back where you were.
+m223 Can I play in another language?
+m224 Yes. The host chooses the TV language and each person chooses their phone's language on the join screen. There are 7 languages.
+m225 Can others see on my phone that I'm a pirate?
+m226 Not if you're careful. The pirate's screen looks just like a keeper's: the secret actions are in the backpack 🎒 and in tapping a name (which, for keepers, just waves).
+m227 Good night, keepers. Keep the light burning… and don't trust everyone. 🏮
