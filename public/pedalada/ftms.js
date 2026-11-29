@@ -10,6 +10,8 @@
     gamaResistencia: 0x2ad6, // Supported Resistance Level Range (leitura)
     pontoControlo: 0x2ad9, // Fitness Machine Control Point (escrita + indicações)
     estado: 0x2ada, // Fitness Machine Status (notificações)
+    dadosPassadeira: 0x2acd, // Treadmill Data (notificações)
+    gamaInclinacao: 0x2ad5, // Supported Inclination Range (leitura)
   };
 
   function uuid128(curto) {
@@ -54,6 +56,47 @@
     return r;
   }
 
+  // Treadmill Data: como o da bicicleta, um campo de flags diz que campos vêm a seguir.
+  function lerDadosPassadeira(bytes) {
+    var dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    var n = bytes.byteLength;
+    if (n < 2) return {};
+    var flags = dv.getUint16(0, true);
+    var p = 2;
+    var r = {};
+    function tem(bit) { return (flags & (1 << bit)) !== 0; }
+    function ok(t) { return p + t <= n; }
+    if (!tem(0) && ok(2)) { r.velocidade = dv.getUint16(p, true) / 100; p += 2; } // km/h
+    if (tem(1) && ok(2)) { p += 2; }
+    if (tem(2) && ok(3)) { r.distancia = bytes[p] | (bytes[p + 1] << 8) | (bytes[p + 2] << 16); p += 3; }
+    if (tem(3) && ok(4)) { r.inclinacaoMaquina = dv.getInt16(p, true) / 10; p += 4; } // % (e ângulo da rampa)
+    if (tem(4) && ok(4)) { p += 4; }
+    if (tem(5) && ok(1)) { p += 1; }
+    if (tem(6) && ok(1)) { p += 1; }
+    if (tem(7) && ok(5)) { r.calorias = dv.getUint16(p, true); p += 5; }
+    if (tem(8) && ok(1)) { r.pulsacao = bytes[p]; p += 1; }
+    if (tem(9) && ok(1)) { p += 1; }
+    if (tem(10) && ok(2)) { r.tempo = dv.getUint16(p, true); p += 2; }
+    return r;
+  }
+  // Supported Inclination Range: mínimo, máximo e passo, em décimas de %.
+  function lerGamaInclinacao(bytes) {
+    if (!bytes || bytes.length < 6) return null;
+    var dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    var g = { min: dv.getInt16(0, true) / 10, max: dv.getInt16(2, true) / 10, passo: (dv.getUint16(4, true) || 5) / 10 };
+    if (g.max <= g.min) return null;
+    return g;
+  }
+  function montarDadosPassadeira(d) {
+    var flags = 0, corpo = [];
+    function u16(v) { v = Math.round(v) & 0xffff; corpo.push(v & 0xff, v >> 8); }
+    if (d.velocidade != null) u16(d.velocidade * 100); else flags |= 1;
+    if (d.distancia != null) { flags |= 1 << 2; var m = Math.round(d.distancia); corpo.push(m & 0xff, (m >> 8) & 0xff, (m >> 16) & 0xff); }
+    if (d.inclinacaoMaquina != null) { flags |= 1 << 3; corpo.push.apply(corpo, int16(d.inclinacaoMaquina * 10)); corpo.push(0, 0); }
+    if (d.pulsacao != null) { flags |= 1 << 8; corpo.push(d.pulsacao & 0xff); }
+    return new Uint8Array([flags & 0xff, flags >> 8].concat(corpo));
+  }
+
   // Fitness Machine Feature: 4 bytes de funcionalidades + 4 bytes de alvos que se podem definir.
   function lerFuncionalidades(bytes) {
     if (!bytes || bytes.length < 8) return null;
@@ -65,6 +108,8 @@
       resistenciaLida: !!(f & (1 << 7)),
       pulsacao: !!(f & (1 << 10)),
       potenciaLida: !!(f & (1 << 14)),
+      alvoVelocidade: !!(a & (1 << 0)),
+      alvoInclinacao: !!(a & (1 << 1)),
       alvoResistencia: !!(a & (1 << 2)),
       alvoPotencia: !!(a & (1 << 3)),
       simulacao: !!(a & (1 << 13)),
@@ -112,6 +157,8 @@
       var b = int16(bruto);
       return new Uint8Array([0x04, b[0], b[1]]);
     },
+    // inclinação da passadeira, em %
+    inclinacaoAlvo: function (pct) { var b = int16(pct * 10); return new Uint8Array([0x03, b[0], b[1]]); },
     potencia: function (watts) { var b = int16(watts); return new Uint8Array([0x05, b[0], b[1]]); },
   };
 
@@ -143,6 +190,9 @@
     hexParaBytes: hexParaBytes,
     bytesParaHex: bytesParaHex,
     lerDadosBicicleta: lerDadosBicicleta,
+    lerDadosPassadeira: lerDadosPassadeira,
+    lerGamaInclinacao: lerGamaInclinacao,
+    montarDadosPassadeira: montarDadosPassadeira,
     lerFuncionalidades: lerFuncionalidades,
     lerGamaResistencia: lerGamaResistencia,
     lerResposta: lerResposta,

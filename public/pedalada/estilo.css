@@ -268,3 +268,13 @@ input[type=range] { width: 100%; accent-color: var(--ouro2); height: 28px; }
 .amostra { width: 28px; height: 28px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .18); padding: 0; transition: transform .15s; }
 .amostra.ativo { border-color: var(--ouro); box-shadow: 0 0 0 2px rgba(255, 196, 107, .35), 0 0 14px rgba(255, 150, 70, .45); transform: scale(1.12); }
 .ciclista-opcoes + .ajuda { margin-top: 12px; }
+
+/* ---------- atividade (bicicleta ou corrida) e corrida na passadeira ---------- */
+.segmentos.atividade { align-self: flex-start; margin: 0 0 12px; background: rgba(255, 255, 255, .04); }
+.segmentos.atividade .segmento { padding: 11px 22px; font-size: 16px; font-weight: 700; }
+.linha-meta { margin: 0 0 14px; flex-wrap: wrap; }
+.linha-meta > span { width: auto; }
+.controlo-vel { position: absolute; left: 50%; top: 34%; transform: translateX(-50%); display: flex; align-items: center; gap: 16px; padding: 10px 14px; }
+.controlo-vel > div { text-align: center; min-width: 120px; }
+.controlo-vel b { display: block; font-size: 34px; font-weight: 800; line-height: 1; }
+.controlo-vel small { color: var(--suave); font-size: 12px; }

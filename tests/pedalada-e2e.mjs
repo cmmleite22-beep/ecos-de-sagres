@@ -45,6 +45,12 @@ for (const c of Circuitos.lista) {
   assert.ok(Math.abs(p.altitudes[n] - p.altitudes[0]) < 0.5 && Math.hypot(t.x[n], t.z[n]) < 1, c.id + ' é circular');
   console.log(`  ${c.nome}: ${(p.distancia / 1000).toFixed(1)} km (${p.voltas} × ${(p.volta / 1000).toFixed(1)}), +${Math.round(p.subida)} m, máx ${p.inclinacaoMax.toFixed(1)} %, ${Math.round(p.altMin)}–${Math.round(p.altMax)} m`);
 }
+// passadeira: velocidade, distância e inclinação; o comando de inclinação vai em décimas de %
+d = FTMS.lerDadosPassadeira(FTMS.montarDadosPassadeira({ velocidade: 9.5, distancia: 1234, inclinacaoMaquina: 2.5, pulsacao: 141 }));
+assert.deepEqual(JSON.parse(JSON.stringify(d)), { velocidade: 9.5, distancia: 1234, inclinacaoMaquina: 2.5, pulsacao: 141 });
+assert.equal(FTMS.lerDadosPassadeira(FTMS.hexParaBytes('0000' + 'e803')).velocidade, 10);
+assert.equal(h(FTMS.cmd.inclinacaoAlvo(3.5)), '032300');
+assert.deepEqual(JSON.parse(JSON.stringify(FTMS.lerGamaInclinacao(FTMS.hexParaBytes('000078000500')))), { min: 0, max: 12, passo: 0.5 });
 console.log('✓ protocolo FTMS e física');
 
 // ---------- 2. app no browser ----------
@@ -186,6 +192,38 @@ await pg.click('#bt-perfil-apagar'); await pg.click('#bt-perfil-apagar');
 assert.equal(await pg.locator('.perfil:not(.novo)').count(), 1);
 assert.equal(await pg.locator('#lista-historico li').count(), 1);
 console.log('✓ perfis de ciclista');
+
+// 2f. corrida na passadeira: 2 km, a app lê a velocidade e só mexe na inclinação (nunca no tapete)
+pg = await pagina({ viewport: { width: 915, height: 412 } }, '?rapido=20&leve=1');
+await pg.click('#atividade [data-atividade="corrida"]');
+assert.equal(await pg.textContent('#bt-ligar'), 'Ligar passadeira');
+await pg.click('#meta-corrida button >> text=2 km');
+await pg.click('#bt-demo');
+await pg.waitForFunction(() => window.Pedalada.estado.bicicleta && window.Pedalada.estado.bicicleta.modo === 'inclinacao');
+await pg.evaluate(() => window.Pedalada.comecar('intervalos'));
+await pg.waitForFunction(() => window.Pedalada.estado.volta && window.Pedalada.estado.volta.velocidade > 2, null, { timeout: 60000 });
+assert.match(await pg.textContent('#m-pot'), /^\d+:\d\d$/, 'mostra o ritmo em min/km');
+await pg.waitForFunction(() => window.Pedalada.estado.volta.completo, null, { timeout: 120000 });
+const reg = await pg.evaluate(() => window.Pedalada.estado.demo.registo);
+assert.ok(reg.some((x) => x.startsWith('03')), 'mudou a inclinação da passadeira');
+assert.ok(reg.every((x) => /^(00|03)/.test(x)), 'só pede controlo e inclinação: ' + reg.join(' '));
+assert.ok(await pg.evaluate(() => window.Pedalada.mundo ? !!window.Pedalada.mundo.definirModo : true));
+await pg.click('#bt-terminar');
+assert.equal(await pg.textContent('#f-titulo'), 'Corrida terminada!');
+assert.match(await pg.textContent('#f-pot'), /min\/km/);
+assert.match(await pg.textContent('#f-voltas'), /min\/km/);
+console.log('  fim: ' + (await pg.textContent('.resumo')).replace(/\s+/g, ' '));
+await pg.click('#bt-voltar');
+assert.match(await pg.textContent('#lista-historico li b'), /🏃/);
+assert.ok(await pg.isHidden('#perfil-potencia'), 'a corrida não entra no perfil de potência');
+// passadeira que não envia a velocidade: escolhe-se no ecrã
+pg = await pagina({ viewport: { width: 915, height: 412 } }, '?rapido=5&leve=1&atividade=corrida');
+await pg.evaluate(() => window.Pedalada.ligarDemo({ passadeira: true, velocidade: 0 }).then(() => { window.Pedalada.estado.demo.aoDados = function () {}; window.Pedalada.estado.bicicleta.dados = {}; window.Pedalada.comecar('marginal'); }));
+await pg.waitForSelector('#controlo-vel:not(.oculto)', { timeout: 60000 });
+await pg.click('#bt-vel-mais');
+assert.equal(await pg.textContent('#vel-manual'), '8,5');
+await pg.waitForFunction(() => window.Pedalada.estado.volta.distancia > 20, null, { timeout: 60000 });
+console.log('✓ corrida na passadeira');
 
 await browser.close();
 srv.close();

@@ -26,6 +26,7 @@
       </div>
     </header>
 
+    <div id="atividade" class="segmentos atividade"></div>
     <div class="cartao ligar">
       <div class="ligar-texto">
         <h2 id="ligar-titulo">Liga a tua bicicleta</h2>
@@ -39,11 +40,11 @@
     </div>
 
     <div class="cartao perfis">
-      <div class="perfis-topo"><h3>Quem vai pedalar?</h3>
+      <div class="perfis-topo"><h3 id="titulo-perfis">Quem vai pedalar?</h3>
         <span><button id="bt-perfil-nome" class="ligacao">Mudar o nome</button><button id="bt-perfil-apagar" class="ligacao perigo oculto">Apagar perfil</button></span></div>
       <div id="lista-perfis" class="lista-perfis"></div>
       <div class="ciclista-opcoes">
-        <div class="linha-opcao"><span>Ciclista</span><div id="cic-tipo" class="segmentos"></div></div>
+        <div class="linha-opcao"><span id="rotulo-ciclista">Ciclista</span><div id="cic-tipo" class="segmentos"></div></div>
         <div class="linha-opcao"><span>Camisola</span><div id="cic-camisola" class="amostras"></div></div>
         <div class="linha-opcao"><span>Pele</span><div id="cic-pele" class="amostras"></div></div>
         <div class="linha-opcao"><span>Cabelo</span><div id="cic-cabelo" class="amostras"></div></div>
@@ -55,7 +56,7 @@
       <label>
         <span>Dificuldade das subidas <b id="val-dificuldade">50 %</b></span>
         <input id="dificuldade" type="range" min="10" max="100" step="5" value="50">
-        <small>100 % = a inclinação real. Com menos, as subidas custam menos.</small>
+        <small id="ajuda-dificuldade">100 % = a inclinação real. Com menos, as subidas custam menos.</small>
       </label>
       <label>
         <span>O teu peso <b id="val-peso">75 kg</b></span>
@@ -65,6 +66,7 @@
     </div>
 
     <h3 class="titulo-seccao">Escolhe um circuito</h3>
+    <div id="linha-meta" class="linha-opcao linha-meta oculto"><span>Distância da corrida</span><div id="meta-corrida" class="segmentos"></div></div>
     <div id="lista-circuitos" class="grelha"></div>
 
     <div id="historico" class="cartao historico oculto">
@@ -100,6 +102,11 @@
     <div id="controlo-livre" class="controlo-livre oculto">
       <button id="bt-mais" class="redondo vidro">+</button>
       <button id="bt-menos" class="redondo vidro">−</button>
+    </div>
+    <div id="controlo-vel" class="controlo-vel vidro oculto">
+      <button id="bt-vel-menos" class="redondo">−</button>
+      <div><b id="vel-manual">8,0</b><small>km/h na passadeira</small></div>
+      <button id="bt-vel-mais" class="redondo">+</button>
     </div>
     <div class="barra-acoes">
       <button id="bt-camara" class="botao vidro" title="Mudar a câmara"><span class="ico">◉</span><span id="txt-camara">Câmara</span></button>

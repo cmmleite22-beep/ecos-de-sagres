@@ -872,7 +872,8 @@ export function criarCiclista(opc) {
 // cores: { camisola, calcas, pele, cabelo, sapato?, correr?, variante? }
 export function criarPeao(cores) {
   const correr = !!cores.correr, vr = cores.variante || 0;
-  const mulher = vr % 2 === 1, bone = vr % 5 === 2, mangaCurta = correr || vr % 3 !== 0, calcoes = correr || vr % 4 === 3;
+  const crianca = cores.tipo === 'crianca';
+  const mulher = cores.tipo ? cores.tipo === 'mulher' : vr % 2 === 1, bone = !cores.tipo && vr % 5 === 2, mangaCurta = correr || vr % 3 !== 0, calcoes = correr || vr % 4 === 3;
   const mat = (c) => new THREE.MeshLambertMaterial({ color: c });
   const M = { camisola: mat(cores.camisola), calcas: mat(cores.calcas), pele: mat(cores.pele), cabelo: mat(cores.cabelo),
     sapato: mat(cores.sapato || (correr ? 0xf4f4f4 : 0x2b2b2b)), sola: mat(correr ? 0xff7043 : 0x111111), meia: mat(0xf0f0f0) };
@@ -880,7 +881,7 @@ export function criarPeao(cores) {
   const g = new THREE.Group();
   const corpo = new THREE.Group(); // bacia: sobe e desce com a passada
   g.add(corpo);
-  const esc = mulher ? 0.94 : 1; // altura
+  const esc = crianca ? 0.74 : mulher ? 0.94 : 1; // altura
   const larg = mulher ? 0.9 : 1;
   const malha = (geo, m, sx, sy, sz) => { const o = new THREE.Mesh(geo, m); o.scale.set(sx, sy, sz === undefined ? sx : sz); return o; };
   const ANCA = 1.0, COXA = 0.45, PERNA = 0.45;
@@ -928,10 +929,10 @@ export function criarPeao(cores) {
     perna.add(pe); coxa.add(perna); corpo.add(coxa);
     pernas.push({ coxa, perna, pe });
     const braco = new THREE.Group(); braco.position.set(0, 0.5, lado * 0.19 * larg);
-    braco.add(malha(G.esfera, M.camisola, 0.05, 0.05, 0.05));
+    braco.add(malha(G.esfera, M.camisola, 0.042, 0.042, 0.042));
     if (mangaCurta) {
       braco.add(malha(G.bracoP, M.pele, 0.95, 0.3, 0.95));
-      braco.add(malha(G.bracoP, M.camisola, 1.08, 0.16, 1.08));
+      braco.add(malha(G.bracoP, M.camisola, 1.03, 0.15, 1.03));
     } else braco.add(malha(G.bracoP, M.camisola, 1.1, 0.3, 1.1));
     const ante = new THREE.Group(); ante.position.y = -0.29;
     ante.add(malha(G.esfera, mangaCurta ? M.pele : M.camisola, 0.04, 0.04, 0.04));
@@ -941,6 +942,8 @@ export function criarPeao(cores) {
     bracos.push({ braco, ante, lado });
   });
   g.scale.setScalar(esc);
+  if (crianca) cabeca.scale.setScalar(1.22); // as crianças têm a cabeça maior em proporção
+  if (cores.sombras) g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
   function animar(fase, aCorrer) {
     const c = aCorrer === undefined ? correr : aCorrer;
     pernas.forEach((p, i) => {

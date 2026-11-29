@@ -12,8 +12,8 @@ const C = P.Circuitos;
 const TROCO = 400; // metros por troço de mundo
 const EX = 1.8; // ampliação vertical do relevo da estrada: 5 % vê-se como 9 %
 const LATS = [-560, -400, -290, -205, -145, -100, -68, -46, -31, -21, -14, -9.5, -5.9, 5.9, 9.5, 14, 21, 31, 46, 68, 100, 145, 205, 290, 400, 560];
-const CAMARAS = ['seguir', 'perto', 'guiador', 'lado', 'drone', 'frente'];
-const NOMES_CAMARAS = { seguir: 'Atrás', perto: 'Rente à estrada', guiador: 'Guiador', lado: 'De lado', drone: 'Aérea', frente: 'De frente' };
+const CAMARAS = ['seguir', 'longe', 'perto', 'guiador', 'lado', 'drone', 'frente'];
+const NOMES_CAMARAS = { seguir: 'Atrás', longe: 'Atrás, de longe', perto: 'Rente à estrada', guiador: 'Guiador', lado: 'De lado', drone: 'Aérea', frente: 'De frente' };
 
 const CORES_CAMISOLAS = [0x2a7de1, 0xf2c94c, 0x27ae60, 0x8e44ad, 0x111111, 0xffffff, 0xe67e22, 0x16a085, 0xc0392b, 0xff4fa3];
 const CORES_PELE = [0xf1c7a0, 0xe0ac80, 0xc68642, 0x8d5524, 0xf5d5bc];
@@ -112,6 +112,7 @@ function criarMundo(canvas, opcoes) {
   const geoArco = new THREE.CylinderGeometry(0.32, 0.32, 1, 12); geoArco.userData.partilhada = true;
   const geoFaixa = new THREE.PlaneGeometry(10.6, 1.3); geoFaixa.userData.partilhada = true;
   const geoPlaca = new THREE.PlaneGeometry(1.5, 1.5); geoPlaca.userData.partilhada = true;
+  const geoBaliza = new THREE.BoxGeometry(0.07, 0.62, 0.11); geoBaliza.translate(0, 0.31, 0); geoBaliza.userData.partilhada = true;
   const geoPoste = new THREE.BoxGeometry(0.2, 1.1, 0.14); geoPoste.translate(0, 0.55, 0); geoPoste.userData.partilhada = true;
   const matPoste = STD({ color: 0xf6f6f2, roughness: 0.6 });
   const matPosteTopo = STD({ color: 0xd32f2f, roughness: 0.5 });
@@ -134,6 +135,25 @@ function criarMundo(canvas, opcoes) {
     ciclista = criarCiclista({ sombras: !leve, rico: !leve, simples: leve, tipo: o.tipo, cores: { camisola: o.camisola, pele: o.pele, cabelo: o.cabelo, quadro: o.quadro } });
     ciclista.grupo.add(rasto.grupo);
     cena.add(ciclista.grupo);
+    ciclista.grupo.visible = modoMundo !== 'corrida';
+    modoAnt = '';
+    cfgCic = o;
+    if (corredor) { cena.remove(corredor.grupo); corredor = null; }
+  }
+  // modo 'corrida' (passadeira): o jogador é um corredor na estrada, com outros corredores e ciclistas à volta
+  let modoMundo = 'bici', corredor = null, cfgCic = {}, faseCorrida = 0;
+  function criarCorredor() {
+    const o = cfgCic || {};
+    corredor = criarPeao({ tipo: o.tipo || 'homem', camisola: o.camisola || '#e63946', calcas: 0x1b1b1b, pele: o.pele || '#e8b896', cabelo: o.cabelo || '#3a2a1c', correr: true, sombras: !leve });
+    cena.add(corredor.grupo);
+  }
+  function definirModo(m) {
+    m = m === 'corrida' ? 'corrida' : 'bici';
+    if (m === modoMundo) return;
+    modoMundo = m;
+    ciclista.grupo.visible = m !== 'corrida';
+    if (corredor) corredor.grupo.visible = m === 'corrida';
+    bots.forEach((b) => { b.ativo = false; });
     modoAnt = '';
   }
 
@@ -162,6 +182,17 @@ function criarMundo(canvas, opcoes) {
   function pt(m) { const p = C.pontoEm(perfil, m); p.alt = p.y; p.y = (p.y - alt0) * EX; return p; }
 
   function colocarBot(b, d, inicio) {
+    if (modoMundo === 'corrida') {
+      // a pé anda-se devagar: os outros aparecem mais perto, e quem é mais rápido vem de trás
+      const rapido = b.sentido === 1 && (b.tipo === 'bici' || (b.tipo === 'correr' && b.v > vel + 0.3));
+      const frente = inicio ? 12 + rBot() * 260 : 140 + rBot() * 220;
+      b.s = rapido && !inicio ? d - 35 - rBot() * 70 : d + frente;
+      if (b.tipo === 'bici') b.lat = b.sentido === 1 ? 0.4 : -1.9;
+      else if (b.tipo === 'correr') b.lat = b.sentido === 1 ? (rBot() < 0.5 ? 0.5 : 2.6) + rBot() * 0.3 : -1.2 - rBot() * 1.2; // corredores na estrada
+      else b.lat = (rBot() < 0.6 ? 1 : -1) * (4.6 + rBot() * 0.8); // quem caminha vai no passeio
+      b.ativo = true;
+      return;
+    }
     const frente = inicio ? 30 + rBot() * 700 : 450 + rBot() * 300;
     b.s = b.tipo === 'bici' && b.sentido === 1 && b.potencia > 230 && !inicio ? d - 120 - rBot() * 60 : d + frente;
     if (b.tipo === 'bici') b.lat = b.sentido === 1 ? 1.6 : -1.7;
@@ -179,13 +210,14 @@ function criarMundo(canvas, opcoes) {
         b.pedal += (b.v > 1 ? 75 + b.potencia / 10 : 0) / 60 * Math.PI * 2 * dt;
         b.roda += (b.v / 0.335) * dt;
         const perto = b.sentido === 1 && Math.abs(b.s - d) < 6;
-        b.latAlvo = b.sentido === 1 ? (perto ? 0.1 : 1.6) : -1.7;
+        b.latAlvo = modoMundo === 'corrida' ? (b.sentido === 1 ? 0.4 : -1.9) : b.sentido === 1 ? (perto ? 0.1 : 1.6) : -1.7;
         b.lat += (b.latAlvo - b.lat) * Math.min(1, dt * 1.5);
       } else {
         b.s += b.v * b.sentido * dt;
         b.fase += b.v * dt * (b.tipo === 'correr' ? 3.2 : 4.6);
       }
-      if (b.s < d - 200 || b.s > d + 900 || (perfil.info.livre && (b.s > perfil.distancia || b.s < 0))) { colocarBot(b, d, false); continue; }
+      const tras = modoMundo === 'corrida' ? 130 : 200, longe = modoMundo === 'corrida' ? 480 : 900;
+      if (b.s < d - tras || b.s > d + longe || (perfil.info.livre && (b.s > perfil.distancia || b.s < 0))) { colocarBot(b, d, false); continue; }
       const c = pt(b.s), f = pt(b.s + b.sentido * 1.2), t = pt(b.s - b.sentido * 1.2);
       const yaw = Math.PI / 2 - c.rumo + (b.sentido === -1 ? Math.PI : 0);
       const x = c.x + Math.cos(c.rumo) * b.lat, z = c.z + Math.sin(c.rumo) * b.lat;
@@ -194,7 +226,7 @@ function criarMundo(canvas, opcoes) {
         b.m.grupo.rotation.set(0, yaw, Math.atan2(f.y - t.y, 2.4), 'YZX');
         b.m.animar({ angPedal: b.pedal, angRoda: b.roda, dePe: g0(b) > 8 && b.potencia > 200, encolhido: g0(b) < -4 }, dt);
       } else {
-        b.m.grupo.position.set(x, c.y + 0.14, z);
+        b.m.grupo.position.set(x, c.y + (Math.abs(b.lat) > 4 ? 0.14 : 0.03), z);
         b.m.grupo.rotation.set(0, yaw, 0);
         b.m.animar(b.fase, b.tipo === 'correr');
       }
@@ -548,6 +580,23 @@ function criarMundo(canvas, opcoes) {
       });
       perto.add(im);
     }
+    // balizas brancas com refletor de 8 em 8 metros, dos dois lados: ao passarem depressa dão a noção da velocidade
+    {
+      const bal = [];
+      for (let s = Math.ceil(s0 / 8) * 8; s < s1; s += 8) bal.push(s);
+      const im = new THREE.InstancedMesh(geoBaliza, matPoste, bal.length * 2), im2 = new THREE.InstancedMesh(geoBaliza, matOlho, bal.length * 2);
+      bal.forEach((s, i) => {
+        const c = pt(s);
+        [-3.85, 3.85].forEach((lat, j) => {
+          _q.setFromEuler(_eu.set(0, Math.PI / 2 - c.rumo, 0));
+          _mat.compose(_p3.set(c.x + Math.cos(c.rumo) * lat, c.y + 0.1, c.z + Math.sin(c.rumo) * lat), _q, _esc.set(1, 1, 1));
+          im.setMatrixAt(i * 2 + j, _mat);
+          _mat.compose(_p3.set(c.x + Math.cos(c.rumo) * lat, c.y + 0.52, c.z + Math.sin(c.rumo) * lat), _q, _esc.set(1.25, 0.16, 1.15));
+          im2.setMatrixAt(i * 2 + j, _mat);
+        });
+      });
+      perto.add(im); perto.add(im2);
+    }
     // marcos de quilómetro
     for (let m = Math.ceil(s0 / 1000) * 1000; m < s1; m += 1000) {
       if (m === 0) continue;
@@ -785,7 +834,7 @@ function criarMundo(canvas, opcoes) {
 
   const camPos = new THREE.Vector3(), camAlvo = new THREE.Vector3(), alvoPos = new THREE.Vector3(), alvoOlhar = new THREE.Vector3();
   const frenteV = new THREE.Vector3();
-  let primeiro = true, tempo = 0, dAnt = 0, vel = 0, modoAnt = '';
+  let primeiro = true, tempo = 0, dAnt = 0, vel = 0, modoAnt = '', desvioAnt = 0;
   function atualizar(e, dt) {
     if (!perfil) return;
     tempo += dt;
@@ -821,17 +870,29 @@ function criarMundo(canvas, opcoes) {
     const cx = p.x + lx * 1.6, cz = p.z + lz * 1.6;
     ciclista.grupo.position.set(cx, p.y + 0.05, cz);
     ciclista.grupo.rotation.set(lateral, Math.PI / 2 - p.rumo, pitch, 'YZX');
-    ciclista.animar({ angPedal: e.angPedal, angRoda: e.fisica ? e.fisica.angRoda : 0, dePe: e.fisica && e.fisica.dePe, encolhido: e.fisica && e.fisica.encolhido }, dt);
-    rasto.atualizar(vel, tempo);
+    if (modoMundo === 'corrida') {
+      if (!corredor) criarCorredor();
+      // abaixo de ~7 km/h caminha; acima, corre. A passada acompanha a velocidade do tapete.
+      const aCorrer = vel > 1.9;
+      faseCorrida += vel * dt * (aCorrer ? 3.2 : 4.6);
+      corredor.grupo.position.set(cx, p.y + 0.03, cz);
+      corredor.grupo.rotation.set(0, Math.PI / 2 - p.rumo, 0);
+      corredor.animar(vel > 0.15 ? faseCorrida : 0.0001, aCorrer);
+    } else {
+      ciclista.animar({ angPedal: e.angPedal, angRoda: e.fisica ? e.fisica.angRoda : 0, dePe: e.fisica && e.fisica.dePe, encolhido: e.fisica && e.fisica.encolhido }, dt);
+      rasto.atualizar(vel, tempo);
+    }
     // câmara
     const modo = CAMARAS[((e.camara || 0) % CAMARAS.length + CAMARAS.length) % CAMARAS.length];
     if (modo !== modoAnt) { ciclista.primeiraPessoa(modo === 'guiador'); primeiro = primeiro || modoAnt !== ''; modoAnt = modo; }
+    if (corredor) corredor.grupo.visible = modoMundo === 'corrida' && modo !== 'guiador';
     const tv = e.camaraTv ? 1.25 : 1;
     const NIV = 0.5; // a câmara só acompanha metade da inclinação: assim vê-se a estrada a subir e a descer
     const atras = (dist, alto, ladoC) => { const pc = pt(Math.max(0, d - dist)); alvoPos.set(pc.x + Math.cos(pc.rumo) * ladoC, p.y + (pc.y - p.y) * NIV + alto, pc.z + Math.sin(pc.rumo) * ladoC); };
     const adiante = (dist, alto, ladoC) => { const pa = pt(d + dist); alvoOlhar.set(pa.x + Math.cos(pa.rumo) * ladoC, p.y + (pa.y - p.y) * NIV + alto, pa.z + Math.sin(pa.rumo) * ladoC); };
     let suavidade = 4, fov = 56;
     if (modo === 'seguir') { atras(5.4 * tv, 2.15 * tv, 1.45); adiante(12, 1.15, 1.35); }
+    else if (modo === 'longe') { atras(9.5 * tv, 3.3 * tv, 1.45); adiante(9, 0.7, 1.4); fov = 52; }
     else if (modo === 'perto') { atras(3.7 * tv, 1.15, 0.5); adiante(16, 1.0, 1.5); fov = 64; }
     else if (modo === 'guiador') {
       alvoPos.set(cx + fx * 0.32, p.y + 1.56 + (e.fisica && e.fisica.dePe ? 0.18 : 0), cz + fz * 0.32);
@@ -846,11 +907,14 @@ function criarMundo(canvas, opcoes) {
     atualizarBots(d, dt);
     camara.position.copy(camPos);
     // tremor leve a alta velocidade e campo de visão a abrir: dá a sensação de velocidade
-    const vk = Math.max(0, Math.min(1, (vel - 6) / 12));
+    const vk = Math.max(0, Math.min(1, (vel - 2.5) / 10));
     camara.position.y += Math.sin(tempo * 31) * 0.012 * vk;
     camara.lookAt(camAlvo);
     const retrato = camara.aspect < 1;
-    const fovAlvo = (retrato ? fov + 16 : fov) + vk * 9;
+    const fovAlvo = (retrato ? fov + 16 : fov) + vk * 14;
+    // o painel tapa a parte de baixo do ecrã: a imagem sobe metade dessa altura, para o ciclista ficar todo à vista
+    const desvio = Math.round(Math.max(0, Math.min(0.45, e.painel || 0)) * 50) / 100;
+    if (desvio !== desvioAnt) { desvioAnt = desvio; if (desvio) camara.setViewOffset(1, 1, 0, desvio, 1, 1); else camara.clearViewOffset(); camara.updateProjectionMatrix(); }
     if (Math.abs(camara.fov - fovAlvo) > 0.05) { camara.fov += (fovAlvo - camara.fov) * Math.min(1, dt * 3 + (tempo < 0.2 ? 1 : 0)); camara.updateProjectionMatrix(); }
     // céu, serras e nuvens seguem a câmara
     const cp = camara.position;
@@ -883,10 +947,10 @@ function criarMundo(canvas, opcoes) {
     // partículas e riscos de velocidade
     particulas.mat.uniforms.tempo.value = tempo;
     if (riscos) {
-      riscos.linhas.visible = vel > 8.5;
+      riscos.linhas.visible = vel > 5;
       riscos.mat.uniforms.frente.value.copy(frenteV.set(fx, Math.sin(pitch), fz));
       riscos.mat.uniforms.comprimento.value = -Math.min(5, vel * 0.16);
-      riscos.mat.uniforms.forca.value = Math.max(0, Math.min(0.55, (vel - 8.5) / 14));
+      riscos.mat.uniforms.forca.value = Math.max(0, Math.min(0.6, (vel - 5) / 11));
     }
     sol.position.set(cx, p.y, cz).addScaledVector(dirSol, 150);
     sol.target.position.set(cx, p.y, cz);
@@ -895,7 +959,7 @@ function criarMundo(canvas, opcoes) {
   }
 
   return {
-    definirCircuito, definirCiclista, atualizar, redimensionar, renderer, camaras: CAMARAS, nomesCamaras: NOMES_CAMARAS,
+    definirCircuito, definirCiclista, definirModo, atualizar, redimensionar, renderer, camaras: CAMARAS, nomesCamaras: NOMES_CAMARAS,
     estado: () => ({ qualidade, bloom: !!(composer && usarBloom), trocos: trocos.size, desenhos: renderer.info.render.calls, triangulos: renderer.info.render.triangles }),
   };
 }

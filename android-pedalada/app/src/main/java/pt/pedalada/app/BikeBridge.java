@@ -338,8 +338,10 @@ public class BikeBridge {
                 if (ftms) {
                     ler("1826", "2acc");
                     ler("1826", "2ad6");
+                    ler("1826", "2ad5");
                     subscrever("1826", "2ad9");
                     subscrever("1826", "2ad2");
+                    subscrever("1826", "2acd");
                     subscrever("1826", "2ada");
                 }
                 enfileirar(() -> {
