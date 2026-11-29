@@ -91,8 +91,8 @@ assert.equal(r.registo[0], '00'); assert.equal(r.registo[1], '07');
 assert.ok(r.registo.some((x) => x.startsWith('11')), 'enviou simulação');
 assert.ok(Math.abs(r.simInc - r.inc * 0.5) < 0.8, 'a resistência acompanha a subida (dificuldade 50 %)');
 if (capturas) await pg.screenshot({ path: join(capturas, 'telemovel-subida.png') });
-await pg.waitForFunction(() => window.Pedalada.estado.volta.inclinacao < -1.8, null, { timeout: 90000 });
-await pg.waitForTimeout(800);
+// espera que a descida chegue à bicicleta (os comandos são espaçados e o 3D sem placa gráfica é lento)
+await pg.waitForFunction(() => window.Pedalada.estado.volta.inclinacao < -1.8 && window.Pedalada.estado.demo.inclinacao < 0, null, { timeout: 90000 });
 r = await pg.evaluate(() => ({ inc: window.Pedalada.estado.volta.inclinacao, simInc: window.Pedalada.estado.demo.inclinacao }));
 console.log(`  a descer ${r.inc.toFixed(1)} %: bicicleta recebeu ${r.simInc} %`);
 assert.ok(r.simInc < 0 && r.simInc > r.inc, 'a descer a resistência baixa (mas menos do que a estrada)');
