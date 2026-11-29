@@ -34,15 +34,15 @@ identificador da versão portuguesa. As páginas que não cabem no A4 são reduz
 Em `android-luz/loja/`:
 - `fichas.json`: nome (máx. 30), descrição curta (máx. 80), texto do gráfico e descrição completa em en-US (predefinida),
   pt-PT, pt-BR, es-ES, fr-FR, de-DE e zh-CN. Em alemão a loja usa «Wer löschte das Leuchtfeuer?» porque o nome do jogo passa dos 30 caracteres.
-- `icone-512.png` (ícone), `<língua>/feature-graphic-1024x500.png`, 6 capturas de telemóvel (1082x2164) e 4 da TV (1280x720) por língua.
+- `icone-512.png` (ícone), `<língua>/feature-graphic-1024x500.png`, 6 capturas de telemóvel (1080x1920, 9:16 como a Play Store exige) e 4 da TV (1920x1080, servem também para tablet) por língua.
 - `node android-luz/loja/graficos-loja.mjs <pasta-das-capturas>` refaz o gráfico e as capturas.
 
 ## Publicar na Play Store
 
 1. *Criar app* na Play Console com o nome em inglês «Who Put Out the Lighthouse?», idioma predefinido inglês (EUA), jogo, grátis.
 2. Carregar o `.aab` da release `farol-android` num teste fechado (12 ou mais testadores durante 14 dias). Ativar a Play App Signing.
-3. Em *Integridade da app → Assinatura*, copiar o SHA-256 da chave de assinatura da Google e juntá-lo ao
-   `sha256_cert_fingerprints` do pacote `pt.quemapagouofarol.app` em `public/.well-known/assetlinks.json`.
+3. Feito: o SHA-256 da chave de assinatura da Google (15:78:1C:…) já está no
+   `public/.well-known/assetlinks.json`, ao lado da chave de upload. App na Play Console: ID 4973462252626670700.
 4. Ficha da loja nas 7 línguas com os ficheiros acima.
 5. Política de privacidade: `https://risca-e-arrisca.web.app/luz/privacidade.html`.
 6. Segurança dos dados: nenhum dado recolhido nem partilhado (nomes e ações só passam entre telemóveis e TV durante o jogo; sem contas, compras, anúncios ou análise).
