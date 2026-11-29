@@ -126,12 +126,12 @@ if (capturas) await pg.screenshot({ path: join(capturas, 'deitado-torre.png') })
 console.log('✓ modo nível de resistência');
 
 // 2c. treino livre: os botões + e − mudam a resistência
-pg = await pagina({ viewport: { width: 412, height: 915 } }, '?rapido=5');
+pg = await pagina({ viewport: { width: 412, height: 915 } }, '?rapido=5&leve=1'); // o 3D completo sem placa gráfica é lento de mais no CI
 await pg.click('#bt-demo');
 await pg.waitForFunction(() => window.Pedalada.estado.bicicleta && window.Pedalada.estado.bicicleta.modo === 'simulacao');
 await pg.click('.circuito[data-id="livre"]');
 for (let i = 0; i < 8; i++) await pg.click('#bt-mais');
-await pg.waitForFunction(() => window.Pedalada.estado.demo.inclinacao >= 3.9, null, { timeout: 20000 });
+await pg.waitForFunction(() => window.Pedalada.estado.demo.inclinacao >= 3.9, null, { timeout: 60000 });
 await pg.click('#bt-terminar');
 await pg.waitForSelector('#ecra-fim.ativo');
 console.log('✓ treino livre');

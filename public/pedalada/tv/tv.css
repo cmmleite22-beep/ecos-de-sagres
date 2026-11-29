@@ -16,8 +16,6 @@ body.espera .hud { display: none; }
 .nome { padding: 1vw 1.7vw; display: flex; flex-direction: column; }
 .nome b { font-size: 2.5vw; }
 .nome span { font-size: 1.5vw; color: #ffc46b; }
-.inclinacao { font-size: 5vw; font-weight: 900; padding: .4vw 2vw; border-radius: 1.6vw; background: #66bb6a; color: #06110a; font-variant-numeric: tabular-nums;
-  box-shadow: 0 .6vw 3vw rgba(0, 0, 0, .4), inset 0 1px 0 rgba(255, 255, 255, .45); border: 1px solid rgba(255, 255, 255, .4); }
 .aviso { position: absolute; top: 20vh; left: 50%; transform: translateX(-50%); border-color: #ff8a3c; padding: 1.1vw 2.4vw; font-size: 2.8vw; font-weight: 700; white-space: nowrap; }
 .aviso-volta { position: absolute; top: 32vh; left: 50%; transform: translateX(-50%); padding: 1.2vw 2.6vw; text-align: center; border-color: #ffc46b; animation: subir .4s both; white-space: nowrap; }
 .aviso-volta b { display: block; font-size: 2.8vw; color: #ffc46b; }
@@ -38,3 +36,5 @@ body.espera .hud { display: none; }
 .resumo div { padding: 1.4vw 2vw; display: flex; flex-direction: column; min-width: 13vw; align-items: center; }
 .resumo span { color: #9fb0c8; font-size: 1.4vw; text-transform: uppercase; letter-spacing: .1vw; }
 .resumo b { font-size: 3.4vw; }
+
+.metrica-inc b { filter: brightness(1.2) saturate(1.15); transition: color .4s; }

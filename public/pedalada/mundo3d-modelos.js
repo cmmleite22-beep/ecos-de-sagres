@@ -41,11 +41,26 @@ const BASE = {
   cil10: new THREE.CylinderGeometry(1, 1, 1, 10).toNonIndexed(),
   cone6: new THREE.ConeGeometry(1, 1, 6).toNonIndexed(),
   cone8: new THREE.ConeGeometry(1, 1, 8).toNonIndexed(),
+  saia: new THREE.ConeGeometry(1, 1, 10, 2).toNonIndexed(),
+  folha: new THREE.SphereGeometry(0.5, 6, 4).toNonIndexed(),
   ico0: new THREE.IcosahedronGeometry(1, 0).toNonIndexed(),
   ico1: new THREE.IcosahedronGeometry(1, 1).toNonIndexed(),
   esfera: new THREE.SphereGeometry(1, 12, 8).toNonIndexed(),
   plano: new THREE.PlaneGeometry(1, 1).toNonIndexed(),
 };
+
+// telhados: prisma de duas águas (cumeeira ao longo de x) e de quatro águas (cumeeira mais curta)
+function geoTelhado(r) {
+  const A = [-0.5, -0.5, -0.5], B = [0.5, -0.5, -0.5], C = [0.5, -0.5, 0.5], D = [-0.5, -0.5, 0.5], R1 = [-r, 0.5, 0], R2 = [r, 0.5, 0];
+  const tri = [D, C, R2, D, R2, R1, B, A, R1, B, R1, R2, A, D, R1, C, B, R2, A, B, C, A, C, D];
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(tri.flat(), 3));
+  g.computeVertexNormals();
+  return g;
+}
+BASE.telhado2 = geoTelhado(0.5);
+BASE.telhado4 = geoTelhado(0.2);
+['ico0', 'ico1', 'esfera'].forEach((n) => { const g = BASE[n], P = g.attributes.position, N = g.attributes.normal; for (let i = 0; i < P.count; i++) { _v.fromBufferAttribute(P, i).normalize(); N.setXYZ(i, _v.x, _v.y, _v.z); } });
 
 export class Construtor {
   constructor() { this.pos = []; this.nor = []; this.cor = []; this.luz = null; }
@@ -59,13 +74,14 @@ export class Construtor {
     for (let i = 0; i < P.count; i++) {
       _v.fromBufferAttribute(P, i);
       const t = Math.max(0, Math.min(1, _v.y + 0.5));
-      if (amolgar) { const k = 1 + (h2(_v.x * 3.1 + _v.y * 1.7 + x, _v.z * 2.3 + z) - 0.5) * amolgar; _v.multiplyScalar(k); }
+      if (amolgar) { const k = 1 + ruido(_v.x * 1.9 + _v.y * 1.3 + x * 3.7, _v.z * 1.9 - _v.y * 0.9 + z * 3.7) * amolgar * 0.6; _v.multiplyScalar(k); }
       _v.applyMatrix4(_m);
       _n.fromBufferAttribute(N, i).applyMatrix3(_nm).normalize();
       this.pos.push(_v.x, _v.y, _v.z);
       this.nor.push(_n.x, _n.y, _n.z);
       // sombreado falso: mais escuro por baixo, para dar volume mesmo sem sombras
-      const s = 0.72 + 0.28 * Math.max(0, _n.y * 0.6 + 0.4);
+      let s = 0.72 + 0.28 * Math.max(0, _n.y * 0.6 + 0.4);
+      if (amolgar) s *= 0.88 + 0.24 * h2(_v.x * 2.7 + _v.z * 1.3, _v.y * 3.1 + _v.z * 0.7);
       this.cor.push((_c1.r + (_c2.r - _c1.r) * t) * s, (_c1.g + (_c2.g - _c1.g) * t) * s, (_c1.b + (_c2.b - _c1.b) * t) * s);
     }
     return this;
@@ -77,7 +93,7 @@ export class Construtor {
     BASE._tmp = g; this.forma('_tmp', x, y + h / 2, z, 1, h, 1, cor, cor2); g.dispose(); return this;
   }
   cone(x, y, z, r, h, cor, cor2, lados) { return this.forma(lados === 8 ? 'cone8' : 'cone6', x, y + h / 2, z, r, h, r, cor, cor2); }
-  bola(x, y, z, rx, ry, rz, cor, cor2, amolgar, fina) { return this.forma(fina ? 'ico1' : 'ico0', x, y, z, rx, ry, rz, cor, cor2, 0, x * 1.3 + z, 0, amolgar); }
+  bola(x, y, z, rx, ry, rz, cor, cor2, amolgar, fina) { return this.forma(fina && DETALHE ? 'ico1' : 'ico0', x, y, z, rx, ry, rz, cor, cor2, 0, x * 1.3 + z, 0, amolgar); }
   // partes que brilham (janelas acesas, lanternas): vão para uma segunda geometria sem iluminação
   brilho(nome, x, y, z, sx, sy, sz, cor, intensidade, ry) {
     if (!this.luz) this.luz = new Construtor();
@@ -99,59 +115,104 @@ export class Construtor {
 }
 
 // ---------- vegetação ----------
+// 1 = árvores com copas detalhadas; 0 = versão leve (Chromecast)
+let DETALHE = 1;
+export function definirDetalhe(d) { if (DETALHE !== d) { DETALHE = d; cacheGeo.clear(); } }
+const _ca = new THREE.Color(), _cb = new THREE.Color();
+function mistura(a, b, t) { return _ca.set(a).lerp(_cb.set(b), t).getHex(); }
+// tronco que afina para cima, com a base alargada (raízes) e ligeiramente torto
 function tronco(c, h, r, cor, torto) {
-  const n = 3;
+  const n = 4, claro = mistura(cor, 0xc9b08a, 0.28), t = torto || 0;
+  c.cilindro(0, 0, 0, r * 1.7, h * 0.1, mistura(cor, 0x000000, 0.25), cor, r * 1.05);
+  let px = 0, pz = 0;
   for (let i = 0; i < n; i++) {
-    const y0 = (h / n) * i, dx = torto ? Math.sin(i * 1.7) * torto : 0;
-    c.forma('cil6', dx, y0 + h / n / 2, dx * 0.5, r * (1 - i * 0.18), h / n * 1.08, r * (1 - i * 0.18), cor, cor, 0, 0, torto ? Math.sin(i * 2.1) * 0.12 : 0);
+    const nx = i === n - 1 ? 0.1 * Math.sign(t) : Math.sin((i + 1) * 1.7) * t, nz = nx * 0.5, k = 1 - i * 0.1;
+    ramo(c, px, (h / n) * i, pz, nx, (h / n) * (i + 1), nz, r * k, mistura(cor, claro, i / n), 'cil10');
+    px = nx; pz = nz;
+  }
+}
+// ramo: do ponto a ao ponto b
+function ramo(c, ax, ay, az, bx, by, bz, r, cor, forma) {
+  const dx = bx - ax, dy = by - ay, dz = bz - az, len = Math.hypot(dx, dy, dz);
+  const ry = Math.atan2(-dz, dx), rz = -Math.acos(dy / len);
+  c.forma(forma || 'cil6', (ax + bx) / 2, (ay + by) / 2, (az + bz) / 2, r, len * 1.06, r, mistura(cor, 0x000000, 0.12), mistura(cor, 0xc9b08a, 0.15), 0, ry, rz);
+}
+// copa: um miolo escuro e vários tufos de folhagem à volta, mais claros em cima (onde bate o sol)
+function copa(c, x, y, z, rx, ry, rz, n, cor1, cor2, sem, amolgar) {
+  const r = aleatorio(sem || 7), am = amolgar == null ? 0.42 : amolgar;
+  if (!DETALHE) n = Math.min(3, n);
+  const sombra = mistura(cor1, 0x0a1a10, 0.3);
+  c.forma(DETALHE ? 'ico1' : 'ico0', x, y - ry * 0.08, z, rx * 0.74, ry * 0.72, rz * 0.74, sombra, cor1, 0, sem || 0, 0, 0.25);
+  for (let i = 0; i < n; i++) {
+    const a = i * 2.39996 + (sem || 0), u = 0.95 - 1.55 * ((i + 0.5) / n); // de cima para baixo
+    const h = Math.sqrt(Math.max(0.05, 1 - u * u)), k = 0.46 + r() * 0.16, luz = Math.max(0, Math.min(1, (u + 0.6) / 1.5));
+    c.bola(x + Math.cos(a) * h * rx * 0.6, y + u * ry * 0.58, z + Math.sin(a) * h * rz * 0.6, rx * k, ry * k * 0.92, rz * k,
+      mistura(sombra, cor1, 0.7 + luz * 0.3), mistura(cor1, cor2, 0.4 + luz * 0.6), am, true);
   }
 }
 const ARVORES = {
-  // carvalho / árvore de folha larga: copa de várias bolas
+  // carvalho / árvore de folha larga
   folhosa(c) {
-    tronco(c, 3.4, 0.28, 0x5b4331, 0.12);
-    c.bola(0, 5.0, 0, 2.3, 1.9, 2.3, 0x3d7a2e, 0x7fbf45, 0.35);
-    c.bola(1.4, 4.2, 0.5, 1.5, 1.3, 1.5, 0x356f2a, 0x6fb040, 0.35);
-    c.bola(-1.3, 4.4, -0.6, 1.6, 1.3, 1.6, 0x39752c, 0x78b844, 0.35);
-    c.bola(0.2, 6.3, -0.3, 1.5, 1.2, 1.5, 0x4a8a34, 0x93cf52, 0.35);
+    tronco(c, 3.3, 0.3, 0x5b4331, 0.12);
+    ramo(c, 0.1, 2.6, 0, 1.5, 4.2, 0.5, 0.12, 0x5b4331);
+    ramo(c, 0.1, 2.5, 0, -1.4, 4.3, -0.6, 0.12, 0x5b4331);
+    copa(c, 0, 5.2, 0, 2.7, 2.2, 2.7, 7, 0x3a742c, 0x8fcb4c, 3);
+    copa(c, 1.7, 4.2, 0.6, 1.3, 1.0, 1.3, 2, 0x346a28, 0x7dbb44, 5);
+    copa(c, -1.6, 4.3, -0.7, 1.3, 1.0, 1.3, 2, 0x376e2a, 0x84c148, 9);
   },
   // pinheiro-manso: tronco alto e copa em guarda-chuva (a silhueta da costa portuguesa)
   manso(c) {
-    tronco(c, 6.2, 0.26, 0x6b4a36, 0.18);
-    c.bola(0, 7.6, 0, 3.4, 1.25, 3.4, 0x2f6a34, 0x6aa84a, 0.3);
-    c.bola(1.6, 7.9, 0.8, 2.0, 0.9, 2.0, 0x2c6331, 0x5f9d44, 0.3);
-    c.bola(-1.5, 8.0, -0.9, 2.1, 0.9, 2.1, 0x316c36, 0x70ad4d, 0.3);
+    tronco(c, 6.3, 0.27, 0x6b4a36, 0.18);
+    ramo(c, 0.1, 5.6, 0, 1.9, 7.2, 0.7, 0.1, 0x6b4a36);
+    ramo(c, 0.1, 5.4, 0, -1.8, 7.2, -0.8, 0.1, 0x6b4a36);
+    ramo(c, 0.1, 5.8, 0, 0.3, 7.3, -1.7, 0.09, 0x6b4a36);
+    copa(c, 0, 7.9, 0, 3.6, 1.35, 3.6, 8, 0x2b6332, 0x76b450, 11, 0.32);
   },
-  // pinheiro / abeto: cones empilhados
+  // pinheiro / abeto: saias de ramos sobrepostas, mais claras nas pontas
   pinheiro(c) {
-    tronco(c, 2.2, 0.22, 0x4f3a2b);
-    c.cone(0, 1.6, 0, 2.2, 3.2, 0x1f5a34, 0x3f8a4a, 8);
-    c.cone(0, 3.6, 0, 1.75, 2.9, 0x236238, 0x4a9652, 8);
-    c.cone(0, 5.5, 0, 1.25, 2.6, 0x286a3c, 0x58a55b, 8);
-    c.cone(0, 7.2, 0, 0.75, 2.2, 0x2f7442, 0x6bb768, 8);
+    tronco(c, 2.4, 0.22, 0x4f3a2b);
+    const n = DETALHE ? 6 : 4;
+    for (let i = 0; i < n; i++) {
+      const t = i / (n - 1), r = 2.4 - t * 1.75, h = 2.6 - t * 0.7, y = 1.5 + t * 6.0;
+      c.forma(DETALHE ? 'saia' : 'cone8', 0, y + h / 2, 0, r, h, r, mistura(0x183f27, 0x245c38, t), mistura(0x3c8548, 0x7cc474, t), Math.sin(i * 2.3) * 0.05, i * 0.9, Math.cos(i * 1.7) * 0.05, DETALHE ? 0.22 : 0);
+    }
   },
-  // criptoméria (Açores) / cedro: cónica e densa
+  // criptoméria (Açores) / cedro: cónica, alta e densa
   criptomeria(c) {
-    tronco(c, 1.6, 0.3, 0x5a3c2c);
-    c.cone(0, 1.0, 0, 2.3, 9.5, 0x1d4f33, 0x3f8a50, 8);
-    c.cone(0, 4.5, 0, 1.5, 6.5, 0x215637, 0x4a9a58, 8);
+    tronco(c, 2.0, 0.32, 0x5a3c2c);
+    const n = DETALHE ? 7 : 3;
+    for (let i = 0; i < n; i++) {
+      const t = i / (n - 1), r = 2.3 - t * 1.75, h = 3.4 - t * 0.9, y = 1.0 + t * 7.8;
+      c.forma(DETALHE ? 'saia' : 'cone8', 0, y + h / 2, 0, r, h, r, mistura(0x153d28, 0x1f5435, t), mistura(0x357c48, 0x62ad6a, t), Math.sin(i * 1.9) * 0.04, i * 1.1, Math.cos(i * 2.1) * 0.04, DETALHE ? 0.18 : 0);
+    }
   },
   cipreste(c) {
     tronco(c, 1.2, 0.18, 0x4f3a2b);
-    c.bola(0, 5.2, 0, 0.95, 4.6, 0.95, 0x1f4d30, 0x3d7d46, 0.15, true);
+    c.forma(DETALHE ? 'esfera' : 'ico1', 0, 5.2, 0, 0.95, 4.6, 0.95, 0x183f27, 0x4a8c50, 0, 0, 0, 0.14);
   },
   palmeira(c) {
-    for (let i = 0; i < 6; i++) c.forma('cil6', Math.sin(i * 0.5) * 0.25, 0.7 + i * 1.35, 0, 0.3 - i * 0.02, 1.45, 0.3 - i * 0.02, 0x7a5f45, 0x8d7052, 0, 0, Math.cos(i * 0.5) * 0.06);
-    const topo = 8.3;
-    for (let i = 0; i < 11; i++) {
-      const a = (i / 11) * Math.PI * 2, q = i % 2 ? 0.55 : 0.25;
-      // folha: três segmentos a cair
-      for (let k = 0; k < 3; k++) {
-        const d = 0.9 + k * 1.25, y = topo + 0.5 - k * k * (0.28 + q * 0.35);
-        c.forma('caixa', Math.cos(a) * d, y, Math.sin(a) * d, 1.45, 0.06, 0.75 - k * 0.2, 0x2f7d32, 0x8fd04a, 0, -a, -(0.15 + k * (0.3 + q * 0.3)));
+    // tronco aos anéis, ligeiramente curvo
+    const N = 9;
+    for (let i = 0; i < N; i++) {
+      const r = 0.33 - i * 0.012;
+      c.forma('cil10', Math.sin(i * 0.33) * 0.3, 0.5 + i * 0.94, 0, r * (i % 2 ? 1 : 1.08), 1.0, r * (i % 2 ? 1 : 1.08), i % 2 ? 0x6e563f : 0x7d6348, i % 2 ? 0x8d7052 : 0x9a7c5c, 0, i * 0.5, Math.cos(i * 0.33) * 0.05);
+    }
+    const topo = 8.7, tx = Math.sin(N * 0.33) * 0.3;
+    c.bola(tx, topo - 0.1, 0, 0.6, 0.75, 0.6, 0x5a4428, 0x8a6a3a);
+    // folhas em arco, cada uma com dois lados de folíolos (em V) que estreitam para a ponta
+    const nf = DETALHE ? 13 : 9, ns = 3;
+    for (let i = 0; i < nf; i++) {
+      const a = (i / nf) * Math.PI * 2 + (i % 2) * 0.2, q = (i % 3) / 2; // q: folhas novas (em pé) e velhas (caídas)
+      let d = 0.25, y = topo + 0.25, inc = 0.8 - q * 0.75;
+      const comp = (4.6 - q * 0.6) / ns;
+      for (let k = 0; k < ns; k++) {
+        const larg = 1.15 - k * 0.3;
+        const mx = d + Math.cos(inc) * comp / 2, my = y + Math.sin(inc) * comp / 2;
+        const cor = mistura(0x2a6d2c, 0x1f5a2a, q), cor2 = mistura(0x9bd650, 0x5fa83e, q);
+        c.forma('folha', tx + Math.cos(a) * mx, my, Math.sin(a) * mx, comp * 1.35, 0.1, larg, k ? cor2 : cor, k === ns - 1 ? cor : cor2, 0, -a, inc);
+        d += Math.cos(inc) * comp; y += Math.sin(inc) * comp; inc -= 0.6 + q * 0.12;
       }
     }
-    c.bola(0, topo, 0, 0.55, 0.5, 0.55, 0x6a4f2f, 0x8a6a3a);
   },
   sobreiro(c) {
     // tronco descortiçado (ferrugem) em baixo, cortiça cinzenta em cima
@@ -159,37 +220,33 @@ const ARVORES = {
     c.forma('cil6', 0.15, 2.5, 0, 0.36, 1.5, 0.36, 0x6d6257, 0x7c7065, 0, 0, -0.15);
     c.forma('cil6', 0.9, 3.4, 0.2, 0.2, 1.8, 0.2, 0x6d6257, 0x7c7065, 0, 0, -0.9);
     c.forma('cil6', -0.8, 3.4, -0.2, 0.2, 1.7, 0.2, 0x6d6257, 0x7c7065, 0, 0, 0.85);
-    c.bola(0.2, 4.7, 0, 3.3, 1.5, 3.1, 0x44662f, 0x86a94a, 0.35);
-    c.bola(1.9, 4.3, 0.6, 1.9, 1.1, 1.9, 0x3f602c, 0x7a9d45, 0.35);
-    c.bola(-1.8, 4.4, -0.5, 2.0, 1.1, 2.0, 0x48692f, 0x8cae4d, 0.35);
+    copa(c, 0.2, 4.8, 0, 3.5, 1.7, 3.3, 8, 0x40622c, 0x8fb350, 13);
+    copa(c, 2.1, 4.2, 0.6, 1.4, 0.9, 1.4, 2, 0x3a5a29, 0x7fa348, 4);
   },
   oliveira(c) {
     c.forma('cil6', 0, 0.8, 0, 0.36, 1.6, 0.3, 0x5c5046, 0x6d6156, 0, 0, 0.1);
     c.forma('cil6', 0.5, 1.9, 0, 0.16, 1.2, 0.16, 0x5c5046, 0x6d6156, 0, 0, -0.7);
     c.forma('cil6', -0.5, 1.9, 0.1, 0.16, 1.2, 0.16, 0x5c5046, 0x6d6156, 0, 0, 0.7);
-    c.bola(0.8, 2.9, 0, 1.5, 1.1, 1.4, 0x6f8760, 0xb9c9a0, 0.4);
-    c.bola(-0.8, 3.0, 0.2, 1.5, 1.1, 1.4, 0x67805a, 0xaebf96, 0.4);
-    c.bola(0, 3.5, -0.3, 1.2, 0.9, 1.2, 0x75906a, 0xc4d2ad, 0.4);
+    copa(c, 0.7, 3.0, 0, 1.6, 1.2, 1.5, 4, 0x5f7853, 0xc0cfa6, 2);
+    copa(c, -0.8, 3.1, 0.2, 1.6, 1.2, 1.5, 4, 0x587150, 0xb6c69c, 6);
   },
   // árvore de outono (Douro): vermelhos e dourados
   outono(c) {
     tronco(c, 3.0, 0.24, 0x4d382a, 0.1);
-    c.bola(0, 4.6, 0, 2.1, 1.8, 2.1, 0xb5471d, 0xf2a22e, 0.35);
-    c.bola(1.2, 4.0, 0.5, 1.4, 1.2, 1.4, 0xa63a1a, 0xe98a2a, 0.35);
-    c.bola(-1.1, 4.2, -0.5, 1.5, 1.2, 1.5, 0xc2551f, 0xf6b93a, 0.35);
-    c.bola(0.1, 5.8, -0.2, 1.3, 1.1, 1.3, 0xd0641f, 0xffd04a, 0.35);
+    ramo(c, 0.1, 2.4, 0, 1.3, 3.9, 0.4, 0.1, 0x4d382a);
+    ramo(c, 0.1, 2.3, 0, -1.2, 3.9, -0.5, 0.1, 0x4d382a);
+    copa(c, 0, 4.8, 0, 2.5, 2.1, 2.5, 7, 0xa63a1a, 0xffc23c, 5);
+    copa(c, 1.5, 3.9, 0.5, 1.2, 0.9, 1.2, 2, 0x9a3318, 0xe98a2a, 8);
   },
   // árvore em flor (jacarandá / amendoeira): copa lilás ou rosa conforme a cor da instância
   flor(c) {
     tronco(c, 3.0, 0.22, 0x4a3628, 0.14);
-    c.bola(0, 4.7, 0, 2.2, 1.6, 2.2, 0xb48ad8, 0xf0d2ff, 0.35);
-    c.bola(1.3, 4.1, 0.4, 1.5, 1.1, 1.5, 0xa77bd0, 0xe6c2ff, 0.35);
-    c.bola(-1.2, 4.3, -0.5, 1.5, 1.1, 1.5, 0xbd94de, 0xf6dcff, 0.35);
+    ramo(c, 0.1, 2.4, 0, 1.4, 3.9, 0.4, 0.09, 0x4a3628);
+    ramo(c, 0.1, 2.3, 0, -1.3, 4.0, -0.5, 0.09, 0x4a3628);
+    copa(c, 0, 4.7, 0, 2.6, 1.8, 2.6, 8, 0xa77bd0, 0xf6dcff, 4);
   },
   arbusto(c) {
-    c.bola(0, 0.55, 0, 1.0, 0.75, 1.0, 0x3d6b2c, 0x7fae45, 0.35);
-    c.bola(0.7, 0.4, 0.3, 0.7, 0.55, 0.7, 0x36632a, 0x709f40, 0.35);
-    c.bola(-0.6, 0.45, -0.3, 0.75, 0.55, 0.75, 0x41702e, 0x86b548, 0.35);
+    copa(c, 0, 0.6, 0, 1.15, 0.8, 1.15, 4, 0x36632a, 0x86b548, 2, 0.35);
   },
   // hortênsia: arbusto verde coberto de bolas de flor (a cor vem da instância)
   hortensia(c) {
@@ -228,26 +285,71 @@ const ARVORES = {
 };
 
 // ---------- casas, muros e monumentos ----------
-function janela(c, x, y, z, ry, acesa) {
-  c.forma('caixa', x, y, z, 0.75, 0.95, 0.08, 0x23415f, 0x35618a, 0, ry, 0);
-  if (acesa) c.brilho('caixa', x, y, z, 0.6, 0.8, 0.1, 0xffc86a, 1.6, ry);
+// janela com moldura de cantaria, vidro e portadas (ry = 0: virada para +z ou −z; ry = π/2: para ±x)
+function janela(c, x, y, z, ry, acesa, portadas) {
+  const lado = ry ? 1 : 0, fx = lado ? 0 : 1, fz = lado ? 1 : 0;
+  c.forma('caixa', x, y, z, 1.0, 1.25, 0.1, 0xf4efe2, 0xfffaf0, 0, ry, 0);
+  c.forma('caixa', x, y, z, 0.78, 1.02, 0.14, 0x1d3650, 0x3d6f9c, 0, ry, 0);
+  c.forma('caixa', x, y, z, 0.05, 1.02, 0.17, 0xf4efe2, null, 0, ry, 0);
+  c.forma('caixa', x, y, z, 0.78, 0.05, 0.17, 0xf4efe2, null, 0, ry, 0);
+  c.forma('caixa', x, y - 0.66, z, 1.12, 0.09, 0.26, 0xe6dfcf, null, 0, ry, 0); // peitoril
+  if (portadas) [-1, 1].forEach((k) => c.forma('caixa', x + fx * k * 0.66, y, z + fz * k * 0.66, 0.34, 1.08, 0.07, portadas, null, 0, ry, 0));
+  if (acesa) c.brilho('caixa', x, y, z, 0.68, 0.92, 0.16, 0xffc86a, 1.6, ry);
+}
+// telhado de telha: empena caiada, duas ou quatro águas, beiral, cumeeira e fiadas de telha de canudo
+function telhado(c, x, y, z, w, d, rh, o) {
+  o = o || {};
+  const t1 = o.cor || 0x9c4426, t2 = o.cor2 || 0xd9824c, quatro = !!o.quatro, aoComprido = !!o.aoComprido; // aoComprido: cumeeira ao longo de z
+  const ry = aoComprido ? Math.PI / 2 : 0;
+  const L = aoComprido ? d : w, P = aoComprido ? w : d; // L: comprimento da cumeeira; P: largura das águas
+  // cornija branca por baixo do beiral
+  c.forma('caixa', x, y - 0.09, z, w + 0.36, 0.2, d + 0.36, 0xf1ecdf, 0xfffaf0);
+  if (!quatro) c.forma('telhado2', x, y + rh * 0.45, z, L + 0.34, rh * 0.9, (P + 0.9) * 0.9, 0xe9e2d2, 0xf8f3e6, 0, ry, 0); // empenas
+  c.forma(quatro ? 'telhado4' : 'telhado2', x, y + rh / 2 + 0.02, z, L + (quatro ? 0.9 : 0.24), rh, P + 0.9, t1, t2, 0, ry, 0);
+  const ang = Math.atan2(rh, (P + 0.9) / 2), comp = Math.hypot(rh, (P + 0.9) / 2);
+  const rL = quatro ? (L + 0.9) * 0.2 : (L + 0.24) / 2;
+  // cumeeira
+  if (aoComprido) c.forma('cil6', x, y + rh + 0.03, z, 0.13, rL * 2, 0.13, t2, t2, Math.PI / 2, 0, 0);
+  else c.forma('cil6', x, y + rh + 0.03, z, 0.13, rL * 2, 0.13, t2, t2, 0, 0, Math.PI / 2);
+  // fiadas de telha (só na parte do telhado que tem a altura toda)
+  const n = Math.max(2, Math.round(rL * 2 / 0.62)), cor = mistura(t1, 0x2a0f08, 0.35);
+  for (let i = 0; i < n; i++) {
+    const u = -rL + (i + 0.5) * (rL * 2 / n);
+    [-1, 1].forEach((k) => {
+      const oy = y + rh / 2 + 0.05, op = k * (P + 0.9) / 4;
+      if (aoComprido) c.forma('caixa', x + op, oy, z + u, comp * 0.98, 0.05, 0.1, cor, t2, 0, 0, -k * ang);
+      else c.forma('caixa', x + u, oy, z + op, 0.1, 0.05, comp * 0.98, cor, t2, k * ang, 0, 0);
+    });
+  }
+}
+function chamine(c, x, y, z, h) {
+  c.caixa(x, y, z, 0.62, h, 0.62, 0xe9e2d2, 0, 0xf8f3e6);
+  c.caixa(x, y + h, z, 0.8, 0.1, 0.8, 0xf8f3e6);
+  c.caixa(x, y + h + 0.1, z, 0.5, 0.26, 0.5, 0x4a3a30);
+  c.forma('telhado4', x, y + h + 0.5, z, 0.86, 0.3, 0.86, 0x9c4426, 0xd9824c);
+}
+function porta(c, x, z, ry, cor) {
+  c.forma('caixa', x, 1.15, z, 1.3, 2.3, 0.1, 0xf4efe2, 0xfffaf0, 0, ry, 0);
+  c.forma('caixa', x, 1.08, z, 1.0, 2.1, 0.15, mistura(cor, 0x000000, 0.25), cor, 0, ry, 0);
+  c.forma('caixa', x, 0.07, z + 0.3, 1.5, 0.14, 0.6, 0xbdb5a4, null, 0, ry, 0); // degrau
 }
 const CONSTRUCOES = {
-  // casa caiada com telhado de telha e barra de cor (a cor da barra vem na variante)
+  // casa portuguesa caiada: telhado de telha, barra e portadas de cor (a cor vem na variante)
   casa(c, o) {
-    const barra = o.barra || 0x2a62b8, w = 7, d = 6, h = 3.3;
-    c.caixa(0, 0, 0, w, h, d, 0xddd5c4, 0, 0xefe9da);
-    c.caixa(0, 0, 0, w + 0.06, 0.7, d + 0.06, barra);
-    // telhado de duas águas
-    c.forma('caixa', 0, h + 0.75, -d * 0.26, w + 0.6, 0.16, d * 0.62, 0xb5522e, 0xd97a45, 0.5, 0, 0);
-    c.forma('caixa', 0, h + 0.75, d * 0.26, w + 0.6, 0.16, d * 0.62, 0xb5522e, 0xd97a45, -0.5, 0, 0);
-    c.forma('caixa', -w / 2 + 0.02, h + 0.45, 0, 0.1, 1.1, d * 0.9, 0xf6f1e4);
-    c.forma('caixa', w / 2 - 0.02, h + 0.45, 0, 0.1, 1.1, d * 0.9, 0xf6f1e4);
-    c.caixa(2.2, h + 0.6, 1, 0.7, 1.5, 0.7, 0xf6f1e4);
-    c.forma('caixa', 0.4, 1.05, d / 2 + 0.03, 1.0, 2.1, 0.08, barra);
-    janela(c, -2.0, 1.9, d / 2 + 0.03, 0, o.acesa); janela(c, 2.3, 1.9, d / 2 + 0.03, 0, false);
-    janela(c, -1.5, 1.9, -d / 2 - 0.03, 0, false); janela(c, 1.5, 1.9, -d / 2 - 0.03, 0, o.acesa);
-    janela(c, w / 2 + 0.03, 1.9, 0, Math.PI / 2, false);
+    const barra = o.barra || 0x2a62b8, w = 7.6, d = 6, h = 3.1, quatro = (barra & 3) === 1;
+    c.caixa(0, 0, 0, w, h, d, 0xdcd4c2, 0, 0xf2ecdd);
+    c.caixa(0, 0, 0, w + 0.08, 0.75, d + 0.08, mistura(barra, 0x000000, 0.15), 0, barra);
+    // cunhais (cantos) com a cor da barra
+    [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([i, k]) => c.caixa(i * w / 2, 0.75, k * d / 2, 0.34, h - 0.75, 0.34, barra));
+    telhado(c, 0, h + 0.18, 0, w, d, quatro ? 1.75 : 1.9, { quatro });
+    chamine(c, quatro ? 1.2 : 2.3, h + 0.6, -1.0, 1.9);
+    porta(c, 0.3, d / 2 + 0.03, 0, barra);
+    janela(c, -2.2, 1.85, d / 2 + 0.03, 0, o.acesa, barra); janela(c, 2.6, 1.85, d / 2 + 0.03, 0, false, barra);
+    janela(c, -1.9, 1.85, -d / 2 - 0.03, 0, false, barra); janela(c, 1.9, 1.85, -d / 2 - 0.03, 0, o.acesa, barra);
+    janela(c, w / 2 + 0.03, 1.85, 0, Math.PI / 2, false, barra); janela(c, -w / 2 - 0.03, 1.85, 0.3, Math.PI / 2, false, barra);
+    // alpendre com vasos
+    c.caixa(-2.2, 0, d / 2 + 0.55, 0.5, 0.45, 0.5, 0xb5622e, 0, 0xd98a52); c.bola(-2.2, 0.72, d / 2 + 0.55, 0.42, 0.36, 0.42, 0x3d7a2e, 0xe0527a, 0.3, true);
+    c.caixa(2.6, 0, d / 2 + 0.55, 0.5, 0.45, 0.5, 0xb5622e, 0, 0xd98a52); c.bola(2.6, 0.72, d / 2 + 0.55, 0.42, 0.36, 0.42, 0x3d7a2e, 0xf2c94c, 0.3, true);
   },
   // moradia moderna (Marginal): volumes brancos e muito vidro
   moradia(c, o) {
@@ -277,13 +379,12 @@ const CONSTRUCOES = {
     c.brilho('esfera', 0, 19.2, 0, 0.75, 0.75, 0.75, 0xfff0b0, 4);
     c.cone(0, 20.15, 0, 1.25, 1.2, 0xc5302a, 0xd8483c, 8);
     c.caixa(5, 0, 0, 7, 3.4, 5, 0xddd5c4, 0, 0xefe9da);
-    c.forma('caixa', 5, 3.9, 0, 7.5, 0.16, 5.6, 0xb5522e, 0xd97a45);
+    telhado(c, 5, 3.55, 0, 7, 5, 1.5, { quatro: true });
   },
   capela(c, o) {
     c.caixa(0, 0, 0, 5, 4.5, 8, 0xddd5c4, 0, 0xefe9da);
     c.caixa(0, 0, 0, 5.06, 0.8, 8.06, o.barra || 0xe0b23a);
-    c.forma('caixa', -1.35, 5.3, 0, 3.2, 0.16, 8.4, 0xb5522e, 0xd97a45, 0, 0, 0.55);
-    c.forma('caixa', 1.35, 5.3, 0, 3.2, 0.16, 8.4, 0xb5522e, 0xd97a45, 0, 0, -0.55);
+    telhado(c, 0, 4.65, 0, 5, 8, 1.9, { aoComprido: true });
     c.caixa(0, 4.5, 3.9, 2.0, 2.8, 0.5, 0xf6f1e4);
     c.brilho('caixa', 0, 5.9, 4.0, 0.5, 0.7, 0.6, 0xffd27a, 1.2);
     c.caixa(0, 7.3, 3.9, 0.14, 1.1, 0.14, 0x3a3a3a); c.caixa(0, 7.9, 3.9, 0.6, 0.14, 0.14, 0x3a3a3a);
@@ -391,6 +492,40 @@ export function modelo(nome, variante) {
   return r;
 }
 export const ehPlanta = (n) => !!ARVORES[n];
+
+// ---------- corpo humano: geometrias partilhadas ----------
+// Cada membro é uma forma de revolução com o volume do músculo (coxa mais grossa em cima, barriga da perna, etc.).
+const _geosCorpo = new Map();
+function geosCorpo(seg) {
+  if (_geosCorpo.has(seg)) return _geosCorpo.get(seg);
+  const torno = (perfil) => new THREE.LatheGeometry(perfil.map(([t, r]) => new THREE.Vector2(Math.max(0.0005, r), t - 0.5)), seg);
+  const pendurar = (g) => g.clone().translate(0, 0.5, 0).rotateZ(Math.PI); // começa em y=0 e desce até y=-1 (para os peões)
+  const G = {
+    coxa: torno([[0, 0.02], [0.02, 0.07], [0.15, 0.086], [0.45, 0.08], [0.8, 0.06], [0.97, 0.053], [1, 0.02]]),
+    perna: torno([[0, 0.02], [0.03, 0.05], [0.22, 0.06], [0.42, 0.056], [0.75, 0.038], [0.97, 0.033], [1, 0.015]]),
+    braco: torno([[0, 0.02], [0.04, 0.05], [0.3, 0.052], [0.9, 0.04], [1, 0.02]]),
+    ante: torno([[0, 0.015], [0.05, 0.038], [0.28, 0.043], [0.9, 0.028], [1, 0.012]]),
+    pescoco: torno([[0, 0.055], [0.5, 0.047], [1, 0.045]]),
+    // tronco de raio ~1 (leva escala de profundidade e de largura): anca, cintura, peito, ombros
+    tronco: torno([[0, 0.3], [0.03, 0.9], [0.14, 0.97], [0.34, 0.86], [0.62, 1.02], [0.84, 1.05], [0.94, 0.86], [1, 0.42]]),
+    esfera: new THREE.SphereGeometry(1, seg + 2, Math.max(6, seg - 2)),
+    meia: new THREE.SphereGeometry(1, seg + 2, Math.max(6, seg - 2), 0, Math.PI * 2, 0, Math.PI * 0.56),
+  };
+  G.coxaP = pendurar(G.coxa); G.pernaP = pendurar(G.perna); G.bracoP = pendurar(G.braco); G.anteP = pendurar(G.ante);
+  G.troncoP = G.tronco.clone().translate(0, 0.5, 0);
+  // sapato: bico arredondado e calcanhar, com a sola plana
+  const sap = new THREE.SphereGeometry(1, seg, 8);
+  sap.scale(0.125, 0.052, 0.05); sap.translate(0.05, 0, 0);
+  const pos = sap.attributes.position;
+  for (let i = 0; i < pos.count; i++) { if (pos.getY(i) < -0.028) pos.setY(i, -0.028); if (pos.getX(i) > 0.08) pos.setY(i, pos.getY(i) * 0.75 - 0.006); }
+  sap.computeVertexNormals();
+  G.sapato = sap;
+  const oc = new THREE.TorusGeometry(0.088, 0.02, 6, 12, 2.3);
+  oc.rotateZ(-1.15); oc.rotateX(Math.PI / 2); oc.scale(1, 1.25, 0.95);
+  G.oculos = oc;
+  _geosCorpo.set(seg, G);
+  return G;
+}
 
 // ---------- ciclista ----------
 export function criarCiclista(opc) {
@@ -513,28 +648,43 @@ export function criarCiclista(opc) {
   // corpo: ossos que são reposicionados a cada imagem
   const corpo = new THREE.Group();
   grupo.add(corpo);
-  function osso(r, m) { const o = new THREE.Mesh(cil, m); o.castShadow = sombras; corpo.add(o); return { malha: o, r }; }
-  function junta(r, m) { const o = new THREE.Mesh(esf, m); o.scale.setScalar(r); o.castShadow = sombras; corpo.add(o); return o; }
+  const G = geosCorpo(rico ? 14 : 8);
+  M.meia = mat(0xf2f2f2, { roughness: 0.8 });
+  M.vento = mat(0x14161a, { roughness: 0.5 });
+  function osso(geo, m, sx, sz) { const o = new THREE.Mesh(geo, m); o.castShadow = sombras; corpo.add(o); return { malha: o, sx: sx || 1, sz: sz || sx || 1 }; }
+  function junta(r, m) { const o = new THREE.Mesh(G.esfera, m); o.scale.setScalar(r); o.castShadow = sombras; corpo.add(o); return o; }
   const ossos = {
-    tronco: osso(0.12, M.camisola), pescoco: osso(0.045, M.pele),
-    coxaE: osso(0.068, M.calcoes), coxaD: osso(0.068, M.calcoes),
-    pernaE: osso(0.048, M.pele), pernaD: osso(0.048, M.pele),
-    bracoE: osso(0.045, M.camisola2), bracoD: osso(0.045, M.camisola2),
-    anteE: osso(0.036, M.pele), anteD: osso(0.036, M.pele),
-    peE: osso(0.04, M.sapato), peD: osso(0.04, M.sapato),
+    tronco: osso(G.tronco, M.camisola, 0.108, 0.168), pescoco: osso(G.pescoco, M.pele),
+    coxaE: osso(G.coxa, M.calcoes), coxaD: osso(G.coxa, M.calcoes),
+    pernaE: osso(G.perna, M.pele), pernaD: osso(G.perna, M.pele),
+    meiaE: osso(cil, M.meia, 0.037), meiaD: osso(cil, M.meia, 0.037),
+    bracoE: osso(G.braco, M.camisola2, 1.05), bracoD: osso(G.braco, M.camisola2, 1.05),
+    anteE: osso(G.ante, M.pele), anteD: osso(G.ante, M.pele),
   };
   const juntas = {
-    anca: junta(0.13, M.calcoes), ombros: junta(0.13, M.camisola),
-    joelhoE: junta(0.055, M.pele), joelhoD: junta(0.055, M.pele),
-    cotoveloE: junta(0.042, M.camisola2), cotoveloD: junta(0.042, M.camisola2),
+    anca: junta(0.13, M.calcoes), ombroE: junta(0.058, M.camisola2), ombroD: junta(0.058, M.camisola2),
+    joelhoE: junta(0.054, M.pele), joelhoD: junta(0.054, M.pele),
+    cotoveloE: junta(0.04, M.pele), cotoveloD: junta(0.04, M.pele),
     maoE: junta(0.04, M.preto), maoD: junta(0.04, M.preto),
-    cabeca: junta(0.105, M.pele),
+    peE: new THREE.Mesh(G.sapato, M.sapato), peD: new THREE.Mesh(G.sapato, M.sapato),
   };
-  const capacete = new THREE.Mesh(new THREE.SphereGeometry(0.125, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), M.capacete);
-  capacete.castShadow = sombras;
-  const oculos = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.035, 0.17), M.oculos);
-  corpo.add(capacete, oculos);
-  const cabecaTudo = [juntas.cabeca, capacete, oculos, ossos.pescoco.malha, ossos.tronco.malha, juntas.ombros, juntas.anca];
+  juntas.peE.castShadow = juntas.peD.castShadow = sombras;
+  corpo.add(juntas.peE, juntas.peD);
+  // cabeça com capacete de estrada (com aberturas) e óculos
+  const cabeca = new THREE.Group();
+  const cranio = new THREE.Mesh(G.esfera, M.pele); cranio.scale.set(0.098, 0.118, 0.09); cranio.castShadow = sombras;
+  const nariz = new THREE.Mesh(G.esfera, M.pele); nariz.scale.set(0.02, 0.025, 0.016); nariz.position.set(0.095, -0.015, 0);
+  const capacete = new THREE.Mesh(G.meia, M.capacete); capacete.scale.set(0.15, 0.115, 0.112); capacete.position.set(-0.018, 0.012, 0); capacete.rotation.z = 0.12; capacete.castShadow = sombras;
+  const oculos = new THREE.Mesh(G.oculos, M.oculos); oculos.position.set(0.012, 0.012, 0);
+  cabeca.add(cranio, nariz, capacete, oculos);
+  [-0.05, 0, 0.05].forEach((z) => {
+    const ab = new THREE.Mesh(G.esfera, M.vento); ab.scale.set(0.085, 0.012, 0.014);
+    ab.position.set(-0.012, 0.118 - Math.abs(z) * 0.4, z); ab.rotation.z = 0.12; cabeca.add(ab);
+  });
+  const fita = new THREE.Mesh(cil, M.vento); fita.scale.set(0.006, 0.11, 0.006); fita.position.set(0.02, -0.06, 0.088); fita.rotation.z = 0.25; cabeca.add(fita);
+  const fita2 = fita.clone(); fita2.position.z = -0.088; cabeca.add(fita2);
+  corpo.add(cabeca);
+  const cabecaTudo = [cabeca, ossos.pescoco.malha, ossos.tronco.malha, juntas.ombroE, juntas.ombroD, juntas.anca];
 
   function ik(a, alvo, l1, l2, frente) {
     const d = new THREE.Vector3().subVectors(alvo, a);
@@ -545,7 +695,7 @@ export function criarCiclista(opc) {
     const s = frente ? 1 : -1;
     return new THREE.Vector3(a.x + Math.cos(base + s * ang) * l1, a.y + Math.sin(base + s * ang) * l1, a.z + (alvo.z - a.z) * (l1 / (l1 + l2)));
   }
-  function poseTubo(o, a, b) { colocarTubo(o.malha, a, b, o.r); }
+  function poseTubo(o, a, b) { colocarTubo(o.malha, a, b, 1); o.malha.scale.x = o.sx; o.malha.scale.z = o.sz; }
 
   let balanco = 0, encolha = 0;
   const olhos = new THREE.Vector3();
@@ -560,34 +710,39 @@ export function criarCiclista(opc) {
     const anca = v(-0.2 + 0.24 * b + 0.04 * en, 0.93 + 0.17 * b - 0.02 * en, Math.sin(pedal) * 0.05 * b);
     const ombro = v(0.24 + 0.17 * b + 0.09 * en, 1.36 + 0.06 * b - 0.16 * en, Math.sin(pedal) * 0.03 * b);
     ombro.y += Math.sin(pedal * 2) * 0.006;
-    juntas.anca.position.copy(anca); juntas.anca.scale.set(0.12, 0.11, 0.15);
-    juntas.ombros.position.copy(ombro); juntas.ombros.scale.set(0.11, 0.1, 0.19);
-    poseTubo(ossos.tronco, anca, ombro);
+    juntas.anca.position.set(anca.x - 0.01, anca.y - 0.01, anca.z); juntas.anca.scale.set(0.125, 0.105, 0.165);
+    poseTubo(ossos.tronco, v(anca.x - 0.02, anca.y - 0.04, anca.z), v(ombro.x + 0.03, ombro.y + 0.02, ombro.z));
     const cab = v(ombro.x + 0.13, ombro.y + 0.13 - 0.03 * en, ombro.z);
-    poseTubo(ossos.pescoco, ombro, cab);
-    juntas.cabeca.position.copy(cab);
-    olhos.copy(cab);
-    capacete.position.set(cab.x - 0.01, cab.y + 0.015, cab.z);
-    capacete.rotation.z = -0.35;
-    oculos.position.set(cab.x + 0.09, cab.y + 0.01, cab.z);
+    poseTubo(ossos.pescoco, v(ombro.x + 0.02, ombro.y + 0.01, ombro.z), cab);
+    cabeca.position.set(cab.x + 0.02, cab.y + 0.045, cab.z);
+    cabeca.rotation.z = -0.22 + 0.12 * en + 0.1 * b;
+    olhos.copy(cabeca.position);
     [['E', 0.09, 0], ['D', -0.09, Math.PI]].forEach(([lado, z, fase]) => {
       const a = pedal + fase;
-      const pe = v(pedaleiro.x + Math.cos(-a) * braco, pedaleiro.y + Math.sin(-a) * braco + 0.03, z * 1.05);
-      const quadril = v(anca.x, anca.y, z);
-      const joelho = ik(quadril, pe, 0.46, 0.47, true);
+      // o tornozelo fica acima do pedal e o pé inclina-se ao longo da pedalada
+      const pedalP = v(pedaleiro.x + Math.cos(-a) * braco, pedaleiro.y + Math.sin(-a) * braco, z * 1.05);
+      const inclPe = -0.28 - Math.sin(a + 0.6) * 0.22;
+      const torn = v(pedalP.x - 0.075 * Math.cos(inclPe) - 0.06 * Math.sin(-inclPe), pedalP.y + 0.075 - 0.075 * Math.sin(inclPe) * -1 * 0.5, pedalP.z);
+      const quadril = v(anca.x, anca.y - 0.02, z);
+      const joelho = ik(quadril, torn, 0.45, 0.45, true);
+      joelho.z = z * (1.0 + 0.25 * Math.max(0, Math.sin(-a)));
       poseTubo(ossos['coxa' + lado], quadril, joelho);
-      poseTubo(ossos['perna' + lado], joelho, pe);
+      poseTubo(ossos['perna' + lado], joelho, torn);
+      poseTubo(ossos['meia' + lado], v(torn.x + (joelho.x - torn.x) * 0.2, torn.y + (joelho.y - torn.y) * 0.2, torn.z + (joelho.z - torn.z) * 0.2), torn);
       juntas['joelho' + lado].position.copy(joelho);
-      poseTubo(ossos['pe' + lado], v(pe.x - 0.06, pe.y + 0.01, pe.z), v(pe.x + 0.09, pe.y - 0.01, pe.z));
+      const pe = juntas['pe' + lado];
+      pe.position.set(torn.x + 0.01, torn.y - 0.045, torn.z); pe.rotation.z = inclPe;
     });
     [['E', 0.19], ['D', -0.19]].forEach(([lado, z]) => {
-      const mao = v(0.575 - 0.015 * en, 0.84 - 0.09 * en, z);
-      const sh = v(ombro.x, ombro.y - 0.03, ombro.z + z * 0.95);
+      const mao = v(0.575 - 0.015 * en, 0.845 - 0.09 * en, z);
+      const sh = v(ombro.x + 0.01, ombro.y - 0.035, ombro.z + z * 0.86);
       const cot = ik(sh, mao, 0.3, 0.29, false);
+      cot.z = z * (1.05 + 0.12 * en);
       poseTubo(ossos['braco' + lado], sh, cot);
       poseTubo(ossos['ante' + lado], cot, mao);
+      juntas['ombro' + lado].position.copy(sh);
       juntas['cotovelo' + lado].position.copy(cot);
-      juntas['mao' + lado].position.copy(mao);
+      const m = juntas['mao' + lado]; m.position.copy(mao); m.scale.set(0.046, 0.036, 0.04);
     });
   }
   animar({ angPedal: 0 }, 1);
@@ -597,63 +752,104 @@ export function criarCiclista(opc) {
 }
 
 // ---------- peões (a caminhar ou a correr no passeio) ----------
+// cores: { camisola, calcas, pele, cabelo, sapato?, correr?, variante? }
 export function criarPeao(cores) {
+  const correr = !!cores.correr, vr = cores.variante || 0;
+  const mulher = vr % 2 === 1, bone = vr % 5 === 2, mangaCurta = correr || vr % 3 !== 0, calcoes = correr || vr % 4 === 3;
   const mat = (c) => new THREE.MeshLambertMaterial({ color: c });
-  const M = { camisola: mat(cores.camisola), calcas: mat(cores.calcas), pele: mat(cores.pele), sapato: mat(0x2b2b2b), cabelo: mat(cores.cabelo) };
+  const M = { camisola: mat(cores.camisola), calcas: mat(cores.calcas), pele: mat(cores.pele), cabelo: mat(cores.cabelo),
+    sapato: mat(cores.sapato || (correr ? 0xf4f4f4 : 0x2b2b2b)), sola: mat(correr ? 0xff7043 : 0x111111), meia: mat(0xf0f0f0) };
+  const G = geosCorpo(10);
   const g = new THREE.Group();
-  const corpo = new THREE.Group();
+  const corpo = new THREE.Group(); // bacia: sobe e desce com a passada
   g.add(corpo);
-  const cil = new THREE.CylinderGeometry(1, 1, 1, 8);
-  function membro(m, r, len) {
-    const piv = new THREE.Group();
-    const o = new THREE.Mesh(cil, m);
-    o.scale.set(r, len, r);
-    o.position.y = -len / 2;
-    piv.add(o);
-    return piv;
+  const esc = mulher ? 0.94 : 1; // altura
+  const larg = mulher ? 0.9 : 1;
+  const malha = (geo, m, sx, sy, sz) => { const o = new THREE.Mesh(geo, m); o.scale.set(sx, sy, sz === undefined ? sx : sz); return o; };
+  const ANCA = 1.0, COXA = 0.45, PERNA = 0.45;
+  // tronco (roda e inclina-se a partir da bacia)
+  const tronco = new THREE.Group();
+  tronco.position.y = ANCA;
+  corpo.add(tronco);
+  const bacia = malha(G.esfera, M.calcas, 0.1, 0.11, mulher ? 0.16 : 0.15);
+  bacia.position.y = ANCA + 0.0;
+  corpo.add(bacia);
+  const tr = malha(G.troncoP, M.camisola, 0.108 * (mulher ? 0.95 : 1), 0.56, 0.172 * larg);
+  tr.position.y = -0.07; tr.scale.y = 0.6;
+  tronco.add(tr);
+  const pesc = malha(G.pescoco, M.pele, 1, 0.12, 1); pesc.position.y = 0.57; tronco.add(pesc);
+  const cabeca = new THREE.Group(); cabeca.position.y = 0.73; tronco.add(cabeca);
+  cabeca.add(malha(G.esfera, M.pele, 0.097, 0.118, 0.09));
+  const nariz = malha(G.esfera, M.pele, 0.02, 0.024, 0.016); nariz.position.set(0.093, -0.012, 0); cabeca.add(nariz);
+  if (bone) {
+    const b = malha(G.meia, M.camisola, 0.104, 0.1, 0.098); b.position.y = 0.03; cabeca.add(b);
+    const pala = malha(G.esfera, M.camisola, 0.07, 0.008, 0.07); pala.position.set(0.1, 0.045, 0); cabeca.add(pala);
+  } else {
+    const cab = malha(G.meia, M.cabelo, 0.113, 0.13, 0.103); cab.position.set(-0.018, 0.008, 0); cab.rotation.z = 0.5; cabeca.add(cab);
   }
-  const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.13, 0.62, 10), M.camisola);
-  tr.position.y = 1.22;
-  const cabeca = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 10), M.pele);
-  cabeca.position.y = 1.67;
-  const cabelo = new THREE.Mesh(new THREE.SphereGeometry(0.115, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.5), M.cabelo);
-  cabelo.position.y = 1.69;
-  corpo.add(tr, cabeca, cabelo);
+  if (mulher) { // rabo de cavalo, que balança
+    const rabo = malha(G.esfera, M.cabelo, 0.035, 0.11, 0.035); rabo.position.set(-0.115, -0.03, 0); rabo.rotation.z = -0.35; cabeca.add(rabo);
+    cabeca.userData.rabo = rabo;
+  }
   const pernas = [], bracos = [];
-  [-0.09, 0.09].forEach((z) => {
-    const coxa = membro(M.calcas, 0.065, 0.45);
-    coxa.position.set(0, 0.92, z);
-    const perna = membro(M.calcas, 0.05, 0.45);
-    perna.position.y = -0.45;
-    const pe = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.07, 0.09), M.sapato);
-    pe.position.set(0.05, -0.47, 0);
-    perna.add(pe);
-    coxa.add(perna);
-    corpo.add(coxa);
-    pernas.push({ coxa, perna });
-    const braco = membro(M.camisola, 0.045, 0.3);
-    braco.position.set(0, 1.48, z * 2.1);
-    const ante = membro(M.pele, 0.037, 0.28);
-    ante.position.y = -0.3;
-    braco.add(ante);
-    corpo.add(braco);
-    bracos.push({ braco, ante });
+  [-1, 1].forEach((lado) => {
+    const z = lado * 0.085 * (mulher ? 1.05 : 1);
+    const coxa = new THREE.Group(); coxa.position.set(0, ANCA - 0.02, z);
+    if (calcoes) {
+      coxa.add(malha(G.coxaP, M.pele, 1, COXA, 1));
+      const c = malha(G.coxaP, M.calcas, 1.13, COXA * (correr ? 0.5 : 0.78), 1.13); coxa.add(c);
+    } else coxa.add(malha(G.coxaP, M.calcas, 1.06, COXA, 1.06));
+    const perna = new THREE.Group(); perna.position.y = -COXA;
+    perna.add(malha(G.esfera, calcoes ? M.pele : M.calcas, 0.055, 0.055, 0.055));
+    perna.add(malha(G.pernaP, calcoes ? M.pele : M.calcas, calcoes ? 1 : 1.12, PERNA, calcoes ? 1 : 1.12));
+    const pe = new THREE.Group(); pe.position.y = -PERNA;
+    const sap = malha(G.sapato, M.sapato, 1, 1, 1); sap.position.set(0.0, -0.035, 0); pe.add(sap);
+    const sola = malha(G.sapato, M.sola, 1.02, 0.35, 1.04); sola.position.set(0, -0.058, 0); pe.add(sola);
+    if (calcoes) { const meia = malha(G.esfera, M.meia, 0.038, 0.05, 0.038); meia.position.y = -PERNA + 0.045; perna.add(meia); }
+    perna.add(pe); coxa.add(perna); corpo.add(coxa);
+    pernas.push({ coxa, perna, pe });
+    const braco = new THREE.Group(); braco.position.set(0, 0.5, lado * 0.19 * larg);
+    braco.add(malha(G.esfera, M.camisola, 0.05, 0.05, 0.05));
+    if (mangaCurta) {
+      braco.add(malha(G.bracoP, M.pele, 0.95, 0.3, 0.95));
+      braco.add(malha(G.bracoP, M.camisola, 1.08, 0.16, 1.08));
+    } else braco.add(malha(G.bracoP, M.camisola, 1.1, 0.3, 1.1));
+    const ante = new THREE.Group(); ante.position.y = -0.29;
+    ante.add(malha(G.esfera, mangaCurta ? M.pele : M.camisola, 0.04, 0.04, 0.04));
+    ante.add(malha(G.anteP, mangaCurta ? M.pele : M.camisola, mangaCurta ? 0.95 : 1.1, 0.27, mangaCurta ? 0.95 : 1.1));
+    const mao = malha(G.esfera, M.pele, 0.036, 0.048, 0.026); mao.position.y = -0.3; ante.add(mao);
+    braco.add(ante); tronco.add(braco);
+    bracos.push({ braco, ante, lado });
   });
-  function animar(fase, correr) {
-    const amp = correr ? 0.9 : 0.45;
+  g.scale.setScalar(esc);
+  function animar(fase, aCorrer) {
+    const c = aCorrer === undefined ? correr : aCorrer;
     pernas.forEach((p, i) => {
       const f = fase + i * Math.PI;
-      p.coxa.rotation.z = Math.sin(f) * amp;
-      p.perna.rotation.z = -Math.max(0, Math.sin(f + (correr ? 1.6 : 1.2))) * amp * 1.4;
+      const s = Math.sin(f), k = Math.max(0, Math.cos(f + 0.45));
+      const coxaA = c ? 0.22 + s * 0.72 : 0.06 + s * 0.4;
+      // o joelho dobra quando a perna vem de trás para a frente
+      const joelho = c ? 0.22 + k * 1.75 : 0.06 + k * 0.95;
+      p.coxa.rotation.z = coxaA;
+      p.perna.rotation.z = -joelho;
+      // o pé pousa de calcanhar, fica plano e sai em bicos
+      p.pe.rotation.z = Math.max(-0.75, Math.min(0.45, (joelho - coxaA) * 0.55 - (s < 0 ? -s * (c ? 0.55 : 0.35) : 0)));
     });
     bracos.forEach((b, i) => {
       const f = fase + i * Math.PI;
-      b.braco.rotation.z = -Math.sin(f) * amp * 0.8;
-      b.ante.rotation.z = correr ? 1.5 : 0.25;
+      const s = Math.sin(f);
+      b.braco.rotation.z = -s * (c ? 0.85 : 0.42) - (c ? 0.1 : 0);
+      b.braco.rotation.x = b.lado * (c ? 0.16 : 0.07);
+      b.ante.rotation.z = c ? 1.45 + Math.max(0, -s) * 0.35 : 0.22 + Math.max(0, -s) * 0.3;
     });
-    corpo.rotation.z = correr ? -0.18 : -0.03;
-    corpo.position.y = Math.abs(Math.sin(fase)) * (correr ? 0.09 : 0.03) - (correr ? 0.05 : 0);
+    tronco.rotation.z = c ? -0.2 : -0.04;
+    tronco.rotation.y = Math.sin(fase) * (c ? 0.2 : 0.1);
+    bacia.rotation.y = -Math.sin(fase) * (c ? 0.14 : 0.08);
+    cabeca.rotation.y = -tronco.rotation.y * 0.8;
+    cabeca.rotation.z = c ? 0.12 : 0.03;
+    if (cabeca.userData.rabo) cabeca.userData.rabo.rotation.z = -0.35 + Math.sin(fase * 2) * (c ? 0.3 : 0.08);
+    corpo.position.y = Math.cos(fase * 2) * (c ? 0.045 : 0.018) - (c ? 0.05 : 0.012);
   }
-  animar(0, false);
+  animar(0, correr);
   return { grupo: g, animar };
 }
