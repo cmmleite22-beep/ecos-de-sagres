@@ -244,9 +244,11 @@ r = await pg.evaluate(() => ({ v: window.Pedalada.estado.volta.velocidade * 3.6,
 assert.ok(r.cam && r.v > 3.5 && r.v < 6.5, 'caminha a cerca de 5 km/h: ' + r.v);
 // os botões do lado escondem-se ao fim de 5 s e voltam ao tocar no ecrã
 await pg.waitForSelector('.barra-acoes.escondida', { state: 'attached', timeout: 15000 });
-await pg.mouse.click(120, 300);
+// o toque que os faz voltar cai onde estava o «Terminar» e não pode terminar a volta
+await pg.mouse.click(350, 300);
 await pg.waitForSelector('.barra-acoes:not(.escondida)');
-await pg.waitForTimeout(600);
+await pg.waitForTimeout(800);
+assert.equal(await pg.evaluate(() => window.Pedalada.estado.ecra), 'pedalar', 'o toque que mostra os botões não termina');
 await pg.click('#bt-terminar');
 assert.equal(await pg.textContent('#f-titulo'), 'Caminhada terminada!');
 console.log('✓ corrida na passadeira');

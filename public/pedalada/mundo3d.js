@@ -900,7 +900,7 @@ function criarMundo(canvas, opcoes) {
     else if (modo === 'guiador') {
       if (modoMundo === 'bici') { // olhos do ciclista, a olhar um pouco para baixo para se ver o guiador
         alvoPos.set(cx, p.y + 1.5, cz);
-        const pg = pt(d + 14); alvoOlhar.set(pg.x + Math.cos(pg.rumo) * 1.6, p.y + (pg.y - p.y) + 0.2, pg.z + Math.sin(pg.rumo) * 1.6);
+        const pg = pt(d + 14); alvoOlhar.set(pg.x + Math.cos(pg.rumo) * 1.6, p.y + (pg.y - p.y) - 1.5, pg.z + Math.sin(pg.rumo) * 1.6);
       } else {
         alvoPos.set(cx + fx * 0.32, p.y + 1.56, cz + fz * 0.32);
         const pa = pt(d + 22); alvoOlhar.set(pa.x + Math.cos(pa.rumo) * latJ, pa.y + 1.0, pa.z + Math.sin(pa.rumo) * latJ);
@@ -918,11 +918,18 @@ function criarMundo(canvas, opcoes) {
     const vk = Math.max(0, Math.min(1, (vel - 6) / 12));
     camara.position.y += Math.sin(tempo * 31) * 0.012 * vk;
     camara.lookAt(camAlvo);
-    const retrato = camara.aspect < 1;
+    const retrato = tamanho.w && tamanho.h ? tamanho.w < tamanho.h : camara.aspect < 1;
     const fovAlvo = (retrato ? fov + 16 : fov) + vk * 9;
     // o painel tapa a parte de baixo do ecrã: a imagem sobe metade dessa altura, para o ciclista ficar todo à vista
     const desvio = Math.round(Math.max(0, Math.min(0.45, e.painel || 0)) * 50) / 100;
-    if (desvio !== desvioAnt) { desvioAnt = desvio; if (desvio) camara.setViewOffset(1, 1, 0, desvio, 1, 1); else camara.clearViewOffset(); camara.updateProjectionMatrix(); }
+    // (as medidas têm de ser as do ecrã: setViewOffset usa-as para a proporção da imagem; com 1×1 a imagem ficava esticada ou achatada)
+    const chaveDesvio = desvio + '|' + tamanho.w + '|' + tamanho.h;
+    if (chaveDesvio !== desvioAnt) {
+      desvioAnt = chaveDesvio;
+      if (desvio && tamanho.w && tamanho.h) camara.setViewOffset(tamanho.w, tamanho.h, 0, desvio * tamanho.h, tamanho.w, tamanho.h);
+      else { camara.clearViewOffset(); if (tamanho.w && tamanho.h) camara.aspect = tamanho.w / tamanho.h; }
+      camara.updateProjectionMatrix();
+    }
     if (Math.abs(camara.fov - fovAlvo) > 0.05) { camara.fov += (fovAlvo - camara.fov) * Math.min(1, dt * 3 + (tempo < 0.2 ? 1 : 0)); camara.updateProjectionMatrix(); }
     // céu, serras e nuvens seguem a câmara
     const cp = camara.position;

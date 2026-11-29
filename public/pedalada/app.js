@@ -495,9 +495,18 @@
   }
 
   // os botões do lado escondem-se ao fim de 5 s e voltam ao tocar no ecrã (em pausa ficam sempre à vista)
-  var tempoBotoes;
-  function mostrarBotoes() {
+  var tempoBotoes, tempoChegar;
+  function mostrarBotoes(ev) {
     var barra = document.querySelector('#ecra-pedalar .barra-acoes');
+    var alvo = ev && ev.target && ev.target.closest ? ev.target : null;
+    // tocar no + e − (velocidade ou resistência) não chama os botões do lado
+    if (alvo && alvo.closest('#controlo-vel, #controlo-livre') && barra.classList.contains('escondida')) return;
+    if (barra.classList.contains('escondida')) {
+      // o toque que os faz voltar nunca carrega neles: só respondem depois de chegarem
+      barra.classList.add('a-chegar');
+      clearTimeout(tempoChegar);
+      tempoChegar = setTimeout(function () { barra.classList.remove('a-chegar'); }, 600);
+    }
     barra.classList.remove('escondida');
     clearTimeout(tempoBotoes);
     if (RAPIDO > 1 && !params.get('esconder')) return; // nos testes acelerados os botões ficam à vista
@@ -569,7 +578,10 @@
     v.energia += pot * dt;
     v.kcal = v.energia * KCAL_POR_JOULE;
     if (v.distancia - v.acVolta.dist0 >= tamanhoVolta(p)) fecharVolta(v, p);
-    v.angPedal += (cad / 60) * Math.PI * 2 * dt;
+    // as pernas do ciclista rodam à cadência que a bicicleta envia; se ela só enviar a velocidade do volante, usa-se essa
+    var cadPernas = cad > 0 ? cad : fresco && d.velocidade > 2 ? Math.min(110, d.velocidade * 3) : 0;
+    v.cadPernas = (v.cadPernas || 0) + (cadPernas - (v.cadPernas || 0)) * Math.min(1, dt * 4);
+    v.angPedal += (v.cadPernas / 60) * Math.PI * 2 * dt;
     if (!p.info.livre && !v.completo && v.distancia >= p.distancia) {
       v.completo = true;
       mensagem('Circuito completo! 🏁 Podes continuar a dar voltas ou carregar em Terminar.', 7000);
@@ -655,6 +667,7 @@
     $('aviso-manual').classList.toggle('oculto', !manual);
     if (manual) $('nivel-recomendado').textContent = v.corrida ? num(v.inclinAlvo, 1) + ' %' : Math.max(1, Math.round(1 + v.fracao * (niveis - 1)));
     $('controlo-vel').classList.toggle('oculto', !(v.corrida && v.manualVel));
+    if (v.corrida && v.manualVel) { var pnl = document.querySelector('#ecra-pedalar .painel'); $('controlo-vel').style.bottom = (pnl.offsetHeight + 26) + 'px'; }
     if (v.corrida && v.manualVel) $('vel-manual').textContent = num(v.velManual, 1);
     $('aviso-pedala').classList.toggle('oculto', !(v.tempo === 0 && !v.pausada) || !!(v.corrida && v.manualVel));
     $('aviso-pedala').textContent = b ? T('Pedala para começar!', 'Põe a passadeira a andar para começar!') : tx('Liga a bicicleta para começar');

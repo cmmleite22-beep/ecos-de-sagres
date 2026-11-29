@@ -813,7 +813,7 @@ export function criarCiclista(opc) {
 
   let balanco = 0, encolha = 0;
   const olhos = new THREE.Vector3();
-  let fp = null; // guiador da vista na primeira pessoa (criado só quando é preciso)
+  let fp = null, rodaFp = null; // guiador da vista na primeira pessoa (criado só quando é preciso)
   function animar(e, dt) {
     const pedal = e.angPedal || 0;
     pedaleira.rotation.z = -pedal;
@@ -911,13 +911,32 @@ export function criarCiclista(opc) {
       }
       tubo(fp, v(mao.x + 0.01, mao.y - 0.004, z - k * 0.036), v(mao.x + 0.06, mao.y - 0.012, z - k * 0.03), 0.0115, M.pele); // polegar
       bola(fp, v(mao.x + 0.06, mao.y - 0.012, z - k * 0.03), 0.0118, M.pele);
-      // pulso, antebraço e manga
-      const pulso = v(mao.x - 0.05, mao.y + 0.012, z + k * 0.008), cotovelo = v(X - 0.42, H + 0.07, z + k * 0.17);
-      bola(fp, pulso, 0.03, M.pele, 1, 0.85, 1);
-      const ante = new THREE.Mesh(new THREE.CylinderGeometry(0.041 * K.membro, 0.028 * K.membro, 1, 14), M.pele);
-      colocarTubo(ante, pulso, cotovelo, 1); fp.add(ante);
-      const mg = new THREE.Mesh(new THREE.CylinderGeometry(0.046 * K.membro, 0.042 * K.membro, 1, 14), M.manga);
-      colocarTubo(mg, pulso.clone().lerp(cotovelo, 0.8), cotovelo, 1); fp.add(mg);
+      // braço com forma (pulso fino, músculo do antebraço, cotovelo, braço e manga com bainha);
+      // sobe até ao ombro, que fica atrás dos olhos e por isso fora da imagem
+      const pulso = v(mao.x - 0.05, mao.y + 0.012, z + k * 0.006);
+      const cotovelo = v(X - 0.33, H + 0.03, z + k * 0.075), ombro = v(X - 0.86, H + 0.27, k * 0.2);
+      const km = K.membro;
+      // perfil: pares [posição ao longo do membro 0..1, raio]
+      const membro = (p0, p1, perfil, material, achatar) => {
+        const g = new THREE.LatheGeometry(perfil.map((q) => new THREE.Vector2(q[1] * km, q[0] - 0.5)), 18);
+        const malha = new THREE.Mesh(g, material);
+        colocarTubo(malha, p0, p1, 1);
+        if (achatar) malha.scale.x *= achatar; // o antebraço é mais largo do que alto
+        fp.add(malha); return malha;
+      };
+      bola(fp, pulso, 0.026 * km, M.pele, 1.15, 0.8, 1.1);
+      membro(pulso, cotovelo, [[0, 0.0235], [0.08, 0.0225], [0.22, 0.0255], [0.42, 0.0325], [0.62, 0.037], [0.8, 0.0365], [0.93, 0.033], [1, 0.031]], M.pele, 0.9);
+      bola(fp, cotovelo, 0.033 * km, M.pele, 1, 0.95, 1);
+      membro(cotovelo, ombro, [[0, 0.031], [0.1, 0.0335], [0.3, 0.038], [0.55, 0.042], [0.8, 0.044], [1, 0.046]], M.pele);
+      // manga do equipamento: acaba numa bainha mais justa, com um friso da cor do acento
+      membro(cotovelo.clone().lerp(ombro, 0.36), ombro, [[0, 0.0445], [0.03, 0.046], [0.3, 0.049], [1, 0.056]], M.manga);
+      membro(cotovelo.clone().lerp(ombro, 0.345), cotovelo.clone().lerp(ombro, 0.375), [[0, 0.0455], [0.5, 0.0475], [1, 0.0468]], M.acento);
+      if (k < 0) { // relógio no pulso esquerdo
+        const rel = pulso.clone().lerp(cotovelo, 0.1);
+        membro(pulso.clone().lerp(cotovelo, 0.07), pulso.clone().lerp(cotovelo, 0.13), [[0, 0.0262], [0.5, 0.0268], [1, 0.0262]], borracha, 0.9);
+        const mostrador = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.019, 0.008, 20), borracha); mostrador.position.set(rel.x, rel.y + 0.026, rel.z); fp.add(mostrador);
+        const visor = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.002, 20), ecra); visor.position.set(rel.x, rel.y + 0.0305, rel.z); fp.add(visor);
+      }
     });
     // ciclocomputador no avanço
     const cc = new THREE.Group(); cc.position.set(X + 0.075, H + 0.022, 0); cc.rotation.z = 0.32;
@@ -926,6 +945,23 @@ export function criarCiclista(opc) {
     [[-0.016, 0.01], [0.004, 0.006], [0.02, 0.012]].forEach((b) => { const l = new THREE.Mesh(new THREE.BoxGeometry(0.003, 0.0025, 0.03), borracha); l.position.set(b[0], 0.0085, 0); l.scale.z = 0.4 + b[1] * 40; cc.add(l); });
     fp.add(cc);
     tubo(fp, v(X + 0.004, H + 0.004), v(X + 0.05, H + 0.012), 0.006, M.carbono); // suporte
+    // o guiador não pode ficar suspenso: tubo da direção, quadro a vir até ao ciclista, forqueta e roda da frente
+    const topoDir = v(X - 0.13, H - 0.02), fundoDir = v(X - 0.075, H - 0.31), eixo = v(X + 0.1, R);
+    tubo(fp, v(X - 0.13, H + 0.004), topoDir, 0.019, M.carbono);
+    bola(fp, topoDir, 0.024, M.metal, 1, 0.45, 1); // anilha da caixa de direção
+    tubo(fp, topoDir, fundoDir, 0.027, M.quadro);
+    bola(fp, fundoDir, 0.03, M.carbono, 1, 0.6, 1);
+    tubo(fp, v(X - 0.118, H - 0.085), v(X - 0.8, H - 0.17), 0.021, M.quadro); // tubo de cima
+    tubo(fp, v(X - 0.085, H - 0.27), v(X - 0.62, 0.3), 0.027, M.quadro); // tubo de baixo
+    [-1, 1].forEach((k) => {
+      tubo(fp, v(fundoDir.x, fundoDir.y, k * 0.02), v(fundoDir.x + 0.03, fundoDir.y - 0.07, k * 0.055), 0.014, M.carbono);
+      tubo(fp, v(fundoDir.x + 0.03, fundoDir.y - 0.07, k * 0.055), v(eixo.x, eixo.y, k * 0.055), 0.012, M.carbono);
+    });
+    const pneu = new THREE.Mesh(new THREE.TorusGeometry(R - 0.014, 0.0145, 10, 48), M.preto); pneu.position.copy(eixo); fp.add(pneu);
+    const aro = new THREE.Mesh(new THREE.TorusGeometry(R - 0.04, 0.012, 8, 48), M.carbono); aro.position.copy(eixo); fp.add(aro);
+    rodaFp = new THREE.Group(); rodaFp.position.copy(eixo); fp.add(rodaFp);
+    for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; tubo(rodaFp, v(0, 0), v(Math.cos(a) * (R - 0.045), Math.sin(a) * (R - 0.045)), 0.0018, M.metal); }
+    tubo(fp, v(eixo.x, eixo.y, -0.055), v(eixo.x, eixo.y, 0.055), 0.016, M.metal);
     fp.traverse((o) => { if (o.isMesh) o.castShadow = false; });
     grupo.add(fp);
   }
@@ -934,6 +970,7 @@ export function criarCiclista(opc) {
     corpo.visible = !sim;
     if (sim && !fp) criarGuiador();
     if (fp) fp.visible = sim;
+    bici.visible = !sim; // a bicicleta verdadeira dá lugar à que se vê do selim
   }
   return { grupo, animar, primeiraPessoa, olhos };
 }
