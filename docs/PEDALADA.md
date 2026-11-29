@@ -46,3 +46,8 @@ por isso para atualizar é preciso desinstalar a versão anterior.
   com distância, tempo, velocidade, potência, cadência, pulsação média e calorias (treino livre: de 5 em 5 km).
 - `som.js` + `sons/` (créditos em `sons/CREDITOS.md`).
 - A app Android fica em ecrã inteiro e escolhe a TV numa lista da própria página.
+- `postais.js` desenha em SVG a ilustração de cada circuito (sem imagens externas).
+- Perfil de potência: cada pedalada guarda a melhor média de watts em 5 s, 30 s, 1, 5, 10, 20 e 60 min
+  (amostras de 1 em 1 segundo). O limiar (FTP) é o maior entre a melhor hora e 95 % dos melhores 20 min
+  (ou 90 % de 10 min, ou 82 % de 5 min) e as zonas são percentagens do FTP.
+- As pedaladas podem ser apagadas uma a uma (na janela das voltas) ou todas, sempre com um segundo toque.

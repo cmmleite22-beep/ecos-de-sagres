@@ -58,6 +58,19 @@
       <h3>Pedaladas feitas</h3>
       <p id="historico-total" class="ajuda"></p>
       <ul id="lista-historico"></ul>
+      <button id="bt-apagar-tudo" class="botao pequeno perigo">Apagar todas</button>
+    </div>
+
+    <div id="perfil-potencia" class="cartao perfil-potencia oculto">
+      <h3>O teu perfil de potência</h3>
+      <div class="pp-topo">
+        <div class="pp-ftp"><span>Limiar (FTP)</span><b id="pp-ftp">–</b><small>watts</small></div>
+        <div class="pp-ftp"><span>Por quilo</span><b id="pp-wkg">–</b><small>W/kg</small></div>
+        <div id="pp-melhores" class="pp-melhores"></div>
+      </div>
+      <p class="ajuda">Melhor média de watts em cada duração.</p>
+      <div id="pp-zonas" class="pp-zonas"></div>
+      <p id="pp-nota" class="ajuda"></p>
     </div>
   </section>
 
@@ -128,6 +141,7 @@
       <p id="voltas-resumo" class="ajuda"></p>
       <div id="voltas-lista" class="tabela-voltas"></div>
       <div class="janela-botoes">
+        <button id="bt-voltas-apagar" class="botao perigo oculto">Apagar esta pedalada</button>
         <button id="bt-voltas-fechar" class="botao">Fechar</button>
       </div>
     </div>
@@ -165,6 +179,7 @@
   <script src="circuitos.js"></script>
   <script src="ligacao.js"></script>
   <script src="cena.js"></script>
+  <script src="postais.js"></script>
   <script src="som.js"></script>
   <script src="app.js"></script>
   <script type="module" src="mundo3d.js" onerror="window.Pedalada.sem3d=true"></script>

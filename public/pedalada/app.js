@@ -191,7 +191,7 @@
       bt.className = 'circuito';
       bt.dataset.id = c.id;
       var ce = CEUS[c.cenario] || CEUS.campo;
-      bt.innerHTML = '<div class="postal"><i class="sol"></i><canvas></canvas></div><div class="corpo"><h4></h4><div class="local"></div><p></p><div class="numeros"></div></div>';
+      bt.innerHTML = '<div class="postal">' + (P.Postais ? P.Postais.svg(c.cenario) : '<i class="sol"></i>') + '<canvas></canvas></div><div class="corpo"><h4></h4><div class="local"></div><p></p><div class="numeros"></div></div>';
       bt.querySelector('.postal').style.background = 'linear-gradient(180deg,' + ce[0] + ' 0%,' + ce[1] + ' 62%,' + ce[2] + ' 100%)';
       bt.querySelector('h4').textContent = c.nome;
       bt.querySelector('.local').innerHTML = '<span class="nivel n' + (c.dificuldade || 0) + '"></span> ';
@@ -202,7 +202,7 @@
         : '<span><b>' + num(p.distancia / 1000, 0) + '</b> km' + (p.voltas > 1 ? ' (' + p.voltas + ' voltas)' : '') + '</span><span><b>' + Math.round(p.subida) + '</b> m a subir</span><span>máx. <b>' + num(p.inclinacaoMax, 0) + '</b> %</span>';
       bt.onclick = function () { comecar(c); };
       grelha.appendChild(bt);
-      requestAnimationFrame(function () { Cena.desenharPerfil(bt.querySelector('canvas'), p, null, { margemTopo: 14 }); });
+      requestAnimationFrame(function () { Cena.desenharPerfil(bt.querySelector('canvas'), p, null, { margemTopo: 6 }); });
     });
   }
   function desenharHistorico() {
@@ -221,6 +221,73 @@
       li.querySelector('button').onclick = function () { abrirVoltas(v); };
       $('lista-historico').appendChild(li);
     });
+    desenharPerfilPotencia(h);
+  }
+  // apagar uma pedalada (ou todas): pede sempre um segundo toque para confirmar
+  var antigaAberta = null;
+  function confirmarDuasVezes(bt, texto, fazer) {
+    if (bt.dataset.confirmar) { delete bt.dataset.confirmar; bt.textContent = texto; fazer(); return; }
+    bt.dataset.confirmar = '1';
+    bt.textContent = 'Toca outra vez para apagar';
+    setTimeout(function () { if (bt.dataset.confirmar) { delete bt.dataset.confirmar; bt.textContent = texto; } }, 4000);
+  }
+  function apagarPedalada(data) {
+    guardar('historico', lerGuardado('historico', []).filter(function (x) { return x.data !== data; }));
+    desenharHistorico();
+  }
+
+  // ---------- perfil de potência: os melhores watts que já aguentaste em cada duração ----------
+  var DURACOES = [[5, '5 s'], [30, '30 s'], [60, '1 min'], [300, '5 min'], [600, '10 min'], [1200, '20 min'], [3600, '1 h']];
+  var ZONAS = [['Z1', 'Recuperação', 0, 0.55, '#8fa3b8'], ['Z2', 'Resistência', 0.55, 0.75, '#4fc3f7'], ['Z3', 'Ritmo', 0.75, 0.9, '#66bb6a'], ['Z4', 'Limiar', 0.9, 1.05, '#d4e157'], ['Z5', 'VO2 máx', 1.05, 1.2, '#ffa726'], ['Z6', 'Anaeróbico', 1.2, 1.5, '#ef5350']];
+  // melhor média de potência em cada duração, a partir das amostras de 1 em 1 segundo
+  function melhoresDe(amostras) {
+    var n = amostras.length, soma = new Float64Array(n + 1), r = {};
+    for (var i = 0; i < n; i++) soma[i + 1] = soma[i] + amostras[i];
+    DURACOES.forEach(function (d) {
+      var w = d[0];
+      if (n < w) return;
+      var m = 0;
+      for (var k = w; k <= n; k++) { var x = (soma[k] - soma[k - w]) / w; if (x > m) m = x; }
+      r[w] = Math.round(m);
+    });
+    return r;
+  }
+  function perfilPotencia(h) {
+    var melhor = {}, quando = {}, comDados = 0;
+    h.forEach(function (v) {
+      var m = v.melhores;
+      // pedaladas antigas (sem curva): a média vale para todas as durações até ao tempo total
+      if (!m && v.pot > 0) { m = {}; DURACOES.forEach(function (d) { if (v.tempo >= d[0] && d[0] >= 300) m[d[0]] = v.pot; }); }
+      if (!m) return;
+      var teve = false;
+      DURACOES.forEach(function (d) { var x = m[d[0]]; if (x > 0) { teve = true; if (!(melhor[d[0]] >= x)) { melhor[d[0]] = x; quando[d[0]] = v.data; } } });
+      if (teve) comDados++;
+    });
+    var h1 = melhor[3600] || 0, m20 = (melhor[1200] || 0) * 0.95;
+    var ftp = h1 || m20 ? Math.max(h1, m20) : melhor[600] ? melhor[600] * 0.9 : melhor[300] ? melhor[300] * 0.82 : 0;
+    var base = h1 || m20 ? (h1 >= m20 ? '1 hora' : '20 minutos') : melhor[600] ? '10 minutos' : '5 minutos';
+    return { melhor: melhor, quando: quando, ftp: Math.round(ftp), base: base, pedaladas: comDados };
+  }
+  function desenharPerfilPotencia(h) {
+    var cx = $('perfil-potencia');
+    if (!cx) return;
+    var pp = perfilPotencia(h);
+    cx.classList.toggle('oculto', !pp.pedaladas);
+    if (!pp.pedaladas) return;
+    $('pp-ftp').textContent = pp.ftp || '–';
+    $('pp-wkg').textContent = pp.ftp ? num(pp.ftp / cfg.peso, 1) : '–';
+    var estimada = h.some(function (v) { return v.potEstimada; });
+    $('pp-nota').textContent = (pp.ftp ? 'O limiar (FTP) é a potência que aguentas cerca de uma hora. Está calculado a partir do teu melhor esforço de ' + pp.base + ', em ' + pp.pedaladas + (pp.pedaladas === 1 ? ' pedalada.' : ' pedaladas.')
+      : 'Pedala pelo menos 5 minutos seguidos para a app calcular o teu limiar (FTP).') + (estimada ? ' A tua bicicleta não envia watts, por isso são estimados pela cadência e pela resistência.' : '');
+    var max = 1;
+    DURACOES.forEach(function (d) { if (pp.melhor[d[0]] > max) max = pp.melhor[d[0]]; });
+    $('pp-melhores').innerHTML = DURACOES.map(function (d) {
+      var x = pp.melhor[d[0]];
+      return '<div class="pp-barra' + (x ? '' : ' vazia') + '"><i style="height:' + (x ? Math.max(8, Math.round((x / max) * 100)) : 4) + '%"></i><b>' + (x ? Math.round(x) : '–') + '</b><span>' + d[1] + '</span></div>';
+    }).join('');
+    $('pp-zonas').innerHTML = pp.ftp ? ZONAS.map(function (z) {
+      return '<div class="pp-zona"><i style="background:' + z[4] + '"></i><b>' + z[0] + '</b><span>' + z[1] + '</span><em>' + (z[2] ? Math.round(pp.ftp * z[2]) : 0) + '–' + Math.round(pp.ftp * z[3]) + ' W</em></div>';
+    }).join('') : '';
   }
 
   // ---------- voltas: tempos, calorias, pulsação… de cada volta ----------
@@ -272,6 +339,8 @@
   }
   function abrirVoltas(antiga) {
     var v = estado.volta;
+    antigaAberta = antiga || null;
+    $('bt-voltas-apagar').classList.toggle('oculto', !antiga);
     if (antiga) {
       $('voltas-titulo').textContent = antiga.nome;
       $('voltas-resumo').textContent = new Date(antiga.data).toLocaleString('pt-PT', { dateStyle: 'long', timeStyle: 'short' }) + ' · ' + num(antiga.distancia / 1000, 2) + ' km em ' + tempoTxt(antiga.tempo)
@@ -294,7 +363,7 @@
       var p = C.construir(c);
       C.trajeto(p);
       estado.perfil = p;
-      estado.volta = { distancia: 0, tempo: 0, subida: 0, energia: 0, velocidade: 0, angPedal: 0, pausada: false, terminada: false, inclinLivre: 0, relogio: 0, potencia: 0, fisica: new C.Fisica({ massa: cfg.peso }), voltas: [], acVolta: novoAcumulador(0), acTotal: novoAcumulador(0) };
+      estado.volta = { distancia: 0, tempo: 0, subida: 0, energia: 0, velocidade: 0, angPedal: 0, pausada: false, terminada: false, inclinLivre: 0, relogio: 0, potencia: 0, fisica: new C.Fisica({ massa: cfg.peso }), voltas: [], acVolta: novoAcumulador(0), acTotal: novoAcumulador(0), amostras: [], amT: 0, amE: 0 };
       $('aviso-volta').classList.add('oculto');
       if (P.Som) P.Som.iniciar(c.cenario);
       enviarTv({ t: 'circuito', info: c });
@@ -373,6 +442,10 @@
       var fc = fresco ? d.pulsacao || 0 : 0;
       acumular(v.acVolta, dt, pot, cad, fc, subiu);
       acumular(v.acTotal, dt, pot, cad, fc, subiu);
+      // uma amostra de potência por segundo, para o perfil de potência
+      v.amT += dt; v.amE += pot * dt;
+      if (v.amT >= 1) { if (v.amostras.length < 36000) v.amostras.push(v.amE / v.amT); v.amE = 0; v.amT = 0; }
+      if (v.potenciaEstimada) v.algumaEstimada = true;
     }
     v.energia += pot * dt;
     v.kcal = v.energia * KCAL_POR_JOULE;
@@ -458,7 +531,7 @@
     if (v.distancia > 50) {
       var tt = resumoDe(v.acTotal, v.distancia, 0);
       h.unshift({ nome: p.info.nome, id: p.info.id, data: Date.now(), distancia: Math.round(v.distancia), tempo: Math.round(v.tempo), subida: Math.round(v.subida), terminado: !!chegou,
-        kcal: Math.round(tt.kcal), pot: Math.round(tt.pot), cad: Math.round(tt.cad), fc: Math.round(tt.fc), fcMax: tt.fcMax, vel: tt.vel, voltas: voltasComAtual(v) });
+        kcal: Math.round(tt.kcal), pot: Math.round(tt.pot), cad: Math.round(tt.cad), fc: Math.round(tt.fc), fcMax: tt.fcMax, vel: tt.vel, voltas: voltasComAtual(v), melhores: melhoresDe(v.amostras), potEstimada: !!v.algumaEstimada });
       guardar('historico', h.slice(0, 60));
     }
     $('f-titulo').textContent = chegou ? 'Circuito terminado!' : 'Volta guardada';
@@ -639,6 +712,8 @@
   mostrarSom();
   $('bt-voltas').onclick = function () { abrirVoltas(); };
   $('bt-voltas-fechar').onclick = function () { $('janela-voltas').classList.add('oculto'); };
+  $('bt-voltas-apagar').onclick = function () { var bt = this; confirmarDuasVezes(bt, 'Apagar esta pedalada', function () { if (antigaAberta) apagarPedalada(antigaAberta.data); $('janela-voltas').classList.add('oculto'); }); };
+  $('bt-apagar-tudo').onclick = function () { var bt = this; confirmarDuasVezes(bt, 'Apagar todas', function () { guardar('historico', []); desenharHistorico(); }); };
   iniciarTv();
   // Se a app fechou com um erro da última vez, mostra-o para se poder reportar.
   try {
