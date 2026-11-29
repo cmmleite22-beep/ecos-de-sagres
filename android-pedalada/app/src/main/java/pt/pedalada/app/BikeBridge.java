@@ -395,14 +395,20 @@ public class BikeBridge {
         @Override public void onRouteRemoved(MediaRouter r, MediaRouter.RouteInfo rota) { enviarListaTvs(); }
     };
 
+    private MediaRouteSelector seletorGeral; // qualquer Chromecast (só para diagnóstico)
+
     private void enviarListaTvs() {
         if (router == null || seletor == null) return;
         JSONArray lista = new JSONArray();
+        JSONArray outras = new JSONArray(); // Chromecasts vistos que (ainda) não aceitam a app Pedalada
         for (MediaRouter.RouteInfo rota : router.getRoutes()) {
-            if (rota.isDefault() || !rota.isEnabled() || !rota.matchesSelector(seletor)) continue;
-            try { lista.put(new JSONObject().put("id", rota.getId()).put("nome", String.valueOf(rota.getName()))); } catch (Exception ignorado) { }
+            if (rota.isDefault() || !rota.isEnabled()) continue;
+            try {
+                if (rota.matchesSelector(seletor)) lista.put(new JSONObject().put("id", rota.getId()).put("nome", String.valueOf(rota.getName())));
+                else if (seletorGeral != null && rota.matchesSelector(seletorGeral)) outras.put(String.valueOf(rota.getName()));
+            } catch (Exception ignorado) { }
         }
-        try { emitir(ev("tvs").put("lista", lista)); } catch (Exception ignorado) { }
+        try { emitir(ev("tvs").put("lista", lista).put("outras", outras)); } catch (Exception ignorado) { }
     }
 
     @JavascriptInterface
@@ -415,7 +421,15 @@ public class BikeBridge {
                 seletor = cast.getMergedSelector();
                 if (seletor == null) { tvErro("O Chromecast ainda não está pronto. Tenta daqui a pouco."); return; }
                 router = MediaRouter.getInstance(atividade);
-                router.addCallback(seletor, ouvinteRotas, MediaRouter.CALLBACK_FLAG_PERFORM_ACTIVE_SCAN);
+                int modo = MediaRouter.CALLBACK_FLAG_REQUEST_DISCOVERY | MediaRouter.CALLBACK_FLAG_PERFORM_ACTIVE_SCAN;
+                router.addCallback(seletor, ouvinteRotas, modo);
+                try {
+                    seletorGeral = new MediaRouteSelector.Builder()
+                            .addControlCategory(com.google.android.gms.cast.CastMediaControlIntent.categoryForCast(
+                                    com.google.android.gms.cast.CastMediaControlIntent.DEFAULT_MEDIA_RECEIVER_APPLICATION_ID))
+                            .build();
+                    router.addCallback(seletorGeral, ouvinteRotas, modo);
+                } catch (Throwable ignorado) { seletorGeral = null; }
                 enviarListaTvs();
             } catch (Throwable t) {
                 tvErro("Não foi possível procurar TVs: " + t);

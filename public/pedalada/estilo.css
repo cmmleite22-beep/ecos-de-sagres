@@ -11,8 +11,9 @@
   --perigo: #e5484d;
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; background: var(--fundo); color: var(--texto);
+html, body { margin: 0; box-sizing: border-box; height: 100%; background: var(--fundo); color: var(--texto);
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+body { padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); }
 button { font: inherit; color: inherit; cursor: pointer; }
 .oculto { display: none !important; }
 
@@ -120,6 +121,10 @@ input[type=range] { width: 100%; accent-color: var(--acento); height: 28px; }
 .janela-caixa { background: var(--cartao); border: 1px solid var(--linha); border-radius: 18px; padding: 18px; width: 100%; max-width: 440px; }
 .janela-caixa h3 { margin: 0 0 6px; }
 .ajuda { margin: 0 0 12px; color: var(--suave); font-size: 13px; }
+#lista-tvs { list-style: none; margin: 0 0 12px; padding: 0; }
+#lista-tvs li { margin-bottom: 8px; }
+#lista-tvs button { width: 100%; text-align: left; background: var(--cartao2); border: 1px solid var(--linha); border-radius: 12px; padding: 12px; }
+#lista-tvs small { color: var(--suave); display: block; font-size: 11px; }
 #lista-dispositivos { list-style: none; margin: 0 0 12px; padding: 0; max-height: 50vh; overflow: auto; }
 #lista-dispositivos li { margin-bottom: 8px; }
 #lista-dispositivos button { width: 100%; text-align: left; display: flex; justify-content: space-between; align-items: center;

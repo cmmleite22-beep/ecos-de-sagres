@@ -440,7 +440,11 @@
     if (ev.estado === 'ligada' || ev.estado === 'falhou') fecharTvs(true);
   };
   // Lista de TVs desenhada na página (o diálogo nativo do Android fechava a app em alguns telemóveis).
+  var tvsSemNada = false, tempoTvs;
   function abrirTvs() {
+    tvsSemNada = false;
+    clearTimeout(tempoTvs);
+    tempoTvs = setTimeout(function () { tvsSemNada = true; if (!$('lista-tvs').querySelector('button')) P.aoTvs(ultimasTvs); }, 10000);
     $('lista-tvs').innerHTML = '<li class="ajuda">À procura de TVs…</li>';
     $('janela-tv').classList.remove('oculto');
     try { window.BikeNative.procurarTvs(); } catch (e) { fecharTvs(); mensagem('Erro na TV: ' + e.message, 9000); }
@@ -450,11 +454,23 @@
     $('janela-tv').classList.add('oculto');
     if (!semParar) { try { window.BikeNative.pararProcuraTvs(); } catch (e) { /* sem ponte */ } }
   }
+  var ultimasTvs = { lista: [] };
   P.aoTvs = function (ev) {
+    ultimasTvs = ev;
     var ul = $('lista-tvs');
     var lista = ev.lista || [];
     ul.innerHTML = '';
-    if (!lista.length) { ul.innerHTML = '<li class="ajuda">À procura de TVs…</li>'; return; }
+    if (!lista.length) {
+      var li0 = document.createElement('li');
+      li0.className = 'ajuda';
+      var outras = ev.outras || [];
+      // o Chromecast foi visto, mas ainda não conhece a app Pedalada (acabada de publicar na Google)
+      li0.textContent = outras.length
+        ? 'Encontrei «' + outras.join('», «') + '», mas ainda não aceita a Pedalada. Desliga o Chromecast da corrente, volta a ligar e tenta outra vez.'
+        : tvsSemNada ? 'Ainda não apareceu nenhum Chromecast. Confirma que a TV está ligada e que o telemóvel está no mesmo Wi-Fi (sem VPN).' : 'À procura de TVs…';
+      ul.appendChild(li0);
+      return;
+    }
     lista.forEach(function (d) {
       var li = document.createElement('li');
       var bt = document.createElement('button');
