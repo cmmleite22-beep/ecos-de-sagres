@@ -12,7 +12,7 @@ body.gull { background: radial-gradient(ellipse at 50% 0, rgba(200,220,255,.18),
 .hidden { display: none !important; }
 .screen { padding: 14px 16px calc(24px + env(safe-area-inset-bottom)); max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
 h1, h2, h3 { font-family: 'Bree Serif', Georgia, serif; font-weight: 400; margin: 0; }
-#s-join h1 { font-size: 3rem; color: var(--lamp); text-align: center; margin-top: 4vh; text-shadow: 0 0 .4em rgba(255,214,107,.5); }
+#s-join h1 { font-size: clamp(1.5rem, 8vw, 2.4rem); line-height: 1.15; color: var(--lamp); text-align: center; margin-top: 4vh; text-shadow: 0 0 .4em rgba(255,214,107,.5); }
 .sub { text-align: center; margin: 0 0 8px; opacity: .85; }
 label { display: flex; flex-direction: column; gap: 4px; font-weight: 800; font-size: .9rem; }
 label.check { flex-direction: row; align-items: center; gap: 10px; font-weight: 600; }

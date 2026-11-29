@@ -1,4 +1,6 @@
-# Luz Falsa — dedução social para a TV
+# Quem Apagou o Farol? — dedução social para a TV
+
+(O jogo chamou-se «Luz Falsa» até 29/11/2026; as pastas, os testes e o canal Cast mantêm esse nome.)
 
 Jogo original de dedução social para 4 a 10 pessoas na mesma sala. A TV mostra a ilha e o que é público;
 cada telemóvel é secreto e mostra só o que esse jogador sabe.

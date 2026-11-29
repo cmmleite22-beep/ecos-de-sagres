@@ -12,7 +12,7 @@ h1, h2, h3, .logo, #clock { font-family: 'Bree Serif', Georgia, serif; font-weig
 /* ---------- sala de espera ---------- */
 body[data-phase="lobby"] #lobby { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5vh; background: radial-gradient(ellipse at 80% 10%, rgba(255,214,107,.18), transparent 50%), rgba(5,12,28,.72); }
 .title { text-align: center; }
-.title h1 { font-size: 6.2em; color: var(--lamp); text-shadow: 0 0 .4em rgba(255,214,107,.6), 0 .08em 0 #6b4d10; letter-spacing: .02em; }
+.title h1 { font-size: 4.6em; white-space: nowrap; color: var(--lamp); text-shadow: 0 0 .4em rgba(255,214,107,.6), 0 .08em 0 #6b4d10; letter-spacing: .02em; }
 .title p { font-size: 1.6em; opacity: .9; }
 .sheet { width: 88vw; background: rgba(244,234,210,.96); color: var(--ink); border-radius: 1.2em; padding: 1.6em 2em; box-shadow: 0 1em 3em rgba(0,0,0,.5); }
 .join { display: grid; grid-template-columns: auto auto 1fr; gap: 2em; align-items: center; }
@@ -43,7 +43,7 @@ body.static.online .online-only { display: block; }
 /* ---------- barra de cima e lista ---------- */
 #hud, #side, #sabo, #toasts { display: none; }
 body:not([data-phase="lobby"]) #hud { display: flex; position: fixed; z-index: 4; top: 0; left: 0; right: 0; align-items: center; gap: 2em; padding: 1em 2em; background: linear-gradient(rgba(3,8,18,.85), transparent); }
-.logo { font-size: 2.2em; color: var(--lamp); text-shadow: 0 0 .3em rgba(255,214,107,.6); }
+.logo { font-size: 1.5em; white-space: nowrap; color: var(--lamp); text-shadow: 0 0 .3em rgba(255,214,107,.6); }
 #clock { font-size: 2.2em; background: rgba(0,0,0,.4); padding: .05em .5em; border-radius: .4em; }
 #bar { flex: 1; display: flex; align-items: center; gap: .8em; font-size: 1.3em; font-weight: 800; }
 #bar .track { flex: 1; height: 1.1em; background: rgba(255,255,255,.15); border-radius: 1em; overflow: hidden; border: .12em solid rgba(255,255,255,.35); }
