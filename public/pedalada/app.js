@@ -27,13 +27,18 @@
   var cfg = { dificuldade: lerGuardado('dificuldade', 50), peso: lerGuardado('peso', 75), ciclista: lerCiclista() };
 
   // atividade: 'bici' (bicicleta estática) ou 'corrida' (passadeira)
-  var atividade = (params.get('atividade') || lerGuardado('atividade', 'bici')) === 'corrida' ? 'corrida' : 'bici';
-  function corrida() { return atividade === 'corrida'; }
+  // 'corrida' e 'caminhada' usam a passadeira; a caminhada só muda as distâncias, os textos e o lugar no passeio
+  var atividade = params.get('atividade') || lerGuardado('atividade', 'bici');
+  if (atividade !== 'corrida' && atividade !== 'caminhada') atividade = 'bici';
+  function corrida() { return atividade !== 'bici'; }
+  function caminhada() { return atividade === 'caminhada'; }
+  function Tc(corr, cam) { return caminhada() ? cam : corr; }
   function T(bici, corr) { return corrida() ? corr : bici; }
   // em modo corrida, os textos falam da passadeira
   function tx(s) { return corrida() ? String(s).replace(/Bicicleta/g, 'Passadeira').replace(/bicicleta/g, 'passadeira') : s; }
-  var METAS = [2, 5, 10, 21, 0]; // km de corrida; 0 = sem fim
-  var metaCorrida = lerGuardado('metaCorrida', 5);
+  var METAS = [2, 5, 10, 21, 0], METAS_CAM = [1, 2, 3, 5, 0]; // km; 0 = sem fim
+  var metaCorrida = lerGuardado('metaCorrida', 5), metaCaminhada = lerGuardado('metaCaminhada', 2);
+  function metaAtual() { return caminhada() ? metaCaminhada : metaCorrida; }
   // ritmo em min/km a partir da velocidade em m/s
   function ritmoTxt(ms) { if (!(ms > 0.3)) return '–'; var seg = Math.round(1000 / ms); return Math.floor(seg / 60) + ':' + String(seg % 60).padStart(2, '0'); }
 
@@ -197,7 +202,7 @@
     mensagem('Este navegador não tem Bluetooth. Usa a app Android Pedalada ou o Chrome.', 7000);
   }
   function ligarDemo(opcoes) {
-    var t = new L.TransporteSimulado(opcoes || (corrida() ? { passadeira: true, velocidade: Number(params.get('vel')) || 9, semInclinacao: params.get('demo') === 'nivel' } : { semSimulacao: params.get('demo') === 'nivel' }));
+    var t = new L.TransporteSimulado(opcoes || (corrida() ? { passadeira: true, velocidade: Number(params.get('vel')) || (caminhada() ? 5 : 9), semInclinacao: params.get('demo') === 'nivel' } : { semSimulacao: params.get('demo') === 'nivel' }));
     estado.demo = t;
     return t.ligar().then(function (info) { return aposLigar(t, info); });
   }
@@ -234,11 +239,11 @@
       bt.querySelector('.local').appendChild(document.createTextNode(c.local));
       bt.querySelector('p').textContent = c.descricao;
       bt.querySelector('.numeros').innerHTML = c.livre ? '<span>Distância <b>sem fim</b></span>'
-        : corrida() ? '<span>' + (metaCorrida ? '<b>' + metaCorrida + '</b> km de corrida' : 'Corrida <b>sem fim</b>') + '</span><span>máx. <b>' + num(p.inclinacaoMax, 0) + '</b> %</span>'
+        : corrida() ? '<span>' + (metaAtual() ? '<b>' + metaAtual() + '</b> km de ' + Tc('corrida', 'caminhada') : Tc('Corrida', 'Caminhada') + ' <b>sem fim</b>') + '</span><span>máx. <b>' + num(p.inclinacaoMax, 0) + '</b> %</span>'
         : '<span><b>' + num(p.distancia / 1000, 0) + '</b> km' + (p.voltas > 1 ? ' (' + p.voltas + ' voltas)' : '') + '</span><span><b>' + Math.round(p.subida) + '</b> m a subir</span><span>máx. <b>' + num(p.inclinacaoMax, 0) + '</b> %</span>';
       bt.onclick = function () { comecar(c); };
       grelha.appendChild(bt);
-      requestAnimationFrame(function () { Cena.desenharPerfil(bt.querySelector('canvas'), p, null, { margemTopo: 6 }); });
+      requestAnimationFrame(function () { Cena.desenharPerfil(bt.querySelector('canvas'), p, null, { margemTopo: 6, contorno: true }); });
     });
   }
   function desenharHistorico() {
@@ -252,7 +257,7 @@
     h.slice(0, 12).forEach(function (v) {
       var li = document.createElement('li');
       li.innerHTML = '<button><span><b></b> · <span class="d"></span></span><span class="n"></span></button>';
-      li.querySelector('b').textContent = (v.corrida ? '🏃 ' : '') + v.nome;
+      li.querySelector('b').textContent = (v.caminhada ? '🚶 ' : v.corrida ? '🏃 ' : '') + v.nome;
       li.querySelector('.d').textContent = new Date(v.data).toLocaleDateString('pt-PT', { day: 'numeric', month: 'short' });
       li.querySelector('.n').innerHTML = num(v.distancia / 1000, 1) + ' km · ' + tempoTxt(v.tempo) + (v.kcal != null ? ' · <i>' + Math.round(v.kcal) + ' kcal</i>' : '') + (v.fc ? ' · ' + Math.round(v.fc) + ' bpm' : '') + (v.terminado ? ' 🏁' : '');
       li.querySelector('button').onclick = function () { abrirVoltas(v); };
@@ -384,7 +389,7 @@
         + (antiga.kcal != null ? ' · ' + Math.round(antiga.kcal) + ' kcal' : '') + (antiga.pot ? ' · ' + Math.round(antiga.pot) + ' W' : '') + (antiga.fc ? ' · ' + Math.round(antiga.fc) + ' bpm de média' : '');
       tabelaVoltas($('voltas-lista'), antiga.voltas || [], antiga, antiga.corrida);
     } else if (v) {
-      $('voltas-titulo').textContent = v.corrida ? 'Quilómetros desta corrida' : 'Voltas desta pedalada';
+      $('voltas-titulo').textContent = v.caminhada ? 'Quilómetros desta caminhada' : v.corrida ? 'Quilómetros desta corrida' : 'Voltas desta pedalada';
       var t = resumoDe(v.acTotal, v.distancia, 0);
       $('voltas-resumo').textContent = num(v.distancia / 1000, 2) + ' km · ' + tempoTxt(v.tempo) + ' · ' + Math.round(t.kcal) + ' kcal' + (t.fc ? ' · ' + Math.round(t.fc) + ' bpm de média' : tx(' · sem pulsação (a bicicleta não a está a enviar)'));
       tabelaVoltas($('voltas-lista'), voltasComAtual(v), t, v.corrida);
@@ -401,11 +406,11 @@
       C.trajeto(p);
       estado.perfil = p;
       estado.volta = { distancia: 0, tempo: 0, subida: 0, energia: 0, velocidade: 0, angPedal: 0, pausada: false, terminada: false, inclinLivre: 0, relogio: 0, potencia: 0, fisica: new C.Fisica({ massa: cfg.peso }), voltas: [], acVolta: novoAcumulador(0), acTotal: novoAcumulador(0), amostras: [], amT: 0, amE: 0,
-        corrida: corrida(), meta: c.livre ? Infinity : corrida() ? (metaCorrida ? metaCorrida * 1000 : Infinity) : p.distancia, velManual: lerGuardado('velManual', 8) };
+        corrida: corrida(), caminhada: caminhada(), meta: c.livre ? Infinity : corrida() ? (metaAtual() ? metaAtual() * 1000 : Infinity) : p.distancia, velManual: lerGuardado(caminhada() ? 'velManualCam' : 'velManual', caminhada() ? 5 : 8) };
       rotulosPainel(estado.volta);
       $('aviso-volta').classList.add('oculto');
       if (P.Som) P.Som.iniciar(c.cenario);
-      enviarTv({ t: 'circuito', info: c, ciclista: cfg.ciclista, corrida: corrida(), meta: isFinite(estado.volta.meta) ? estado.volta.meta : 0 });
+      enviarTv({ t: 'circuito', info: c, ciclista: cfg.ciclista, corrida: corrida(), caminhada: caminhada(), meta: isFinite(estado.volta.meta) ? estado.volta.meta : 0 });
       $('p-nome').textContent = c.nome;
       $('p-local').textContent = c.local;
       $('controlo-livre').classList.toggle('oculto', !c.livre);
@@ -445,7 +450,7 @@
     var v = estado.volta;
     if (!v) return;
     v.velManual = Math.max(1, Math.min(20, Math.round((v.velManual + delta) * 2) / 2));
-    guardar('velManual', v.velManual);
+    guardar(v.caminhada ? 'velManualCam' : 'velManual', v.velManual);
     $('vel-manual').textContent = num(v.velManual, 1);
   }
 
@@ -485,12 +490,25 @@
     if (v.distancia - v.acVolta.dist0 >= 1000) fecharVolta(v, p);
     if (!v.completo && v.distancia >= v.meta) {
       v.completo = true;
-      mensagem('Meta! 🏁 Podes continuar a correr ou carregar em Terminar.', 7000);
+      mensagem('Meta! 🏁 Podes continuar a ' + (v.caminhada ? 'caminhar' : 'correr') + ' ou carregar em Terminar.', 7000);
     }
   }
 
+  // os botões do lado escondem-se ao fim de 5 s e voltam ao tocar no ecrã (em pausa ficam sempre à vista)
+  var tempoBotoes;
+  function mostrarBotoes() {
+    var barra = document.querySelector('#ecra-pedalar .barra-acoes');
+    barra.classList.remove('escondida');
+    clearTimeout(tempoBotoes);
+    if (RAPIDO > 1 && !params.get('esconder')) return; // nos testes acelerados os botões ficam à vista
+    tempoBotoes = setTimeout(function () {
+      if (estado.ecra === 'pedalar' && estado.volta && !estado.volta.pausada && $('janela-voltas').classList.contains('oculto')) barra.classList.add('escondida');
+    }, 5000);
+  }
+  $('ecra-pedalar').addEventListener('pointerdown', mostrarBotoes, true);
   function atualizarPausa() {
     var v = estado.volta;
+    mostrarBotoes();
     $('bt-pausa').textContent = v && v.pausada ? 'Continuar' : 'Pausa';
   }
 
@@ -576,7 +594,7 @@
       if (mundoPerfil !== p) { mundo.definirCircuito(p); mundoPerfil = p; }
       var chaveCic = JSON.stringify(cfg.ciclista);
       if (mundoCiclista !== chaveCic && mundo.definirCiclista) { mundo.definirCiclista(cfg.ciclista); mundoCiclista = chaveCic; }
-      if (mundo.definirModo) mundo.definirModo(v.corrida ? 'corrida' : 'bici');
+      if (mundo.definirModo) mundo.definirModo(v.caminhada ? 'caminhada' : v.corrida ? 'corrida' : 'bici');
       mundo.atualizar({ distancia: v.distancia, angPedal: v.angPedal, fisica: v.fisica, camara: estado.camara || 0, painel: fracaoPainel() }, dt || 0.016);
       P.mundo = mundo;
       return;
@@ -654,11 +672,11 @@
       var tt = resumoDe(v.acTotal, v.distancia, 0);
       h.unshift({ nome: p.info.nome, id: p.info.id, data: Date.now(), distancia: Math.round(v.distancia), tempo: Math.round(v.tempo), subida: Math.round(v.subida), terminado: !!chegou,
         kcal: Math.round(tt.kcal), pot: v.corrida ? 0 : Math.round(tt.pot), cad: Math.round(tt.cad), fc: Math.round(tt.fc), fcMax: tt.fcMax, vel: tt.vel, voltas: voltasComAtual(v),
-        melhores: v.corrida ? undefined : melhoresDe(v.amostras), potEstimada: !!v.algumaEstimada, corrida: v.corrida || undefined });
+        melhores: v.corrida ? undefined : melhoresDe(v.amostras), potEstimada: !!v.algumaEstimada, corrida: v.corrida || undefined, caminhada: v.caminhada || undefined });
       guardar('historico', h.slice(0, 60));
     }
-    $('f-titulo').textContent = v.corrida ? (chegou ? 'Corrida terminada!' : 'Corrida guardada') : chegou ? 'Circuito terminado!' : 'Volta guardada';
-    document.querySelector('.trofeu').textContent = chegou ? '🏁' : v.corrida ? '🏃' : '🚲';
+    $('f-titulo').textContent = v.caminhada ? (chegou ? 'Caminhada terminada!' : 'Caminhada guardada') : v.corrida ? (chegou ? 'Corrida terminada!' : 'Corrida guardada') : chegou ? 'Circuito terminado!' : 'Volta guardada';
+    document.querySelector('.trofeu').textContent = chegou ? '🏁' : v.caminhada ? '🚶' : v.corrida ? '🏃' : '🚲';
     $('f-nome').textContent = p.info.nome + ' · ' + p.info.local;
     $('f-dist').textContent = num(v.distancia / 1000, 2) + ' km';
     $('f-tempo').textContent = tempoTxt(v.tempo);
@@ -673,7 +691,7 @@
     $('aviso-volta').classList.add('oculto');
     if (P.Som) P.Som.parar();
     mostrarEcra('fim');
-    enviarTv({ t: 'fim', chegou: !!chegou, corrida: !!v.corrida, distancia: v.distancia, tempo: v.tempo, subida: v.subida, potencia: v.tempo > 0 ? v.energia / v.tempo : 0, kcal: tot.kcal, fc: tot.fc });
+    enviarTv({ t: 'fim', chegou: !!chegou, corrida: !!v.corrida, caminhada: !!v.caminhada, distancia: v.distancia, tempo: v.tempo, subida: v.subida, potencia: v.tempo > 0 ? v.energia / v.tempo : 0, kcal: tot.kcal, fc: tot.fc });
   }
 
   // ---------- Chromecast: a TV mostra o mundo 3D e o telemóvel fica de comando ----------
@@ -718,7 +736,7 @@
     mostrarBotoesTv();
     mensagem('A mostrar na ' + tv.nome + '.');
     if (estado.ecra === 'pedalar' && estado.volta) {
-      enviarTv({ t: 'circuito', info: estado.perfil.info, ciclista: cfg.ciclista, corrida: !!estado.volta.corrida, meta: isFinite(estado.volta.meta) ? estado.volta.meta : 0, inclinacoes: estado.perfil.info.livre ? Array.from(estado.perfil.inclinacoes.slice(0, 4000)) : null });
+      enviarTv({ t: 'circuito', info: estado.perfil.info, ciclista: cfg.ciclista, corrida: !!estado.volta.corrida, caminhada: !!estado.volta.caminhada, meta: isFinite(estado.volta.meta) ? estado.volta.meta : 0, inclinacoes: estado.perfil.info.livre ? Array.from(estado.perfil.inclinacoes.slice(0, 4000)) : null });
       enviarTv(estadoParaTv());
     } else enviarTv({ t: 'inicio' });
   }
@@ -848,6 +866,7 @@
   // Botão «voltar» do Android: devolve false quando a app pode fechar.
   P.voltar = function () {
     if (!$('janela-perfil').classList.contains('oculto')) { $('janela-perfil').classList.add('oculto'); return true; }
+    if (!$('janela-definicoes').classList.contains('oculto')) { $('janela-definicoes').classList.add('oculto'); return true; }
     if (!$('janela-voltas').classList.contains('oculto')) { $('janela-voltas').classList.add('oculto'); return true; }
     if (!$('janela-tv').classList.contains('oculto')) { fecharTvs(); return true; }
     if (!$('janela-procura').classList.contains('oculto')) { fecharProcura(); atualizarEstado('desligada', 'Bicicleta desligada'); return true; }
@@ -883,14 +902,15 @@
   function desenharAtividade() {
     var cx = $('atividade');
     cx.innerHTML = '';
-    [['bici', '🚲 Bicicleta'], ['corrida', '🏃 Corrida']].forEach(function (a) {
+    [['bici', '🚲 Bicicleta'], ['corrida', '🏃 Corrida'], ['caminhada', '🚶 Caminhada']].forEach(function (a) {
       var bt = document.createElement('button');
       bt.className = 'segmento' + (atividade === a[0] ? ' ativo' : '');
       bt.textContent = a[1];
       bt.dataset.atividade = a[0];
       bt.onclick = function () {
         if (atividade === a[0]) return;
-        if (estado.bicicleta) desligar();
+        // entre corrida e caminhada a passadeira é a mesma: não é preciso voltar a ligar
+        if (estado.bicicleta && (atividade === 'bici' || a[0] === 'bici' || (estado.transporte && estado.transporte.tipo === 'simulado'))) desligar();
         atividade = a[0];
         guardar('atividade', atividade);
         desenharAtividade();
@@ -900,17 +920,18 @@
     });
     $('bt-ligar').textContent = T('Ligar bicicleta', 'Ligar passadeira');
     $('bt-demo').textContent = T('Experimentar sem bicicleta', 'Experimentar sem passadeira');
-    $('titulo-perfis').textContent = T('Quem vai pedalar?', 'Quem vai correr?');
-    $('rotulo-ciclista').textContent = T('Ciclista', 'Corredor');
+    $('titulo-perfis').textContent = T('Quem vai pedalar?', Tc('Quem vai correr?', 'Quem vai caminhar?'));
+    $('rotulo-ciclista').textContent = T('Ciclista', Tc('Corredor', 'Figura'));
+    $('rotulo-meta').textContent = Tc('Distância da corrida', 'Distância da caminhada');
     $('ajuda-dificuldade').textContent = T('100 % = a inclinação real. Com menos, as subidas custam menos.', '100 % = a inclinação real da estrada. A passadeira nunca desce abaixo de 0 %.');
     $('linha-meta').classList.toggle('oculto', !corrida());
     var m = $('meta-corrida');
     m.innerHTML = '';
-    METAS.forEach(function (km) {
+    (caminhada() ? METAS_CAM : METAS).forEach(function (km) {
       var bt = document.createElement('button');
-      bt.className = 'segmento' + (metaCorrida === km ? ' ativo' : '');
+      bt.className = 'segmento' + (metaAtual() === km ? ' ativo' : '');
       bt.textContent = km ? km + ' km' : 'Sem fim';
-      bt.onclick = function () { metaCorrida = km; guardar('metaCorrida', km); desenharAtividade(); desenharLista(); };
+      bt.onclick = function () { if (caminhada()) { metaCaminhada = km; guardar('metaCaminhada', km); } else { metaCorrida = km; guardar('metaCorrida', km); } desenharAtividade(); desenharLista(); };
       m.appendChild(bt);
     });
     if (!estado.bicicleta) atualizarEstado('desligada', 'Bicicleta desligada');
@@ -961,7 +982,7 @@
     var nome = $('perfil-nome').value.trim().slice(0, 18);
     if (!nome) { $('perfil-nome').focus(); return; }
     $('janela-perfil').classList.add('oculto');
-    if (perfilAEditar) { perfilAEditar.nome = nome; guardar('perfis', perfis); desenharPerfis(); return; }
+    if (perfilAEditar) { perfilAEditar.nome = nome; guardar('perfis', perfis); desenharPerfis(); $('definicoes-titulo').textContent = 'Definições de ' + nome; return; }
     var pf = { id: 'p' + Date.now().toString(36), nome: nome };
     perfis.push(pf);
     guardar('perfis', perfis);
@@ -973,6 +994,7 @@
     ['historico', 'peso', 'dificuldade', 'ciclista'].forEach(function (k) { try { localStorage.removeItem(chaveDe(k)); } catch (e) { /* sem armazenamento */ } });
     perfis = perfis.filter(function (x) { return x.id !== id; });
     guardar('perfis', perfis);
+    $('janela-definicoes').classList.add('oculto');
     escolherPerfil(perfis[0].id);
   }
   // aspeto do ciclista de cada perfil
@@ -1009,6 +1031,8 @@
   }
   desenharCiclista();
   $('bt-perfil-nome').onclick = function () { abrirNomePerfil(perfilAtual()); };
+  $('bt-perfil-definicoes').onclick = function () { $('definicoes-titulo').textContent = 'Definições de ' + perfilAtual().nome; $('janela-definicoes').classList.remove('oculto'); };
+  $('bt-definicoes-fechar').onclick = function () { $('janela-definicoes').classList.add('oculto'); };
   $('bt-perfil-apagar').onclick = function () { var bt = this; confirmarDuasVezes(bt, 'Apagar perfil', apagarPerfil); };
   $('bt-perfil-guardar').onclick = guardarNomePerfil;
   $('bt-perfil-cancelar').onclick = function () { $('janela-perfil').classList.add('oculto'); };

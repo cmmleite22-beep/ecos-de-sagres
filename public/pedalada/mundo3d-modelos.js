@@ -661,8 +661,9 @@ export function criarCiclista(opc) {
   }
   const v = (x, y, z) => new THREE.Vector3(x, y, z || 0);
   const R = 0.34;
-  const eixoTras = v(-0.5, R), eixoFrente = v(0.5, R), pedaleiro = v(0, 0.27);
-  const selimP = v(-0.17, 0.78), direcaoCima = v(0.40, 0.80), direcaoBaixo = v(0.43, 0.62);
+  // a roda da frente fica bem à frente do tubo diagonal: o quadro nunca toca no pneu
+  const eixoTras = v(-0.5, R), eixoFrente = v(0.6, R), pedaleiro = v(0, 0.27);
+  const selimP = v(-0.17, 0.78), direcaoCima = v(0.405, 0.86), direcaoBaixo = v(0.44, 0.74);
   // rodas de perfil alto, com aro de carbono e um filete de cor
   const rodas = [];
   [eixoTras, eixoFrente].forEach((e) => {
@@ -812,6 +813,7 @@ export function criarCiclista(opc) {
 
   let balanco = 0, encolha = 0;
   const olhos = new THREE.Vector3();
+  let fp = null; // guiador da vista na primeira pessoa (criado só quando é preciso)
   function animar(e, dt) {
     const pedal = e.angPedal || 0;
     pedaleira.rotation.z = -pedal;
@@ -820,6 +822,10 @@ export function criarCiclista(opc) {
     encolha += ((e.encolhido ? 1 : 0) - encolha) * Math.min(1, dt * 3);
     const b = balanco, en = encolha;
     bici.rotation.x = Math.sin(pedal) * 0.11 * b;
+    if (fp) fp.rotation.x = bici.rotation.x * 0.6;
+    // de pé a bicicleta balança de um lado para o outro: as mãos e os pés acompanham o guiador e os pedais
+    const cb = Math.cos(bici.rotation.x), sb = Math.sin(bici.rotation.x);
+    const comBici = (q) => { const y = q.y * cb - q.z * sb; q.z = q.y * sb + q.z * cb; q.y = y; return q; };
     const anca = v(-0.2 + 0.24 * b + 0.04 * en, 0.93 + 0.17 * b - 0.02 * en, Math.sin(pedal) * 0.05 * b);
     const ombro = v(0.24 + 0.17 * b + 0.09 * en, 1.36 + 0.06 * b - 0.16 * en, Math.sin(pedal) * 0.03 * b);
     ombro.y += Math.sin(pedal * 2) * 0.006;
@@ -837,22 +843,23 @@ export function criarCiclista(opc) {
       const pedalP = v(pedaleiro.x + Math.cos(-a) * braco, pedaleiro.y + Math.sin(-a) * braco, z * 1.05);
       const inclPe = -0.28 - Math.sin(a + 0.6) * 0.22;
       const torn = v(pedalP.x - 0.075 * Math.cos(inclPe) - 0.06 * Math.sin(-inclPe), pedalP.y + 0.075 - 0.075 * Math.sin(inclPe) * -1 * 0.5, pedalP.z);
+      comBici(torn);
       const quadril = v(anca.x, anca.y - 0.02, z * K.anca);
       const joelho = ik(quadril, torn, 0.45, 0.45, true);
-      joelho.z = z * (1.0 + 0.25 * Math.max(0, Math.sin(-a)));
+      joelho.z = z * (1.0 + 0.25 * Math.max(0, Math.sin(-a))) + (torn.z - pedalP.z) * 0.5;
       poseTubo(ossos['coxa' + lado], quadril, joelho);
       poseTubo(ossos['perna' + lado], joelho, torn);
       posePedaco(ossos['meia' + lado], torn, joelho, 0, 0.22);
       posePedaco(ossos['elas' + lado], quadril, joelho, 0.8, 0.84);
       juntas['joelho' + lado].position.copy(joelho);
       const pe = juntas['pe' + lado];
-      pe.position.set(torn.x + 0.01, torn.y - 0.045, torn.z); pe.rotation.z = inclPe;
+      pe.position.set(torn.x + 0.01, torn.y - 0.045 * cb, torn.z - 0.045 * sb); pe.rotation.z = inclPe; pe.rotation.x = bici.rotation.x;
     });
     [['E', 0.19], ['D', -0.19]].forEach(([lado, z]) => {
-      const mao = v(0.575 - 0.015 * en, 0.845 - 0.09 * en, z);
+      const mao = comBici(v(0.575 - 0.015 * en, 0.845 - 0.09 * en, z));
       const sh = v(ombro.x + 0.01, ombro.y - 0.035, ombro.z + z * 0.86 * K.omb);
       const cot = ik(sh, mao, 0.3, 0.29, false);
-      cot.z = z * (1.05 + 0.12 * en);
+      cot.z = z * (1.05 + 0.12 * en) + (mao.z - z) * 0.5;
       poseTubo(ossos['braco' + lado], sh, cot);
       posePedaco(ossos['manga' + lado], sh, cot, -0.04, 0.6);
       posePedaco(ossos['punho' + lado], sh, cot, 0.57, 0.62);
@@ -864,7 +871,70 @@ export function criarCiclista(opc) {
   }
   animar({ angPedal: 0 }, 1);
   // na vista do guiador esconde-se a cabeça e o tronco para não taparem a câmara
-  function primeiraPessoa(sim) { cabecaTudo.forEach((o) => { o.visible = !sim; }); }
+  // vista do guiador: esconde o corpo e mostra um guiador de estrada visto de cima, com manetes,
+  // fita, ciclocomputador e as mãos nas manetes (fica um pouco à frente e acima do guiador real, para caber na imagem)
+  function criarGuiador() {
+    fp = new THREE.Group();
+    fp.scale.setScalar(1 / K.esc);
+    const X = 0.72, H = 1.13, L = 0.2;
+    const fita = mat(0x1b1c20, { roughness: 0.95 }), borracha = mat(0x0c0c0e, { roughness: 0.7 });
+    const luva = mat(0x15161a, { roughness: 0.85 }), ecra = new THREE.MeshBasicMaterial({ color: 0x9fe8c8 });
+    const arc = (pontos, r, m) => { for (let i = 0; i < pontos.length - 1; i++) { tubo(fp, pontos[i], pontos[i + 1], r, m); bola(fp, pontos[i + 1], r, m); } };
+    // avanço, tampa da direção e aperto do guiador
+    tubo(fp, v(X - 0.13, H - 0.012), v(X, H), 0.017, M.carbono);
+    bola(fp, v(X - 0.13, H - 0.006), 0.021, M.carbono, 1, 0.55, 1);
+    bola(fp, v(X - 0.13, H + 0.006), 0.009, M.metal, 1, 0.5, 1);
+    bola(fp, v(X + 0.004, H), 0.024, M.carbono, 0.8, 1, 1.5);
+    // barra: carbono ao centro, fita dos lados
+    tubo(fp, v(X, H, -0.07), v(X, H, 0.07), 0.0135, M.carbono);
+    [-1, 1].forEach((k) => {
+      tubo(fp, v(X, H, k * 0.065), v(X, H, k * (L - 0.012)), 0.0165, fita);
+      tubo(fp, v(X, H, k * 0.064), v(X, H, k * 0.07), 0.0175, M.acento); // remate da fita
+      const z = k * L;
+      // curva para a frente até à manete e depois a descer (as «drops»)
+      arc([v(X, H, k * (L - 0.012)), v(X + 0.035, H - 0.002, z), v(X + 0.08, H - 0.008, z), v(X + 0.108, H - 0.035, z), v(X + 0.112, H - 0.08, z), v(X + 0.09, H - 0.125, z), v(X + 0.04, H - 0.15, z), v(X - 0.02, H - 0.155, z)], 0.0165, fita);
+      bola(fp, v(X - 0.024, H - 0.155, z), 0.0175, M.acento, 0.5, 1, 1);
+      // manete: corpo de borracha, bico e alavanca do travão
+      bola(fp, v(X + 0.092, H + 0.004, z), 0.026, borracha, 1.9, 1.05, 0.92);
+      bola(fp, v(X + 0.135, H + 0.03, z), 0.021, borracha, 1, 1.45, 0.85);
+      arc([v(X + 0.138, H + 0.005, z), v(X + 0.158, H - 0.05, z), v(X + 0.15, H - 0.12, z)], 0.0075, M.carbono);
+      tubo(fp, v(X + 0.142, H - 0.01, z + k * 0.004), v(X + 0.15, H - 0.085, z + k * 0.004), 0.0045, M.metal);
+      // mão com luva de dedos curtos pousada na manete
+      const mao = v(X + 0.07, H + 0.03, z + k * 0.004);
+      bola(fp, mao, 0.041, luva, 1.25, 0.62, 1.02);
+      bola(fp, v(mao.x - 0.012, mao.y + 0.012, mao.z), 0.02, M.acento, 1.1, 0.35, 1.3); // velcro da luva
+      for (let d = 0; d < 4; d++) { // dedos à volta da manete
+        const dz = z + k * (0.03 - d * 0.02);
+        tubo(fp, v(mao.x + 0.035, mao.y - 0.002, dz), v(mao.x + 0.072, mao.y - 0.03, dz), 0.0095, luva);
+        tubo(fp, v(mao.x + 0.072, mao.y - 0.03, dz), v(mao.x + 0.068, mao.y - 0.06, dz), 0.0088, M.pele);
+        bola(fp, v(mao.x + 0.072, mao.y - 0.03, dz), 0.0098, M.pele);
+      }
+      tubo(fp, v(mao.x + 0.01, mao.y - 0.004, z - k * 0.036), v(mao.x + 0.06, mao.y - 0.012, z - k * 0.03), 0.0115, M.pele); // polegar
+      bola(fp, v(mao.x + 0.06, mao.y - 0.012, z - k * 0.03), 0.0118, M.pele);
+      // pulso, antebraço e manga
+      const pulso = v(mao.x - 0.05, mao.y + 0.012, z + k * 0.008), cotovelo = v(X - 0.42, H + 0.07, z + k * 0.17);
+      bola(fp, pulso, 0.03, M.pele, 1, 0.85, 1);
+      const ante = new THREE.Mesh(new THREE.CylinderGeometry(0.041 * K.membro, 0.028 * K.membro, 1, 14), M.pele);
+      colocarTubo(ante, pulso, cotovelo, 1); fp.add(ante);
+      const mg = new THREE.Mesh(new THREE.CylinderGeometry(0.046 * K.membro, 0.042 * K.membro, 1, 14), M.manga);
+      colocarTubo(mg, pulso.clone().lerp(cotovelo, 0.8), cotovelo, 1); fp.add(mg);
+    });
+    // ciclocomputador no avanço
+    const cc = new THREE.Group(); cc.position.set(X + 0.075, H + 0.022, 0); cc.rotation.z = 0.32;
+    const caixa = new THREE.Mesh(new THREE.BoxGeometry(0.082, 0.014, 0.05), borracha); cc.add(caixa);
+    const vidro = new THREE.Mesh(new THREE.BoxGeometry(0.066, 0.002, 0.04), ecra); vidro.position.y = 0.0078; cc.add(vidro);
+    [[-0.016, 0.01], [0.004, 0.006], [0.02, 0.012]].forEach((b) => { const l = new THREE.Mesh(new THREE.BoxGeometry(0.003, 0.0025, 0.03), borracha); l.position.set(b[0], 0.0085, 0); l.scale.z = 0.4 + b[1] * 40; cc.add(l); });
+    fp.add(cc);
+    tubo(fp, v(X + 0.004, H + 0.004), v(X + 0.05, H + 0.012), 0.006, M.carbono); // suporte
+    fp.traverse((o) => { if (o.isMesh) o.castShadow = false; });
+    grupo.add(fp);
+  }
+  function primeiraPessoa(sim) {
+    cabecaTudo.forEach((o) => { o.visible = !sim; });
+    corpo.visible = !sim;
+    if (sim && !fp) criarGuiador();
+    if (fp) fp.visible = sim;
+  }
   return { grupo, animar, primeiraPessoa, olhos };
 }
 
