@@ -79,7 +79,7 @@ async function pagina(opcoes, query = '') {
 }
 
 // 2a. 3 voltas às Rampas curtas com simulação de inclinação, telemóvel ao alto; depois da meta continua
-let pg = await pagina({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 2 }, '?rapido=30');
+let pg = await pagina({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 2 }, '?rapido=30' + (capturas ? '' : '&leve=1')); // sem placa gráfica o 3D completo é lento demais para os tempos do teste
 if (capturas) await pg.screenshot({ path: join(capturas, 'telemovel-inicio.png'), fullPage: true });
 const nCircuitos = await pg.$$eval('.circuito', (l) => l.length);
 assert.equal(nCircuitos, 12, '10 circuitos + surpresa + livre');
