@@ -274,10 +274,12 @@ input[type=range] { width: 100%; accent-color: var(--ouro2); height: 28px; }
 .segmentos.atividade .segmento { flex: 1; padding: 11px 6px; font-size: 15px; font-weight: 700; white-space: nowrap; }
 .linha-meta { margin: 0 0 14px; flex-wrap: wrap; }
 .linha-meta > span { width: auto; }
-.controlo-vel { position: absolute; left: 50%; top: 34%; transform: translateX(-50%); display: flex; align-items: center; gap: 16px; padding: 10px 14px; }
+.controlo-vel { position: absolute; left: 50%; bottom: 46%; transform: translateX(-50%); display: flex; align-items: center; gap: 16px; padding: 10px 14px; }
 .controlo-vel > div { text-align: center; min-width: 120px; }
 .controlo-vel b { display: block; font-size: 34px; font-weight: 800; line-height: 1; }
 .controlo-vel small { color: var(--suave); font-size: 12px; }
+.controlo-vel .redondo { background: rgba(12, 10, 24, .92); color: #fff; border: 2px solid var(--ouro); line-height: 1; padding: 0; box-shadow: 0 2px 10px rgba(0, 0, 0, .45); }
+.controlo-vel .redondo:active { background: var(--ouro); color: #16121f; }
 
 /* definições do perfil (submenu) */
 .perfis-topo .ligacao { white-space: nowrap; }
@@ -288,4 +290,11 @@ input[type=range] { width: 100%; accent-color: var(--ouro2); height: 28px; }
 
 /* botões do lado: escondem-se sozinhos e voltam ao tocar */
 .barra-acoes { transition: opacity .45s, transform .45s; }
-.barra-acoes.escondida { opacity: 0; transform: translateX(14px); pointer-events: none; }
+.barra-acoes.escondida { opacity: 0; transform: translateX(calc(100% + 30px)); pointer-events: none; }
+.barra-acoes.a-chegar { pointer-events: none; }
+
+/* em paisagem o controlo da velocidade vai para a esquerda, para não tapar quem corre */
+@media (orientation: landscape) {
+  .controlo-vel { left: calc(14px + env(safe-area-inset-left)); transform: none; gap: 10px; padding: 8px 10px; }
+  .controlo-vel > div { min-width: 104px; }
+}
