@@ -811,7 +811,7 @@ export function criarCiclista(opc) {
   }
   function poseTubo(o, a, b) { colocarTubo(o.malha, a, b, 1); o.malha.scale.x = o.sx; o.malha.scale.z = o.sz; }
 
-  let balanco = 0, encolha = 0;
+  let balanco = 0, encolha = 0, apoio = 0; // apoio: 0 a pedalar, 1 parado com o pé esquerdo no chão
   const olhos = new THREE.Vector3();
   let fp = null, rodaFp = null; // guiador da vista na primeira pessoa (criado só quando é preciso)
   function animar(e, dt) {
@@ -820,14 +820,16 @@ export function criarCiclista(opc) {
     rodas.forEach((r) => { r.rotation.z = -(e.angRoda || 0); });
     balanco += ((e.dePe ? 1 : 0) - balanco) * Math.min(1, dt * 3);
     encolha += ((e.encolhido ? 1 : 0) - encolha) * Math.min(1, dt * 3);
-    const b = balanco, en = encolha;
-    bici.rotation.x = Math.sin(pedal) * 0.11 * b;
+    apoio += ((e.parado ? 1 : 0) - apoio) * Math.min(1, dt * 4);
+    const b = balanco, en = encolha, ap = apoio * apoio * (3 - 2 * apoio);
+    // parado, a bicicleta inclina-se um pouco para o lado do pé que vai ao chão
+    bici.rotation.x = Math.sin(pedal) * 0.11 * b + 0.085 * ap;
     if (fp) fp.rotation.x = bici.rotation.x * 0.6;
     // de pé a bicicleta balança de um lado para o outro: as mãos e os pés acompanham o guiador e os pedais
     const cb = Math.cos(bici.rotation.x), sb = Math.sin(bici.rotation.x);
     const comBici = (q) => { const y = q.y * cb - q.z * sb; q.z = q.y * sb + q.z * cb; q.y = y; return q; };
-    const anca = v(-0.2 + 0.24 * b + 0.04 * en, 0.93 + 0.17 * b - 0.02 * en, Math.sin(pedal) * 0.05 * b);
-    const ombro = v(0.24 + 0.17 * b + 0.09 * en, 1.36 + 0.06 * b - 0.16 * en, Math.sin(pedal) * 0.03 * b);
+    const anca = v(-0.2 + 0.24 * b + 0.04 * en + 0.05 * ap, 0.93 + 0.17 * b - 0.02 * en - 0.015 * ap, Math.sin(pedal) * 0.05 * b + 0.085 * ap);
+    const ombro = v(0.24 + 0.17 * b + 0.09 * en - 0.03 * ap, 1.36 + 0.06 * b - 0.16 * en + 0.02 * ap, Math.sin(pedal) * 0.03 * b + 0.11 * ap);
     ombro.y += Math.sin(pedal * 2) * 0.006;
     juntas.anca.position.set(anca.x - 0.01, anca.y - 0.01, anca.z); juntas.anca.scale.set(0.125, 0.105, 0.165 * K.anca);
     poseTubo(ossos.tronco, v(anca.x - 0.02, anca.y - 0.04, anca.z), v(ombro.x + 0.03, ombro.y + 0.02, ombro.z));
@@ -844,16 +846,19 @@ export function criarCiclista(opc) {
       const inclPe = -0.28 - Math.sin(a + 0.6) * 0.22;
       const torn = v(pedalP.x - 0.075 * Math.cos(inclPe) - 0.06 * Math.sin(-inclPe), pedalP.y + 0.075 - 0.075 * Math.sin(inclPe) * -1 * 0.5, pedalP.z);
       comBici(torn);
+      // parado: o pé esquerdo sai do pedal e assenta no chão, ao lado da bicicleta
+      const noChao = lado === 'E' ? ap : 0;
+      if (noChao) torn.lerp(v(pedaleiro.x - 0.02, 0.085, 0.3), noChao);
       const quadril = v(anca.x, anca.y - 0.02, z * K.anca);
       const joelho = ik(quadril, torn, 0.45, 0.45, true);
-      joelho.z = z * (1.0 + 0.25 * Math.max(0, Math.sin(-a))) + (torn.z - pedalP.z) * 0.5;
+      joelho.z = z * (1.0 + 0.25 * Math.max(0, Math.sin(-a))) + (torn.z - pedalP.z) * (0.5 + 0.2 * noChao);
       poseTubo(ossos['coxa' + lado], quadril, joelho);
       poseTubo(ossos['perna' + lado], joelho, torn);
       posePedaco(ossos['meia' + lado], torn, joelho, 0, 0.22);
       posePedaco(ossos['elas' + lado], quadril, joelho, 0.8, 0.84);
       juntas['joelho' + lado].position.copy(joelho);
       const pe = juntas['pe' + lado];
-      pe.position.set(torn.x + 0.01, torn.y - 0.045 * cb, torn.z - 0.045 * sb); pe.rotation.z = inclPe; pe.rotation.x = bici.rotation.x;
+      pe.position.set(torn.x + 0.01, torn.y - 0.045 * (noChao + (1 - noChao) * cb), torn.z - 0.045 * sb * (1 - noChao)); pe.rotation.z = inclPe * (1 - noChao); pe.rotation.x = bici.rotation.x * (1 - noChao);
     });
     [['E', 0.19], ['D', -0.19]].forEach(([lado, z]) => {
       const mao = comBici(v(0.575 - 0.015 * en, 0.845 - 0.09 * en, z));
@@ -914,7 +919,7 @@ export function criarCiclista(opc) {
       // braço com forma (pulso fino, músculo do antebraço, cotovelo, braço e manga com bainha);
       // sobe até ao ombro, que fica atrás dos olhos e por isso fora da imagem
       const pulso = v(mao.x - 0.05, mao.y + 0.012, z + k * 0.006);
-      const cotovelo = v(X - 0.33, H + 0.03, z + k * 0.075), ombro = v(X - 0.86, H + 0.27, k * 0.2);
+      const cotovelo = v(X - 0.33, H + 0.03, z + k * 0.075), ombro = v(X - 0.9, H + 0.17, k * 0.2); // o ombro fica uns 20 cm abaixo dos olhos: os braços entram por baixo da imagem
       const km = K.membro;
       // perfil: pares [posição ao longo do membro 0..1, raio]
       const membro = (p0, p1, perfil, material, achatar) => {
@@ -929,8 +934,8 @@ export function criarCiclista(opc) {
       bola(fp, cotovelo, 0.033 * km, M.pele, 1, 0.95, 1);
       membro(cotovelo, ombro, [[0, 0.031], [0.1, 0.0335], [0.3, 0.038], [0.55, 0.042], [0.8, 0.044], [1, 0.046]], M.pele);
       // manga do equipamento: acaba numa bainha mais justa, com um friso da cor do acento
-      membro(cotovelo.clone().lerp(ombro, 0.36), ombro, [[0, 0.0445], [0.03, 0.046], [0.3, 0.049], [1, 0.056]], M.manga);
-      membro(cotovelo.clone().lerp(ombro, 0.345), cotovelo.clone().lerp(ombro, 0.375), [[0, 0.0455], [0.5, 0.0475], [1, 0.0468]], M.acento);
+      membro(cotovelo.clone().lerp(ombro, 0.56), ombro, [[0, 0.0445], [0.03, 0.046], [0.3, 0.049], [1, 0.056]], M.manga);
+      membro(cotovelo.clone().lerp(ombro, 0.545), cotovelo.clone().lerp(ombro, 0.575), [[0, 0.0455], [0.5, 0.0475], [1, 0.0468]], M.acento);
       if (k < 0) { // relógio no pulso esquerdo
         const rel = pulso.clone().lerp(cotovelo, 0.1);
         membro(pulso.clone().lerp(cotovelo, 0.07), pulso.clone().lerp(cotovelo, 0.13), [[0, 0.0262], [0.5, 0.0268], [1, 0.0262]], borracha, 0.9);
