@@ -20,7 +20,8 @@
       "namespace": "android_app",
       "package_name": "pt.quemapagouofarol.app",
       "sha256_cert_fingerprints": [
-        "10:1D:20:96:9A:60:08:A2:9A:C3:BB:B9:AD:B7:0A:FC:53:97:1A:3E:55:1B:F8:F8:DB:75:AB:0C:8E:78:01:A9"
+        "10:1D:20:96:9A:60:08:A2:9A:C3:BB:B9:AD:B7:0A:FC:53:97:1A:3E:55:1B:F8:F8:DB:75:AB:0C:8E:78:01:A9",
+        "15:78:1C:54:99:04:CD:03:F4:F4:74:91:C8:60:84:D3:B5:E6:D6:A0:7E:B7:36:FB:04:23:FF:1B:09:A5:CB:38"
       ]
     }
   }
