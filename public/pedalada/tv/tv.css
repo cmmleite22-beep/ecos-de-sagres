@@ -38,3 +38,4 @@ body.espera .hud { display: none; }
 .resumo b { font-size: 3.4vw; }
 
 .metrica-inc b { filter: brightness(1.2) saturate(1.15); transition: color .4s; }
+.hud-baixo b { white-space: nowrap; }

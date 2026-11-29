@@ -105,7 +105,7 @@
   function atualizarHud() {
     var g = est.inc;
     var el = $('inclinacao');
-    el.textContent = (g > 0.05 ? '+' : '') + num(g, 1) + ' %';
+    el.textContent = (g > 0.05 ? '+' : '') + num(g, 1) + '%';
     el.style.color = C.corInclinacao(g);
     $('vel').textContent = num(est.v * 3.6, 1);
     $('cad').textContent = corrida ? ritmoTxt(est.med) : est.cad;
