@@ -1,0 +1,34 @@
+# Pedalada — circuitos para bicicleta estática
+
+App Android (e página web) que liga à bicicleta estática por Bluetooth e simula circuitos em 3D,
+com a **resistência da bicicleta comandada pela app** nas subidas e descidas. A TV pode mostrar o
+circuito por Chromecast.
+
+## Como funciona
+- **Bicicleta:** protocolo Bluetooth padrão FTMS (o mesmo do Zwift e do Kinomap). A app pede o
+  controlo e envia a inclinação da estrada («simulação», código 0x11). Se a bicicleta não aceitar,
+  envia o nível de resistência (0x04). Se não aceitar nenhum, a app diz no ecrã em que nível pôr.
+- **Dificuldade:** 100 % = inclinação real; com menos, as subidas custam menos. As descidas
+  enviam metade, para a bicicleta nunca ficar solta de todo.
+- **Física:** massa do ciclista + bicicleta, inércia das rodas, gravidade, rolamento, ar (a
+  densidade cai com a altitude), travões nas curvas e acima de 70 km/h, mudanças automáticas,
+  ciclista de pé nas rampas fortes e encolhido nas descidas.
+- **Circuitos:** 10 anéis fechados (10 a 60 km, alguns com 2 ou 3 voltas) + circuito surpresa do
+  dia + treino livre. Depois da meta pode-se continuar a dar voltas.
+- **Chromecast:** app Cast `23A2856F` (publicada), receiver em
+  `https://cmmleite22-beep.github.io/ecos-de-sagres/pedalada/tv/?cast=1`. A TV desenha o mundo 3D
+  em modo leve; o telemóvel envia o estado 4 vezes por segundo e deixa de desenhar o 3D.
+
+## Ficheiros
+- `public/pedalada/` — interface (também é o conteúdo da app Android): `ftms.js` (protocolo),
+  `ligacao.js` (Bluetooth nativo / Web Bluetooth / bicicleta simulada), `circuitos.js` (perfis,
+  traçado e física), `mundo3d.js` (Three.js), `app.js`, `tv/` (receiver Cast).
+- `android-pedalada/` — app nativa: WebView com os ficheiros acima + `BikeBridge.java`
+  (Bluetooth GATT e Chromecast).
+- `tests/pedalada-e2e.mjs` — testes do protocolo, da física e de voltas completas com a
+  bicicleta simulada.
+
+## Instalar
+O workflow `android-pedalada.yml` compila o APK e publica-o na release `pedalada-<ramo>`
+(ou `pedalada` a partir do main). Sem o segredo `PEDALADA_KEYSTORE_B64` a chave é temporária,
+por isso para atualizar é preciso desinstalar a versão anterior.

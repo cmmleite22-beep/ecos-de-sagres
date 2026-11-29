@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pedalada — TV</title>
+<link rel="stylesheet" href="tv.css">
+<script>
+  window.IS_CAST = /CrKey/i.test(navigator.userAgent) || new URLSearchParams(location.search).has('cast');
+  if (window.IS_CAST) document.write('<script src="https://www.gstatic.com/cast/sdk/libs/caf_receiver/v3/cast_receiver_framework.js"><\/script>');
+  document.write('<script type="importmap">{"imports":{"three":"../../vendor/three.module.js"}}<\/script>');
+</script>
+<script>
+  // Receiver Cast: arranca já; as mensagens que chegarem antes da página estar pronta ficam em fila.
+  window.__tvQ = [];
+  window.__tvSink = function (m) { window.__tvQ.push(m); };
+  if (window.IS_CAST) {
+    try {
+      var NS = 'urn:x-cast:pt.pedalada.app';
+      var ctx = cast.framework.CastReceiverContext.getInstance();
+      ctx.addCustomMessageListener(NS, function (ev) { window.__tvSink(ev.data); });
+      ctx.addEventListener(cast.framework.system.EventType.SENDER_DISCONNECTED, function () { window.__tvSink({ t: 'saiu' }); });
+      var opts = new cast.framework.CastReceiverOptions();
+      opts.disableIdleTimeout = true; opts.skipPlayersLoad = true; opts.maxInactivity = 3600;
+      opts.customNamespaces = {}; opts.customNamespaces[NS] = cast.framework.system.MessageType.JSON;
+      ctx.start(opts);
+    } catch (e) { window.__castErr = String(e && e.message || e); }
+  }
+</script>
+</head>
+<body class="espera">
+  <canvas id="cena"></canvas>
+
+  <section id="espera" class="espera-caixa">
+    <img src="../icone.svg" alt="">
+    <h1>Pedalada</h1>
+    <p id="espera-texto">Escolhe um circuito no telemóvel para começar.</p>
+  </section>
+
+  <div class="hud">
+    <div class="hud-topo">
+      <div class="nome"><b id="nome">Circuito</b><span id="local"></span></div>
+      <div id="inclinacao" class="inclinacao">0,0 %</div>
+    </div>
+    <div id="aviso" class="aviso oculto"></div>
+    <div class="hud-baixo">
+      <canvas id="perfil"></canvas>
+      <div class="metricas">
+        <div><span>km/h</span><b id="vel">0,0</b></div>
+        <div><span>rpm</span><b id="cad">0</b></div>
+        <div><span>watts</span><b id="pot">0</b></div>
+        <div><span>km</span><b id="dist">0,00</b><small id="dist-total"></small></div>
+        <div><span>subida</span><b id="subida">0</b><small>m</small></div>
+        <div><span>tempo</span><b id="tempo">0:00</b></div>
+        <div id="caixa-fc"><span>bpm</span><b id="fc">–</b></div>
+        <div><span>mudança</span><b id="mud">–</b></div>
+      </div>
+    </div>
+  </div>
+
+  <section id="fim" class="fim oculto">
+    <h1 id="fim-titulo">Circuito terminado!</h1>
+    <div class="resumo">
+      <div><span>Distância</span><b id="f-dist"></b></div>
+      <div><span>Tempo</span><b id="f-tempo"></b></div>
+      <div><span>Subida</span><b id="f-subida"></b></div>
+      <div><span>Potência média</span><b id="f-pot"></b></div>
+    </div>
+  </section>
+
+  <script src="../config.js"></script>
+  <script src="../circuitos.js"></script>
+  <script src="../cena.js"></script>
+  <script src="tv.js"></script>
+  <script type="module" src="../mundo3d.js"></script>
+</body>
+</html>

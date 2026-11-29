@@ -1,0 +1,416 @@
+// Circuitos (perfis de altimetria) e física da estrada virtual.
+(function (raiz) {
+  'use strict';
+
+  // Cada circuito é uma lista de troços [quilómetros, inclinação em %].
+  // Os perfis são aproximados (inspirados nos percursos reais), não traçados de GPS.
+  var LISTA = [
+    {
+      id: 'alentejo', km: 60, voltas: 2, nome: 'Planície Alentejana', local: 'Évora a Monsaraz', dificuldade: 1,
+      descricao: 'Duas voltas longas entre searas douradas e sobreiros. Fácil, mas comprido.',
+      cenario: 'alentejo', alturaInicial: 250, curvas: 0.4,
+      trocos: [[3, 0.5], [2, -1], [2, 1.5], [3, 0], [1.5, 2], [1, -2], [3, 0.5], [1, 3.5]],
+    },
+    {
+      id: 'marginal', km: 40, voltas: 2, nome: 'Marginal de Lisboa a Cascais', local: 'Lisboa', dificuldade: 1,
+      descricao: 'Ida e volta junto ao mar, plano para rolar depressa.',
+      cenario: 'mar', alturaInicial: 5, marEsquerda: 1e9, curvas: 0.6,
+      trocos: [[2, 0.3], [1, 1.2], [1, -1], [3, 0.2], [0.6, 2], [0.6, -2], [3, 0], [1, 1], [1, -1.2], [3, 0.2], [0.8, 1.5], [1, -1.4], [2, 0]],
+    },
+    {
+      id: 'vicentina', km: 25, nome: 'Costa Vicentina', local: 'Aljezur, Algarve', dificuldade: 2,
+      descricao: 'Falésias sobre o Atlântico, com um sobe e desce suave.',
+      cenario: 'falesia', alturaInicial: 60, marEsquerda: 1e9, curvas: 0.9,
+      trocos: [[2, 1], [1, 3], [1.5, -2], [2, 2.5], [1, -3.5], [2, 1], [1.2, 4], [1.5, -3], [2, 0.5]],
+    },
+    {
+      id: 'sete-cidades', km: 32, nome: 'Lagoa das Sete Cidades', local: 'São Miguel, Açores', dificuldade: 2,
+      descricao: 'Ao longo da costa, subida à Vista do Rei e descida pelas lagoas Azul e Verde.',
+      cenario: 'acores', alturaInicial: 40, curvas: 1.2, marEsquerda: 0.12,
+      lagos: [{ f: 0.38, lat: 330, raio: 230, cor: '#2a6fb0' }, { f: 0.43, lat: 360, raio: 200, cor: '#2f8a6a' }],
+      trocos: [[1.5, 1], [2, 4.5], [2, 6.5], [1, 3], [1.5, 8], [0.8, 2], [1, -3], [2.5, -6.5], [1.2, -2], [2.5, 0.5]],
+    },
+    {
+      id: 'faial', km: 45, nome: 'Volta ao Faial', local: 'Faial, Açores', dificuldade: 2,
+      descricao: 'Sobe e desce constante à beira-mar, com vista para o Pico.',
+      cenario: 'acores', alturaInicial: 20, marEsquerda: 1e9, curvas: 1,
+      trocos: [[1.5, 3], [1, 5], [1.5, -3], [1, -5], [2, 2], [1.2, 6], [0.8, 2], [2, -4], [1.5, 1], [1, 4.5], [2, -3.5], [1.5, 0.5], [1, 3], [1.5, -4], [2, 0]],
+    },
+    {
+      id: 'intervalos', km: 12, voltas: 3, nome: 'Rampas curtas', local: 'Treino no campo', dificuldade: 2,
+      descricao: '3 voltas a um circuito com 3 rampas a 7 % e recuperação plana entre elas.',
+      cenario: 'campo', alturaInicial: 100,
+      trocos: [[0.8, 0], [0.4, 7], [0.6, -1], [0.4, 7], [0.6, -1], [0.4, 7], [0.8, -2]],
+    },
+    {
+      id: 'douro', km: 35, nome: 'Vale do Douro', local: 'Pinhão, Douro', dificuldade: 3,
+      descricao: 'Junto ao rio e depois a subir pelos socalcos das vinhas.',
+      cenario: 'douro', alturaInicial: 80, nivelAgua: 70, marEsquerda: 0.1, curvas: 1.5,
+      trocos: [[3.5, 0.5], [1, 3], [2, 6], [1.5, 7.5], [1, 4], [2, 6.5], [1, 2], [2, -5], [1.5, -3]],
+    },
+    {
+      id: 'sintra', km: 21, voltas: 3, nome: 'Serra de Sintra', local: 'Sintra', dificuldade: 3,
+      descricao: '3 voltas pela floresta cerrada, com curvas apertadas junto ao Palácio da Pena.',
+      cenario: 'floresta', alturaInicial: 200, curvas: 2.2,
+      trocos: [[1, 3], [1.2, 7], [0.8, 9], [1, 6], [0.8, 10], [1, 5], [1.5, -6], [1, -8], [1.2, -2], [0.5, 1]],
+    },
+    {
+      id: 'torre', km: 40, nome: 'Covilhã à Torre', local: 'Serra da Estrela', dificuldade: 3,
+      descricao: 'Sobe à Torre, a grande subida de Portugal continental (quase 1200 m), e desce pela outra encosta.',
+      cenario: 'serra', alturaInicial: 650, curvas: 1.4,
+      trocos: [[2, 5.5], [3, 7], [1.5, 4], [3, 7.5], [1, 3], [2, 6], [3, 7], [1.5, 4.5], [2, 6.5], [1, 3]],
+    },
+    {
+      id: 'arieiro', km: 44, nome: 'Pico do Arieiro', local: 'Madeira', dificuldade: 4,
+      descricao: 'Rampas duras desde o Funchal até aos 1800 m e descida vertiginosa. Só para pernas fortes!',
+      cenario: 'serra', alturaInicial: 60, curvas: 1.6,
+      trocos: [[1.5, 9], [2, 11], [1, 7], [2.5, 10], [1.5, 8], [2, 9.5], [1, 6], [2.5, 8.5], [2, 7], [1.5, 8], [1.5, 6], [1, 4]],
+    },
+  ];
+
+
+  // gerador pseudoaleatório com semente (o circuito aleatório repete-se no mesmo dia)
+  function aleatorio(semente) {
+    var s = semente >>> 0;
+    return function () {
+      s = (s + 0x6d2b79f5) >>> 0;
+      var t = s;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function circuitoAleatorio(semente, km) {
+    var rnd = aleatorio(semente);
+    var trocos = [];
+    var total = 0;
+    var alvo = km || (10 + Math.floor(rnd() * 16));
+    var g = 0;
+    while (total < alvo) {
+      var comp = 0.4 + rnd() * 1.6;
+      g = Math.max(-7, Math.min(9, g * 0.3 + (rnd() * 14 - 5)));
+      trocos.push([comp, Math.round(g * 2) / 2]);
+      total += comp;
+    }
+    return {
+      id: 'aleatorio', nome: 'Circuito surpresa', local: 'Gerado hoje',
+      descricao: 'Um percurso novo todos os dias, com subidas e descidas ao acaso.',
+      cenario: 'campo', alturaInicial: 200, trocos: trocos, dificuldade: 2,
+    };
+  }
+
+  var LIVRE = {
+    id: 'livre', nome: 'Treino livre', local: 'Sem fim',
+    descricao: 'Estrada infinita: escolhe tu a inclinação com os botões + e −.',
+    cenario: 'campo', alturaInicial: 100, livre: true, trocos: [[200, 0]],
+  };
+
+  var PASSO = 10; // metros entre pontos do perfil
+
+  // Constrói o perfil: altitude a cada 10 m, com as mudanças de inclinação suavizadas.
+  // Todos os circuitos são anéis fechados: uma volta acaba à altura e no sítio onde começou,
+  // e pode-se continuar a dar voltas. «km» é a distância total e «voltas» as voltas previstas.
+  function trocosVolta(c) {
+    var tr = c.trocos.map(function (t) { return [t[0], t[1]]; });
+    if (!c.livre) {
+      var desnivel = tr.reduce(function (a, t) { return a + t[0] * 10 * t[1]; }, 0);
+      if (Math.abs(desnivel) > 1) {
+        var comp = Math.max(0.6, Math.abs(desnivel) / 55);
+        tr.push([comp, -desnivel / (comp * 10)]);
+      }
+    }
+    if (c.km) {
+      var soma = tr.reduce(function (a, t) { return a + t[0]; }, 0);
+      var f = c.km / (c.voltas || 1) / soma;
+      tr.forEach(function (t) { t[0] *= f; });
+    }
+    return tr;
+  }
+
+  function construir(c) {
+    var inclin = [];
+    trocosVolta(c).forEach(function (t) {
+      var n = Math.max(1, Math.round((t[0] * 1000) / PASSO));
+      for (var i = 0; i < n; i++) inclin.push(t[1]);
+    });
+    var n = inclin.length;
+    var circular = !c.livre;
+    // média móvel de ~120 m (a dar a volta ao anel) para as transições não serem degraus
+    var meio = 6;
+    var suave = inclin.map(function (_, i) {
+      var s = 0, k = 0;
+      for (var j = i - meio; j <= i + meio; j++) {
+        if (circular) { s += inclin[(j + n) % n]; k++; }
+        else if (j >= 0 && j < n) { s += inclin[j]; k++; }
+      }
+      return s / k;
+    });
+    if (circular) {
+      // fecha a volta exatamente à mesma altura
+      var desvio = suave.reduce(function (a, g) { return a + g; }, 0) / n;
+      suave = suave.map(function (g) { return g - desvio; });
+    }
+    var alt = [c.alturaInicial || 0];
+    for (var i = 0; i < n; i++) alt.push(alt[i] + (suave[i] / 100) * PASSO);
+    var subida = 0, max = 0, altMax = -1e9, altMin = 1e9;
+    for (i = 0; i < n; i++) {
+      if (suave[i] > 0) subida += (suave[i] / 100) * PASSO;
+      if (suave[i] > max) max = suave[i];
+    }
+    alt.forEach(function (a) { altMax = Math.max(altMax, a); altMin = Math.min(altMin, a); });
+    var volta = n * PASSO;
+    var voltas = c.livre ? 1 : (c.voltas || 1);
+    return {
+      info: c,
+      circular: circular,
+      volta: volta,
+      voltas: voltas,
+      passo: PASSO,
+      inclinacoes: suave,
+      altitudes: alt,
+      distancia: volta * voltas,
+      subida: subida * voltas,
+      subidaVolta: subida,
+      inclinacaoMax: max,
+      altMax: altMax,
+      altMin: altMin,
+    };
+  }
+
+  function naVolta(p, metros) {
+    if (!p.circular) return Math.max(0, Math.min(p.volta, metros));
+    var m = metros % p.volta;
+    return m < 0 ? m + p.volta : m;
+  }
+
+  function inclinacaoEm(p, metros) {
+    var i = Math.floor(naVolta(p, metros) / p.passo);
+    if (i < 0) i = 0;
+    if (i >= p.inclinacoes.length) i = p.inclinacoes.length - 1;
+    return p.inclinacoes[i];
+  }
+  function altitudeEm(p, metros) {
+    var x = naVolta(p, metros) / p.passo;
+    var i = Math.floor(x);
+    if (i >= p.altitudes.length - 1) return p.altitudes[p.altitudes.length - 1];
+    var f = x - i;
+    return p.altitudes[i] * (1 - f) + p.altitudes[i + 1] * f;
+  }
+
+  // Velocidade de equilíbrio (m/s) para uma potência numa inclinação:
+  // P = v·(m·g·(Crr·cosθ + sinθ)) + ½·ρ·CdA·v³
+  function velocidadeDaPotencia(potencia, inclinacao, massa) {
+    var m = massa || 85;
+    var th = Math.atan(inclinacao / 100);
+    var b = m * 9.81 * (0.004 * Math.cos(th) + Math.sin(th));
+    var a = 0.5 * 1.2 * 0.4;
+    var P = Math.max(0, potencia || 0);
+    var lo = 0, hi = 30;
+    for (var k = 0; k < 50; k++) {
+      var v = (lo + hi) / 2;
+      if (a * v * v * v + b * v - P > 0) hi = v; else lo = v;
+    }
+    return (lo + hi) / 2;
+  }
+
+  // Potência estimada quando a bicicleta não a envia: a partir da cadência e do nível de resistência.
+  function potenciaEstimada(cadencia, fracaoResistencia) {
+    if (!cadencia) return 0;
+    var f = fracaoResistencia == null ? 0.3 : fracaoResistencia;
+    return Math.max(0, cadencia * (0.6 + 3.2 * f) * (cadencia / 80));
+  }
+
+  // Inclinação efetiva enviada à bicicleta: «dificuldade» como no Zwift (100 % = real),
+  // e as descidas suavizadas para a bicicleta não ficar sem resistência nenhuma.
+  function inclinacaoParaBicicleta(inclinacao, dificuldade) {
+    var d = dificuldade == null ? 0.5 : dificuldade;
+    var g = inclinacao * d;
+    if (g < 0) g = g * 0.5;
+    return Math.max(-10, Math.min(20, g));
+  }
+
+  // Para bicicletas sem simulação: inclinação → fração da resistência (0..1).
+  function fracaoDaInclinacao(inclinacao, dificuldade, base) {
+    var b = base == null ? 0.25 : base;
+    var g = inclinacaoParaBicicleta(inclinacao, dificuldade);
+    return Math.max(0, Math.min(1, b + g * 0.055));
+  }
+
+  function corInclinacao(g) {
+    if (g < -2) return '#4fc3f7';
+    if (g < 2) return '#66bb6a';
+    if (g < 5) return '#d4e157';
+    if (g < 8) return '#ffa726';
+    if (g < 11) return '#ef5350';
+    return '#ab47bc';
+  }
+
+  // ---------- traçado da estrada (curvas) ----------
+  // O perfil só dá a altitude; as curvas são geradas com uma semente por circuito, suaves
+  // (raio mínimo ~350 m) e mais apertadas nas subidas, como nas estradas de montanha.
+  function semente(txt) {
+    var h = 2166136261;
+    for (var i = 0; i < txt.length; i++) { h ^= txt.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return (h >>> 0) % 1000;
+  }
+  function trajeto(p) {
+    var n = p.inclinacoes.length;
+    var s = semente(p.info.id || 'x');
+    var fator = p.info.curvas == null ? 1 : p.info.curvas;
+    var L = n * p.passo;
+    var k = new Float64Array(n);
+    var soma = 0;
+    for (var i = 0; i < n; i++) {
+      var m = i * p.passo;
+      var subida = Math.min(1, Math.abs(p.inclinacoes[i] || 0) / 8);
+      // curvatura em rad/m: ondas lentas, limitada a 1/350 (mais apertada nas subidas)
+      var c = 0.0010 * Math.sin(m / 610 + s) + 0.0011 * Math.sin(m / 230 + s * 1.7) + 0.0007 * Math.sin(m / 97 + s * 3.1);
+      c *= fator * (0.6 + 0.8 * subida);
+      k[i] = Math.max(-1 / 350, Math.min(1 / 350, c));
+      soma += k[i] * p.passo;
+    }
+    // anel: a direção dá exatamente uma volta completa (2π) ao longo da volta
+    if (p.circular) { var corr = (2 * Math.PI - soma) / L; for (i = 0; i < n; i++) k[i] += corr; }
+    var xs = new Float32Array(n + 1), zs = new Float32Array(n + 1), rumos = new Float32Array(n + 1), curv = new Float32Array(n + 1);
+    var rumo = 0, x = 0, z = 0;
+    var px = [0], pz = [0];
+    for (i = 0; i < n; i++) {
+      rumo += k[i] * p.passo;
+      x += Math.sin(rumo) * p.passo;
+      z -= Math.cos(rumo) * p.passo;
+      px.push(x); pz.push(z);
+    }
+    // fecha o anel no sítio de partida (o erro distribui-se ao longo da volta)
+    var ex = p.circular ? px[n] : 0, ez = p.circular ? pz[n] : 0;
+    for (i = 0; i <= n; i++) { xs[i] = px[i] - (ex * i) / n; zs[i] = pz[i] - (ez * i) / n; }
+    for (i = 0; i <= n; i++) {
+      var a = Math.max(0, i - 1), b = Math.min(n, i + 1);
+      if (p.circular && i === 0) a = n - 1;
+      if (p.circular && i === n) b = 1;
+      var dx = (i === 0 && p.circular ? xs[1] - xs[n - 1] : xs[b] - xs[a]);
+      var dz = (i === 0 && p.circular ? zs[1] - zs[n - 1] : zs[b] - zs[a]);
+      rumos[i] = Math.atan2(dx, -dz);
+    }
+    // direção contínua (sem saltos de 2π) e curvatura a partir dela
+    for (i = 1; i <= n; i++) {
+      while (rumos[i] - rumos[i - 1] > Math.PI) rumos[i] -= 2 * Math.PI;
+      while (rumos[i] - rumos[i - 1] < -Math.PI) rumos[i] += 2 * Math.PI;
+    }
+    for (i = 0; i <= n; i++) curv[i] = i < n ? (rumos[i + 1] - rumos[i]) / p.passo : curv[i - 1];
+    p.trajeto = { x: xs, z: zs, rumo: rumos, curvatura: curv };
+    return p.trajeto;
+  }
+  function pontoEm(p, metros) {
+    var t = p.trajeto || trajeto(p);
+    var x = naVolta(p, metros) / p.passo;
+    var i = Math.min(t.x.length - 2, Math.floor(x));
+    var f = Math.min(1, x - i);
+    return {
+      x: t.x[i] + (t.x[i + 1] - t.x[i]) * f,
+      z: t.z[i] + (t.z[i + 1] - t.z[i]) * f,
+      y: altitudeEm(p, metros),
+      rumo: t.rumo[i] + (t.rumo[i + 1] - t.rumo[i]) * f,
+      curvatura: t.curvatura[i],
+    };
+  }
+
+  // ---------- física da bicicleta ----------
+  // Integra F = m·a a cada passo: força dos pedais (P/v, com perdas na transmissão), gravidade,
+  // atrito de rolamento, resistência do ar (densidade do ar cai com a altitude) e travões
+  // quando a velocidade passa o que a curva ou a descida permitem.
+  var RELACOES = (function () {
+    var r = [];
+    [50, 34].forEach(function (pr) { [11, 12, 13, 14, 15, 17, 19, 21, 24, 28].forEach(function (ca) { r.push({ prato: pr, carreto: ca, razao: pr / ca }); }); });
+    return r.sort(function (a, b) { return a.razao - b.razao; });
+  })();
+  var PERIMETRO = 2.105; // roda 700x25c, em metros
+
+  function Fisica(opcoes) {
+    opcoes = opcoes || {};
+    this.massaCiclista = opcoes.massa || 75;
+    this.massaBicicleta = 8.5;
+    this.v = 0;
+    this.travar = 0;
+    this.dePe = false;
+    this.encolhido = false;
+    this.relacao = RELACOES[8];
+    this.angRoda = 0;
+  }
+  Fisica.prototype.passo = function (dt, e) {
+    var m = this.massaCiclista + this.massaBicicleta;
+    var mEf = m + 1.4; // inércia das rodas
+    var th = Math.atan((e.inclinacao || 0) / 100);
+    var rho = 1.225 * Math.exp(-0.0001186 * Math.max(0, e.altitude || 0));
+    var P = Math.max(0, e.potencia || 0) * 0.975;
+    var cad = e.cadencia || 0;
+    // posição do ciclista: de pé nas rampas duras com força, encolhido a descer sem pedalar
+    this.dePe = (e.inclinacao > 7.5 && P > 180 && cad > 0 && cad < 85) || (this.dePe && e.inclinacao > 6 && P > 150);
+    this.encolhido = !this.dePe && e.inclinacao < -3 && P < 40 && this.v > 9;
+    var CdA = this.dePe ? 0.46 : this.encolhido ? 0.27 : 0.36;
+    var fPedais = P > 0 ? Math.min(P / Math.max(this.v, 1.2), 700) : 0;
+    var fGrav = m * 9.81 * Math.sin(th);
+    var fRol = m * 9.81 * 0.0042 * Math.cos(th) * (this.v > 0.01 ? 1 : 0);
+    var vento = e.vento || 0;
+    var vAr = this.v + vento;
+    var fAr = 0.5 * rho * CdA * vAr * Math.abs(vAr);
+    // travões: curva (aceleração lateral até ~3,5 m/s²) e limite de 70 km/h
+    var r = Math.abs(e.curvatura || 0) > 1e-5 ? 1 / Math.abs(e.curvatura) : 1e9;
+    var vMax = Math.min(19.5, Math.sqrt(3.5 * r));
+    var fTravao = 0;
+    this.travar = 0;
+    if (this.v > vMax) { fTravao = Math.min(m * 4, (this.v - vMax) * m * 1.5 + Math.max(0, -fGrav)); this.travar = 1; }
+    var a = (fPedais - fGrav - fRol - fAr - fTravao) / mEf;
+    this.v = Math.max(0, this.v + a * dt);
+    if (this.v < 0.05 && fPedais <= 0 && fGrav >= 0) this.v = 0;
+    // mudança automática: a que põe a cadência que a roda pede mais perto da do ciclista
+    if (cad > 20 && this.v > 1) {
+      var rpmRoda = (this.v / PERIMETRO) * 60;
+      var melhor = this.relacao, erro = 1e9;
+      for (var i = 0; i < RELACOES.length; i++) {
+        var c = rpmRoda / RELACOES[i].razao;
+        var err = Math.abs(c - cad) + (RELACOES[i] === this.relacao ? -6 : 0); // não saltar à toa
+        if (err < erro) { erro = err; melhor = RELACOES[i]; }
+      }
+      this.relacao = melhor;
+    }
+    this.angRoda += (this.v / (PERIMETRO / (2 * Math.PI))) * dt;
+    this.inclinacaoLateral = Math.max(-0.45, Math.min(0.45, Math.atan((this.v * this.v * (e.curvatura || 0)) / 9.81)));
+    return this.v;
+  };
+
+  // Treino livre: a inclinação escolhida aplica-se à estrada daqui para a frente (com rampa de 80 m).
+  function aplicarInclinacaoLivre(p, distancia, alvo) {
+    var i0 = Math.floor(distancia / p.passo) + 1;
+    var antes = inclinacaoEm(p, distancia);
+    for (var i = i0; i < p.inclinacoes.length; i++) {
+      var f = Math.min(1, (i - i0 + 1) / 8);
+      p.inclinacoes[i] = antes + (alvo - antes) * f;
+    }
+    for (i = i0; i < p.inclinacoes.length; i++) p.altitudes[i + 1] = p.altitudes[i] + (p.inclinacoes[i] / 100) * p.passo;
+    p.versao = (p.versao || 0) + 1;
+  }
+
+  var DIFICULDADES = ['', 'Fácil', 'Média', 'Difícil', 'Muito difícil'];
+
+  raiz.Circuitos = {
+    naVolta: naVolta,
+    DIFICULDADES: DIFICULDADES,
+    aplicarInclinacaoLivre: aplicarInclinacaoLivre,
+    trajeto: trajeto,
+    pontoEm: pontoEm,
+    Fisica: Fisica,
+    RELACOES: RELACOES,
+    lista: LISTA,
+    livre: LIVRE,
+    aleatorio: circuitoAleatorio,
+    construir: construir,
+    inclinacaoEm: inclinacaoEm,
+    altitudeEm: altitudeEm,
+    velocidadeDaPotencia: velocidadeDaPotencia,
+    potenciaEstimada: potenciaEstimada,
+    inclinacaoParaBicicleta: inclinacaoParaBicicleta,
+    fracaoDaInclinacao: fracaoDaInclinacao,
+    corInclinacao: corInclinacao,
+  };
+})(typeof window !== 'undefined' ? (window.Pedalada = window.Pedalada || {}) : (globalThis.Pedalada = globalThis.Pedalada || {}));
