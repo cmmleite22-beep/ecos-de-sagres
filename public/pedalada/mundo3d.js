@@ -3,7 +3,7 @@
 // Usado no telemóvel e na TV (Chromecast, em modo leve). O mundo é gerado aos troços de 400 m.
 import * as THREE from 'three';
 import { TEMAS } from './mundo3d-temas.js';
-import { h2, ruido, fbm, suave, aleatorio, modelo, ehPlanta, criarRotor, criarCiclista, criarPeao, Construtor } from './mundo3d-modelos.js';
+import { h2, ruido, fbm, suave, aleatorio, modelo, ehPlanta, criarRotor, criarCiclista, criarPeao, Construtor, definirDetalhe } from './mundo3d-modelos.js';
 import * as FX from './mundo3d-efeitos.js';
 
 const P = (window.Pedalada = window.Pedalada || {});
@@ -35,6 +35,7 @@ function criarMundo(canvas, opcoes) {
   const leve = !!opcoes.leve;
   // qualidade: 0 = leve (Chromecast), 1 = média, 2 = alta. Em «auto» desce sozinha se o aparelho não aguentar.
   let qualidade = leve ? 0 : opcoes.qualidade === 'media' ? 1 : 2;
+  definirDetalhe(leve ? 0 : 1);
   const qualidadeFixa = leve || !!opcoes.qualidade;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   const dpr = window.devicePixelRatio || 1;
@@ -139,7 +140,7 @@ function criarMundo(canvas, opcoes) {
   }
   for (let i = 0; i < nPeoes; i++) {
     const correr = i % 2 === 1;
-    const m = criarPeao({ camisola: escolher(CORES_CAMISOLAS), calcas: correr ? 0x1b1b1b : escolher([0x34495e, 0x2c3e50, 0x7f8c8d, 0x5d4037, 0x1a237e]), pele: escolher(CORES_PELE), cabelo: escolher([0x2b1b10, 0x5a3a20, 0xd9b26f, 0x111111, 0x8a4b2a]) });
+    const m = criarPeao({ camisola: escolher(CORES_CAMISOLAS), calcas: correr ? 0x1b1b1b : escolher([0x34495e, 0x2c3e50, 0x7f8c8d, 0x5d4037, 0x1a237e]), pele: escolher(CORES_PELE), cabelo: escolher([0x2b1b10, 0x5a3a20, 0xd9b26f, 0x111111, 0x8a4b2a]), correr, variante: Math.floor(rBot() * 20) });
     m.grupo.scale.setScalar(0.92 + rBot() * 0.16);
     cena.add(m.grupo);
     bots.push({ tipo: correr ? 'correr' : 'andar', m, sentido: rBot() < 0.5 ? 1 : -1, v: correr ? 2.6 + rBot() * 1.2 : 1.1 + rBot() * 0.5, s: 0, fase: rBot() * 6, lat: 0, ativo: false });

@@ -114,8 +114,6 @@ input[type=range] { width: 100%; accent-color: var(--ouro2); height: 28px; }
 .circuito-nome { padding: 9px 14px; display: flex; flex-direction: column; min-width: 0; }
 .circuito-nome b { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .circuito-nome span { font-size: 12px; color: var(--ouro); }
-.inclinacao { font-size: 30px; font-weight: 900; padding: 6px 15px; border-radius: 16px; background: #66bb6a; color: #06110a;
-  font-variant-numeric: tabular-nums; box-shadow: 0 6px 26px rgba(0, 0, 0, .4), inset 0 1px 0 rgba(255, 255, 255, .45); border: 1px solid rgba(255, 255, 255, .4); white-space: nowrap; transition: background .4s; }
 .aviso-manual { position: absolute; left: 50%; top: 84px; transform: translateX(-50%); border-color: var(--ouro2); padding: 10px 18px; font-size: 17px; white-space: nowrap; }
 .aviso-manual b { color: var(--ouro); font-size: 26px; }
 .aviso-pedala { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); font-size: 24px; font-weight: 800; padding: 13px 24px; animation: piscar 1.6s infinite; white-space: nowrap; }
@@ -216,3 +214,6 @@ input[type=range] { width: 100%; accent-color: var(--ouro2); height: 28px; }
   .resumo { grid-template-columns: repeat(2, 1fr); }
   .marca { font-size: 25px; }
 }
+
+/* inclinação dentro do painel, com a cor da subida */
+.metrica-inc b { white-space: nowrap; letter-spacing: -0.3px; filter: brightness(1.2) saturate(1.15); transition: color .4s; }

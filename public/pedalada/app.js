@@ -413,8 +413,9 @@
     Cena.desenharPerfil($('perfil'), p, v.distancia);
     var g = v.inclinacao || 0;
     var el = $('p-inclinacao');
-    el.textContent = (g > 0.05 ? '+' : '') + num(g, 1) + ' %';
-    el.style.background = C.corInclinacao(g);
+    el.textContent = (g > 0.05 ? '+' : '') + num(g, 1) + '%';
+    el.style.color = C.corInclinacao(g);
+    $('m-inc-u').textContent = g > 0.5 ? 'a subir' : g < -0.5 ? 'a descer' : 'plano';
     var d = (b && b.dados) || {};
     $('m-vel').textContent = num(v.velocidade * 3.6, 1);
     $('m-cad').textContent = Math.round(v.cadencia || 0);
@@ -434,8 +435,6 @@
     else $('m-falta').textContent = '';
     if (d.pulsacao) { $('m-fc').textContent = d.pulsacao; $('metrica-fc').style.opacity = 1; } else { $('m-fc').textContent = '–'; $('metrica-fc').style.opacity = 0.5; }
     var rel = v.fisica.relacao;
-    $('m-mud').textContent = rel.prato + '×' + rel.carreto;
-    $('m-mud-u').textContent = v.fisica.dePe ? 'de pé' : v.fisica.encolhido ? 'encolhido' : v.fisica.travar ? 'a travar' : 'sentado';
     var modo = b ? b.modo : 'manual';
     var niveis = b && b.gama ? Math.round(b.gama.max / 10) : 16;
     if (d.resistencia != null) { $('m-res').textContent = d.resistencia; $('m-res-u').textContent = 'nível'; }

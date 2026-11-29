@@ -95,7 +95,7 @@
     var g = est.inc;
     var el = $('inclinacao');
     el.textContent = (g > 0.05 ? '+' : '') + num(g, 1) + ' %';
-    el.style.background = C.corInclinacao(g);
+    el.style.color = C.corInclinacao(g);
     $('vel').textContent = num(est.v * 3.6, 1);
     $('cad').textContent = est.cad;
     $('pot').textContent = est.pot;
@@ -109,7 +109,6 @@
     }
     $('fc').textContent = est.fc || '–';
     $('caixa-fc').style.opacity = est.fc ? 1 : 0.4;
-    $('mud').textContent = est.mud || '–';
     var aviso = est.pausa ? 'Em pausa' : est.nivel ? 'Põe a bicicleta no nível ' + est.nivel : '';
     $('aviso').textContent = aviso;
     $('aviso').classList.toggle('oculto', !aviso);
