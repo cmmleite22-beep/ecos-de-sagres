@@ -42,7 +42,7 @@ m041 <span>Qui a éteint le phare ? · Mode d’emploi</span>
 m042 Préparer le jeu
 m043 Ça prend une minute. Une personne connecte la télé au jeu et les autres entrent avec leur téléphone.
 m044 Se connecter au Chromecast
-m045 Sur un téléphone Android, ouvre l’appli <b>Qui a éteint le phare ?</b> (Google Play) ou, dans <b>Chrome</b>, la page du jeu :<br><span style="font-size:8.6pt;word-break:break-all;color:#4b4436">cmmleite22-beep.github.io/ecos-de-sagres/luz/comando/</span>
+m045 Sur un téléphone Android, ouvre l’appli <b>Qui a éteint le phare ?</b> (Google Play) ou scanne le code QR affiché sur la télé.
 m046 Choisis la langue et écris <b>ton prénom</b>.
 m047 Touche <b>Se connecter au Chromecast</b> et choisis ta télé. Le jeu s’ouvre sur la télé.
 m048 Les autres joueurs sur Android peuvent faire pareil et choisir la même télé. Tout le monde arrive dans la même salle d’attente.

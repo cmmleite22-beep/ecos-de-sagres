@@ -87,7 +87,7 @@ c086 At the end, the TV shows who was who. To play again, tap <b>Play again</b>.
 c087 🏆 The most important thing: <b>have fun</b>, and laugh together at the pirates' fibs at the end!
 c088 👩‍🏫 For grown-ups: how to start the game
 c089 On Chromecast or Google TV
-c090 On an <b>Android</b> phone, on the same Wi-Fi network as the TV, open the <b>Who Put Out the Lighthouse?</b> app (Google Play) or, in <b>Chrome</b>:<br><b style="font-size:9.5pt;word-break:break-all">cmmleite22-beep.github.io/ecos-de-sagres/luz/comando/</b>
+c090 On an <b>Android</b> phone, on the same Wi-Fi network as the TV, open the <b>Who Put Out the Lighthouse?</b> app (Google Play) or scan the QR code on the TV.
 c091 Type a name and tap <b>Connect to Chromecast</b>. Choose the TV.
 c092 The children join with the QR code on the TV (it works on iPhone too).
 c093 When everyone is in the waiting room, tap <b>Start</b>.

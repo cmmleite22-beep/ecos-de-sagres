@@ -87,7 +87,7 @@ c086 À la fin, la télé montre qui était qui. Pour rejouer, touchez <b>Rejoue
 c087 🏆 Le plus important : <b>s’amuser</b>, et à la fin rire ensemble des mensonges des pirates !
 c088 👩‍🏫 Pour les adultes : comment lancer le jeu
 c089 Sur Chromecast ou Google TV
-c090 Sur un téléphone <b>Android</b>, sur le même réseau Wi-Fi que la télé, ouvrir l’appli <b>Qui a éteint le phare ?</b> (Google Play) ou, dans <b>Chrome</b> :<br><b style="font-size:9.5pt;word-break:break-all">cmmleite22-beep.github.io/ecos-de-sagres/luz/comando/</b>
+c090 Sur un téléphone <b>Android</b>, sur le même réseau Wi-Fi que la télé, ouvrir l’appli <b>Qui a éteint le phare ?</b> (Google Play) ou scanner le code QR affiché sur la télé.
 c091 Écrire un prénom et toucher <b>Se connecter au Chromecast</b>. Choisir la télé.
 c092 Les enfants entrent avec le code QR affiché à la télé (ça marche aussi sur iPhone).
 c093 Quand tout le monde est dans la salle d’attente, toucher <b>Commencer</b>.

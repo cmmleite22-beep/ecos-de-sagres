@@ -87,7 +87,7 @@ c086 Am Ende zeigt der Fernseher, wer wer war. Für eine neue Runde tippt auf <b
 c087 🏆 Das Wichtigste: <b>Spaß haben</b>, und am Ende gemeinsam über die Flunkereien der Piraten lachen!
 c088 👩‍🏫 Für Erwachsene: So startet das Spiel
 c089 Auf Chromecast oder Google TV
-c090 Auf einem <b>Android</b>-Handy im selben WLAN wie der Fernseher die App <b>Wer hat das Leuchtfeuer gelöscht?</b> (Google Play) öffnen oder in <b>Chrome</b>:<br><b style="font-size:9.5pt;word-break:break-all">cmmleite22-beep.github.io/ecos-de-sagres/luz/comando/</b>
+c090 Auf einem <b>Android</b>-Handy im selben WLAN wie der Fernseher die App <b>Wer hat das Leuchtfeuer gelöscht?</b> (Google Play) öffnen oder den QR-Code auf dem Fernseher scannen.
 c091 Einen Namen eingeben und auf <b>Mit Chromecast verbinden</b> tippen. Den Fernseher wählen.
 c092 Die Kinder treten mit dem QR-Code bei, der auf dem Fernseher erscheint (klappt auch mit dem iPhone).
 c093 Wenn alle im Warteraum sind, auf <b>Starten</b> tippen.

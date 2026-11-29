@@ -87,7 +87,7 @@ c086 No fim, a TV mostra quem era quem. Para jogar de novo, toquem em <b>Jogar d
 c087 🏆 O mais importante: <b>se divertir</b>, e no fim rir juntos das mentiras dos piratas!
 c088 👩‍🏫 Para os adultos: como ligar o jogo
 c089 No Chromecast ou na Google TV
-c090 Em um celular <b>Android</b>, na mesma rede Wi-Fi da TV, abrir o app <b>Quem Apagou o Farol?</b> (Google Play) ou, no <b>Chrome</b>:<br><b style="font-size:9.5pt;word-break:break-all">cmmleite22-beep.github.io/ecos-de-sagres/luz/comando/</b>
+c090 Em um celular <b>Android</b>, na mesma rede Wi-Fi da TV, abrir o app <b>Quem Apagou o Farol?</b> (Google Play) ou ler o código QR que aparece na TV.
 c091 Digitar o nome e tocar em <b>Conectar ao Chromecast</b>. Escolher a TV.
 c092 As crianças entram pelo código QR que aparece na TV (funciona também no iPhone).
 c093 Quando estiverem todos na sala de espera, tocar em <b>Começar</b>.
