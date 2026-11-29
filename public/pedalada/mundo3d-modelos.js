@@ -608,9 +608,9 @@ function texturaCamisola(cor, cor2, acento, numero) {
 export function criarCiclista(opc) {
   opc = opc || {};
   const sombras = !!opc.sombras, cores = opc.cores || {}, rico = !!opc.rico;
-  const tipo = opc.tipo || 'homem', mulher = tipo === 'mulher', crianca = tipo === 'crianca';
+  const tipo = opc.tipo || 'homem', mulher = tipo === 'mulher', menina = tipo === 'menina', crianca = menina || tipo === 'menino' || tipo === 'crianca';
   // proporções: largura dos ombros e das ancas, grossura dos membros, tamanho da cabeça e altura
-  const K = mulher ? { omb: 0.87, anca: 1.06, membro: 0.9, cab: 0.97, esc: 0.95 } : crianca ? { omb: 0.84, anca: 0.9, membro: 0.84, cab: 1.2, esc: 0.74 } : { omb: 1, anca: 1, membro: 1, cab: 1, esc: 1 };
+  const K = mulher ? { omb: 0.87, anca: 1.06, membro: 0.9, cab: 0.97, esc: 0.95 } : menina ? { omb: 0.8, anca: 0.92, membro: 0.8, cab: 1.2, esc: 0.73 } : crianca ? { omb: 0.86, anca: 0.88, membro: 0.86, cab: 1.2, esc: 0.75 } : { omb: 1, anca: 1, membro: 1, cab: 1, esc: 1 };
   const corCabelo = cores.cabelo || 0x3a2a1c;
   const mat = (cor, extra) => (opc.simples ? new THREE.MeshLambertMaterial({ color: cor })
     : new THREE.MeshStandardMaterial(Object.assign({ color: cor, roughness: 0.6, metalness: 0.05 }, extra || {})));
@@ -740,7 +740,7 @@ export function criarCiclista(opc) {
   M.jersey = mat(0xffffff, { roughness: 0.78 }); M.jersey.map = texturaCamisola(corCam, corCam2, corAc, opc.numero || 8);
   M.manga = mat(corCam, { roughness: 0.78 });
   M.punho = mat(corAc, { roughness: 0.6 });
-  M.cara = mat(0xffffff, { roughness: 0.62 }); M.cara.map = texturaCara(cores.pele || 0xe8b896, corCabelo, { mulher, crianca, barba: !!cores.barba });
+  M.cara = mat(0xffffff, { roughness: 0.62 }); M.cara.map = texturaCara(cores.pele || 0xe8b896, corCabelo, { mulher: mulher || menina, crianca, barba: !!cores.barba });
   M.cabelo = mat(corCabelo, { roughness: 0.85 });
   M.sola = mat(0x1a1b1e, { roughness: 0.7 });
   const mm = K.membro;
@@ -784,7 +784,7 @@ export function criarCiclista(opc) {
     const orelha = new THREE.Mesh(G.esfera, M.pele); orelha.scale.set(0.02, 0.03, 0.012); orelha.position.set(-0.005, -0.012, k * 0.09); cabeca.add(orelha);
   });
   if (opc.oculos) { const oculos = new THREE.Mesh(G.oculos, M.oculos); oculos.position.set(0.012, 0.012, 0); cabeca.add(oculos); }
-  if (mulher || cores.rabo) { // rabo de cavalo a sair por baixo do capacete
+  if (mulher || menina || cores.rabo) { // rabo de cavalo a sair por baixo do capacete
     const rabo = new THREE.Mesh(G.esfera, M.cabelo); rabo.scale.set(0.04, 0.13, 0.04); rabo.position.set(-0.12, -0.1, 0); rabo.rotation.z = -0.5; cabeca.add(rabo);
     cabeca.userData.rabo = rabo;
   }
@@ -979,7 +979,7 @@ export function criarCiclista(opc) {
 // cores: { camisola, calcas, pele, cabelo, sapato?, correr?, variante? }
 export function criarPeao(cores) {
   const correr = !!cores.correr, vr = cores.variante || 0;
-  const crianca = cores.tipo === 'crianca';
+  const menina = cores.tipo === 'menina', crianca = menina || cores.tipo === 'menino' || cores.tipo === 'crianca';
   const mulher = cores.tipo ? cores.tipo === 'mulher' : vr % 2 === 1, bone = !cores.tipo && vr % 5 === 2, mangaCurta = correr || vr % 3 !== 0, calcoes = correr || vr % 4 === 3;
   const mat = (c) => new THREE.MeshLambertMaterial({ color: c });
   const M = { camisola: mat(cores.camisola), calcas: mat(cores.calcas), pele: mat(cores.pele), cabelo: mat(cores.cabelo),
@@ -988,8 +988,8 @@ export function criarPeao(cores) {
   const g = new THREE.Group();
   const corpo = new THREE.Group(); // bacia: sobe e desce com a passada
   g.add(corpo);
-  const esc = crianca ? 0.74 : mulher ? 0.94 : 1; // altura
-  const larg = mulher ? 0.9 : 1;
+  const esc = menina ? 0.73 : crianca ? 0.75 : mulher ? 0.94 : 1; // altura
+  const larg = menina ? 0.86 : crianca ? 0.9 : mulher ? 0.9 : 1;
   const malha = (geo, m, sx, sy, sz) => { const o = new THREE.Mesh(geo, m); o.scale.set(sx, sy, sz === undefined ? sx : sz); return o; };
   const ANCA = 1.0, COXA = 0.45, PERNA = 0.45;
   // tronco (roda e inclina-se a partir da bacia)
@@ -1004,7 +1004,7 @@ export function criarPeao(cores) {
   tronco.add(tr);
   const pesc = malha(G.pescoco, M.pele, 1, 0.12, 1); pesc.position.y = 0.57; tronco.add(pesc);
   const cabeca = new THREE.Group(); cabeca.position.y = 0.73; tronco.add(cabeca);
-  const mCara = new THREE.MeshLambertMaterial({ color: 0xffffff, map: texturaCara(cores.pele, cores.cabelo, { mulher }) });
+  const mCara = new THREE.MeshLambertMaterial({ color: 0xffffff, map: texturaCara(cores.pele, cores.cabelo, { mulher: mulher || menina, crianca }) });
   cabeca.add(malha(G.esfera, mCara, 0.097, 0.118, 0.09));
   [-1, 1].forEach((k) => { const o = malha(G.esfera, M.pele, 0.02, 0.03, 0.012); o.position.set(-0.005, -0.012, k * 0.089); cabeca.add(o); });
   const nariz = malha(G.esfera, M.pele, 0.02, 0.024, 0.016); nariz.position.set(0.092, -0.04, 0); cabeca.add(nariz);
@@ -1014,7 +1014,7 @@ export function criarPeao(cores) {
   } else {
     const cab = malha(G.meia, M.cabelo, 0.113, 0.13, 0.103); cab.position.set(-0.018, 0.008, 0); cab.rotation.z = 0.5; cabeca.add(cab);
   }
-  if (mulher) { // rabo de cavalo, que balança
+  if (mulher || menina) { // rabo de cavalo, que balança
     const rabo = malha(G.esfera, M.cabelo, 0.035, 0.11, 0.035); rabo.position.set(-0.115, -0.03, 0); rabo.rotation.z = -0.35; cabeca.add(rabo);
     cabeca.userData.rabo = rabo;
   }

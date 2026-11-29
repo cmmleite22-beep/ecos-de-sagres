@@ -258,7 +258,7 @@
       var li = document.createElement('li');
       li.innerHTML = '<button><span><b></b> · <span class="d"></span></span><span class="n"></span></button>';
       li.querySelector('b').textContent = (v.caminhada ? '🚶 ' : v.corrida ? '🏃 ' : '') + v.nome;
-      li.querySelector('.d').textContent = new Date(v.data).toLocaleDateString('pt-PT', { day: 'numeric', month: 'short' });
+      li.querySelector('.d').textContent = new Date(v.data).toLocaleDateString(P.I18n.locale(), { day: 'numeric', month: 'short' });
       li.querySelector('.n').innerHTML = num(v.distancia / 1000, 1) + ' km · ' + tempoTxt(v.tempo) + (v.kcal != null ? ' · <i>' + Math.round(v.kcal) + ' kcal</i>' : '') + (v.fc ? ' · ' + Math.round(v.fc) + ' bpm' : '') + (v.terminado ? ' 🏁' : '');
       li.querySelector('button').onclick = function () { abrirVoltas(v); };
       $('lista-historico').appendChild(li);
@@ -280,7 +280,7 @@
 
   // ---------- perfil de potência: os melhores watts que já aguentaste em cada duração ----------
   var DURACOES = [[5, '5 s'], [30, '30 s'], [60, '1 min'], [300, '5 min'], [600, '10 min'], [1200, '20 min'], [3600, '1 h']];
-  var ZONAS = [['Z1', 'Recuperação', 0, 0.55, '#8fa3b8'], ['Z2', 'Resistência', 0.55, 0.75, '#4fc3f7'], ['Z3', 'Ritmo', 0.75, 0.9, '#66bb6a'], ['Z4', 'Limiar', 0.9, 1.05, '#d4e157'], ['Z5', 'VO2 máx', 1.05, 1.2, '#ffa726'], ['Z6', 'Anaeróbico', 1.2, 1.5, '#ef5350']];
+  var ZONAS = [['Z1', 'Recuperação', 0, 0.55, '#8fa3b8'], ['Z2', 'Endurance', 0.55, 0.75, '#4fc3f7'], ['Z3', 'Ritmo', 0.75, 0.9, '#66bb6a'], ['Z4', 'Limiar', 0.9, 1.05, '#d4e157'], ['Z5', 'VO2 máx', 1.05, 1.2, '#ffa726'], ['Z6', 'Anaeróbico', 1.2, 1.5, '#ef5350']];
   // melhor média de potência em cada duração, a partir das amostras de 1 em 1 segundo
   function melhoresDe(amostras) {
     var n = amostras.length, soma = new Float64Array(n + 1), r = {};
@@ -385,7 +385,7 @@
     $('bt-voltas-apagar').classList.toggle('oculto', !antiga);
     if (antiga) {
       $('voltas-titulo').textContent = antiga.nome;
-      $('voltas-resumo').textContent = new Date(antiga.data).toLocaleString('pt-PT', { dateStyle: 'long', timeStyle: 'short' }) + ' · ' + num(antiga.distancia / 1000, 2) + ' km em ' + tempoTxt(antiga.tempo)
+      $('voltas-resumo').textContent = new Date(antiga.data).toLocaleString(P.I18n.locale(), { dateStyle: 'long', timeStyle: 'short' }) + ' · ' + num(antiga.distancia / 1000, 2) + ' km em ' + tempoTxt(antiga.tempo)
         + (antiga.kcal != null ? ' · ' + Math.round(antiga.kcal) + ' kcal' : '') + (antiga.pot ? ' · ' + Math.round(antiga.pot) + ' W' : '') + (antiga.fc ? ' · ' + Math.round(antiga.fc) + ' bpm de média' : '');
       tabelaVoltas($('voltas-lista'), antiga.voltas || [], antiga, antiga.corrida);
     } else if (v) {
@@ -420,6 +420,7 @@
       if (estado.bicicleta) estado.bicicleta.ultimaInclinacao = null;
       try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (w) { wakeLock = w; }, function () {}); } catch (e) { /* sem wake lock */ }
       ultimo = performance.now();
+      treinoNativo(true);
       requestAnimationFrame(ciclo);
     });
   }
@@ -521,7 +522,19 @@
     $('bt-pausa').textContent = v && v.pausada ? 'Continuar' : 'Pausa';
   }
 
+  // na app Android, um serviço mantém o treino vivo com o ecrã bloqueado ou com a app em segundo plano
+  function treinoNativo(ativo) { try { if (window.BikeNative && window.BikeNative.treino) window.BikeNative.treino(!!ativo); } catch (e) { /* app antiga */ } }
   var ultimo = 0;
+  // com a app escondida (ecrã bloqueado ou outra app à frente) o navegador deixa de chamar o ciclo de desenho:
+  // este relógio continua a fazer as contas e a enviar os dados para a TV, sem desenhar
+  setInterval(function () {
+    var agora = performance.now();
+    if (estado.ecra !== 'pedalar' || !estado.volta || agora - ultimo < 600) return;
+    var total = Math.min(5, (agora - ultimo) / 1000) * RAPIDO;
+    ultimo = agora;
+    while (total > 1e-6) { var dt = Math.min(0.1, total); passo(dt); total -= dt; }
+    enviarTvPeriodico();
+  }, 250);
   function ciclo(agora) {
     if (estado.ecra !== 'pedalar') return;
     var real = Math.min(0.25, (agora - ultimo) / 1000);
@@ -661,7 +674,10 @@
       $('m-res-u').textContent = im == null ? '' : 'inclinação';
     } else if (d.resistencia != null) { $('m-res').textContent = d.resistencia; $('m-res-u').textContent = 'nível'; }
     else if (modo === 'simulacao' && b && b.valorEnviado != null) { $('m-res').textContent = num(b.valorEnviado, 1); $('m-res-u').textContent = '% enviado'; }
-    else { $('m-res').textContent = '–'; $('m-res-u').textContent = ''; }
+    else if (b && !v.corrida) { // a bicicleta não diz em que nível está: mostra-se o nível que a app pediu (ou o que sugere, se for à mão)
+      $('m-res').textContent = Math.max(1, Math.round(1 + v.fracao * (niveis - 1)));
+      $('m-res-u').textContent = modo === 'resistencia' ? 'nível pedido' : 'nível sugerido';
+    } else { $('m-res').textContent = '–'; $('m-res-u').textContent = ''; }
     var manual = !!b && modo === 'manual';
     if (v.corrida) manual = manual && v.inclinAlvo >= 0.5 && v.tempo > 0; // só sugere a inclinação quando a estrada sobe
     $('aviso-manual').classList.toggle('oculto', !manual);
@@ -680,6 +696,7 @@
     v.terminada = true;
     if (estado.bicicleta) estado.bicicleta.definirInclinacao(0, C.fracaoDaInclinacao(0, 0), true);
     if (wakeLock) { try { wakeLock.release(); } catch (e) { /* já libertado */ } wakeLock = null; }
+    treinoNativo(false);
     var h = lerGuardado('historico', []);
     if (v.distancia > 50) {
       var tt = resumoDe(v.acTotal, v.distancia, 0);
@@ -720,6 +737,7 @@
   }
   function enviarTv(obj) {
     if (!tv.ligada) return;
+    if (obj.t !== 'estado') obj.lingua = P.I18n.lingua(); // a TV mostra os textos na língua do telemóvel
     var json = JSON.stringify(obj);
     if (tv.tipo === 'nativo') window.BikeNative.enviarTv(json);
     else if (tv.sessao) { try { tv.sessao.sendMessage(CFG.CAST_NAMESPACE, obj).catch(function () {}); } catch (e) { /* sessão a fechar */ } }
@@ -1011,7 +1029,15 @@
     escolherPerfil(perfis[0].id);
   }
   // aspeto do ciclista de cada perfil
-  var TIPOS = [['homem', 'Homem'], ['mulher', 'Mulher'], ['crianca', 'Criança']];
+  // escolha da língua (fica guardada no telemóvel; a TV segue a do telemóvel)
+  (function () {
+    var sel = $('lingua');
+    if (!sel) return;
+    P.I18n.linguas.forEach(function (l) { var o = document.createElement('option'); o.value = l; o.textContent = P.I18n.nomes[l]; o.setAttribute('translate', 'no'); sel.appendChild(o); });
+    sel.value = P.I18n.lingua();
+    sel.onchange = function () { P.I18n.definir(sel.value, true); desenharHistorico(); if (tv.ligada) enviarTv({ t: 'lingua' }); };
+  })();
+  var TIPOS = [['homem', 'Homem'], ['mulher', 'Mulher'], ['menino', 'Menino'], ['menina', 'Menina']];
   var CORES_CAMISOLA = ['#e63946', '#1e88e5', '#2e7d32', '#ff8f00', '#8e24aa', '#f5f5f5', '#ec407a', '#263238'];
   var CORES_PELE = ['#f6d3b3', '#e8b896', '#c98e62', '#a5714a', '#6f4a32'];
   var CORES_CABELO = ['#1a1410', '#3a2a1c', '#7a4a22', '#d9b26f', '#b5482a', '#9a9a9a'];
@@ -1032,7 +1058,7 @@
     cx.innerHTML = '';
     TIPOS.forEach(function (t) {
       var bt = document.createElement('button');
-      bt.className = 'segmento' + (cfg.ciclista.tipo === t[0] ? ' ativo' : '');
+      bt.className = 'segmento' + ((cfg.ciclista.tipo === 'crianca' ? 'menino' : cfg.ciclista.tipo) === t[0] ? ' ativo' : ''); // 'crianca' é dos perfis antigos
       bt.textContent = t[1];
       bt.dataset.tipo = t[0];
       bt.onclick = function () { cfg.ciclista.tipo = t[0]; guardar('ciclista', cfg.ciclista); desenharCiclista(); };

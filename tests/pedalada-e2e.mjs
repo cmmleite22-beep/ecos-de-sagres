@@ -2,6 +2,7 @@
 // Uso: node tests/pedalada-e2e.mjs [pasta-capturas]
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
+import { writeFileSync } from 'node:fs';
 import { join, extname, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
@@ -69,11 +70,27 @@ const srv = createServer(async (req, res) => {
 const url = `http://127.0.0.1:${srv.address().port}/pedalada/`;
 const browser = await chromium.launch();
 const erros = [];
+const textosVistos = new Set();
 async function pagina(opcoes, query = '') {
-  const pg = await browser.newPage(opcoes);
+  const pg = await browser.newPage({ locale: 'pt-PT', ...opcoes }); // os testes leem os textos em português
   pg.on('pageerror', (e) => erros.push(e.message));
   // falhas de rede para fora (ex.: SDK do Cast em gstatic) não contam; um 404 local continua a contar
   pg.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource: net::ERR_/.test(m.text())) erros.push(m.text()); });
+  if (process.env.COLETAR) { // junta todos os textos que aparecem no ecrã (serve para manter as traduções em dia)
+    await pg.exposeFunction('__coletar', (l) => l.forEach((s) => textosVistos.add(s)));
+    await pg.addInitScript(() => {
+      const vistos = new Set();
+      const ver = () => {
+        const novos = [];
+        const junta = (s) => { s = (s || '').replace(/\s+/g, ' ').trim(); if (s && /[A-Za-zÀ-ú]{2}/.test(s) && !vistos.has(s)) { vistos.add(s); novos.push(s); } };
+        const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        for (let n = w.nextNode(); n; n = w.nextNode()) if (!/^(SCRIPT|STYLE)$/.test(n.parentNode.nodeName)) junta(n.nodeValue);
+        document.querySelectorAll('[title],[placeholder],[aria-label]').forEach((el) => { junta(el.title); junta(el.placeholder); junta(el.getAttribute('aria-label')); });
+        if (novos.length) window.__coletar(novos);
+      };
+      document.addEventListener('DOMContentLoaded', () => { ver(); setInterval(ver, 150); });
+    });
+  }
   await pg.goto(url + query);
   return pg;
 }
@@ -143,7 +160,7 @@ await pg.waitForSelector('#ecra-fim.ativo');
 console.log('✓ treino livre');
 
 // 2d. app Android: o botão TV abre uma lista na página (sem janelas nativas) e liga à TV escolhida
-pg = await browser.newPage({ viewport: { width: 412, height: 915 } });
+pg = await browser.newPage({ locale: 'pt-PT', viewport: { width: 412, height: 915 } });
 pg.on('pageerror', (e) => erros.push(e.message));
 await pg.addInitScript(() => {
   const chamadas = (window.__chamadas = []);
@@ -249,11 +266,38 @@ await pg.mouse.click(350, 300);
 await pg.waitForSelector('.barra-acoes:not(.escondida)');
 await pg.waitForTimeout(800);
 assert.equal(await pg.evaluate(() => window.Pedalada.estado.ecra), 'pedalar', 'o toque que mostra os botões não termina');
-await pg.click('#bt-terminar');
+// numa máquina lenta os 5 s podem passar entre o toque e o clique: volta-se a tocar até o «Terminar» responder
+for (let i = 0; ; i++) {
+  await pg.mouse.click(120, 300);
+  await pg.waitForSelector('.barra-acoes:not(.escondida):not(.a-chegar)');
+  try { await pg.click('#bt-terminar', { timeout: 2500 }); break; } catch (e) { if (i >= 5) throw e; }
+}
 assert.equal(await pg.textContent('#f-titulo'), 'Caminhada terminada!');
 console.log('✓ corrida na passadeira');
+
+// 2g. línguas: a app segue a língua do telemóvel e pode mudar-se no ecrã inicial
+await pg.close();
+pg = await pagina({ viewport: { width: 412, height: 915 }, locale: 'de-DE' }, '?rapido=20&leve=1');
+await pg.waitForFunction(() => document.querySelector('#bt-ligar').textContent === 'Rad verbinden');
+assert.equal(await pg.inputValue('#lingua'), 'de');
+await pg.selectOption('#lingua', 'en');
+await pg.waitForFunction(() => document.querySelector('#bt-ligar').textContent === 'Connect bike');
+await pg.click('#bt-demo');
+await pg.waitForFunction(() => window.Pedalada.estado.bicicleta);
+await pg.evaluate(() => window.Pedalada.comecar('intervalos'));
+await pg.waitForFunction(() => /^Lap 1 of 3 · /.test(document.querySelector('#p-local').textContent), null, { timeout: 30000 });
+assert.equal(await pg.textContent('#bt-terminar'), 'Finish');
+assert.match(await pg.textContent('#m-vel'), /^\d+\.\d$/, 'em inglês os números usam ponto');
+await pg.reload();
+assert.equal(await pg.inputValue('#lingua'), 'en', 'a língua escolhida fica guardada');
+await pg.selectOption('#lingua', 'pt');
+await pg.waitForFunction(() => document.querySelector('#bt-ligar').textContent === 'Ligar bicicleta');
+for (const l of ['pt-BR', 'fr', 'es']) { await pg.selectOption('#lingua', l); await pg.waitForFunction(() => document.querySelector('#bt-ligar').textContent !== 'Ligar bicicleta' || document.documentElement.lang === 'pt'); }
+assert.equal(await pg.textContent('#bt-ligar'), 'Conectar bicicleta');
+console.log('✓ línguas');
 
 await browser.close();
 srv.close();
 if (erros.length) { console.error('Erros na página:', erros); process.exit(1); }
+if (process.env.COLETAR) writeFileSync(process.env.COLETAR, JSON.stringify([...textosVistos], null, 1));
 console.log('Todos os testes passaram.');

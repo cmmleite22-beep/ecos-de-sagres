@@ -111,6 +111,7 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
+        TreinoService.ligar(getApplicationContext(), false);
         if (ponte != null) ponte.fechar();
         if (web != null) web.destroy();
         super.onDestroy();
