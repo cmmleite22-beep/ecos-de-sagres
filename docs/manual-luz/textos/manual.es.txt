@@ -42,7 +42,7 @@ m041 <span>¿Quién Apagó el Faro? · Manual de instrucciones</span>
 m042 Preparar el juego
 m043 Se tarda un minuto. Una persona conecta la tele al juego y las demás entran con el móvil.
 m044 Conectar al Chromecast
-m045 En el móvil Android, abre la app <b>¿Quién Apagó el Faro?</b> (Google Play) o, en <b>Chrome</b>, la página del juego:<br><span style="font-size:8.6pt;word-break:break-all;color:#4b4436">cmmleite22-beep.github.io/ecos-de-sagres/luz/comando/</span>
+m045 En el móvil Android, abre la app <b>¿Quién Apagó el Faro?</b> (Google Play) o escanea el código QR que aparece en la tele.
 m046 Elige el idioma y escribe <b>tu nombre</b>.
 m047 Toca <b>Conectar al Chromecast</b> y elige tu tele. El juego se abre en la tele.
 m048 Los demás jugadores con Android pueden hacer lo mismo y elegir la misma tele. Todos entran en la misma sala de espera.

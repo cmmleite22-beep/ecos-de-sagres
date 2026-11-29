@@ -42,7 +42,7 @@ m041 <span>Wer hat das Leuchtfeuer gelöscht? · Spielanleitung</span>
 m042 Vorbereitung
 m043 Das dauert eine Minute. Eine Person verbindet den Fernseher mit dem Spiel, die anderen steigen mit dem Handy ein.
 m044 Mit Chromecast verbinden
-m045 Öffne auf dem Android-Handy die App <b>Wer hat das Leuchtfeuer gelöscht?</b> (Google Play) oder in <b>Chrome</b> die Spielseite:<br><span style="font-size:8.6pt;word-break:break-all;color:#4b4436">cmmleite22-beep.github.io/ecos-de-sagres/luz/comando/</span>
+m045 Öffne auf dem Android-Handy die App <b>Wer hat das Leuchtfeuer gelöscht?</b> (Google Play) oder scanne den QR-Code auf dem Fernseher.
 m046 Wähle die Sprache und gib <b>deinen Namen</b> ein.
 m047 Tippe auf <b>Mit Chromecast verbinden</b> und wähle deinen Fernseher. Das Spiel öffnet sich auf dem Fernseher.
 m048 Die anderen Spieler mit Android können dasselbe tun und denselben Fernseher wählen. Alle landen im selben Warteraum.

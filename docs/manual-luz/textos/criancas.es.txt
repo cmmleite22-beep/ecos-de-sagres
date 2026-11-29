@@ -87,7 +87,7 @@ c086 Al final, la tele muestra quién era quién. Para jugar otra vez, tocad <b>
 c087 🏆 Lo más importante: <b>divertirse</b>, ¡y al final reírse juntos de las mentiras de los piratas!
 c088 👩‍🏫 Para los adultos: cómo poner el juego
 c089 En Chromecast o Google TV
-c090 En un móvil <b>Android</b>, en la misma red wifi que la tele, abrir la app <b>¿Quién Apagó el Faro?</b> (Google Play) o, en <b>Chrome</b>:<br><b style="font-size:9.5pt;word-break:break-all">cmmleite22-beep.github.io/ecos-de-sagres/luz/comando/</b>
+c090 En un móvil <b>Android</b>, en la misma red wifi que la tele, abrir la app <b>¿Quién Apagó el Faro?</b> (Google Play) o escanear el código QR que sale en la tele.
 c091 Escribir el nombre y tocar <b>Conectar al Chromecast</b>. Elegir la tele.
 c092 Los niños entran con el código QR que aparece en la tele (también funciona en iPhone).
 c093 Cuando estén todos en la sala de espera, tocar <b>Empezar</b>.

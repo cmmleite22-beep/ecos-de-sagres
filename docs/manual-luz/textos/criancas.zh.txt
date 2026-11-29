@@ -87,7 +87,7 @@ c086 最后，电视会显示谁是谁。想再玩一次，就点<b>再玩一次
 c087 🏆 最重要的是：<b>玩得开心</b>，最后一起笑一笑海盗们的谎话！
 c088 👩‍🏫 给大人：如何打开游戏
 c089 在 Chromecast 或 Google TV 上
-c090 在和电视连接同一 Wi-Fi 的<b>安卓</b>手机上，打开应用<b>谁熄灭了灯塔？</b>（Google Play），或者在 <b>Chrome</b> 中打开：<br><b style="font-size:9.5pt;word-break:break-all">cmmleite22-beep.github.io/ecos-de-sagres/luz/comando/</b>
+c090 在和电视连接同一 Wi-Fi 的<b>安卓</b>手机上，打开应用<b>谁熄灭了灯塔？</b>（Google Play）或者扫描电视上的二维码。
 c091 输入名字，点<b>连接 Chromecast</b>，选择电视。
 c092 孩子们扫描电视上出现的二维码加入（iPhone 也可以）。
 c093 所有人都进入等候室后，点<b>开始</b>。

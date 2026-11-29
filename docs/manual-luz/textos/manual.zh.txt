@@ -42,7 +42,7 @@ m041 <span>谁熄灭了灯塔？ · 游戏说明书</span>
 m042 准备游戏
 m043 只需一分钟。一个人把电视连上游戏，其他人用手机加入。
 m044 连接 Chromecast
-m045 在安卓手机上打开应用<b>谁熄灭了灯塔？</b>（Google Play），或者在 <b>Chrome</b> 中打开游戏网页：<br><span style="font-size:8.6pt;word-break:break-all;color:#4b4436">cmmleite22-beep.github.io/ecos-de-sagres/luz/comando/</span>
+m045 在安卓手机上打开应用<b>谁熄灭了灯塔？</b>（Google Play）或者扫描电视上显示的二维码。
 m046 选择语言，输入<b>你的名字</b>。
 m047 点<b>连接 Chromecast</b>，选择你的电视。游戏会在电视上打开。
 m048 其他使用安卓手机的玩家也可以这样做，并选择同一台电视。大家都会进入同一个等候室。

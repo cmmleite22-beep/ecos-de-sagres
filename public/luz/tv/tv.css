@@ -52,11 +52,11 @@ body[data-phase="play"] #side, body[data-phase="roles"] #side { display: flex; }
 #side { position: fixed; z-index: 4; left: 1.2em; top: 6em; flex-direction: column; gap: .35em; list-style: none; font-size: 1.15em; }
 #side li { display: flex; align-items: center; gap: .5em; background: rgba(3,8,18,.6); padding: .2em .7em; border-radius: 1em; }
 #side li.gull { opacity: .55; } #side li.off span { text-decoration: line-through; }
-body[data-phase="play"] #sabo.on { display: flex; position: fixed; z-index: 4; bottom: 1.2em; left: 50%; transform: translateX(-50%); gap: 1em; align-items: center; font-size: 1.6em; font-weight: 800; background: rgba(40,50,70,.92); padding: .4em 1.2em; border-radius: 1em; }
+body[data-phase="play"] #sabo.on { display: flex; position: fixed; z-index: 4; bottom: 1.2em; left: 50%; transform: translateX(-50%); gap: 1em; align-items: center; font-size: 1.6em; font-weight: 800; background: rgba(40,50,70,.92); padding: .4em 1.2em; border-radius: 1em; white-space: nowrap; }
 #sabo.red { background: rgba(170,20,20,.92) !important; animation: pulse 1s infinite alternate; }
 #sabo span { background: rgba(0,0,0,.3); padding: .1em .5em; border-radius: .5em; font-size: .8em; }
 @keyframes pulse { to { box-shadow: 0 0 2em rgba(255,60,60,.8); } }
-body[data-phase="play"] #toasts { display: flex; position: fixed; z-index: 4; bottom: 5.5em; left: 50%; transform: translateX(-50%); flex-direction: column; gap: .5em; align-items: center; }
+body[data-phase="play"] #toasts { display: flex; position: fixed; z-index: 4; bottom: 5.5em; left: 50%; transform: translateX(-50%); flex-direction: column; gap: .5em; align-items: center; width: max-content; max-width: 86vw; }
 .toast { background: rgba(244,234,210,.96); color: var(--ink); font-size: 1.5em; padding: .5em 1.2em; border-radius: 1em; box-shadow: 0 .4em 1.5em rgba(0,0,0,.5); animation: tin .4s; transition: opacity .8s, transform .8s; }
 .toast.red { background: #b3261e; color: #fff; } .toast.green { background: #1f7a44; color: #fff; }
 .toast.out { opacity: 0; transform: translateY(1em); }

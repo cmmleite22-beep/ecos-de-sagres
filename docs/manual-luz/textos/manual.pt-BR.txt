@@ -42,7 +42,7 @@ m041 <span>Quem Apagou o Farol? · Manual de instruções</span>
 m042 Preparar o jogo
 m043 Leva um minuto. Uma pessoa conecta a TV ao jogo e as outras entram pelo celular.
 m044 Conectar ao Chromecast
-m045 No celular Android, abra o app <b>Quem Apagou o Farol?</b> (Google Play) ou, no <b>Chrome</b>, a página do jogo:<br><span style="font-size:8.6pt;word-break:break-all;color:#4b4436">cmmleite22-beep.github.io/ecos-de-sagres/luz/comando/</span>
+m045 No celular Android, abra o app <b>Quem Apagou o Farol?</b> (Google Play) ou leia o código QR que aparece na TV.
 m046 Escolha o idioma e digite <b>seu nome</b>.
 m047 Toque em <b>Conectar ao Chromecast</b> e escolha sua TV. O jogo abre na TV.
 m048 Os outros jogadores com Android podem fazer o mesmo e escolher a mesma TV. Todos entram na mesma sala de espera.
