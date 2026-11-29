@@ -9,7 +9,7 @@
   // ---------- definições guardadas ----------
   // Perfis de ciclista (sem password): cada um tem o seu histórico, peso e dificuldade.
   // O primeiro perfil (id '') usa as chaves antigas, para não se perder o que já estava guardado.
-  var POR_PERFIL = { historico: 1, peso: 1, dificuldade: 1 };
+  var POR_PERFIL = { historico: 1, peso: 1, dificuldade: 1, ciclista: 1 };
   var perfilAtivo = '';
   function chaveDe(chave) { return 'pedalada.' + (POR_PERFIL[chave] && perfilAtivo ? 'p.' + perfilAtivo + '.' : '') + chave; }
   function lerGuardado(chave, omissao) {
@@ -22,7 +22,9 @@
   if (!perfis.length) perfis = [{ id: '', nome: 'Eu' }];
   perfilAtivo = lerGuardado('perfilAtivo', perfis[0].id);
   if (!perfis.some(function (x) { return x.id === perfilAtivo; })) perfilAtivo = perfis[0].id;
-  var cfg = { dificuldade: lerGuardado('dificuldade', 50), peso: lerGuardado('peso', 75) };
+  var CICLISTA_BASE = { tipo: 'homem', camisola: '#e63946', pele: '#e8b896', cabelo: '#3a2a1c' };
+  function lerCiclista() { return Object.assign({}, CICLISTA_BASE, lerGuardado('ciclista', {})); }
+  var cfg = { dificuldade: lerGuardado('dificuldade', 50), peso: lerGuardado('peso', 75), ciclista: lerCiclista() };
 
   var estado = P.estado = {
     bicicleta: null,
@@ -114,7 +116,8 @@
     encontrados = {};
     procuraTodos = false;
     $('lista-dispositivos').innerHTML = '';
-    $('bt-procura-todos').textContent = 'Mostrar todos';
+    $('bt-procura-todos').textContent = 'Não aparece? Mostrar tudo';
+    $('lista-dispositivos').innerHTML = '<li class="ajuda">À procura…</li>';
     $('janela-procura').classList.remove('oculto');
     t.aoEncontrar = function (d) {
       encontrados[d.endereco] = Object.assign(encontrados[d.endereco] || {}, d);
@@ -130,8 +133,9 @@
     var ul = $('lista-dispositivos');
     ul.innerHTML = '';
     var lista = Object.keys(encontrados).map(function (k) { return encontrados[k]; })
-      .filter(function (d) { return procuraTodos || d.ftms || d.nome; })
+      .filter(function (d) { return procuraTodos || d.ftms || /bike|bici|fila|cycl|spin|trainer|kickr|tacx|zwift/i.test(d.nome || ''); }) // só bicicletas; os outros aparelhos só com «Mostrar todos»
       .sort(function (a, b) { return (b.ftms - a.ftms) || (b.rssi - a.rssi); });
+    if (!lista.length) ul.innerHTML = '<li class="ajuda">Ainda não encontrei nenhuma bicicleta. Pedala um pouco para ela acordar.</li>';
     lista.forEach(function (d) {
       var li = document.createElement('li');
       var bt = document.createElement('button');
@@ -375,7 +379,7 @@
       estado.volta = { distancia: 0, tempo: 0, subida: 0, energia: 0, velocidade: 0, angPedal: 0, pausada: false, terminada: false, inclinLivre: 0, relogio: 0, potencia: 0, fisica: new C.Fisica({ massa: cfg.peso }), voltas: [], acVolta: novoAcumulador(0), acTotal: novoAcumulador(0), amostras: [], amT: 0, amE: 0 };
       $('aviso-volta').classList.add('oculto');
       if (P.Som) P.Som.iniciar(c.cenario);
-      enviarTv({ t: 'circuito', info: c });
+      enviarTv({ t: 'circuito', info: c, ciclista: cfg.ciclista });
       $('p-nome').textContent = c.nome;
       $('p-local').textContent = c.local;
       $('controlo-livre').classList.toggle('oculto', !c.livre);
@@ -467,7 +471,7 @@
   }
 
   // Mundo 3D quando o WebGL e o Three.js estão disponíveis; senão, a vista de lado em 2D.
-  var mundo = null, mundoPerfil = null, esperou3d = 0;
+  var mundo = null, mundoPerfil = null, mundoCiclista = "", esperou3d = 0;
   function desenharMundo(v, p, dt) {
     // com a TV ligada é ela que desenha o mundo: o telemóvel poupa a bateria
     $('na-tv').classList.toggle('oculto', !tv.ligada);
@@ -477,6 +481,8 @@
     }
     if (mundo) {
       if (mundoPerfil !== p) { mundo.definirCircuito(p); mundoPerfil = p; }
+      var chaveCic = JSON.stringify(cfg.ciclista);
+      if (mundoCiclista !== chaveCic && mundo.definirCiclista) { mundo.definirCiclista(cfg.ciclista); mundoCiclista = chaveCic; }
       mundo.atualizar({ distancia: v.distancia, angPedal: v.angPedal, fisica: v.fisica, camara: estado.camara || 0 }, dt || 0.016);
       P.mundo = mundo;
       return;
@@ -603,7 +609,7 @@
     mostrarBotoesTv();
     mensagem('A mostrar na ' + tv.nome + '.');
     if (estado.ecra === 'pedalar' && estado.volta) {
-      enviarTv({ t: 'circuito', info: estado.perfil.info, inclinacoes: estado.perfil.info.livre ? Array.from(estado.perfil.inclinacoes.slice(0, 4000)) : null });
+      enviarTv({ t: 'circuito', info: estado.perfil.info, ciclista: cfg.ciclista, inclinacoes: estado.perfil.info.livre ? Array.from(estado.perfil.inclinacoes.slice(0, 4000)) : null });
       enviarTv(estadoParaTv());
     } else enviarTv({ t: 'inicio' });
   }
@@ -753,7 +759,7 @@
   $('bt-procura-cancelar').onclick = function () { fecharProcura(); };
   $('bt-procura-todos').onclick = function () {
     procuraTodos = !procuraTodos;
-    this.textContent = procuraTodos ? 'Só com nome' : 'Mostrar todos';
+    this.textContent = procuraTodos ? 'Só bicicletas' : 'Não aparece? Mostrar tudo';
     desenharDispositivos();
   };
   $('bt-pausa').onclick = function () { var v = estado.volta; if (v) { v.pausada = !v.pausada; atualizarPausa(); if (estado.bicicleta) estado.bicicleta.ultimaInclinacao = null; } };
@@ -788,6 +794,8 @@
     guardar('perfilAtivo', id);
     cfg.dificuldade = lerGuardado('dificuldade', 50);
     cfg.peso = lerGuardado('peso', 75);
+    cfg.ciclista = lerCiclista();
+    desenharCiclista();
     ligarDeslizador('dificuldade', 'dificuldade', ' %');
     ligarDeslizador('peso', 'peso', ' kg');
     desenharPerfis();
@@ -814,11 +822,44 @@
   function apagarPerfil() {
     if (perfis.length < 2) return;
     var id = perfilAtivo;
-    ['historico', 'peso', 'dificuldade'].forEach(function (k) { try { localStorage.removeItem(chaveDe(k)); } catch (e) { /* sem armazenamento */ } });
+    ['historico', 'peso', 'dificuldade', 'ciclista'].forEach(function (k) { try { localStorage.removeItem(chaveDe(k)); } catch (e) { /* sem armazenamento */ } });
     perfis = perfis.filter(function (x) { return x.id !== id; });
     guardar('perfis', perfis);
     escolherPerfil(perfis[0].id);
   }
+  // aspeto do ciclista de cada perfil
+  var TIPOS = [['homem', 'Homem'], ['mulher', 'Mulher'], ['crianca', 'Criança']];
+  var CORES_CAMISOLA = ['#e63946', '#1e88e5', '#2e7d32', '#ff8f00', '#8e24aa', '#f5f5f5', '#ec407a', '#263238'];
+  var CORES_PELE = ['#f6d3b3', '#e8b896', '#c98e62', '#a5714a', '#6f4a32'];
+  var CORES_CABELO = ['#1a1410', '#3a2a1c', '#7a4a22', '#d9b26f', '#b5482a', '#9a9a9a'];
+  function desenharCiclista() {
+    function amostras(id, lista, chave) {
+      var cx = $(id);
+      cx.innerHTML = '';
+      lista.forEach(function (cor) {
+        var bt = document.createElement('button');
+        bt.className = 'amostra' + (cfg.ciclista[chave] === cor ? ' ativo' : '');
+        bt.style.background = cor;
+        bt.setAttribute('aria-label', cor);
+        bt.onclick = function () { cfg.ciclista[chave] = cor; guardar('ciclista', cfg.ciclista); desenharCiclista(); };
+        cx.appendChild(bt);
+      });
+    }
+    var cx = $('cic-tipo');
+    cx.innerHTML = '';
+    TIPOS.forEach(function (t) {
+      var bt = document.createElement('button');
+      bt.className = 'segmento' + (cfg.ciclista.tipo === t[0] ? ' ativo' : '');
+      bt.textContent = t[1];
+      bt.dataset.tipo = t[0];
+      bt.onclick = function () { cfg.ciclista.tipo = t[0]; guardar('ciclista', cfg.ciclista); desenharCiclista(); };
+      cx.appendChild(bt);
+    });
+    amostras('cic-camisola', CORES_CAMISOLA, 'camisola');
+    amostras('cic-pele', CORES_PELE, 'pele');
+    amostras('cic-cabelo', CORES_CABELO, 'cabelo');
+  }
+  desenharCiclista();
   $('bt-perfil-nome').onclick = function () { abrirNomePerfil(perfilAtual()); };
   $('bt-perfil-apagar').onclick = function () { var bt = this; confirmarDuasVezes(bt, 'Apagar perfil', apagarPerfil); };
   $('bt-perfil-guardar').onclick = guardarNomePerfil;

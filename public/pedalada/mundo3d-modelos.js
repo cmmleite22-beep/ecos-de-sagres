@@ -501,10 +501,10 @@ function geosCorpo(seg) {
   const torno = (perfil) => new THREE.LatheGeometry(perfil.map(([t, r]) => new THREE.Vector2(Math.max(0.0005, r), t - 0.5)), seg);
   const pendurar = (g) => g.clone().translate(0, 0.5, 0).rotateZ(Math.PI); // começa em y=0 e desce até y=-1 (para os peões)
   const G = {
-    coxa: torno([[0, 0.02], [0.02, 0.07], [0.15, 0.086], [0.45, 0.08], [0.8, 0.06], [0.97, 0.053], [1, 0.02]]),
-    perna: torno([[0, 0.02], [0.03, 0.05], [0.22, 0.06], [0.42, 0.056], [0.75, 0.038], [0.97, 0.033], [1, 0.015]]),
-    braco: torno([[0, 0.02], [0.04, 0.05], [0.3, 0.052], [0.9, 0.04], [1, 0.02]]),
-    ante: torno([[0, 0.015], [0.05, 0.038], [0.28, 0.043], [0.9, 0.028], [1, 0.012]]),
+    coxa: torno([[0, 0.02], [0.02, 0.07], [0.12, 0.088], [0.35, 0.086], [0.6, 0.072], [0.82, 0.056], [0.93, 0.05], [0.98, 0.051], [1, 0.046]]),
+    perna: torno([[0, 0.046], [0.03, 0.05], [0.1, 0.05], [0.24, 0.061], [0.4, 0.058], [0.6, 0.044], [0.82, 0.034], [0.97, 0.032], [1, 0.015]]),
+    braco: torno([[0, 0.02], [0.04, 0.05], [0.2, 0.053], [0.45, 0.05], [0.8, 0.04], [0.96, 0.038], [1, 0.034]]),
+    ante: torno([[0, 0.033], [0.04, 0.037], [0.22, 0.044], [0.5, 0.037], [0.85, 0.027], [0.96, 0.026], [1, 0.012]]),
     pescoco: torno([[0, 0.055], [0.5, 0.047], [1, 0.045]]),
     // tronco de raio ~1 (leva escala de profundidade e de largura): anca, cintura, peito, ombros
     tronco: torno([[0, 0.3], [0.03, 0.9], [0.14, 0.97], [0.34, 0.86], [0.62, 1.02], [0.84, 1.05], [0.94, 0.86], [1, 0.42]]),
@@ -527,10 +527,91 @@ function geosCorpo(seg) {
   return G;
 }
 
+// ---------- texturas desenhadas: cara e camisola ----------
+const _texturas = new Map();
+function hex(c) { return '#' + new THREE.Color(c).getHexString(); }
+function texturaDe(chave, w, h, desenhar) {
+  if (_texturas.has(chave)) return _texturas.get(chave);
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  desenhar(cv.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  _texturas.set(chave, t);
+  return t;
+}
+// cara: a esfera da cabeça tem o centro da textura virado para a frente
+function texturaCara(pele, cabelo, o) {
+  o = o || {};
+  return texturaDe('cara|' + pele + '|' + cabelo + '|' + (o.mulher ? 'm' : '') + (o.crianca ? 'c' : '') + (o.barba ? 'b' : ''), 512, 256, (g, W, H) => {
+    const P = new THREE.Color(pele), escuro = '#' + P.clone().multiplyScalar(0.72).getHexString(), claro = '#' + P.clone().lerp(new THREE.Color(0xffffff), 0.18).getHexString();
+    g.fillStyle = hex(pele); g.fillRect(0, 0, W, H);
+    // sombra suave dos lados e do queixo, luz na testa e no nariz
+    let gr = g.createLinearGradient(0, 0, W, 0);
+    gr.addColorStop(0.1, escuro); gr.addColorStop(0.34, hex(pele)); gr.addColorStop(0.5, claro); gr.addColorStop(0.66, hex(pele)); gr.addColorStop(0.9, escuro);
+    g.globalAlpha = 0.55; g.fillStyle = gr; g.fillRect(0, 0, W, H); g.globalAlpha = 1;
+    // cabelo: atrás, dos lados e na nuca
+    g.fillStyle = hex(cabelo);
+    g.fillRect(0, 0, W * 0.2, H * (o.mulher ? 0.8 : 0.66)); g.fillRect(W * 0.8, 0, W * 0.2, H * (o.mulher ? 0.8 : 0.66));
+    g.fillRect(0, 0, W, H * 0.24);
+    g.beginPath(); g.ellipse(W * 0.5, H * 0.27, W * 0.2, H * 0.09, 0, 0, Math.PI * 2); g.fillStyle = hex(pele); g.fill(); // testa
+    g.fillStyle = hex(cabelo);
+    [[0.225, 0.36], [0.775, 0.36]].forEach(([u, vv]) => { g.beginPath(); g.ellipse(W * u, H * vv, W * 0.04, H * 0.14, 0, 0, Math.PI * 2); g.fill(); }); // patilhas
+    const cx = W * 0.5, oy = H * (o.crianca ? 0.57 : 0.55), dx = W * (o.crianca ? 0.06 : 0.055);
+    // bochechas
+    g.globalAlpha = 0.22; g.fillStyle = '#e0605a';
+    [-1, 1].forEach((k) => { g.beginPath(); g.ellipse(cx + k * dx * 1.5, oy + H * 0.1, W * 0.03, H * 0.045, 0, 0, Math.PI * 2); g.fill(); });
+    g.globalAlpha = 1;
+    [-1, 1].forEach((k) => {
+      const x = cx + k * dx, rx = W * (o.crianca ? 0.027 : 0.023), ry = H * (o.crianca ? 0.05 : 0.038);
+      g.fillStyle = '#fbfbf8'; g.beginPath(); g.ellipse(x, oy, rx, ry, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = o.olhos || '#4a3626'; g.beginPath(); g.ellipse(x + k * 1, oy + 1, rx * 0.56, ry * 0.86, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#0c0c0c'; g.beginPath(); g.ellipse(x + k * 1, oy + 1, rx * 0.27, ry * 0.42, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#fff'; g.beginPath(); g.ellipse(x - 2, oy - 2, rx * 0.14, ry * 0.2, 0, 0, Math.PI * 2); g.fill();
+      // pálpebra e sobrancelha
+      g.strokeStyle = '#2a1c14'; g.lineWidth = o.mulher ? 3 : 2; g.beginPath(); g.ellipse(x, oy, rx, ry, 0, Math.PI * 1.08, Math.PI * 1.92); g.stroke();
+      g.strokeStyle = hex(cabelo); g.lineWidth = o.mulher ? 3 : 5; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(x - k * rx * 1.1, oy - ry * 1.9); g.quadraticCurveTo(x, oy - ry * 2.5, x + k * rx * 1.3, oy - ry * 1.75); g.stroke();
+    });
+    // nariz (sombra) e boca
+    g.strokeStyle = escuro; g.lineWidth = 3; g.beginPath(); g.moveTo(cx - 5, oy + H * 0.115); g.quadraticCurveTo(cx, oy + H * 0.135, cx + 5, oy + H * 0.115); g.stroke();
+    g.strokeStyle = o.mulher ? '#b6453f' : '#8a4a40'; g.lineWidth = o.mulher ? 5 : 4;
+    g.beginPath(); g.moveTo(cx - W * 0.03, oy + H * 0.185); g.quadraticCurveTo(cx, oy + H * 0.225, cx + W * 0.03, oy + H * 0.185); g.stroke();
+    if (o.barba) { g.globalAlpha = 0.5; g.fillStyle = hex(cabelo); g.beginPath(); g.ellipse(cx, oy + H * 0.2, W * 0.12, H * 0.16, 0, 0, Math.PI); g.fill(); g.globalAlpha = 1; }
+  });
+}
+// camisola de ciclismo: painéis laterais, faixa no peito, fecho, gola, bolsos e número nas costas
+function texturaCamisola(cor, cor2, acento, numero) {
+  return texturaDe('cam|' + cor + '|' + cor2 + '|' + acento + '|' + numero, 512, 512, (g, W, H) => {
+    const C = new THREE.Color(cor), esc = '#' + C.clone().multiplyScalar(0.62).getHexString();
+    g.fillStyle = hex(cor); g.fillRect(0, 0, W, H);
+    // u = 0,25 é o peito; u = 0,75 são as costas; u = 0 e 0,5 são os lados
+    g.fillStyle = esc; g.fillRect(0, 0, W * 0.07, H); g.fillRect(W * 0.43, 0, W * 0.14, H); g.fillRect(W * 0.93, 0, W * 0.07, H);
+    // faixas no peito e nas costas (dão a volta toda)
+    g.fillStyle = hex(cor2); g.fillRect(0, H * 0.3, W, H * 0.15);
+    g.fillStyle = hex(acento); g.fillRect(0, H * 0.455, W, H * 0.035); g.fillRect(0, H * 0.27, W, H * 0.02);
+    // losango no peito
+    g.fillStyle = hex(cor); g.beginPath(); g.moveTo(W * 0.25, H * 0.31); g.lineTo(W * 0.29, H * 0.375); g.lineTo(W * 0.25, H * 0.44); g.lineTo(W * 0.21, H * 0.375); g.closePath(); g.fill();
+    // fecho e gola
+    g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(W * 0.247, 0, W * 0.006, H * 0.7);
+    g.fillStyle = esc; g.fillRect(0, 0, W, H * 0.07);
+    // bainha com elástico e bolsos nas costas
+    g.fillStyle = '#15161a'; g.fillRect(0, H * 0.95, W, H * 0.05);
+    g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 3;
+    g.strokeRect(W * 0.62, H * 0.72, W * 0.26, H * 0.2); g.beginPath(); g.moveTo(W * 0.707, H * 0.72); g.lineTo(W * 0.707, H * 0.92); g.moveTo(W * 0.793, H * 0.72); g.lineTo(W * 0.793, H * 0.92); g.stroke();
+    // número nas costas (algarismos simétricos, para não se notar o espelho)
+    g.fillStyle = '#15161a'; g.font = '900 ' + Math.round(H * 0.13) + 'px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(String(numero), W * 0.75, H * 0.38);
+  });
+}
+
 // ---------- ciclista ----------
 export function criarCiclista(opc) {
   opc = opc || {};
   const sombras = !!opc.sombras, cores = opc.cores || {}, rico = !!opc.rico;
+  const tipo = opc.tipo || 'homem', mulher = tipo === 'mulher', crianca = tipo === 'crianca';
+  // proporções: largura dos ombros e das ancas, grossura dos membros, tamanho da cabeça e altura
+  const K = mulher ? { omb: 0.87, anca: 1.06, membro: 0.9, cab: 0.97, esc: 0.95 } : crianca ? { omb: 0.84, anca: 0.9, membro: 0.84, cab: 1.2, esc: 0.74 } : { omb: 1, anca: 1, membro: 1, cab: 1, esc: 1 };
+  const corCabelo = cores.cabelo || 0x3a2a1c;
   const mat = (cor, extra) => (opc.simples ? new THREE.MeshLambertMaterial({ color: cor })
     : new THREE.MeshStandardMaterial(Object.assign({ color: cor, roughness: 0.6, metalness: 0.05 }, extra || {})));
   const M = {
@@ -550,6 +631,7 @@ export function criarCiclista(opc) {
     luzTras: new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 0.25, 0.15) }),
   };
   const grupo = new THREE.Group();
+  grupo.scale.setScalar(K.esc);
   const bici = new THREE.Group();
   grupo.add(bici);
   const cil = new THREE.CylinderGeometry(1, 1, 1, rico ? 12 : 8);
@@ -653,38 +735,69 @@ export function criarCiclista(opc) {
   M.vento = mat(0x14161a, { roughness: 0.5 });
   function osso(geo, m, sx, sz) { const o = new THREE.Mesh(geo, m); o.castShadow = sombras; corpo.add(o); return { malha: o, sx: sx || 1, sz: sz || sx || 1 }; }
   function junta(r, m) { const o = new THREE.Mesh(G.esfera, m); o.scale.setScalar(r); o.castShadow = sombras; corpo.add(o); return o; }
+  const corCam = cores.camisola || 0xe63946, corCam2 = cores.camisola2 || 0xfafafa, corAc = cores.acento || 0xffb347;
+  M.jersey = mat(0xffffff, { roughness: 0.78 }); M.jersey.map = texturaCamisola(corCam, corCam2, corAc, opc.numero || 8);
+  M.manga = mat(corCam, { roughness: 0.78 });
+  M.punho = mat(corAc, { roughness: 0.6 });
+  M.cara = mat(0xffffff, { roughness: 0.62 }); M.cara.map = texturaCara(cores.pele || 0xe8b896, corCabelo, { mulher, crianca, barba: !!cores.barba });
+  M.cabelo = mat(corCabelo, { roughness: 0.85 });
+  M.sola = mat(0x1a1b1e, { roughness: 0.7 });
+  const mm = K.membro;
   const ossos = {
-    tronco: osso(G.tronco, M.camisola, 0.108, 0.168), pescoco: osso(G.pescoco, M.pele),
-    coxaE: osso(G.coxa, M.calcoes), coxaD: osso(G.coxa, M.calcoes),
-    pernaE: osso(G.perna, M.pele), pernaD: osso(G.perna, M.pele),
-    meiaE: osso(cil, M.meia, 0.037), meiaD: osso(cil, M.meia, 0.037),
-    bracoE: osso(G.braco, M.camisola2, 1.05), bracoD: osso(G.braco, M.camisola2, 1.05),
-    anteE: osso(G.ante, M.pele), anteD: osso(G.ante, M.pele),
+    tronco: osso(G.tronco, M.jersey, 0.108 * (mulher ? 0.94 : 1), 0.168 * K.omb), pescoco: osso(G.pescoco, M.pele, mm),
+    // a coxa e a perna são mais fundas (frente-trás) do que largas, como num músculo a sério
+    coxaE: osso(G.coxa, M.calcoes, 1.13 * mm, 0.96 * mm), coxaD: osso(G.coxa, M.calcoes, 1.13 * mm, 0.96 * mm),
+    elasE: osso(cil, M.punho, 0.058 * mm, 0.05 * mm), elasD: osso(cil, M.punho, 0.058 * mm, 0.05 * mm),
+    pernaE: osso(G.perna, M.pele, 1.12 * mm, 0.94 * mm), pernaD: osso(G.perna, M.pele, 1.12 * mm, 0.94 * mm),
+    meiaE: osso(cil, M.meia, 0.037 * mm), meiaD: osso(cil, M.meia, 0.037 * mm),
+    bracoE: osso(G.braco, M.pele, mm), bracoD: osso(G.braco, M.pele, mm),
+    mangaE: osso(G.braco, M.manga, 1.16 * mm), mangaD: osso(G.braco, M.manga, 1.16 * mm),
+    punhoE: osso(cil, M.punho, 0.052 * mm), punhoD: osso(cil, M.punho, 0.052 * mm),
+    anteE: osso(G.ante, M.pele, mm), anteD: osso(G.ante, M.pele, mm),
   };
   const juntas = {
-    anca: junta(0.13, M.calcoes), ombroE: junta(0.058, M.camisola2), ombroD: junta(0.058, M.camisola2),
-    joelhoE: junta(0.054, M.pele), joelhoD: junta(0.054, M.pele),
-    cotoveloE: junta(0.04, M.pele), cotoveloD: junta(0.04, M.pele),
+    anca: junta(0.13, M.calcoes), ombroE: junta(0.055 * mm, M.manga), ombroD: junta(0.055 * mm, M.manga),
+    joelhoE: junta(0.046 * mm, M.pele), joelhoD: junta(0.046 * mm, M.pele),
+    cotoveloE: junta(0.036 * mm, M.pele), cotoveloD: junta(0.036 * mm, M.pele),
     maoE: junta(0.04, M.preto), maoD: junta(0.04, M.preto),
-    peE: new THREE.Mesh(G.sapato, M.sapato), peD: new THREE.Mesh(G.sapato, M.sapato),
+    peE: new THREE.Group(), peD: new THREE.Group(),
   };
-  juntas.peE.castShadow = juntas.peD.castShadow = sombras;
+  [juntas.peE, juntas.peD].forEach((pe) => {
+    const sap = new THREE.Mesh(G.sapato, M.sapato); sap.castShadow = sombras;
+    const sola = new THREE.Mesh(G.sapato, M.sola); sola.scale.set(1.02, 0.3, 1.03); sola.position.y = -0.022;
+    // três fitas de aperto por cima do pé
+    [0.0, 0.05, 0.1].forEach((x, i) => { const f = new THREE.Mesh(cil, i === 2 ? M.punho : M.sola); f.scale.set(0.011, 0.085 - i * 0.012, 0.011); f.rotation.x = Math.PI / 2; f.position.set(x, 0.035 - i * 0.012, 0); sap.add(f); });
+    pe.add(sap, sola);
+    pe.scale.setScalar(crianca ? 0.9 : mulher ? 0.92 : 1);
+  });
   corpo.add(juntas.peE, juntas.peD);
-  // cabeça com capacete de estrada (com aberturas) e óculos
+  // cabeça: cara desenhada, orelhas, nariz, capacete de estrada com aberturas e fitas
   const cabeca = new THREE.Group();
-  const cranio = new THREE.Mesh(G.esfera, M.pele); cranio.scale.set(0.098, 0.118, 0.09); cranio.castShadow = sombras;
-  const nariz = new THREE.Mesh(G.esfera, M.pele); nariz.scale.set(0.02, 0.025, 0.016); nariz.position.set(0.095, -0.015, 0);
-  const capacete = new THREE.Mesh(G.meia, M.capacete); capacete.scale.set(0.15, 0.115, 0.112); capacete.position.set(-0.018, 0.012, 0); capacete.rotation.z = 0.12; capacete.castShadow = sombras;
-  const oculos = new THREE.Mesh(G.oculos, M.oculos); oculos.position.set(0.012, 0.012, 0);
-  cabeca.add(cranio, nariz, capacete, oculos);
+  cabeca.scale.setScalar(K.cab);
+  const cranio = new THREE.Mesh(G.esfera, M.cara); cranio.scale.set(0.098, 0.118, 0.09); cranio.castShadow = sombras;
+  const nariz = new THREE.Mesh(G.esfera, M.pele); nariz.scale.set(0.015, 0.021, 0.013); nariz.position.set(0.094, -0.04, 0);
+  const queixo = new THREE.Mesh(G.esfera, M.pele); queixo.scale.set(0.045, 0.03, 0.048); queixo.position.set(0.028, -0.094, 0);
+  const capacete = new THREE.Mesh(G.meia, M.capacete); capacete.scale.set(0.15, 0.115, 0.112); capacete.position.set(-0.02, 0.036, 0); capacete.rotation.z = 0.16; capacete.castShadow = sombras;
+  cabeca.add(cranio, nariz, capacete);
+  [-1, 1].forEach((k) => {
+    const orelha = new THREE.Mesh(G.esfera, M.pele); orelha.scale.set(0.02, 0.03, 0.012); orelha.position.set(-0.005, -0.012, k * 0.09); cabeca.add(orelha);
+  });
+  if (opc.oculos) { const oculos = new THREE.Mesh(G.oculos, M.oculos); oculos.position.set(0.012, 0.012, 0); cabeca.add(oculos); }
+  if (mulher || cores.rabo) { // rabo de cavalo a sair por baixo do capacete
+    const rabo = new THREE.Mesh(G.esfera, M.cabelo); rabo.scale.set(0.04, 0.13, 0.04); rabo.position.set(-0.12, -0.1, 0); rabo.rotation.z = -0.5; cabeca.add(rabo);
+    cabeca.userData.rabo = rabo;
+  }
   [-0.05, 0, 0.05].forEach((z) => {
     const ab = new THREE.Mesh(G.esfera, M.vento); ab.scale.set(0.085, 0.012, 0.014);
-    ab.position.set(-0.012, 0.118 - Math.abs(z) * 0.4, z); ab.rotation.z = 0.12; cabeca.add(ab);
+    ab.position.set(-0.012, 0.126 - Math.abs(z) * 0.4, z); ab.rotation.z = 0.12; cabeca.add(ab);
   });
-  const fita = new THREE.Mesh(cil, M.vento); fita.scale.set(0.006, 0.11, 0.006); fita.position.set(0.02, -0.06, 0.088); fita.rotation.z = 0.25; cabeca.add(fita);
-  const fita2 = fita.clone(); fita2.position.z = -0.088; cabeca.add(fita2);
+  const fita = new THREE.Mesh(cil, M.vento); fita.scale.set(0.005, 0.12, 0.005); fita.position.set(0.012, -0.055, 0.09); fita.rotation.z = 0.3; cabeca.add(fita);
+  const fita2 = fita.clone(); fita2.position.z = -0.09; cabeca.add(fita2);
   corpo.add(cabeca);
   const cabecaTudo = [cabeca, ossos.pescoco.malha, ossos.tronco.malha, juntas.ombroE, juntas.ombroD, juntas.anca];
+  const _pa = new THREE.Vector3(), _pb = new THREE.Vector3();
+  // pedaço de um membro: entre a fração f0 e a fração f1 do caminho de a para b
+  function posePedaco(o, a, b, f0, f1) { poseTubo(o, _pa.copy(a).lerp(b, f0), _pb.copy(a).lerp(b, f1)); }
 
   function ik(a, alvo, l1, l2, frente) {
     const d = new THREE.Vector3().subVectors(alvo, a);
@@ -710,12 +823,13 @@ export function criarCiclista(opc) {
     const anca = v(-0.2 + 0.24 * b + 0.04 * en, 0.93 + 0.17 * b - 0.02 * en, Math.sin(pedal) * 0.05 * b);
     const ombro = v(0.24 + 0.17 * b + 0.09 * en, 1.36 + 0.06 * b - 0.16 * en, Math.sin(pedal) * 0.03 * b);
     ombro.y += Math.sin(pedal * 2) * 0.006;
-    juntas.anca.position.set(anca.x - 0.01, anca.y - 0.01, anca.z); juntas.anca.scale.set(0.125, 0.105, 0.165);
+    juntas.anca.position.set(anca.x - 0.01, anca.y - 0.01, anca.z); juntas.anca.scale.set(0.125, 0.105, 0.165 * K.anca);
     poseTubo(ossos.tronco, v(anca.x - 0.02, anca.y - 0.04, anca.z), v(ombro.x + 0.03, ombro.y + 0.02, ombro.z));
     const cab = v(ombro.x + 0.13, ombro.y + 0.13 - 0.03 * en, ombro.z);
     poseTubo(ossos.pescoco, v(ombro.x + 0.02, ombro.y + 0.01, ombro.z), cab);
     cabeca.position.set(cab.x + 0.02, cab.y + 0.045, cab.z);
     cabeca.rotation.z = -0.22 + 0.12 * en + 0.1 * b;
+    if (cabeca.userData.rabo) cabeca.userData.rabo.rotation.z = -0.5 + Math.sin(pedal * 2) * 0.08;
     olhos.copy(cabeca.position);
     [['E', 0.09, 0], ['D', -0.09, Math.PI]].forEach(([lado, z, fase]) => {
       const a = pedal + fase;
@@ -723,26 +837,29 @@ export function criarCiclista(opc) {
       const pedalP = v(pedaleiro.x + Math.cos(-a) * braco, pedaleiro.y + Math.sin(-a) * braco, z * 1.05);
       const inclPe = -0.28 - Math.sin(a + 0.6) * 0.22;
       const torn = v(pedalP.x - 0.075 * Math.cos(inclPe) - 0.06 * Math.sin(-inclPe), pedalP.y + 0.075 - 0.075 * Math.sin(inclPe) * -1 * 0.5, pedalP.z);
-      const quadril = v(anca.x, anca.y - 0.02, z);
+      const quadril = v(anca.x, anca.y - 0.02, z * K.anca);
       const joelho = ik(quadril, torn, 0.45, 0.45, true);
       joelho.z = z * (1.0 + 0.25 * Math.max(0, Math.sin(-a)));
       poseTubo(ossos['coxa' + lado], quadril, joelho);
       poseTubo(ossos['perna' + lado], joelho, torn);
-      poseTubo(ossos['meia' + lado], v(torn.x + (joelho.x - torn.x) * 0.2, torn.y + (joelho.y - torn.y) * 0.2, torn.z + (joelho.z - torn.z) * 0.2), torn);
+      posePedaco(ossos['meia' + lado], torn, joelho, 0, 0.22);
+      posePedaco(ossos['elas' + lado], quadril, joelho, 0.8, 0.84);
       juntas['joelho' + lado].position.copy(joelho);
       const pe = juntas['pe' + lado];
       pe.position.set(torn.x + 0.01, torn.y - 0.045, torn.z); pe.rotation.z = inclPe;
     });
     [['E', 0.19], ['D', -0.19]].forEach(([lado, z]) => {
       const mao = v(0.575 - 0.015 * en, 0.845 - 0.09 * en, z);
-      const sh = v(ombro.x + 0.01, ombro.y - 0.035, ombro.z + z * 0.86);
+      const sh = v(ombro.x + 0.01, ombro.y - 0.035, ombro.z + z * 0.86 * K.omb);
       const cot = ik(sh, mao, 0.3, 0.29, false);
       cot.z = z * (1.05 + 0.12 * en);
       poseTubo(ossos['braco' + lado], sh, cot);
+      posePedaco(ossos['manga' + lado], sh, cot, -0.04, 0.6);
+      posePedaco(ossos['punho' + lado], sh, cot, 0.57, 0.62);
       poseTubo(ossos['ante' + lado], cot, mao);
       juntas['ombro' + lado].position.copy(sh);
       juntas['cotovelo' + lado].position.copy(cot);
-      const m = juntas['mao' + lado]; m.position.copy(mao); m.scale.set(0.046, 0.036, 0.04);
+      const m = juntas['mao' + lado]; m.position.copy(mao); m.scale.set(0.05, 0.036, 0.04);
     });
   }
   animar({ angPedal: 0 }, 1);
@@ -779,8 +896,10 @@ export function criarPeao(cores) {
   tronco.add(tr);
   const pesc = malha(G.pescoco, M.pele, 1, 0.12, 1); pesc.position.y = 0.57; tronco.add(pesc);
   const cabeca = new THREE.Group(); cabeca.position.y = 0.73; tronco.add(cabeca);
-  cabeca.add(malha(G.esfera, M.pele, 0.097, 0.118, 0.09));
-  const nariz = malha(G.esfera, M.pele, 0.02, 0.024, 0.016); nariz.position.set(0.093, -0.012, 0); cabeca.add(nariz);
+  const mCara = new THREE.MeshLambertMaterial({ color: 0xffffff, map: texturaCara(cores.pele, cores.cabelo, { mulher }) });
+  cabeca.add(malha(G.esfera, mCara, 0.097, 0.118, 0.09));
+  [-1, 1].forEach((k) => { const o = malha(G.esfera, M.pele, 0.02, 0.03, 0.012); o.position.set(-0.005, -0.012, k * 0.089); cabeca.add(o); });
+  const nariz = malha(G.esfera, M.pele, 0.02, 0.024, 0.016); nariz.position.set(0.092, -0.04, 0); cabeca.add(nariz);
   if (bone) {
     const b = malha(G.meia, M.camisola, 0.104, 0.1, 0.098); b.position.y = 0.03; cabeca.add(b);
     const pala = malha(G.esfera, M.camisola, 0.07, 0.008, 0.07); pala.position.set(0.1, 0.045, 0); cabeca.add(pala);

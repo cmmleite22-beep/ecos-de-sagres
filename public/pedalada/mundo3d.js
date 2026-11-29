@@ -124,9 +124,18 @@ function criarMundo(canvas, opcoes) {
   if (riscos) cena.add(riscos.linhas);
   const rasto = FX.criarRasto();
 
-  const ciclista = criarCiclista({ sombras: !leve, rico: !leve, simples: leve });
+  let ciclista = criarCiclista({ sombras: !leve, rico: !leve, simples: leve });
   ciclista.grupo.add(rasto.grupo);
   cena.add(ciclista.grupo);
+  // troca o ciclista (homem, mulher ou criança, com as cores escolhidas no perfil)
+  function definirCiclista(o) {
+    o = o || {};
+    cena.remove(ciclista.grupo);
+    ciclista = criarCiclista({ sombras: !leve, rico: !leve, simples: leve, tipo: o.tipo, cores: { camisola: o.camisola, pele: o.pele, cabelo: o.cabelo, quadro: o.quadro } });
+    ciclista.grupo.add(rasto.grupo);
+    cena.add(ciclista.grupo);
+    modoAnt = '';
+  }
 
   // bots: ciclistas na estrada (nos dois sentidos) e peões a caminhar ou a correr no passeio
   const rBot = aleatorio(4242);
@@ -886,7 +895,7 @@ function criarMundo(canvas, opcoes) {
   }
 
   return {
-    definirCircuito, atualizar, redimensionar, renderer, camaras: CAMARAS, nomesCamaras: NOMES_CAMARAS,
+    definirCircuito, definirCiclista, atualizar, redimensionar, renderer, camaras: CAMARAS, nomesCamaras: NOMES_CAMARAS,
     estado: () => ({ qualidade, bloom: !!(composer && usarBloom), trocos: trocos.size, desenhos: renderer.info.render.calls, triangulos: renderer.info.render.triangles }),
   };
 }

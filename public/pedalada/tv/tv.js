@@ -15,12 +15,14 @@
     return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(ss).padStart(2, '0');
   }
 
+  var ciclista = null, ciclistaPosto = '';
   function receber(m) {
     if (typeof m === 'string') { try { m = JSON.parse(m); } catch (e) { return; } }
     if (!m || !m.t) return;
     ultimaMsg = performance.now();
     if (m.t === 'circuito') {
       perfil = C.construir(m.info);
+      ciclista = m.ciclista || null;
       if (m.inclinacoes) {
         for (var i = 0; i < m.inclinacoes.length && i < perfil.inclinacoes.length; i++) perfil.inclinacoes[i] = m.inclinacoes[i];
         for (i = 0; i < perfil.inclinacoes.length; i++) perfil.altitudes[i + 1] = perfil.altitudes[i] + (perfil.inclinacoes[i] / 100) * perfil.passo;
@@ -85,6 +87,7 @@
       if (!mundo && P.Mundo3D) {
         try { mundo = P.Mundo3D.criarMundo($('cena'), { leve: leve, qualidade: new URLSearchParams(location.search).get('qualidade') || (leve ? null : 'media') }); mundo.definirCircuito(perfil); } catch (e) { console.warn(e); }
       }
+      if (mundo && ciclista && mundo.definirCiclista && JSON.stringify(ciclista) !== ciclistaPosto) { ciclistaPosto = JSON.stringify(ciclista); mundo.definirCiclista(ciclista); }
       if (mundo) mundo.atualizar({ distancia: d, angPedal: angPedal, fisica: fisica, camaraTv: true, camara: est ? est.cam || 0 : 0 }, dt);
       if (P.Som && est) P.Som.atualizar({ v: est.pausa ? 0 : est.v, cad: est.cad, pausa: est.pausa, mudanca: est.mud ? { prato: est.mud, carreto: 0 } : null, altitude: C.altitudeEm(perfil, d) });
       Cena.desenharPerfil($('perfil'), perfil, d);

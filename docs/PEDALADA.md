@@ -53,3 +53,6 @@ por isso para atualizar é preciso desinstalar a versão anterior.
 - As pedaladas podem ser apagadas uma a uma (na janela das voltas) ou todas, sempre com um segundo toque.
 - Perfis de ciclista, sem password: cada um tem o seu histórico, peso, dificuldade e perfil de potência
   (chaves `pedalada.p.<id>.*`; o primeiro perfil usa as chaves antigas).
+- Ciclista configurável por perfil (`ciclista`: tipo homem/mulher/criança, cores da camisola, pele e cabelo);
+  `mundo.definirCiclista()` recria o modelo, e a TV recebe-o na mensagem `circuito`.
+- A procura Bluetooth só lista dispositivos FTMS ou com nome de bicicleta/rolo; «Mostrar tudo» tira o filtro.

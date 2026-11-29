@@ -255,3 +255,16 @@ input[type=range] { width: 100%; accent-color: var(--ouro2); height: 28px; }
 .campo { width: 100%; box-sizing: border-box; padding: 13px 14px; border-radius: 14px; border: 1px solid var(--linha); background: rgba(8, 12, 20, .6); color: var(--texto); font-size: 17px; outline: none; margin-top: 6px; }
 .campo:focus { border-color: var(--ouro); }
 .lista-perfis + .ajuda { margin-top: 12px; }
+
+/* aspeto do ciclista */
+.ciclista-opcoes { margin-top: 14px; display: grid; gap: 10px; }
+.linha-opcao { display: flex; align-items: center; gap: 12px; }
+.linha-opcao > span { width: 68px; flex: none; font-size: 12px; color: var(--suave); text-transform: uppercase; letter-spacing: .8px; }
+.segmentos { display: flex; border: 1px solid var(--linha2); border-radius: 12px; overflow: hidden; }
+.segmento { background: none; border: 0; color: var(--suave); padding: 8px 14px; font-weight: 650; font-size: 13px; }
+.segmento + .segmento { border-left: 1px solid var(--linha2); }
+.segmento.ativo { background: linear-gradient(180deg, var(--ouro), var(--ouro2)); color: #1c1206; }
+.amostras { display: flex; gap: 8px; flex-wrap: wrap; }
+.amostra { width: 28px; height: 28px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .18); padding: 0; transition: transform .15s; }
+.amostra.ativo { border-color: var(--ouro); box-shadow: 0 0 0 2px rgba(255, 196, 107, .35), 0 0 14px rgba(255, 150, 70, .45); transform: scale(1.12); }
+.ciclista-opcoes + .ajuda { margin-top: 12px; }
