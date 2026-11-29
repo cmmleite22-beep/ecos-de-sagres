@@ -52,10 +52,12 @@ const tipos = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 const srv = createServer(async (req, res) => {
   try {
     const p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
-    const ficheiro = p.startsWith('/vendor/') ? join(raiz, '..', 'node_modules', 'three', 'build', p.slice(8))
+    const ficheiro = p.startsWith('/vendor/addons/') ? join(raiz, '..', 'node_modules', 'three', 'examples', 'jsm', p.slice(15))
+      : p.startsWith('/vendor/') ? join(raiz, '..', 'node_modules', 'three', 'build', p.slice(8))
       : join(raiz, p.endsWith('/') ? p + 'index.html' : p);
+    const dados = await readFile(ficheiro);
     res.writeHead(200, { 'content-type': tipos[extname(ficheiro)] || 'application/octet-stream' });
-    res.end(await readFile(ficheiro));
+    res.end(dados);
   } catch { res.writeHead(404); res.end(); }
 }).listen(0);
 const url = `http://127.0.0.1:${srv.address().port}/pedalada/`;
@@ -64,7 +66,8 @@ const erros = [];
 async function pagina(opcoes, query = '') {
   const pg = await browser.newPage(opcoes);
   pg.on('pageerror', (e) => erros.push(e.message));
-  pg.on('console', (m) => { if (m.type() === 'error') erros.push(m.text()); });
+  // falhas de rede para fora (ex.: SDK do Cast em gstatic) não contam; um 404 local continua a contar
+  pg.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource: net::ERR_/.test(m.text())) erros.push(m.text()); });
   await pg.goto(url + query);
   return pg;
 }
@@ -88,8 +91,8 @@ assert.equal(r.registo[0], '00'); assert.equal(r.registo[1], '07');
 assert.ok(r.registo.some((x) => x.startsWith('11')), 'enviou simulação');
 assert.ok(Math.abs(r.simInc - r.inc * 0.5) < 0.8, 'a resistência acompanha a subida (dificuldade 50 %)');
 if (capturas) await pg.screenshot({ path: join(capturas, 'telemovel-subida.png') });
-await pg.waitForFunction(() => window.Pedalada.estado.volta.inclinacao < -1.8, null, { timeout: 90000 });
-await pg.waitForTimeout(800);
+// espera que a descida chegue à bicicleta (os comandos são espaçados e o 3D sem placa gráfica é lento)
+await pg.waitForFunction(() => window.Pedalada.estado.volta.inclinacao < -1.8 && window.Pedalada.estado.demo.inclinacao < 0, null, { timeout: 90000 });
 r = await pg.evaluate(() => ({ inc: window.Pedalada.estado.volta.inclinacao, simInc: window.Pedalada.estado.demo.inclinacao }));
 console.log(`  a descer ${r.inc.toFixed(1)} %: bicicleta recebeu ${r.simInc} %`);
 assert.ok(r.simInc < 0 && r.simInc > r.inc, 'a descer a resistência baixa (mas menos do que a estrada)');
@@ -109,7 +112,7 @@ assert.ok(await pg.isVisible('#historico'));
 console.log('✓ 3 voltas com simulação de inclinação e volta extra');
 
 // 2b. bicicleta só com nível de resistência (sem simulação), telemóvel deitado, Covilhã à Torre
-pg = await pagina({ viewport: { width: 915, height: 412 }, deviceScaleFactor: 2 }, '?rapido=20&demo=nivel');
+pg = await pagina({ viewport: { width: 915, height: 412 }, deviceScaleFactor: 2 }, '?rapido=20&demo=nivel&leve=1');
 await pg.click('#bt-demo');
 await pg.waitForFunction(() => window.Pedalada.estado.bicicleta && window.Pedalada.estado.bicicleta.modo === 'resistencia');
 await pg.click('.circuito[data-id="torre"]');
@@ -132,6 +135,33 @@ await pg.waitForFunction(() => window.Pedalada.estado.demo.inclinacao >= 3.9, nu
 await pg.click('#bt-terminar');
 await pg.waitForSelector('#ecra-fim.ativo');
 console.log('✓ treino livre');
+
+// 2d. app Android: o botão TV abre uma lista na página (sem janelas nativas) e liga à TV escolhida
+pg = await browser.newPage({ viewport: { width: 412, height: 915 } });
+pg.on('pageerror', (e) => erros.push(e.message));
+await pg.addInitScript(() => {
+  const chamadas = (window.__chamadas = []);
+  window.BikeNative = {
+    castDisponivel: () => true,
+    procurarTvs: () => { chamadas.push('procurar'); setTimeout(() => window.Pedalada.nativo(JSON.stringify({ t: 'tvs', lista: [{ id: 'r1', nome: 'TV da sala' }] })), 50); },
+    pararProcuraTvs: () => chamadas.push('parar'),
+    escolherTvId: (id) => { chamadas.push('escolher:' + id); setTimeout(() => window.Pedalada.nativo(JSON.stringify({ t: 'tv', estado: 'ligada', nome: 'TV da sala' })), 50); },
+    desligarTv: () => chamadas.push('desligar'),
+    enviarTv: () => {},
+    ultimoErro: () => 'java.lang.IllegalStateException: teste\n\tat x',
+  };
+});
+await pg.goto(url);
+await pg.waitForFunction(() => /fechou da última vez/.test(document.getElementById('mensagem').textContent));
+await pg.click('#bt-tv');
+await pg.waitForSelector('#lista-tvs button');
+assert.equal(await pg.textContent('#lista-tvs b'), 'TV da sala');
+await pg.click('#lista-tvs button');
+await pg.waitForFunction(() => /A mostrar na TV da sala/.test(document.getElementById('mensagem').textContent));
+assert.ok(await pg.isHidden('#janela-tv'));
+await pg.click('#bt-tv');
+assert.deepEqual(await pg.evaluate(() => window.__chamadas), ['procurar', 'escolher:r1', 'desligar']);
+console.log('✓ escolher TV na app Android');
 
 await browser.close();
 srv.close();
