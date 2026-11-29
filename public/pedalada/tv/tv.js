@@ -1,0 +1,106 @@
+// Ecrã da TV (receiver Chromecast): recebe do telemóvel o circuito e o estado da volta e desenha
+// o mundo 3D em ecrã inteiro. Entre mensagens (4 por segundo) a posição é extrapolada pela velocidade.
+(function (P) {
+  'use strict';
+  var C = P.Circuitos, Cena = P.Cena;
+  var $ = function (id) { return document.getElementById(id); };
+  var leve = /CrKey/i.test(navigator.userAgent) || new URLSearchParams(location.search).get('leve') === '1';
+  var perfil = null, est = null, d = 0, angPedal = 0, mundo = null, ultimo = performance.now(), ultimaMsg = 0;
+  var fisica = { angRoda: 0, dePe: false, encolhido: false, inclinacaoLateral: 0 };
+
+  function num(v, c) { return v.toFixed(c).replace('.', ','); }
+  function tempoTxt(s) {
+    s = Math.floor(s);
+    var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), ss = s % 60;
+    return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(ss).padStart(2, '0');
+  }
+
+  function receber(m) {
+    if (typeof m === 'string') { try { m = JSON.parse(m); } catch (e) { return; } }
+    if (!m || !m.t) return;
+    ultimaMsg = performance.now();
+    if (m.t === 'circuito') {
+      perfil = C.construir(m.info);
+      if (m.inclinacoes) {
+        for (var i = 0; i < m.inclinacoes.length && i < perfil.inclinacoes.length; i++) perfil.inclinacoes[i] = m.inclinacoes[i];
+        for (i = 0; i < perfil.inclinacoes.length; i++) perfil.altitudes[i + 1] = perfil.altitudes[i] + (perfil.inclinacoes[i] / 100) * perfil.passo;
+      }
+      C.trajeto(perfil);
+      d = 0; est = null;
+      $('nome').textContent = m.info.nome;
+      $('local').textContent = m.info.local;
+      $('dist-total').textContent = m.info.livre ? '' : 'de ' + num(perfil.distancia / 1000, 1);
+      $('fim').classList.add('oculto');
+      document.body.classList.remove('espera');
+      if (mundo) mundo.definirCircuito(perfil);
+    } else if (m.t === 'estado' && perfil) {
+      est = m;
+      // corrige a posição sem saltos (exceto se estiver muito longe)
+      if (Math.abs(m.d - d) > 40) d = m.d;
+      fisica.dePe = m.pe; fisica.encolhido = m.enc; fisica.inclinacaoLateral = m.lat || 0;
+    } else if (m.t === 'livre' && perfil) {
+      C.aplicarInclinacaoLivre(perfil, m.distancia, m.alvo);
+    } else if (m.t === 'fim') {
+      $('fim-titulo').textContent = m.chegou ? 'Circuito terminado!' : 'Volta guardada';
+      $('f-dist').textContent = num(m.distancia / 1000, 2) + ' km';
+      $('f-tempo').textContent = tempoTxt(m.tempo);
+      $('f-subida').textContent = Math.round(m.subida) + ' m';
+      $('f-pot').textContent = Math.round(m.potencia) + ' W';
+      $('fim').classList.remove('oculto');
+    } else if (m.t === 'inicio' || m.t === 'saiu') {
+      perfil = null; est = null;
+      document.body.classList.add('espera');
+      $('fim').classList.add('oculto');
+      $('espera-texto').textContent = m.t === 'saiu' ? 'O telemóvel desligou-se. Volta a ligar a TV na app.' : 'Escolhe um circuito no telemóvel para começar.';
+    }
+  }
+  // fila do receiver Cast e entrada para testes
+  window.__tvQ.forEach(receber);
+  window.__tvQ = [];
+  window.__tvSink = receber;
+  P.receberTv = receber;
+
+  function ciclo(agora) {
+    var dt = Math.min(0.1, (agora - ultimo) / 1000);
+    ultimo = agora;
+    if (perfil && est) {
+      var v = est.pausa ? 0 : est.v;
+      d += v * dt;
+      d += (est.d + v * ((agora - ultimaMsg) / 1000) - d) * Math.min(1, dt * 2);
+      angPedal += (est.cad / 60) * Math.PI * 2 * dt;
+      fisica.angRoda += (v / 0.335) * dt;
+      atualizarHud();
+    }
+    if (perfil) {
+      if (!mundo && P.Mundo3D) {
+        try { mundo = P.Mundo3D.criarMundo($('cena'), { leve: leve }); mundo.definirCircuito(perfil); } catch (e) { console.warn(e); }
+      }
+      if (mundo) mundo.atualizar({ distancia: d, angPedal: angPedal, fisica: fisica, camaraTv: true }, dt);
+      Cena.desenharPerfil($('perfil'), perfil, d);
+    }
+    requestAnimationFrame(ciclo);
+  }
+  function atualizarHud() {
+    var g = est.inc;
+    var el = $('inclinacao');
+    el.textContent = (g > 0.05 ? '+' : '') + num(g, 1) + ' %';
+    el.style.background = C.corInclinacao(g);
+    $('vel').textContent = num(est.v * 3.6, 1);
+    $('cad').textContent = est.cad;
+    $('pot').textContent = est.pot;
+    $('dist').textContent = num(d / 1000, 2);
+    $('subida').textContent = est.subida;
+    $('tempo').textContent = tempoTxt(est.tempo);
+    if (perfil.circular) {
+      var volta = Math.floor(d / perfil.volta) + 1;
+      $('local').textContent = (volta <= perfil.voltas ? 'Volta ' + volta + ' de ' + perfil.voltas : 'Volta ' + volta + ' (extra)') + ' · ' + perfil.info.local;
+    }
+    $('fc').textContent = est.fc || '–';
+    $('caixa-fc').style.opacity = est.fc ? 1 : 0.4;
+    $('mud').textContent = est.mud || '–';
+    var aviso = est.pausa ? 'Em pausa' : est.nivel ? 'Põe a bicicleta no nível ' + est.nivel : '';
+    $('aviso').textContent = aviso;
+    $('aviso').classList.toggle('oculto', !aviso);
+  }
+  requestAnimationFrame(ciclo);
+})(window.Pedalada);

@@ -1,0 +1,139 @@
+// Testes da app Pedalada: protocolo FTMS (sem browser) e uma volta completa com a bicicleta simulada.
+// Uso: node tests/pedalada-e2e.mjs [pasta-capturas]
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { join, extname, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import vm from 'node:vm';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+const { chromium } = createRequire(import.meta.url)('playwright');
+
+const raiz = join(dirname(fileURLToPath(import.meta.url)), '..', 'public');
+const capturas = process.argv[2];
+
+// ---------- 1. protocolo ----------
+const ctx = { globalThis: {} };
+ctx.globalThis = ctx;
+vm.createContext(ctx);
+for (const f of ['ftms.js', 'circuitos.js']) vm.runInContext(await readFile(join(raiz, 'pedalada', f), 'utf8'), ctx);
+const { FTMS, Circuitos } = ctx.Pedalada;
+const h = FTMS.bytesParaHex;
+// pacote real típico: flags 0x0244 = velocidade + cadência + potência + pulsação? (aqui: vel, cad, pot)
+let d = FTMS.lerDadosBicicleta(FTMS.hexParaBytes('4400' + 'b80b' + 'a000' + '9600'));
+assert.equal(d.velocidade, 30); assert.equal(d.cadencia, 80); assert.equal(d.potencia, 150);
+d = FTMS.lerDadosBicicleta(FTMS.montarDadosBicicleta({ velocidade: 25.5, cadencia: 90, distancia: 1234, resistencia: 8, potencia: 200, pulsacao: 130 }));
+assert.deepEqual([d.velocidade, d.cadencia, d.distancia, d.resistencia, d.potencia, d.pulsacao], [25.5, 90, 1234, 8, 200, 130]);
+assert.equal(h(FTMS.cmd.simulacao(5)), '110000f401283' + '3');
+assert.equal(h(FTMS.cmd.simulacao(-2.5)), '11000006ff2833');
+assert.equal(h(FTMS.cmd.resistencia(120)), '0478');
+assert.equal(h(FTMS.cmd.resistencia(300)), '042c01');
+const f = FTMS.lerFuncionalidades(FTMS.hexParaBytes('82400000' + '04200000'));
+assert.ok(f.cadencia && f.potenciaLida && f.alvoResistencia && f.simulacao);
+assert.deepEqual(JSON.parse(JSON.stringify(FTMS.lerGamaResistencia(FTMS.hexParaBytes('0a0040010a00')))), { min: 10, max: 320, passo: 10 });
+assert.equal(FTMS.resistenciaDaFracao({ min: 10, max: 320, passo: 10 }, 0.5), 170);
+assert.ok(FTMS.lerResposta(FTMS.hexParaBytes('801101')).ok);
+// física: 200 W no plano ≈ 33 km/h; a 8 % bem mais devagar; a descer sem pedalar anda
+const v0 = Circuitos.velocidadeDaPotencia(200, 0, 85) * 3.6, v8 = Circuitos.velocidadeDaPotencia(200, 8, 85) * 3.6;
+assert.ok(v0 > 30 && v0 < 38, 'plano ' + v0); assert.ok(v8 > 9 && v8 < 14, 'subida ' + v8);
+assert.ok(Circuitos.velocidadeDaPotencia(0, -6, 85) * 3.6 > 30);
+assert.equal(Circuitos.lista.length, 10);
+for (const c of Circuitos.lista) {
+  const p = Circuitos.construir(c);
+  const t = Circuitos.trajeto(p), n = t.x.length - 1;
+  assert.ok(p.distancia >= 10000 && p.distancia <= 60000, c.id + ' entre 10 e 60 km');
+  assert.ok(Math.abs(p.altitudes[n] - p.altitudes[0]) < 0.5 && Math.hypot(t.x[n], t.z[n]) < 1, c.id + ' é circular');
+  console.log(`  ${c.nome}: ${(p.distancia / 1000).toFixed(1)} km (${p.voltas} × ${(p.volta / 1000).toFixed(1)}), +${Math.round(p.subida)} m, máx ${p.inclinacaoMax.toFixed(1)} %, ${Math.round(p.altMin)}–${Math.round(p.altMax)} m`);
+}
+console.log('✓ protocolo FTMS e física');
+
+// ---------- 2. app no browser ----------
+const tipos = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
+const srv = createServer(async (req, res) => {
+  try {
+    const p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    const ficheiro = p.startsWith('/vendor/') ? join(raiz, '..', 'node_modules', 'three', 'build', p.slice(8))
+      : join(raiz, p.endsWith('/') ? p + 'index.html' : p);
+    res.writeHead(200, { 'content-type': tipos[extname(ficheiro)] || 'application/octet-stream' });
+    res.end(await readFile(ficheiro));
+  } catch { res.writeHead(404); res.end(); }
+}).listen(0);
+const url = `http://127.0.0.1:${srv.address().port}/pedalada/`;
+const browser = await chromium.launch();
+const erros = [];
+async function pagina(opcoes, query = '') {
+  const pg = await browser.newPage(opcoes);
+  pg.on('pageerror', (e) => erros.push(e.message));
+  pg.on('console', (m) => { if (m.type() === 'error') erros.push(m.text()); });
+  await pg.goto(url + query);
+  return pg;
+}
+
+// 2a. 3 voltas às Rampas curtas com simulação de inclinação, telemóvel ao alto; depois da meta continua
+let pg = await pagina({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 2 }, '?rapido=30');
+if (capturas) await pg.screenshot({ path: join(capturas, 'telemovel-inicio.png'), fullPage: true });
+const nCircuitos = await pg.$$eval('.circuito', (l) => l.length);
+assert.equal(nCircuitos, 12, '10 circuitos + surpresa + livre');
+await pg.click('#bt-demo');
+await pg.waitForFunction(() => window.Pedalada.estado.bicicleta && window.Pedalada.estado.bicicleta.modo === 'simulacao');
+await pg.click('.circuito[data-id="intervalos"]');
+await pg.waitForFunction(() => window.Pedalada.estado.volta.inclinacao > 6, null, { timeout: 60000 });
+await pg.waitForTimeout(1500);
+let r = await pg.evaluate(() => {
+  const P = window.Pedalada, v = P.estado.volta;
+  return { inc: v.inclinacao, simInc: P.estado.demo.inclinacao, registo: P.estado.demo.registo, vel: v.velocidade * 3.6 };
+});
+console.log(`  a ${r.inc.toFixed(1)} %: bicicleta recebeu ${r.simInc} %, velocidade ${r.vel.toFixed(1)} km/h, ${r.registo.length} comandos`);
+assert.equal(r.registo[0], '00'); assert.equal(r.registo[1], '07');
+assert.ok(r.registo.some((x) => x.startsWith('11')), 'enviou simulação');
+assert.ok(Math.abs(r.simInc - r.inc * 0.5) < 0.8, 'a resistência acompanha a subida (dificuldade 50 %)');
+if (capturas) await pg.screenshot({ path: join(capturas, 'telemovel-subida.png') });
+await pg.waitForFunction(() => window.Pedalada.estado.volta.inclinacao < -1.8, null, { timeout: 90000 });
+await pg.waitForTimeout(800);
+r = await pg.evaluate(() => ({ inc: window.Pedalada.estado.volta.inclinacao, simInc: window.Pedalada.estado.demo.inclinacao }));
+console.log(`  a descer ${r.inc.toFixed(1)} %: bicicleta recebeu ${r.simInc} %`);
+assert.ok(r.simInc < 0 && r.simInc > r.inc, 'a descer a resistência baixa (mas menos do que a estrada)');
+await pg.waitForFunction(() => window.Pedalada.estado.volta.completo, null, { timeout: 240000 });
+await pg.waitForFunction(() => window.Pedalada.estado.volta.distancia > 12300, null, { timeout: 60000 });
+const local = await pg.textContent('#p-local');
+console.log('  depois da meta:', local);
+assert.match(local, /Volta 4 \(extra\)/);
+await pg.click('#bt-terminar');
+await pg.waitForSelector('#ecra-fim.ativo');
+assert.equal(await pg.textContent('#f-titulo'), 'Circuito terminado!');
+const resumo = await pg.textContent('.resumo');
+console.log('  fim:', resumo.replace(/\s+/g, ' ').trim());
+if (capturas) await pg.screenshot({ path: join(capturas, 'telemovel-fim.png') });
+await pg.click('#bt-voltar');
+assert.ok(await pg.isVisible('#historico'));
+console.log('✓ 3 voltas com simulação de inclinação e volta extra');
+
+// 2b. bicicleta só com nível de resistência (sem simulação), telemóvel deitado, Covilhã à Torre
+pg = await pagina({ viewport: { width: 915, height: 412 }, deviceScaleFactor: 2 }, '?rapido=20&demo=nivel');
+await pg.click('#bt-demo');
+await pg.waitForFunction(() => window.Pedalada.estado.bicicleta && window.Pedalada.estado.bicicleta.modo === 'resistencia');
+await pg.click('.circuito[data-id="torre"]');
+await pg.waitForFunction(() => window.Pedalada.estado.volta.inclinacao > 6.5, null, { timeout: 90000 });
+await pg.waitForTimeout(1000);
+r = await pg.evaluate(() => ({ inc: window.Pedalada.estado.volta.inclinacao, nivel: window.Pedalada.estado.demo.nivel, registo: window.Pedalada.estado.demo.registo }));
+console.log(`  a ${r.inc.toFixed(1)} %: nível de resistência ${r.nivel / 10} de 32`);
+assert.ok(r.registo.some((x) => x.startsWith('04')), 'enviou nível de resistência');
+assert.ok(r.nivel > 120, 'subida = resistência alta');
+if (capturas) await pg.screenshot({ path: join(capturas, 'deitado-torre.png') });
+console.log('✓ modo nível de resistência');
+
+// 2c. treino livre: os botões + e − mudam a resistência
+pg = await pagina({ viewport: { width: 412, height: 915 } }, '?rapido=5');
+await pg.click('#bt-demo');
+await pg.waitForFunction(() => window.Pedalada.estado.bicicleta && window.Pedalada.estado.bicicleta.modo === 'simulacao');
+await pg.click('.circuito[data-id="livre"]');
+for (let i = 0; i < 8; i++) await pg.click('#bt-mais');
+await pg.waitForFunction(() => window.Pedalada.estado.demo.inclinacao >= 3.9, null, { timeout: 20000 });
+await pg.click('#bt-terminar');
+await pg.waitForSelector('#ecra-fim.ativo');
+console.log('✓ treino livre');
+
+await browser.close();
+srv.close();
+if (erros.length) { console.error('Erros na página:', erros); process.exit(1); }
+console.log('Todos os testes passaram.');

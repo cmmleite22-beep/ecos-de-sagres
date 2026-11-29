@@ -1,0 +1,86 @@
+# Compila a app Android Pedalada (circuitos para bicicleta estática) e publica o APK numa release.
+name: App Android Pedalada
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'android-pedalada/**'
+      - 'public/pedalada/**'
+      - '.github/workflows/android-pedalada.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Three.js (mundo 3D)
+        run: npm ci
+
+      - name: Testes da Pedalada (protocolo da bicicleta e uma volta simulada)
+        run: node tests/pedalada-e2e.mjs
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+
+      - name: Chave de assinatura
+        env:
+          KEYSTORE_B64: ${{ secrets.PEDALADA_KEYSTORE_B64 }}
+          KEYSTORE_PASS: ${{ secrets.PEDALADA_KEYSTORE_PASS }}
+        run: |
+          set -e
+          if [ -n "$KEYSTORE_B64" ]; then
+            printf '%s' "$KEYSTORE_B64" | tr -d ' \t\r\n' | base64 -d > /tmp/pedalada.keystore
+            echo "KEYSTORE_PASS=${KEYSTORE_PASS:-android}" >> "$GITHUB_ENV"
+            echo "KEY_PASS=${KEYSTORE_PASS:-android}" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Sem o segredo PEDALADA_KEYSTORE_B64: chave temporária (para atualizar a app é preciso desinstalar a anterior)."
+            keytool -genkeypair -keystore /tmp/pedalada.keystore -storepass android -keypass android \
+              -alias pedalada -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Pedalada,O=Pedalada,C=PT"
+            echo "KEYSTORE_PASS=android" >> "$GITHUB_ENV"
+            echo "KEY_PASS=android" >> "$GITHUB_ENV"
+          fi
+          echo "KEYSTORE_PATH=/tmp/pedalada.keystore" >> "$GITHUB_ENV"
+          echo "KEY_ALIAS=pedalada" >> "$GITHUB_ENV"
+
+      - name: Compilar APK
+        run: |
+          set -e
+          cd android-pedalada
+          gradle --no-daemon assembleRelease -PversionCode="$GITHUB_RUN_NUMBER" -PversionName="1.0.$GITHUB_RUN_NUMBER"
+          mkdir -p /tmp/out
+          cp app/build/outputs/apk/release/app-release.apk /tmp/out/pedalada.apk
+          ls -la /tmp/out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pedalada-android
+          path: /tmp/out/*
+
+      - name: Publicar release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          RAMO="${GITHUB_REF_NAME//\//-}"
+          TAG="pedalada-$RAMO"
+          [ "$GITHUB_REF_NAME" = "main" ] && TAG="pedalada"
+          gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "$TAG" /tmp/out/pedalada.apk --target "$GITHUB_SHA" --prerelease \
+            --title "Pedalada — app Android (${GITHUB_SHA::7})" \
+            --notes "App Android Pedalada: circuitos para bicicleta estática com a resistência comandada pela app (Bluetooth FTMS) e Chromecast. Instala o APK diretamente no telemóvel."

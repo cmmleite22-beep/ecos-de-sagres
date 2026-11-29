@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f1720">
+  <title>Pedalada</title>
+  <link rel="icon" href="icone.svg">
+  <link rel="stylesheet" href="estilo.css">
+  <script>
+    // Three.js: no site está em /vendor/; dentro da app Android vem em vendor/ ao lado desta página
+    (function () {
+      var base = location.hostname === 'appassets.androidplatform.net' ? './vendor/' : '../vendor/';
+      document.write('<script type="importmap">{"imports":{"three":"' + base + 'three.module.js"}}<\/script>');
+    })();
+  </script>
+</head>
+<body>
+  <!-- ===== Início ===== -->
+  <section id="ecra-inicio" class="ecra ativo">
+    <header class="topo">
+      <div class="marca"><img src="icone.svg" alt=""><span>Pedalada</span></div>
+      <div class="topo-direita">
+        <button id="bt-tv" class="botao-tv oculto" title="Mostrar na TV"><span class="ico-tv"></span><span class="txt">TV</span></button>
+        <div id="estado-bicicleta" class="pilula desligada"><i></i><span>Bicicleta desligada</span></div>
+      </div>
+    </header>
+
+    <div class="cartao ligar">
+      <div class="ligar-texto">
+        <h2 id="ligar-titulo">Liga a tua bicicleta</h2>
+        <p id="ligar-detalhe">Liga a bicicleta e o Bluetooth do telemóvel. Fecha o Zwift ou outras apps que estejam ligadas a ela.</p>
+      </div>
+      <div class="ligar-botoes">
+        <button id="bt-ligar" class="botao principal">Ligar bicicleta</button>
+        <button id="bt-demo" class="botao">Experimentar sem bicicleta</button>
+        <button id="bt-desligar" class="botao oculto">Desligar</button>
+      </div>
+    </div>
+
+    <div class="cartao afinar">
+      <label>
+        <span>Dificuldade das subidas <b id="val-dificuldade">50 %</b></span>
+        <input id="dificuldade" type="range" min="10" max="100" step="5" value="50">
+        <small>100 % = a inclinação real. Com menos, as subidas custam menos.</small>
+      </label>
+      <label>
+        <span>O teu peso <b id="val-peso">75 kg</b></span>
+        <input id="peso" type="range" min="30" max="150" step="1" value="75">
+        <small>Serve para calcular a velocidade na estrada virtual.</small>
+      </label>
+    </div>
+
+    <h3 class="titulo-seccao">Escolhe um circuito</h3>
+    <div id="lista-circuitos" class="grelha"></div>
+
+    <div id="historico" class="cartao historico oculto">
+      <h3>Últimas voltas</h3>
+      <ul id="lista-historico"></ul>
+    </div>
+  </section>
+
+  <!-- ===== A pedalar ===== -->
+  <section id="ecra-pedalar" class="ecra">
+    <div class="cena-caixa">
+      <canvas id="cena"></canvas>
+      <div class="cena-topo">
+        <div class="circuito-nome"><b id="p-nome">Circuito</b><span id="p-local"></span></div>
+        <div id="p-inclinacao" class="inclinacao">0,0 %</div>
+      </div>
+      <div id="aviso-manual" class="aviso-manual oculto">Põe a bicicleta no nível <b id="nivel-recomendado">5</b></div>
+      <div id="aviso-pedala" class="aviso-pedala oculto">Pedala para começar!</div>
+      <div id="na-tv" class="na-tv oculto"><span class="ico-tv"></span> A mostrar na TV</div>
+      <div id="controlo-livre" class="controlo-livre oculto">
+        <button id="bt-menos" class="redondo">−</button>
+        <button id="bt-mais" class="redondo">+</button>
+      </div>
+    </div>
+    <canvas id="perfil"></canvas>
+    <div class="metricas">
+      <div class="metrica"><span>Velocidade</span><b id="m-vel">0,0</b><small>km/h</small></div>
+      <div class="metrica"><span>Cadência</span><b id="m-cad">0</b><small>rpm</small></div>
+      <div class="metrica"><span>Potência</span><b id="m-pot">0</b><small id="m-pot-u">W</small></div>
+      <div class="metrica"><span>Distância</span><b id="m-dist">0,00</b><small id="m-dist-total">km</small></div>
+      <div class="metrica"><span>Subida</span><b id="m-subida">0</b><small>m</small></div>
+      <div class="metrica"><span>Tempo</span><b id="m-tempo">0:00</b><small id="m-falta"></small></div>
+      <div class="metrica"><span>Mudança</span><b id="m-mud">–</b><small id="m-mud-u"></small></div>
+      <div class="metrica"><span>Resistência</span><b id="m-res">–</b><small id="m-res-u"></small></div>
+      <div class="metrica" id="metrica-fc"><span>Pulsação</span><b id="m-fc">–</b><small>bpm</small></div>
+    </div>
+    <div class="barra-acoes">
+      <button id="bt-tv2" class="botao botao-tv oculto"><span class="ico-tv"></span><span class="txt">TV</span></button>
+      <button id="bt-pausa" class="botao">Pausa</button>
+      <button id="bt-terminar" class="botao perigo">Terminar</button>
+    </div>
+  </section>
+
+  <!-- ===== Fim ===== -->
+  <section id="ecra-fim" class="ecra">
+    <div class="fim-caixa">
+      <div class="trofeu">🏁</div>
+      <h2 id="f-titulo">Circuito terminado!</h2>
+      <p id="f-nome"></p>
+      <div class="resumo">
+        <div><span>Distância</span><b id="f-dist"></b></div>
+        <div><span>Tempo</span><b id="f-tempo"></b></div>
+        <div><span>Velocidade média</span><b id="f-vel"></b></div>
+        <div><span>Subida</span><b id="f-subida"></b></div>
+        <div><span>Potência média</span><b id="f-pot"></b></div>
+        <div><span>Calorias (aprox.)</span><b id="f-kcal"></b></div>
+      </div>
+      <button id="bt-voltar" class="botao principal">Voltar aos circuitos</button>
+    </div>
+  </section>
+
+  <!-- ===== Escolher bicicleta (app Android) ===== -->
+  <div id="janela-procura" class="janela oculto">
+    <div class="janela-caixa">
+      <h3>À procura de bicicletas…</h3>
+      <p class="ajuda">Pedala um pouco para a bicicleta acordar. As que falam o protocolo das apps de treino (FTMS) aparecem marcadas.</p>
+      <ul id="lista-dispositivos"></ul>
+      <div class="janela-botoes">
+        <button id="bt-procura-todos" class="botao">Mostrar todos</button>
+        <button id="bt-procura-cancelar" class="botao">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="mensagem" class="mensagem oculto"></div>
+
+  <script src="config.js"></script>
+  <script src="ftms.js"></script>
+  <script src="circuitos.js"></script>
+  <script src="ligacao.js"></script>
+  <script src="cena.js"></script>
+  <script src="app.js"></script>
+  <script type="module" src="mundo3d.js" onerror="window.Pedalada.sem3d=true"></script>
+</body>
+</html>

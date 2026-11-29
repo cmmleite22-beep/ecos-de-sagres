@@ -1,0 +1,30 @@
+html, body { margin: 0; height: 100%; overflow: hidden; background: #0f1720; color: #fff; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+#cena { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+.oculto { display: none !important; }
+.espera-caixa { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  background: radial-gradient(circle at 50% 40%, #213245, #0f1720 70%); }
+.espera-caixa img { width: 140px; height: 140px; }
+.espera-caixa h1 { margin: 0; font-size: 64px; letter-spacing: 1px; }
+.espera-caixa p { margin: 0; font-size: 26px; color: #b9c7d4; }
+body:not(.espera) .espera-caixa { display: none; }
+body.espera .hud { display: none; }
+.hud { position: fixed; inset: 0; pointer-events: none; }
+.hud-topo { position: absolute; top: 4vh; left: 4vw; right: 4vw; display: flex; justify-content: space-between; align-items: flex-start; }
+.nome { background: rgba(10,18,26,.55); padding: 12px 20px; border-radius: 16px; display: flex; flex-direction: column; }
+.nome b { font-size: 34px; }
+.nome span { font-size: 20px; color: #d3dee7; }
+.inclinacao { font-size: 64px; font-weight: 800; padding: 6px 26px; border-radius: 20px; background: #66bb6a; color: #08130a; font-variant-numeric: tabular-nums; box-shadow: 0 6px 30px rgba(0,0,0,.35); }
+.aviso { position: absolute; top: 22vh; left: 50%; transform: translateX(-50%); background: rgba(10,18,26,.8); border: 3px solid #ff7a1a; padding: 14px 30px; border-radius: 18px; font-size: 38px; font-weight: 700; }
+.hud-baixo { position: absolute; left: 0; right: 0; bottom: 0; background: linear-gradient(transparent, rgba(8,14,20,.85) 35%); padding: 40px 4vw 3vh; }
+#perfil { width: 100%; height: 70px; display: block; margin-bottom: 10px; opacity: .95; }
+.metricas { display: grid; grid-template-columns: repeat(8, 1fr); gap: 10px; }
+.metricas div { display: flex; flex-direction: column; }
+.metricas span { font-size: 18px; text-transform: uppercase; letter-spacing: 1px; color: #a9bccc; }
+.metricas b { font-size: 48px; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.metricas small { font-size: 16px; color: #a9bccc; }
+.fim { position: fixed; inset: 0; background: rgba(10,18,26,.82); display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.fim h1 { font-size: 64px; margin: 0 0 30px; }
+.resumo { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+.resumo div { background: #18232f; border: 1px solid #2c3e50; border-radius: 20px; padding: 20px 30px; display: flex; flex-direction: column; min-width: 200px; }
+.resumo span { color: #a9bccc; font-size: 22px; }
+.resumo b { font-size: 46px; }

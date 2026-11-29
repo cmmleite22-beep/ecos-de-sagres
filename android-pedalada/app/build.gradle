@@ -1,0 +1,63 @@
+// App Android Pedalada: a interface é a página web de public/pedalada/ (vai dentro da app, funciona
+// sem internet) e o Bluetooth da bicicleta é feito em Java (BikeBridge), exposto à página como window.BikeNative.
+plugins { id 'com.android.application' }
+
+// o ID da aplicação Cast vem do mesmo ficheiro que o site usa (public/pedalada/config.js)
+def configJs = file('../../public/pedalada/config.js').text
+def castAppId = (configJs =~ /CAST_APP_ID:\s*'([^']*)'/)[0][1]
+
+// o Three.js (mundo 3D) vem do node_modules e vai para assets/vendor/
+def vendorDir = new File(layout.buildDirectory.get().asFile, 'vendor-assets')
+tasks.register('copiarThree', Copy) {
+    from('../../node_modules/three/build') { include 'three.module.js' }
+    into(new File(vendorDir, 'vendor'))
+}
+
+android {
+    namespace 'pt.pedalada.app'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'pt.pedalada.app'
+        minSdk 24
+        targetSdk 36
+        versionCode((project.findProperty('versionCode') ?: '1') as int)
+        versionName((project.findProperty('versionName') ?: '1.0').toString())
+        resValue 'string', 'cast_app_id', castAppId
+    }
+
+    sourceSets {
+        main {
+            // a página da app é a mesma que está publicada no site
+            assets.srcDirs = ['../../public/pedalada', vendorDir]
+        }
+    }
+
+    signingConfigs {
+        release {
+            storeFile file(System.getenv('KEYSTORE_PATH') ?: 'sem-chave.keystore')
+            storePassword System.getenv('KEYSTORE_PASS') ?: 'android'
+            keyAlias System.getenv('KEY_ALIAS') ?: 'pedalada'
+            keyPassword System.getenv('KEY_PASS') ?: 'android'
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+preBuild.dependsOn 'copiarThree'
+
+dependencies {
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+    implementation 'androidx.webkit:webkit:1.12.1'
+    implementation 'androidx.mediarouter:mediarouter:1.7.0'
+    implementation 'com.google.android.gms:play-services-cast-framework:21.5.0'
+}
