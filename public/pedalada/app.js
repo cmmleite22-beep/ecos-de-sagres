@@ -674,7 +674,10 @@
       $('m-res-u').textContent = im == null ? '' : 'inclinação';
     } else if (d.resistencia != null) { $('m-res').textContent = d.resistencia; $('m-res-u').textContent = 'nível'; }
     else if (modo === 'simulacao' && b && b.valorEnviado != null) { $('m-res').textContent = num(b.valorEnviado, 1); $('m-res-u').textContent = '% enviado'; }
-    else { $('m-res').textContent = '–'; $('m-res-u').textContent = ''; }
+    else if (b && !v.corrida) { // a bicicleta não diz em que nível está: mostra-se o nível que a app pediu (ou o que sugere, se for à mão)
+      $('m-res').textContent = Math.max(1, Math.round(1 + v.fracao * (niveis - 1)));
+      $('m-res-u').textContent = modo === 'resistencia' ? 'nível pedido' : 'nível sugerido';
+    } else { $('m-res').textContent = '–'; $('m-res-u').textContent = ''; }
     var manual = !!b && modo === 'manual';
     if (v.corrida) manual = manual && v.inclinAlvo >= 0.5 && v.tempo > 0; // só sugere a inclinação quando a estrada sobe
     $('aviso-manual').classList.toggle('oculto', !manual);
