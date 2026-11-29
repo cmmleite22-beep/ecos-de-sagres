@@ -2,6 +2,7 @@
 // Uso: node tests/pedalada-e2e.mjs [pasta-capturas]
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
+import { writeFileSync } from 'node:fs';
 import { join, extname, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
@@ -69,11 +70,27 @@ const srv = createServer(async (req, res) => {
 const url = `http://127.0.0.1:${srv.address().port}/pedalada/`;
 const browser = await chromium.launch();
 const erros = [];
+const textosVistos = new Set();
 async function pagina(opcoes, query = '') {
   const pg = await browser.newPage(opcoes);
   pg.on('pageerror', (e) => erros.push(e.message));
   // falhas de rede para fora (ex.: SDK do Cast em gstatic) não contam; um 404 local continua a contar
   pg.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource: net::ERR_/.test(m.text())) erros.push(m.text()); });
+  if (process.env.COLETAR) { // junta todos os textos que aparecem no ecrã (serve para manter as traduções em dia)
+    await pg.exposeFunction('__coletar', (l) => l.forEach((s) => textosVistos.add(s)));
+    await pg.addInitScript(() => {
+      const vistos = new Set();
+      const ver = () => {
+        const novos = [];
+        const junta = (s) => { s = (s || '').replace(/\s+/g, ' ').trim(); if (s && /[A-Za-zÀ-ú]{2}/.test(s) && !vistos.has(s)) { vistos.add(s); novos.push(s); } };
+        const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        for (let n = w.nextNode(); n; n = w.nextNode()) if (!/^(SCRIPT|STYLE)$/.test(n.parentNode.nodeName)) junta(n.nodeValue);
+        document.querySelectorAll('[title],[placeholder],[aria-label]').forEach((el) => { junta(el.title); junta(el.placeholder); junta(el.getAttribute('aria-label')); });
+        if (novos.length) window.__coletar(novos);
+      };
+      document.addEventListener('DOMContentLoaded', () => { ver(); setInterval(ver, 150); });
+    });
+  }
   await pg.goto(url + query);
   return pg;
 }
@@ -256,4 +273,5 @@ console.log('✓ corrida na passadeira');
 await browser.close();
 srv.close();
 if (erros.length) { console.error('Erros na página:', erros); process.exit(1); }
+if (process.env.COLETAR) writeFileSync(process.env.COLETAR, JSON.stringify([...textosVistos], null, 1));
 console.log('Todos os testes passaram.');

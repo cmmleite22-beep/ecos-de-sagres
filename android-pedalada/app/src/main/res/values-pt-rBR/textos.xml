@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="treino_canal">Treino em andamento</string>
+    <string name="treino_titulo">Treino em andamento</string>
+    <string name="treino_texto">O Pedalada continua enviando os dados para a TV.</string>
+</resources>

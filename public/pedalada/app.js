@@ -420,6 +420,7 @@
       if (estado.bicicleta) estado.bicicleta.ultimaInclinacao = null;
       try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (w) { wakeLock = w; }, function () {}); } catch (e) { /* sem wake lock */ }
       ultimo = performance.now();
+      treinoNativo(true);
       requestAnimationFrame(ciclo);
     });
   }
@@ -521,7 +522,19 @@
     $('bt-pausa').textContent = v && v.pausada ? 'Continuar' : 'Pausa';
   }
 
+  // na app Android, um serviço mantém o treino vivo com o ecrã bloqueado ou com a app em segundo plano
+  function treinoNativo(ativo) { try { if (window.BikeNative && window.BikeNative.treino) window.BikeNative.treino(!!ativo); } catch (e) { /* app antiga */ } }
   var ultimo = 0;
+  // com a app escondida (ecrã bloqueado ou outra app à frente) o navegador deixa de chamar o ciclo de desenho:
+  // este relógio continua a fazer as contas e a enviar os dados para a TV, sem desenhar
+  setInterval(function () {
+    var agora = performance.now();
+    if (estado.ecra !== 'pedalar' || !estado.volta || agora - ultimo < 600) return;
+    var total = Math.min(5, (agora - ultimo) / 1000) * RAPIDO;
+    ultimo = agora;
+    while (total > 1e-6) { var dt = Math.min(0.1, total); passo(dt); total -= dt; }
+    enviarTvPeriodico();
+  }, 250);
   function ciclo(agora) {
     if (estado.ecra !== 'pedalar') return;
     var real = Math.min(0.25, (agora - ultimo) / 1000);
@@ -680,6 +693,7 @@
     v.terminada = true;
     if (estado.bicicleta) estado.bicicleta.definirInclinacao(0, C.fracaoDaInclinacao(0, 0), true);
     if (wakeLock) { try { wakeLock.release(); } catch (e) { /* já libertado */ } wakeLock = null; }
+    treinoNativo(false);
     var h = lerGuardado('historico', []);
     if (v.distancia > 50) {
       var tt = resumoDe(v.acTotal, v.distancia, 0);

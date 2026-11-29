@@ -384,6 +384,12 @@ public class BikeBridge {
     };
 
     // ---------------- Chromecast ----------------
+    // um treino em curso mantém a app viva com o ecrã bloqueado (ver TreinoService)
+    @JavascriptInterface
+    public void treino(final boolean ativo) {
+        main.post(() -> TreinoService.ligar(atividade.getApplicationContext(), ativo));
+    }
+
     @JavascriptInterface
     public boolean castDisponivel() { return cast != null; }
 
