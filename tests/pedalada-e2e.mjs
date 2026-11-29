@@ -269,8 +269,10 @@ assert.equal(await pg.evaluate(() => window.Pedalada.estado.ecra), 'pedalar', 'o
 // numa máquina lenta os 5 s podem passar entre o toque e o clique: volta-se a tocar até o «Terminar» responder
 for (let i = 0; ; i++) {
   await pg.mouse.click(120, 300);
-  await pg.waitForSelector('.barra-acoes:not(.escondida):not(.a-chegar)');
-  try { await pg.click('#bt-terminar', { timeout: 2500 }); break; } catch (e) { if (i >= 5) throw e; }
+  try {
+    await pg.waitForSelector('.barra-acoes:not(.escondida):not(.a-chegar)', { timeout: 4000 });
+    await pg.click('#bt-terminar', { timeout: 2500 }); break;
+  } catch (e) { if (i >= 10) throw e; }
 }
 assert.equal(await pg.textContent('#f-titulo'), 'Caminhada terminada!');
 console.log('✓ corrida na passadeira');
