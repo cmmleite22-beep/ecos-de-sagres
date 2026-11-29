@@ -23,8 +23,11 @@ jobs:
         with:
           node-version: 20
 
-      - name: Three.js (mundo 3D)
-        run: npm ci
+      - name: Three.js (mundo 3D) e Playwright (testes)
+        run: |
+          npm ci
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
 
       - name: Testes da Pedalada (protocolo da bicicleta e uma volta simulada)
         run: node tests/pedalada-e2e.mjs
