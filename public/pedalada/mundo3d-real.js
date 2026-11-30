@@ -22,6 +22,17 @@ function carregarTextura(nome, opc) {
   });
 }
 
+// texturas de cidade: só se carregam quando se escolhe um circuito de cidade
+export async function carregarCidade(real, renderer) {
+  const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  const nomes = { fachadas: ['fachadas.webp', 1], fachadasN: ['fachadas_n.jpg', 0], fachadasM: ['fachadas_m.jpg', 0], telha: ['telha.jpg', 1], telhaN: ['telha_n.jpg', 0],
+    calcada: ['calcada.jpg', 1], calcadaN: ['calcada_n.jpg', 0], paralelo: ['paralelo.jpg', 1], paraleloN: ['paralelo_n.jpg', 0] };
+  const chaves = Object.keys(nomes);
+  const lista = await Promise.all(chaves.map((k) => carregarTextura(nomes[k][0], { cor: !!nomes[k][1], aniso })));
+  chaves.forEach((k, i) => { real.tex[k] = lista[i]; });
+  return real;
+}
+
 // ---------- geometria: juntar peças num só BufferGeometry ----------
 class Malha {
   constructor() { this.p = []; this.n = []; this.u = []; this.i = []; }

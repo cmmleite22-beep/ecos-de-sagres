@@ -10,6 +10,7 @@
     alentejo: { passaros: 0.5, cigarras: 0.55 }, marginal: { mar: 0.7, gaivotas: 1 }, vicentina: { mar: 0.9, gaivotas: 1, brisa: 0.25 },
     setecidades: { passaros: 0.6, floresta: 0.4, ribeiro: 0.2 }, faial: { mar: 0.6, passaros: 0.35, gaivotas: 0.7 }, campo: { passaros: 0.7, floresta: 0.35 },
     douro: { passaros: 0.45, ribeiro: 0.3, cigarras: 0.2 }, sintra: { floresta: 0.7, passaros: 0.5, ribeiro: 0.3 }, estrela: { brisa: 0.5, passaros: 0.25 }, madeira: { passaros: 0.4, floresta: 0.35, brisa: 0.3 },
+    porto: { gaivotas: 0.8, ribeiro: 0.25, brisa: 0.2 }, lisboa: { gaivotas: 0.5, passaros: 0.25, brisa: 0.2 },
   };
   var ctx = null, mestre = null, buffers = {}, pedidos = {}, camadas = {}, ligado = true, ativo = false, amb = {}, ultimaMud = null, proxGaivota = 0;
 

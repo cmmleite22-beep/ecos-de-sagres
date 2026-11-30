@@ -6,6 +6,7 @@ import { TEMAS } from './mundo3d-temas.js';
 import { h2, ruido, fbm, suave, aleatorio, modelo, ehPlanta, criarRotor, criarCiclista, criarPeao, Construtor, definirDetalhe } from './mundo3d-modelos.js';
 import * as FX from './mundo3d-efeitos.js';
 import * as REAL from './mundo3d-real.js';
+import * as CIDADE from './mundo3d-cidade.js';
 
 const P = (window.Pedalada = window.Pedalada || {});
 const C = P.Circuitos;
@@ -188,6 +189,15 @@ function criarMundo(canvas, opcoes) {
   // gráficos novos (texturas fotográficas, árvores com folhagem): carregam em segundo plano e só entram nos temas que os pedem
   let real = null;
   const usarReal = () => !!(real && tema.real);
+  // cidades: as texturas e os materiais só se preparam quando se escolhe um circuito de cidade
+  let cid = null, cidAPedir = false;
+  const cidadeDoTema = () => (usarReal() && tema.real.cidade && cid ? CIDADE.CIDADES[tema.real.cidade] : null);
+  function pedirCidade() {
+    if (cid || cidAPedir || !real) return;
+    cidAPedir = true;
+    REAL.carregarCidade(real, renderer).then(() => { cid = CIDADE.preparar(real, { leve }); if (perfil && tema.real && tema.real.cidade) definirCircuito(perfil); },
+      (e) => { console.warn('Sem cidade:', e && e.message); });
+  }
   let perfil = null, tema = TEMAS.campo, alt0 = 0, versao = -1, semente = 1, aguaY = 0, temMar = false, cumeS = 0;
   const trocos = new Map();
   const animados = new Set();
@@ -331,11 +341,13 @@ function criarMundo(canvas, opcoes) {
     g.add(perto, longe);
     const passo = 10;
     const linhas = Math.round((s1 - s0) / passo) + 1;
-    const LATS = usarReal() ? LATS_REAL : LATS_BASE;
+    // cidade: o anel é pequeno e do lado de dentro o terreno fica estreito, para não tapar as ruas do outro lado da volta
+    const ladoFora = perfil.info.marDireita ? 1 : -1;
+    const LATS = cidadeDoTema() ? LATS_REAL.filter((l) => l * ladoFora > 0 || Math.abs(l) <= 205) : usarReal() ? LATS_REAL : LATS_BASE;
     const nc = LATS.length;
     const pos = new Float32Array(linhas * nc * 3), cor = new Float32Array(linhas * nc * 3), uv = new Float32Array(linhas * nc * 2);
     const posE = [], uvE = [], posP = [], uvP = [], posL = [], corL = [], posT = [], corT = [];
-    const rl = usarReal();
+    const rl = usarReal(), cdd = cidadeDoTema();
     const centros = [];
     for (let i = 0; i < linhas; i++) {
       const s = Math.min(s0 + i * passo, s1);
@@ -354,7 +366,12 @@ function criarMundo(canvas, opcoes) {
       // faixa de rodagem (7,2 m), lancil pintado com a cor da inclinação e passeio
       [-3.6, 3.6].forEach((lat, j) => { posE.push(p.x + dx * lat, p.y + 0.04, p.z + dz * lat); uvE.push(j, s / 14); });
       _cor.set(C.corInclinacao(C.inclinacaoEm(perfil, s)));
-      if (rl) {
+      if (cdd) {
+        // cidade: lancil com a cor da inclinação e passeio de calçada até às fachadas
+        const fr = (cdd.frente || 7.5) + 0.25;
+        [-3.76, -3.6, 3.6, 3.76].forEach((lat) => { posL.push(p.x + dx * lat, p.y + (Math.abs(lat) > 3.7 ? 0.15 : 0.03), p.z + dz * lat); corL.push(_cor.r * 0.7, _cor.g * 0.7, _cor.b * 0.7); });
+        [-fr, -3.76, 3.76, fr].forEach((lat) => { posP.push(p.x + dx * lat, p.y + 0.15, p.z + dz * lat); uvP.push(lat / 2.4, s / 2.4); });
+      } else if (rl) {
         // gráficos novos: a cor da inclinação fica numa linha pintada de 14 cm e a berma é estreita, de gravilha, a descer para a erva
         [-3.74, -3.6, 3.6, 3.74].forEach((lat) => { posL.push(p.x + dx * lat, p.y + 0.046, p.z + dz * lat); corL.push(_cor.r * 0.62, _cor.g * 0.62, _cor.b * 0.62); });
         [-4.7, -3.74, 3.74, 4.7].forEach((lat) => { posP.push(p.x + dx * lat, p.y + (Math.abs(lat) > 4 ? -0.01 : 0.045), p.z + dz * lat); uvP.push(lat / 2.6, s / 2.6); });
@@ -403,10 +420,10 @@ function criarMundo(canvas, opcoes) {
       g.add(m);
       return m;
     }
-    fita(posE, 2, [0], rl ? real.matEstrada : matEstrada, { uv: uvE });
+    fita(posE, 2, [0], cdd && cdd.estrada === 'paralelo' ? cid.matParalelo : rl ? real.matEstrada : matEstrada, { uv: uvE });
     fita(posL, 4, [0, 2], matLancil, { color: corL });
-    fita(posP, 4, [0, 2], rl ? real.matBerma : matPasseio, rl ? { uv: uvP } : null);
-    if (rl) fita(posT, 4, [0, 2], real.matTerreno, { color: corT });
+    fita(posP, 4, [0, 2], cdd ? cid.matPasseio : rl ? real.matBerma : matPasseio, rl ? { uv: uvP } : null);
+    if (rl && !cdd) fita(posT, 4, [0, 2], real.matTerreno, { color: corT });
 
     // ---------- vegetação, casas e objetos ----------
     const rnd = aleatorio(semente * 7919 + k * 104729);
@@ -423,6 +440,15 @@ function criarMundo(canvas, opcoes) {
       const c = centroEm(s);
       const wx = c.p.x + c.dx * lat, wz = c.p.z + c.dz * lat;
       return { c, wx, wz, h: alturaTerreno(s, lat, wx, wz, c.yE), alt: c.p.alt };
+    }
+    if (cdd) {
+      const ladoRio = perfil.info.marEsquerda ? -1 : 1;
+      g.add(CIDADE.construir(cid, {
+        cfg: cdd, s0, s1, k, semente, pt, chao, por, aguaY, ladoRio, volta: perfil.volta,
+        temRio: (s, lado) => temMar && lado === ladoRio && pesoDoMar(s) > 0.25,
+        fracao: (s) => C.naVolta(perfil, s) / perfil.volta,
+        marcos: (f) => { const l = []; for (let n = Math.floor(s0 / perfil.volta); n * perfil.volta + f * perfil.volta < s1; n++) { const s = (n + f) * perfil.volta; if (s >= s0) l.push(s); } return l; },
+      }));
     }
     const debaixoDeAgua = (q) => (temMar && q.h < aguaY + 2.5) || (perfil.lagosMundo || []).some((l) => q.h < l.nivel + 2 && Math.hypot(q.wx - l.x, q.wz - l.z) < l.raio * 1.5);
     const zona = (s, f, fase) => ruido(C.naVolta(perfil, s) / f + semente * 3.1 + fase, fase * 1.7);
@@ -526,7 +552,7 @@ function criarMundo(canvas, opcoes) {
       }
     }
     // aldeias: casas viradas para a estrada e candeeiros
-    if (tema.aldeia) {
+    if (tema.aldeia && !cdd) {
       const ad = tema.aldeia;
       for (let s = Math.ceil(s0 / 26) * 26; s < s1; s += 26) {
         const c = centroEm(s);
@@ -817,6 +843,7 @@ function criarMundo(canvas, opcoes) {
     brilhoSol.material.color.set(so.cor).multiplyScalar(0.55);
     renderer.toneMappingExposure = tema.exp || 1;
     cena.fog = new THREE.Fog(tema.nev[0], tema.nev[1], Math.min(tema.nev[2], qualidade === 0 ? 1500 : 4200));
+    if (tema.real && tema.real.cidade) pedirCidade();
     const rl = usarReal();
     if (real) real.ceu.malha.visible = rl;
     ceu.malha.visible = brilhoSol.visible = nuvens.visible = !rl;
@@ -936,7 +963,7 @@ function criarMundo(canvas, opcoes) {
     if (dt > 0) vel += (Math.max(0, Math.min(40, (d - dAnt) / dt)) - vel) * Math.min(1, dt * 3);
     dAnt = d;
     // troços do mundo: constrói um por imagem para não engasgar
-    const alcance = qualidade === 0 ? 1500 : qualidade === 1 || usarReal() ? 2000 : 2500;
+    const alcance = cidadeDoTema() ? 1400 : qualidade === 0 ? 1500 : qualidade === 1 || usarReal() ? 2000 : 2500;
     const k0 = Math.max(0, Math.floor((d - 500) / TROCO)), k1 = Math.floor((d + alcance) / TROCO);
     trocos.forEach((g, k) => { if (k < k0 || k > k1) { if (g) libertar(g); trocos.delete(k); } });
     const kAtual = Math.floor(d / TROCO);

@@ -55,6 +55,18 @@
       trocos: [[1, 3], [1.2, 7], [0.8, 9], [1, 6], [0.8, 10], [1, 5], [1.5, -6], [1, -8], [1.2, -2], [0.5, 1]],
     },
     {
+      id: 'ribeira', km: 15, voltas: 3, nome: 'Ribeira do Porto', local: 'Porto', dificuldade: 2,
+      descricao: 'Pelo cais da Ribeira, por baixo da ponte de ferro, e depois a subir pelas ruas de azulejo até à Sé.',
+      cenario: 'porto', alturaInicial: 8, nivelAgua: 2, marEsquerda: 0.34, curvas: 1.3,
+      trocos: [[1.7, 0], [0.4, 5], [0.35, 9], [0.5, 4], [0.4, 7], [0.5, -2], [0.6, -8], [0.55, -5]],
+    },
+    {
+      id: 'baixa', km: 16, voltas: 4, nome: 'Baixa de Lisboa', local: 'Lisboa', dificuldade: 1,
+      descricao: 'Da Praça do Comércio pelo arco da Rua Augusta, entre prédios pombalinos, com uma subida ao Chiado.',
+      cenario: 'lisboa', alturaInicial: 6, nivelAgua: 1, marEsquerda: 0.1, curvas: 0.5,
+      trocos: [[1.3, 0], [0.5, 0.5], [0.4, 4], [0.35, 7], [0.4, 1], [0.45, -6], [0.6, -1.5]],
+    },
+    {
       id: 'torre', km: 40, nome: 'Covilhã à Torre', local: 'Serra da Estrela', dificuldade: 3,
       descricao: 'Sobe à Torre, a grande subida de Portugal continental (quase 1200 m), e desce pela outra encosta.',
       cenario: 'estrela', alturaInicial: 650, curvas: 1.4,

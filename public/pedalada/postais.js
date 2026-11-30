@@ -88,6 +88,34 @@
         + '<path d="M0 96 Q80 74 160 88 T320 86 V120 H0Z" fill="#245a32"/>'
         + [20, 46, 74, 104, 220, 250, 282, 306].map(function (x, i) { return '<path d="M' + x + ' ' + (104 - (i % 3) * 3) + ' l-7 0 l7 -22 l7 22Z" fill="' + (i % 2 ? '#1d4f33' : '#215637') + '"/>'; }).join('');
     },
+    porto: function (id) {
+      var casas = '';
+      var cores = ['#e9c46a', '#f4f1ea', '#d98a5a', '#9db7c9', '#c8553d', '#f2e8d2', '#b5c8a0', '#e7b7a0', '#f0d9a0'];
+      for (var i = 0; i < 9; i++) {
+        var x = 150 + i * 19, h = 26 + ((i * 7) % 4) * 6, y = 92 - h;
+        casas += '<rect x="' + x + '" y="' + y + '" width="18" height="' + h + '" fill="' + cores[i] + '"/><path d="M' + (x - 1) + ' ' + y + ' L' + (x + 9) + ' ' + (y - 6) + ' L' + (x + 19) + ' ' + y + 'Z" fill="#b5532f"/>';
+        for (var j = 0; j < Math.floor(h / 9); j++) casas += '<rect x="' + (x + 3) + '" y="' + (y + 4 + j * 9) + '" width="4" height="5" fill="#34465a"/><rect x="' + (x + 11) + '" y="' + (y + 4 + j * 9) + '" width="4" height="5" fill="#34465a"/>';
+      }
+      return ceu(id, ['#2a66cc', '#8fc4f0', '#ffe9c0']) + sol(id, 250, 30, 22) + nuvem(70, 22, 0.9, 0.7)
+        + '<path d="M0 70 Q40 52 90 60 Q130 64 150 78 V120 H0Z" fill="#7d8a5c"/>'
+        + '<g fill="none" stroke="#3c4348" stroke-linecap="round"><path d="M-4 40 H150" stroke-width="3.2"/><path d="M6 92 Q70 0 140 92" stroke-width="2.6"/><path d="M-4 86 H150" stroke-width="2"/>'
+        + [22, 38, 54, 70, 86, 102, 118].map(function (x) { return '<path d="M' + x + ' 40 V' + (92 - 46 * Math.sin((x - 6) / 134 * Math.PI)).toFixed(1) + '" stroke-width="1"/>'; }).join('') + '</g>'
+        + casas + '<rect y="92" width="320" height="28" fill="#3f7fa8"/><path d="M0 98 H320 M0 106 H320" stroke="#fff" stroke-width=".7" opacity=".35"/>'
+        + '<g transform="translate(96 102)"><path d="M-16 0 Q0 6 18 0 L21 -4 H-13Z" fill="#3a2a1a"/><path d="M0 -4 V-18 L10 -6Z" fill="#f6f1e4"/></g>';
+    },
+    lisboa: function (id) {
+      var jan = '';
+      [[20, 0], [196, 0]].forEach(function (b) {
+        for (var i = 0; i < 6; i++) for (var j = 0; j < 3; j++) jan += '<rect x="' + (b[0] + 8 + i * 17) + '" y="' + (46 + j * 13) + '" width="6" height="8" fill="#3a4a5c"/>';
+        for (var a = 0; a < 6; a++) jan += '<path d="M' + (b[0] + 5 + a * 17) + ' 104 V94 a6 6 0 0 1 12 0 V104Z" fill="#4a3a2a"/>';
+      });
+      return ceu(id, ['#2f78d8', '#9fd0ff', '#fff0c8']) + sol(id, 60, 26, 20) + nuvem(260, 20, 0.9, 0.7)
+        + '<rect x="20" y="40" width="104" height="64" fill="#f3d67a"/><rect x="196" y="40" width="104" height="64" fill="#f3d67a"/><rect x="16" y="36" width="112" height="5" fill="#b5532f"/><rect x="192" y="36" width="112" height="5" fill="#b5532f"/>' + jan
+        + '<g fill="#efe6d2"><rect x="124" y="46" width="18" height="58"/><rect x="178" y="46" width="18" height="58"/><rect x="120" y="34" width="80" height="14"/><rect x="134" y="20" width="52" height="14"/><rect x="150" y="8" width="20" height="12"/></g>'
+        + '<path d="M142 104 V70 a18 18 0 0 1 36 0 V104Z" fill="#9fd0ff"/><circle cx="160" cy="27" r="4" fill="#fff" stroke="#8a8272" stroke-width="1"/>'
+        + '<rect y="104" width="320" height="16" fill="#e9e4d8"/><path d="M0 110 Q20 106 40 110 T80 110 T120 110 T160 110 T200 110 T240 110 T280 110 T320 110" fill="none" stroke="#3a3a3a" stroke-width="1.6"/>'
+        + '<g transform="translate(232 96)"><rect x="-20" y="-14" width="40" height="18" rx="2" fill="#f2c21a"/><rect x="-20" y="-14" width="40" height="7" fill="#f6f2e4"/>' + [-16, -8, 0, 8].map(function (x) { return '<rect x="' + x + '" y="-12" width="6" height="5" fill="#3a4a5c"/>'; }).join('') + '<circle cx="-11" cy="5" r="2.5" fill="#333"/><circle cx="11" cy="5" r="2.5" fill="#333"/></g>';
+    },
     estrela: function (id) {
       return ceu(id, ['#1450c8', '#6aa8ff', '#ffd8b0']) + sol(id, 250, 40, 24)
         + '<path d="M0 84 L50 52 L84 66 L130 30 L176 62 L214 44 L262 70 L320 54 V120 H0Z" fill="#8d8679"/>'
