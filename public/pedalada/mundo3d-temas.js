@@ -98,6 +98,12 @@ export const TEMAS = {
     soltos: [['rocha', 14, 12, 120, 3]],
     marcos: [{ f: 0.42, modelo: 'palacio', lat: 150, escala: 1.6, alto: 70 }, { f: 0.9, modelo: 'capela', lat: -26, escala: 1.2, variante: { barra: 0xe0b23a } }],
     longe: { cor: 0x3f7a68, alt: 0.8 }, part: { cor: 0xfff0a0, tam: 110, queda: 0.12, n: 1.3 }, nuvens: { cor: 0xffffff, n: 14 }, bloom: 0.6,
+    // gráficos novos: floresta cerrada com luz de dia
+    real: {
+      arvores: [['r_folhosa', 5], ['r_cedro', 2.5], ['r_pinheiro', 2]], dens: 520,
+      bermas: [['r_feto', 320, 14], ['r_erva', 520, 9], ['r_ervabaixa', 620, 7], ['r_arbusto', 70, 20], ['r_rocha', 14, 26]],
+      sol: [0xfff3dc, 4.2], amb: [0xbfd6ee, 0x4a5a36, 1.5], nev: [0xa9c1d9, 90, 2300], exp: 0.95, ceu: 1.0, longe: 0x3c5648,
+    },
   },
   estrela: {
     ceu: [0x1450c8, 0x6aa8ff, 0xffd8b0], sol: { az: 2.6, el: 0.25, cor: 0xffc890, forca: 3.6 }, amb: [0xc8dcff, 0x6a6a5a, 0.95], nev: [0xd8dcec, 300, 4200], exp: 1.0,
