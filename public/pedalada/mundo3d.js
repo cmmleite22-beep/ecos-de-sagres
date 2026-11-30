@@ -5,13 +5,16 @@ import * as THREE from 'three';
 import { TEMAS } from './mundo3d-temas.js';
 import { h2, ruido, fbm, suave, aleatorio, modelo, ehPlanta, criarRotor, criarCiclista, criarPeao, Construtor, definirDetalhe } from './mundo3d-modelos.js';
 import * as FX from './mundo3d-efeitos.js';
+import * as REAL from './mundo3d-real.js';
 
 const P = (window.Pedalada = window.Pedalada || {});
 const C = P.Circuitos;
 
 const TROCO = 400; // metros por troço de mundo
 const EX = 1.8; // ampliação vertical do relevo da estrada: 5 % vê-se como 9 %
-const LATS = [-560, -400, -290, -205, -145, -100, -68, -46, -31, -21, -14, -9.5, -5.9, 5.9, 9.5, 14, 21, 31, 46, 68, 100, 145, 205, 290, 400, 560];
+const LATS_BASE = [-560, -400, -290, -205, -145, -100, -68, -46, -31, -21, -14, -9.5, -5.9, 5.9, 9.5, 14, 21, 31, 46, 68, 100, 145, 205, 290, 400, 560];
+// gráficos novos: mais uma coluna de cada lado, a descer, para as encostas ao longe terem corpo de serra e não parecerem folhas soltas
+const LATS_REAL = [-900].concat(LATS_BASE, [900]);
 const CAMARAS = ['seguir', 'longe', 'perto', 'guiador', 'lado', 'drone', 'frente'];
 const NOMES_CAMARAS = { seguir: 'Atrás', longe: 'Atrás, de longe', perto: 'Rente à estrada', guiador: 'Guiador', lado: 'De lado', drone: 'Aérea', frente: 'De frente' };
 
@@ -118,6 +121,13 @@ function criarMundo(canvas, opcoes) {
   const matPosteTopo = STD({ color: 0xd32f2f, roughness: 0.5 });
   const matRotor = STD({ vertexColors: true, roughness: 0.6, side: THREE.DoubleSide });
 
+  if (opcoes.real !== false) {
+    REAL.carregar(renderer, { leve }).then((r) => {
+      real = r; cena.add(r.ceu.malha);
+      if (perfil && tema.real) definirCircuito(perfil);
+    }, (e) => console.warn('Sem gráficos novos:', e && e.message));
+  }
+
   // partículas, riscos de velocidade e rasto do ciclista
   const particulas = FX.criarParticulas(leve ? 140 : 520);
   cena.add(particulas.pontos);
@@ -175,6 +185,9 @@ function criarMundo(canvas, opcoes) {
     bots.push({ tipo: correr ? 'correr' : 'andar', m, sentido: rBot() < 0.5 ? 1 : -1, v: correr ? 2.6 + rBot() * 1.2 : 1.1 + rBot() * 0.5, s: 0, fase: rBot() * 6, lat: 0, ativo: false });
   }
 
+  // gráficos novos (texturas fotográficas, árvores com folhagem): carregam em segundo plano e só entram nos temas que os pedem
+  let real = null;
+  const usarReal = () => !!(real && tema.real);
   let perfil = null, tema = TEMAS.campo, alt0 = 0, versao = -1, semente = 1, aguaY = 0, temMar = false, cumeS = 0;
   const trocos = new Map();
   const animados = new Set();
@@ -313,14 +326,16 @@ function criarMundo(canvas, opcoes) {
     const s0 = k * TROCO;
     const s1 = perfil.circular ? s0 + TROCO : Math.min(s0 + TROCO, perfil.distancia);
     if (s0 >= s1) return null;
-    const g = new THREE.Group(), perto = new THREE.Group();
-    g.userData.perto = perto; g.userData.animados = [];
-    g.add(perto);
+    const g = new THREE.Group(), perto = new THREE.Group(), longe = new THREE.Group();
+    g.userData.perto = perto; g.userData.longe = longe; g.userData.animados = [];
+    g.add(perto, longe);
     const passo = 10;
     const linhas = Math.round((s1 - s0) / passo) + 1;
+    const LATS = usarReal() ? LATS_REAL : LATS_BASE;
     const nc = LATS.length;
     const pos = new Float32Array(linhas * nc * 3), cor = new Float32Array(linhas * nc * 3), uv = new Float32Array(linhas * nc * 2);
-    const posE = [], uvE = [], posP = [], posL = [], corL = [];
+    const posE = [], uvE = [], posP = [], uvP = [], posL = [], corL = [], posT = [], corT = [];
+    const rl = usarReal();
     const centros = [];
     for (let i = 0; i < linhas; i++) {
       const s = Math.min(s0 + i * passo, s1);
@@ -331,14 +346,23 @@ function criarMundo(canvas, opcoes) {
         const lat = LATS[j];
         const wx = p.x + dx * lat, wz = p.z + dz * lat;
         const o = (i * nc + j) * 3;
-        pos[o] = wx; pos[o + 1] = alturaTerreno(s, lat, wx, wz, p.y); pos[o + 2] = wz;
+        pos[o] = wx; pos[o + 2] = wz;
+        if (Math.abs(lat) > 600) { const l5 = Math.sign(lat) * 560; pos[o + 1] = alturaTerreno(s, l5, p.x + dx * l5, p.z + dz * l5, p.y) - 320; }
+        else pos[o + 1] = alturaTerreno(s, lat, wx, wz, p.y);
         uv[(i * nc + j) * 2] = wx / 14; uv[(i * nc + j) * 2 + 1] = wz / 14;
       }
       // faixa de rodagem (7,2 m), lancil pintado com a cor da inclinação e passeio
       [-3.6, 3.6].forEach((lat, j) => { posE.push(p.x + dx * lat, p.y + 0.04, p.z + dz * lat); uvE.push(j, s / 14); });
       _cor.set(C.corInclinacao(C.inclinacaoEm(perfil, s)));
-      [-3.84, -3.6, 3.6, 3.84].forEach((lat) => { posL.push(p.x + dx * lat, p.y + (Math.abs(lat) > 3.7 ? 0.13 : 0.05), p.z + dz * lat); corL.push(_cor.r * 0.85, _cor.g * 0.85, _cor.b * 0.85); });
-      [-5.9, -3.84, 3.84, 5.9].forEach((lat) => posP.push(p.x + dx * lat, p.y + 0.13, p.z + dz * lat));
+      if (rl) {
+        // gráficos novos: a cor da inclinação fica numa linha pintada de 14 cm e a berma é estreita, de gravilha, a descer para a erva
+        [-3.74, -3.6, 3.6, 3.74].forEach((lat) => { posL.push(p.x + dx * lat, p.y + 0.046, p.z + dz * lat); corL.push(_cor.r * 0.62, _cor.g * 0.62, _cor.b * 0.62); });
+        [-4.7, -3.74, 3.74, 4.7].forEach((lat) => { posP.push(p.x + dx * lat, p.y + (Math.abs(lat) > 4 ? -0.01 : 0.045), p.z + dz * lat); uvP.push(lat / 2.6, s / 2.6); });
+        [-5.9, -4.7, 4.7, 5.9].forEach((lat) => { posT.push(p.x + dx * lat, p.y + (Math.abs(lat) > 5 ? -0.05 : -0.01), p.z + dz * lat); corT.push(cores.erva[0].r, cores.erva[0].g, cores.erva[0].b); });
+      } else {
+        [-3.84, -3.6, 3.6, 3.84].forEach((lat) => { posL.push(p.x + dx * lat, p.y + (Math.abs(lat) > 3.7 ? 0.13 : 0.05), p.z + dz * lat); corL.push(_cor.r * 0.85, _cor.g * 0.85, _cor.b * 0.85); });
+        [-5.9, -3.84, 3.84, 5.9].forEach((lat) => { posP.push(p.x + dx * lat, p.y + 0.13, p.z + dz * lat); uvP.push(lat / 2.6, s / 2.6); });
+      }
     }
     for (let i = 0; i < linhas; i++) {
       const altReal = centros[i].p.alt;
@@ -363,7 +387,7 @@ function criarMundo(canvas, opcoes) {
     geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
     geo.setIndex(idx);
     geo.computeVertexNormals();
-    const terreno = new THREE.Mesh(geo, matTerreno);
+    const terreno = new THREE.Mesh(geo, rl ? real.matTerreno : matTerreno);
     terreno.receiveShadow = !leve;
     g.add(terreno);
     function fita(posicoes, colunas, pares, mat, extra) {
@@ -379,9 +403,10 @@ function criarMundo(canvas, opcoes) {
       g.add(m);
       return m;
     }
-    fita(posE, 2, [0], matEstrada, { uv: uvE });
+    fita(posE, 2, [0], rl ? real.matEstrada : matEstrada, { uv: uvE });
     fita(posL, 4, [0, 2], matLancil, { color: corL });
-    fita(posP, 4, [0, 2], matPasseio);
+    fita(posP, 4, [0, 2], rl ? real.matBerma : matPasseio, rl ? { uv: uvP } : null);
+    if (rl) fita(posT, 4, [0, 2], real.matTerreno, { color: corT });
 
     // ---------- vegetação, casas e objetos ----------
     const rnd = aleatorio(semente * 7919 + k * 104729);
@@ -406,17 +431,26 @@ function criarMundo(canvas, opcoes) {
     const rumoObj = (c) => Math.PI / 2 - c.p.rumo;
 
     // árvores (em bosques e clareiras, conforme o ruído)
-    const nArv = Math.round(tema.dens * comp * fq);
+    const tr = rl ? tema.real : null;
+    const nArv = Math.round((tr ? tr.dens : tema.dens) * comp * fq);
     for (let i = 0; i < nArv; i++) {
       const s = s0 + rnd() * (s1 - s0);
       const lado = rnd() < 0.5 ? -1 : 1;
-      const lat = lado * (10.5 + Math.pow(rnd(), tema.junto || 1.5) * 300);
+      const lat = lado * ((tr ? 7.4 : 10.5) + Math.pow(rnd(), tema.junto || 1.5) * 300);
       const q = chao(s, lat);
       const fb = fbm(q.wx * 0.0052 + semente, q.wz * 0.0052 + 3);
       if (rnd() > 0.5 + fb * tema.bosque * 1.6) continue;
       if (debaixoDeAgua(q)) continue;
       if (tema.limiteArvores && q.alt > tema.limiteArvores - rnd() * 200) continue;
       if (naAldeia(s, q.alt) && Math.abs(lat) < 34) continue;
+      if (tr) {
+        // árvores novas: perto com folhagem inteira, ao longe como cartão fotografado
+        const nome = escolherPeso(tr.arvores, rnd()) + (rnd() < 0.5 ? 0 : 1);
+        const esc = 0.75 + rnd() * 0.6, br = 0.72 + rnd() * 0.38;
+        _cor.setRGB(br * (0.92 + rnd() * 0.16), br, br * (0.82 + rnd() * 0.2));
+        por(nome, null, q.wx, q.h - 0.1, q.wz, rnd() * 6.28, esc, _cor.getHex(), esc * (0.9 + rnd() * 0.25), Math.abs(lat) < 75 ? 'lod' : 'longe');
+        continue;
+      }
       const nome = escolherPeso(tema.arvores, rnd());
       const esc = (0.8 + rnd() * 0.8) * (tema.alturaArv || 1);
       _cor.setHSL(0, 0, 0.82 + rnd() * 0.3);
@@ -444,24 +478,34 @@ function criarMundo(canvas, opcoes) {
       for (let s = Math.ceil(s0 / 6) * 6; s < s1; s += 6) {
         for (const lado of [-1, 1]) {
           const mar0 = temMar && lado === (perfil.info.marEsquerda ? -1 : 1) && pesoDoMar(s) > 0.5;
-          const nome = mar0 ? 'rail' : tema.linha.modelo;
+          const nome = mar0 ? 'rail' : rl && tema.linha.modelo === 'muro' ? 'r_muro' : tema.linha.modelo;
+          const vl = nome === 'rail' || nome === 'r_muro' ? null : tema.linha.variante;
           if (!mar0 && zona(s, 520, 11 + lado * 2) < tema.linha.limiar) continue;
           const c = centroEm(s), lat = lado * 6.55;
           const f = centroEm(s + 3), t = centroEm(s - 3);
-          por(nome, nome === 'rail' ? null : tema.linha.variante, c.p.x + c.dx * lat, c.yE + 0.02, c.p.z + c.dz * lat, rumoObj(c) + (lado < 0 ? Math.PI : 0), 1, 0xffffff, 1, true);
-          lotes.get(nome + '|' + (nome === 'rail' || !tema.linha.variante ? '' : JSON.stringify(tema.linha.variante)) + '|p').itens.at(-1).push(Math.atan2(f.yE - t.yE, 6) * (lado < 0 ? -1 : 1));
+          por(nome, vl, c.p.x + c.dx * lat, c.yE + 0.02, c.p.z + c.dz * lat, rumoObj(c) + (lado < 0 ? Math.PI : 0), 1, 0xffffff, 1, true);
+          lotes.get(nome + '|' + (vl ? JSON.stringify(vl) : '') + '|p').itens.at(-1).push(Math.atan2(f.yE - t.yE, 6) * (lado < 0 ? -1 : 1));
         }
       }
     }
     // erva, flores e pedras junto à estrada
-    for (const [nome, n0] of tema.bermas) {
+    for (const [nome, n0, espalha] of tr ? tr.bermas : tema.bermas) {
       const n = Math.round(n0 * comp * fq);
       for (let i = 0; i < n; i++) {
         const s = s0 + rnd() * (s1 - s0);
-        const lat = (rnd() < 0.5 ? -1 : 1) * (6.9 + Math.pow(rnd(), 2) * (nome === 'rocha' ? 30 : 16));
+        const lat = (rnd() < 0.5 ? -1 : 1) * ((tr ? 6.15 : 6.9) + Math.pow(rnd(), tr ? 1.7 : 2) * (espalha || (nome === 'rocha' ? 30 : 16)));
         const q = chao(s, lat);
         if (debaixoDeAgua(q)) continue;
         let esc = 0.7 + rnd() * 0.7;
+        if (tr) {
+          const br = 0.7 + rnd() * 0.4;
+          if (nome === 'r_erva' || nome === 'r_ervabaixa') _cor.setRGB(br * 0.78, br, br * 0.5);
+          else if (nome === 'r_arbusto') { _cor.setRGB(br * 0.5, br * 0.72, br * 0.4); esc *= 1.3; }
+          else if (nome === 'r_rocha') { _cor.setRGB(br, br, br); esc *= 0.5 + rnd() * 1.4; }
+          else _cor.setRGB(br * 0.9, br, br * 0.8);
+          por(nome, null, q.wx, q.h - (nome === 'r_rocha' ? 0.1 * esc : 0.04), q.wz, rnd() * 6.28, esc, _cor.getHex(), esc * (0.8 + rnd() * 0.5), true);
+          continue;
+        }
         if (nome === 'flores') _cor.set(tema.flores[Math.floor(rnd() * tema.flores.length)]).multiplyScalar(1.25);
         else if (nome === 'hortensia') _cor.set((tema.coresFlor || tema.flores)[Math.floor(rnd() * (tema.coresFlor || tema.flores).length)]);
         else if (nome === 'tufo') { _cor.copy(cores.erva[2]).lerp(cores.erva[0], rnd()).multiplyScalar(1.5); esc *= 1.2; }
@@ -518,7 +562,7 @@ function criarMundo(canvas, opcoes) {
         if (onde === 'mar') { if (q.h > aguaY - 1) continue; q.h = aguaY - (nome === 'barco' ? 0.1 : 1.5); } else if (debaixoDeAgua(q)) continue;
         if (ehPlanta(nome) && tema.limiteArvores && q.alt > tema.limiteArvores) continue;
         const esc = esc0 * (0.75 + rnd() * 0.5);
-        por(nome, variante || null, q.wx, q.h - (nome === 'rocha' || nome === 'leixao' ? 0.4 * esc : 0.05), q.wz, rnd() * 6.28, esc, new THREE.Color().setHSL(0, 0, 0.85 + rnd() * 0.25).getHex());
+        por(rl && nome === 'rocha' ? 'r_rocha' : nome, variante || null, q.wx, q.h - (nome === 'rocha' || nome === 'leixao' ? 0.4 * esc : 0.05), q.wz, rnd() * 6.28, esc, new THREE.Color().setHSL(0, 0, 0.85 + rnd() * 0.25).getHex());
       }
     }
     // turbinas eólicas nas cumeadas
@@ -550,6 +594,22 @@ function criarMundo(canvas, opcoes) {
     }
     // instâncias: um desenho por modelo
     lotes.forEach((l) => {
+      const rm = rl && real.modelos[l.nome];
+      if (rm) {
+        const lote = (geo, mat, sombra, comCor, recebe, grupo) => {
+          const im = new THREE.InstancedMesh(geo, mat, l.itens.length);
+          l.itens.forEach((x, i) => {
+            _mat.compose(_p3.set(x[0], x[1], x[2]), _q.setFromEuler(_eu.set(0, x[3], x[7] || 0, 'YZX')), _esc.set(x[4], x[6], x[4]));
+            im.setMatrixAt(i, _mat);
+            if (comCor) { _cor.set(x[5] == null ? 0xffffff : x[5]); if (rm.tom) _cor.multiply(rm.tom); im.setColorAt(i, _cor); }
+          });
+          im.castShadow = !!sombra && qualidade >= 1; im.receiveShadow = !!recebe && !leve;
+          grupo.add(im);
+        };
+        if (l.pertoSo !== 'longe') rm.partes.forEach((p) => lote(p.geo, p.mat, p.sombra, p.cor, p.recebe, l.pertoSo ? perto : g));
+        if (rm.longe && l.pertoSo) lote(rm.longe.geo, rm.longe.mat, false, true, false, l.pertoSo === 'longe' ? g : longe);
+        return;
+      }
       const md = modelo(l.nome, l.variante);
       md.geo.userData.partilhada = true; if (md.luz) md.luz.userData.partilhada = true;
       const planta = ehPlanta(l.nome);
@@ -649,12 +709,20 @@ function criarMundo(canvas, opcoes) {
       if (o.isInstancedMesh) o.dispose();
     });
   }
+  // o passe final puxa pela saturação no aspeto antigo; com texturas fotográficas fica quase neutro
+  function corFinal() {
+    if (!passeCor) return;
+    const rl = usarReal();
+    passeCor.uniforms.saturacao.value = rl ? 1.04 : 1.2; passeCor.uniforms.contraste.value = rl ? 1.04 : 1.06;
+  }
   function limparTrocos() { trocos.forEach((g) => g && libertar(g)); trocos.clear(); }
 
   // ---------- serras ao longe, nuvens e balões ----------
   function criarAneis() {
     aneis.children.slice().forEach((m) => { aneis.remove(m); m.geometry.dispose(); });
-    const lg = tema.longe, hz = new THREE.Color(tema.ceu[2]), base = new THREE.Color(lg.cor), solC = new THREE.Color(tema.sol.cor);
+    const lg = tema.longe, rlA = usarReal(), solC = new THREE.Color(tema.sol.cor);
+    // gráficos novos: as serras ao longe azulam com a distância, como na neblina a sério
+    const hz = new THREE.Color(rlA ? tema.real.nev[0] : tema.ceu[2]), base = new THREE.Color(rlA ? tema.real.longe || 0x3c5648 : lg.cor);
     [[2700, 0.5, 0.18, 5.1], [4300, 0.85, 0.42, 3.3], [6500, 1.35, 0.66, 2.1]].forEach(([raio, altF, nev, freq], n) => {
       const seg = 220, pos = [], cor = [], idx = [];
       const cTopo = base.clone().lerp(hz, nev), cBase = base.clone().lerp(hz, Math.min(1, nev + 0.3));
@@ -666,7 +734,7 @@ function criarMundo(canvas, opcoes) {
         pos.push(Math.cos(a) * raio, -600, Math.sin(a) * raio, Math.cos(a) * raio, alt, Math.sin(a) * raio);
         // lado do sol mais quente
         const s = Math.max(0, Math.cos(a - tema.sol.az));
-        const t = cTopo.clone().lerp(solC, s * 0.22);
+        const t = cTopo.clone().lerp(solC, s * (rlA ? 0.06 : 0.22));
         if (lg.neve && n > 0 && alt > 520 * lg.alt) t.lerp(new THREE.Color(0xffffff), 0.75);
         cor.push(cBase.r, cBase.g, cBase.b, t.r, t.g, t.b);
         if (i < seg) { const q = i * 2; idx.push(q, q + 2, q + 1, q + 1, q + 2, q + 3); }
@@ -721,6 +789,7 @@ function criarMundo(canvas, opcoes) {
     composer.addPass(bloom);
     passeCor = new PP.ShaderPass(FX.PasseCor);
     composer.addPass(passeCor);
+    corFinal();
     composer.addPass(new PP.OutputPass());
     tamanho.w = 0;
   }
@@ -748,9 +817,26 @@ function criarMundo(canvas, opcoes) {
     brilhoSol.material.color.set(so.cor).multiplyScalar(0.55);
     renderer.toneMappingExposure = tema.exp || 1;
     cena.fog = new THREE.Fog(tema.nev[0], tema.nev[1], Math.min(tema.nev[2], qualidade === 0 ? 1500 : 4200));
+    const rl = usarReal();
+    if (real) real.ceu.malha.visible = rl;
+    ceu.malha.visible = brilhoSol.visible = nuvens.visible = !rl;
+    if (rl) {
+      // céu fotográfico: o sol da cena fica onde está o sol da fotografia, com a cor e a neblina do tema novo
+      const tr = tema.real;
+      dirSol.set(Math.cos(real.solCeu.el) * Math.cos(so.az), Math.sin(real.solCeu.el), Math.cos(real.solCeu.el) * Math.sin(so.az)).normalize();
+      real.ceu.mat.uniforms.rodar.value = real.solCeu.u - so.az / (Math.PI * 2);
+      real.ceu.mat.uniforms.nevoa.value.set(tr.nev[0]);
+      real.ceu.mat.uniforms.brilho.value = tr.ceu || 1;
+      sol.color.set(tr.sol[0]); sol.intensity = tr.sol[1];
+      hemi.color.set(tr.amb[0]); hemi.groundColor.set(tr.amb[1]); hemi.intensity = tr.amb[2];
+      cena.fog.color.set(tr.nev[0]);
+      renderer.toneMappingExposure = tr.exp || 1;
+      real.ref.value.copy(cores.erva[0]);
+    }
+    corFinal();
     if (pmrem) {
       const cs = new THREE.Scene();
-      const copia = new THREE.Mesh(ceu.malha.geometry, ceu.mat);
+      const copia = rl ? new THREE.Mesh(real.ceu.malha.geometry, real.ceu.mat) : new THREE.Mesh(ceu.malha.geometry, ceu.mat);
       cs.add(copia);
       if (ambiente) ambiente.dispose();
       ambiente = pmrem.fromScene(cs, 0, 1, 10000);
@@ -850,7 +936,7 @@ function criarMundo(canvas, opcoes) {
     if (dt > 0) vel += (Math.max(0, Math.min(40, (d - dAnt) / dt)) - vel) * Math.min(1, dt * 3);
     dAnt = d;
     // troços do mundo: constrói um por imagem para não engasgar
-    const alcance = qualidade === 0 ? 1500 : qualidade === 1 ? 2000 : 2500;
+    const alcance = qualidade === 0 ? 1500 : qualidade === 1 || usarReal() ? 2000 : 2500;
     const k0 = Math.max(0, Math.floor((d - 500) / TROCO)), k1 = Math.floor((d + alcance) / TROCO);
     trocos.forEach((g, k) => { if (k < k0 || k > k1) { if (g) libertar(g); trocos.delete(k); } });
     const kAtual = Math.floor(d / TROCO);
@@ -861,7 +947,7 @@ function criarMundo(canvas, opcoes) {
     for (const k of ordem) {
       if (!trocos.has(k) && (feitos < 1 || primeiro || Math.abs(k - kAtual) <= 1)) { trocos.set(k, construirTroco(k)); feitos++; }
     }
-    trocos.forEach((g, k) => { if (g) g.userData.perto.visible = Math.abs(k - kAtual) <= 1 || (k === kAtual + 2 && d % TROCO > TROCO * 0.4); });
+    trocos.forEach((g, k) => { if (g) { g.userData.perto.visible = Math.abs(k - kAtual) <= 1 || (k === kAtual + 2 && d % TROCO > TROCO * 0.4); g.userData.longe.visible = !g.userData.perto.visible; } });
     // ciclista
     const p = pt(d);
     const frente = pt(d + 1.2), tras = pt(d - 1.2);
@@ -937,6 +1023,7 @@ function criarMundo(canvas, opcoes) {
     // céu, serras e nuvens seguem a câmara
     const cp = camara.position;
     ceu.malha.position.copy(cp);
+    if (real) { real.ceu.malha.position.copy(cp); real.tempo.value = tempo; }
     brilhoSol.position.copy(cp).addScaledVector(dirSol, 7000);
     aneis.position.set(cp.x, Math.min(cp.y * 0.35, cp.y - 20), cp.z);
     aneis.children.forEach((m) => { m.rotation.y = (cp.x * 0.6 + cp.z) * m.userData.paralaxe; });
@@ -946,6 +1033,7 @@ function criarMundo(canvas, opcoes) {
     mar.position.x = cp.x; mar.position.z = cp.z;
     // nevoeiro: mais cerrado ao atravessar o mar de nuvens
     let nevLonge = Math.min(tema.nev[2], qualidade === 0 ? 1500 : 4200), nevPerto = tema.nev[1];
+    if (usarReal()) { nevPerto = tema.real.nev[1]; nevLonge = Math.min(tema.real.nev[2], qualidade === 0 ? 1500 : 4200); }
     if (tema.marNuvens) {
       marNuvens.position.x = fundoNuvens.position.x = cp.x; marNuvens.position.z = fundoNuvens.position.z = cp.z;
       matMarNuvens.map.offset.set(cp.x / 1000 + tempo * 0.0015, -cp.z / 650);
@@ -977,7 +1065,7 @@ function criarMundo(canvas, opcoes) {
   }
 
   return {
-    definirCircuito, definirCiclista, definirModo, atualizar, redimensionar, renderer, camaras: CAMARAS, nomesCamaras: NOMES_CAMARAS,
+    definirCircuito, definirCiclista, definirModo, atualizar, redimensionar, renderer, cena, camaras: CAMARAS, nomesCamaras: NOMES_CAMARAS,
     estado: () => ({ qualidade, bloom: !!(composer && usarBloom), trocos: trocos.size, desenhos: renderer.info.render.calls, triangulos: renderer.info.render.triangles }),
   };
 }

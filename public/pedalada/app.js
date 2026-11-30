@@ -658,7 +658,7 @@
     $('na-tv').classList.toggle('oculto', !tv.ligada);
     if (tv.ligada) return;
     if (!mundo && P.Mundo3D && !estado.usar2d) {
-      try { mundo = P.Mundo3D.criarMundo($('cena'), { leve: params.get('leve') === '1', qualidade: params.get('qualidade') }); } catch (e) { estado.usar2d = true; console.warn('Sem 3D:', e); }
+      try { mundo = P.Mundo3D.criarMundo($('cena'), { leve: params.get('leve') === '1', qualidade: params.get('qualidade'), real: params.get('real') === '0' ? false : undefined }); } catch (e) { estado.usar2d = true; console.warn('Sem 3D:', e); }
     }
     if (mundo) {
       if (mundoPerfil !== p) { mundo.definirCircuito(p); mundoPerfil = p; }

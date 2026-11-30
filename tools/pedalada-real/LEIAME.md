@@ -1,0 +1,10 @@
+# Texturas dos gráficos novos da Pedalada
+
+As texturas de `public/pedalada/real/` são montadas a partir de material da [Poly Haven](https://polyhaven.com), publicado com licença CC0 (domínio público, sem obrigação de atribuição).
+
+```
+python3 descarregar.py /tmp/originais
+python3 montar.py /tmp/originais ../../public/pedalada/real
+```
+
+Originais usados: asphalt_02, forrest_ground_01, forest_leaves_02, mossy_rock, mossy_stone_wall, bark_brown_02, pine_bark, rocky_terrain_02, fern_02, grass_medium_02, shrub_03 (texturas); folhas de fir_tree_01, pine_tree_01 e island_tree_02 (só as texturas, as árvores são geradas em `mundo3d-real.js`); céu kloofendal_48d_partly_cloudy_puresky.
