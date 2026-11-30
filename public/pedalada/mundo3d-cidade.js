@@ -6,11 +6,14 @@ import * as THREE from 'three';
 const E = 0.004; // margem dentro de cada célula do atlas, para as vizinhas não sangrarem
 // células do atlas de fachadas (coluna, linha a contar de cima); ver tools/pedalada-real/montar.py
 const CEL = {
-  varanda: [0, 0], janela: [1, 0], portadas: [2, 0], liso: [3, 0],
-  porta: [0, 1], loja: [1, 1], arcada: [2, 1], montra: [3, 1],
-  azVaranda: [0, 2], azJanela: [1, 2], azAmarelo: [2, 2], azVerde: [3, 2],
-  cornija: [0, 3], cantaria: [1, 3], eletrico: [2, 3], portaVermelha: [3, 3],
+  g1: [0, 0], g2: [1, 0], s1: [2, 0], s2: [3, 0],
+  pA: [0, 1], pB: [1, 1], mA: [2, 1], mB: [3, 1],
+  arcada: [0, 2], janela: [1, 2], porta: [2, 2], liso: [3, 2],
+  cornija: [0, 3], cantaria: [1, 3], eletrico: [2, 3], g3: [3, 3],
 };
+// paredes que se repetem (paredes.jpg, 4 x 2): [coluna, linha, metros por repetição]
+const PAR = { reboco: [0, 0, 2.6], pedra: [1, 0, 1.6], silharia: [2, 0, 1.5], madeira: [3, 0, 1.2], A: [0, 1, 0.56], B: [1, 1, 0.56], C: [2, 1, 0.56], D: [3, 1, 0.56] };
+
 
 function aleatorio(semente) {
   let s = (Math.floor(semente) * 2654435761) >>> 0 || 1;
@@ -68,6 +71,38 @@ class Pecas {
   }
 }
 
+// paredes: como as Pecas, mas a textura repete-se dentro da célula escolhida e cada fachada leva a sua sujidade
+class Paredes {
+  constructor() { this.p = []; this.n = []; this.u = []; this.c = []; this.t = []; this.s = []; this.i = []; this.su = 0; this.sy0 = 0; this.sh = 1; this.ox = 0; }
+  // a, b, c, d como nas Pecas; uv = [u0, v0, u1, v1] em metros; a sujidade sai da altura de cada vértice na fachada
+  quad(a, b, c, d, nrm, par, uv, tinta) {
+    const k = this.p.length / 3, rep = par[2];
+    this.p.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2], d[0], d[1], d[2]);
+    this.u.push(uv[0] / rep, uv[1] / rep, uv[2] / rep, uv[1] / rep, uv[0] / rep, uv[3] / rep, uv[2] / rep, uv[3] / rep);
+    const us = [uv[0], uv[2], uv[0], uv[2]], ps = [a, b, c, d];
+    for (let q = 0; q < 4; q++) {
+      this.n.push(nrm[0], nrm[1], nrm[2]); this.c.push(par[0] * 0.25, 0.5 - par[1] * 0.5); this.t.push(tinta[0], tinta[1], tinta[2]);
+      this.s.push(this.su + (this.ox + us[q]) / 9, Math.max(0.02, Math.min(0.98, (ps[q][1] - this.sy0) / this.sh)));
+    }
+    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+    const gx = uy * vz - uz * vy, gy = uz * vx - ux * vz, gz = ux * vy - uy * vx;
+    if (gx * nrm[0] + gy * nrm[1] + gz * nrm[2] >= 0) this.i.push(k, k + 1, k + 2, k + 1, k + 3, k + 2);
+    else this.i.push(k, k + 2, k + 1, k + 1, k + 2, k + 3);
+  }
+  geo() {
+    if (!this.i.length) return null;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u, 2));
+    g.setAttribute('cel', new THREE.Float32BufferAttribute(this.c, 2));
+    g.setAttribute('tinta', new THREE.Float32BufferAttribute(this.t, 3));
+    g.setAttribute('suj', new THREE.Float32BufferAttribute(this.s, 2));
+    g.setIndex(this.i);
+    return g;
+  }
+}
+
 function uvCel(nome) {
   const [c, l] = CEL[nome];
   return [c / 4 + E, 1 - (l + 1) / 4 + E, (c + 1) / 4 - E, 1 - l / 4 - E];
@@ -90,13 +125,14 @@ export function preparar(real, opc) {
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tMascara; varying vec3 vTintaF;')
       .replace('#include <map_fragment>', `
         vec4 txF = texture2D(map, vMapUv);
-        float reboco = texture2D(tMascara, vMapUv).g;
+        float mkF = texture2D(tMascara, vMapUv).g;
+        float reboco = smoothstep(0.8, 0.95, mkF);
         diffuseColor.rgb *= txF.rgb * mix(vec3(1.0), vTintaF, reboco);
         #ifdef STANDARD
           // os vidros brilham com o céu; o reboco é baço
-          float vidroF = (1.0 - reboco) * smoothstep(0.42, 0.2, max(txF.r, max(txF.g, txF.b))) * step(txF.r, txF.b);
+          float vidroF = smoothstep(0.3, 0.45, mkF) * (1.0 - smoothstep(0.6, 0.75, mkF));
         #endif`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n#ifdef STANDARD\nroughnessFactor = mix(roughnessFactor, 0.12, vidroF);\n#endif');
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n#ifdef STANDARD\nroughnessFactor = mix(roughnessFactor, 0.08, vidroF);\n#endif');
   };
   matFachada.customProgramCacheKey = () => 'fachadaCidade';
   tex.telha.repeat.set(1, 1); tex.telhaN.repeat.set(1, 1);
@@ -105,13 +141,36 @@ export function preparar(real, opc) {
   tex.paralelo.repeat.set(2.4, 4.67); tex.paraleloN.repeat.set(2.4, 4.67);
   const matParalelo = std({ map: tex.paralelo, normalMap: tex.paraleloN, normalScale: new THREE.Vector2(1.2, 1.2), roughness: 0.72, metalness: 0, envMapIntensity: 0.35, color: 0xb4b4b4 });
   const matFerro = std({ color: 0x3c4348, roughness: 0.55, metalness: 0.55, envMapIntensity: 0.6 });
-  return { matFachada, matTelhado, matPasseio, matParalelo, matFerro, leve };
+  // paredes: reboco, cantaria, silharia, madeira pintada e azulejos, a repetir dentro da célula; por cima, a sujidade da fachada
+  [tex.paredes, tex.paredesN].forEach((x) => { x.wrapS = x.wrapT = THREE.ClampToEdgeWrapping; });
+  tex.sujidade.wrapS = THREE.RepeatWrapping; tex.sujidade.wrapT = THREE.ClampToEdgeWrapping;
+  const matParede = std({ map: tex.paredes, normalMap: tex.paredesN, normalScale: new THREE.Vector2(1, 1), roughness: 0.88, metalness: 0, envMapIntensity: 0.4 });
+  matParede.onBeforeCompile = (sh) => {
+    sh.uniforms.tSuj = { value: tex.sujidade };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 tinta; attribute vec2 cel; attribute vec2 suj; varying vec3 vTintaF; varying vec2 vCel; varying vec2 vSuj;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTintaF = tinta; vCel = cel; vSuj = suj;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tSuj; varying vec3 vTintaF; varying vec2 vCel; varying vec2 vSuj;')
+      .replace('#include <map_fragment>', `
+        vec2 escP = vec2(0.25, 0.5);
+        vec2 uvPar = (fract(vMapUv) * 0.96875 + 0.015625) * escP + vCel;
+        vec2 dPx = dFdx(vMapUv) * escP * 0.96875, dPy = dFdy(vMapUv) * escP * 0.96875;
+        vec4 txP = textureGrad(map, uvPar, dPx, dPy);
+        float sujF = texture2D(tSuj, vSuj).g * 1.1;
+        diffuseColor.rgb *= txP.rgb * vTintaF * mix(1.0, sujF, 0.9);`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.22, step(vCel.y, 0.2));')
+      .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replaceAll('texture2D( normalMap, vNormalMapUv )', 'textureGrad( normalMap, uvPar, dPx, dPy )'));
+  };
+  matParede.customProgramCacheKey = () => 'paredeCidade';
+  tex.grade.wrapS = THREE.RepeatWrapping;
+  const matGrade = std({ color: 0x1a1d1f, alphaMap: tex.grade, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.55, metalness: 0.5, envMapIntensity: 0.5 });
+  const matPonte = std({ color: 0x8f989e, roughness: 0.5, metalness: 0.45, envMapIntensity: 0.6 });
+  return { matFachada, matParede, matGrade, matPonte, matTelhado, matPasseio, matParalelo, matFerro, leve };
 }
 
 // ---------- um prédio ----------
 // f = { A, B: cantos da frente (x, z) ao nível do chão; nx, nz: normal da frente (para a rua); fundo: profundidade;
 //       base: altura do passeio; chao: altura mais baixa do terreno; andares; cor (tinta); estilo }
-function predio(fach, telh, f, r) {
+function predioSimples(fach, telh, f, r) {
   const { A, B, nx, nz } = f;
   const larg = Math.hypot(B[0] - A[0], B[1] - A[1]);
   if (larg < 2.2) return;
@@ -122,21 +181,18 @@ function predio(fach, telh, f, r) {
   const y0 = f.base, yT = y0 + altura;
   const P = (u, y, fundo) => [A[0] + tx * u - nx * (fundo || 0), y, A[1] + tz * u - nz * (fundo || 0)];
   const nF = [nx, 0, nz], nT = [-nx, 0, -nz], nE = [-tx, 0, -tz], nD = [tx, 0, tz];
-  const tinta = f.cor, est = f.estilo;
+  const tinta = f.cor;
   // alicerce até ao terreno (ruas inclinadas)
   if (f.chao < y0 - 0.05) fach.quad(P(0, f.chao - 1), P(larg, f.chao - 1), P(0, y0), P(larg, y0), nF, uvCel('cantaria'), BRANCO);
   const portaEm = Math.floor(r() * vaos);
   for (let v = 0; v < vaos; v++) {
     const u0 = (v / vaos) * larg, u1 = ((v + 1) / vaos) * larg;
     // rés do chão
-    let cel = f.arcada ? 'arcada' : v === portaEm ? (r() < 0.5 ? 'porta' : 'portaVermelha') : est.lojas > r() ? (r() < 0.5 ? 'loja' : 'montra') : 'janela';
-    if (f.simples) cel = v === portaEm ? 'porta' : 'janela';
-    fach.quad(P(u0, y0), P(u1, y0), P(u0, y0 + hR), P(u1, y0 + hR), nF, uvCel(cel), cel === 'arcada' ? tinta : tinta);
+    const cel = v === portaEm ? 'porta' : 'janela';
+    fach.quad(P(u0, y0), P(u1, y0), P(u0, y0 + hR), P(u1, y0 + hR), nF, uvCel(cel), tinta);
     for (let a = 1; a < f.andares; a++) {
       const ya = y0 + hR + (a - 1) * hA;
-      let c2;
-      if (f.azulejo) c2 = f.azulejo === 'A' ? ((a + v) % 2 || f.andares < 4 ? 'azVaranda' : 'azJanela') : f.azulejo === 'B' ? 'azAmarelo' : 'azVerde';
-      else c2 = f.simples ? 'janela' : est.portadas > 0 && f.portadas ? 'portadas' : a <= est.varandas ? 'varanda' : 'janela';
+      const c2 = 'janela';
       fach.quad(P(u0, ya), P(u1, ya), P(u0, ya + hA), P(u1, ya + hA), nF, uvCel(c2), tinta);
       if (f.tras) fach.quad(P(u1, ya, f.fundo), P(u0, ya, f.fundo), P(u1, ya + hA, f.fundo), P(u0, ya + hA, f.fundo), nT, uvCel('janela'), tinta);
     }
@@ -162,14 +218,140 @@ function predio(fach, telh, f, r) {
   telh.quad(P(larg, yT - 0.08, f.fundo + bq), P(0, yT - 0.08, f.fundo + bq), P(larg, cume, f.fundo / 2), P(0, cume, f.fundo / 2), [-nx * nhF, nyF, -nz * nhF], [du, 0, du + uT, vT]);
 }
 
+
+// Prédio da frente da rua, com relevo a sério: os vãos são abertos na parede e as janelas ficam recuadas, com
+// molduras de cantaria salientes, varandas de laje e grade de ferro, frisos entre andares, cunhais, cornija e toldos.
+const _toldos = [0x8a2f2a, 0x2f5a44, 0xd8cfb4, 0x35506e, 0xb8862e];
+function predio(fach, telh, f, r, par, grd) {
+  if (f.simples || !par) return predioSimples(fach, telh, f, r);
+  const { A, B, nx, nz } = f;
+  const larg = Math.hypot(B[0] - A[0], B[1] - A[1]);
+  if (larg < 2.2) return;
+  const tx = (B[0] - A[0]) / larg, tz = (B[1] - A[1]) / larg;
+  const est = f.estilo;
+  const vaos = Math.max(1, Math.round(larg / (est.vao || 2.7)));
+  const hR = f.arcada ? 4.6 : est.hR || 3.7, hA = est.hA || 3.15, hC = 0.45;
+  const altura = hR + (f.andares - 1) * hA + hC;
+  const y0 = f.base, yT = y0 + altura;
+  // u ao longo da fachada, y, o = para fora (para a rua)
+  const Q = (u, y, o) => [A[0] + tx * u + nx * (o || 0), y, A[1] + tz * u + nz * (o || 0)];
+  const P = (u, y, fundo) => Q(u, y, -(fundo || 0));
+  const nF = [nx, 0, nz], nT = [-nx, 0, -nz], nE = [-tx, 0, -tz], nD = [tx, 0, tz], nC = [0, 1, 0], nB = [0, -1, 0];
+  const tinta = f.cor, pedraT = est.pedra || BRANCO;
+  par.su = r(); par.sy0 = y0; par.sh = altura; par.ox = 0;
+  const parede = f.azulejo ? PAR[f.azulejo] : PAR.reboco, tintaP = f.azulejo ? BRANCO : tinta;
+  const rcPedra = !f.arcada && r() < (est.rcPedra || 0);
+  const paredeR = rcPedra ? PAR.silharia : parede, tintaR = rcPedra ? pedraT : tintaP;
+  // pano de parede virado para a rua
+  const W = (u0, u1, ya, yb, o, pr, tn) => { if (u1 - u0 > 0.01 && yb - ya > 0.01) par.quad(Q(u0, ya, o), Q(u1, ya, o), Q(u0, yb, o), Q(u1, yb, o), nF, pr, [u0, ya - y0, u1, yb - y0], tn); };
+  // caixa saliente (friso, laje, cornija): frente, cima e baixo, e os topos se pedidos
+  const saliente = (u0, u1, ya, yb, o0, o1, pr, tn, topos) => {
+    W(u0, u1, ya, yb, o1, pr, tn);
+    par.quad(Q(u0, yb, o1), Q(u1, yb, o1), Q(u0, yb, o0), Q(u1, yb, o0), nC, pr, [u0, 0, u1, o1 - o0], tn);
+    par.quad(Q(u0, ya, o1), Q(u1, ya, o1), Q(u0, ya, o0), Q(u1, ya, o0), nB, pr, [u0, 0, u1, o1 - o0], tn);
+    if (topos) {
+      par.quad(Q(u0, ya, o0), Q(u0, ya, o1), Q(u0, yb, o0), Q(u0, yb, o1), nE, pr, [0, ya - y0, o1 - o0, yb - y0], tn);
+      par.quad(Q(u1, ya, o0), Q(u1, ya, o1), Q(u1, yb, o0), Q(u1, yb, o1), nD, pr, [0, ya - y0, o1 - o0, yb - y0], tn);
+    }
+  };
+  const grade = (u0, u1, yb, o) => {
+    if (!grd) return;
+    const g = (a, b, n) => grd.quad(a, b, [a[0], a[1] + 0.98, a[2]], [b[0], b[1] + 0.98, b[2]], n, [0, 0, Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[2] - a[2]) / 1.1)), 1]);
+    g(Q(u0, yb, o), Q(u1, yb, o), nF); g(Q(u0, yb, 0), Q(u0, yb, o), nE); g(Q(u1, yb, 0), Q(u1, yb, o), nD);
+  };
+  // um vão: parede à volta, moldura de cantaria saliente, ombreiras e a caixilharia recuada
+  const G = 0.2, EM = 0.05;
+  const vao = (u0, u1, ya, yb, ab, pr, tn) => {
+    const uc = (u0 + u1) / 2, w = Math.min(ab.w, u1 - u0 - 0.5), a0 = uc - w / 2, a1 = uc + w / 2, b0 = ya + ab.sill, b1 = Math.min(b0 + ab.h, yb - 0.25);
+    W(u0, a0, ya, yb, 0, pr, tn); W(a1, u1, ya, yb, 0, pr, tn); W(a0, a1, ya, b0, 0, pr, tn); W(a0, a1, b1, yb, 0, pr, tn);
+    fach.quad(Q(a0, b0, -G), Q(a1, b0, -G), Q(a0, b1, -G), Q(a1, b1, -G), nF, uvCel(ab.cel), BRANCO);
+    const tm = ab.moldura == null ? 0.14 : ab.moldura, pd = PAR.pedra;
+    if (tm > 0) {
+      W(a0 - tm, a0, b0, b1, EM, pd, pedraT); W(a1, a1 + tm, b0, b1, EM, pd, pedraT);
+      W(a0 - tm - 0.03, a1 + tm + 0.03, b1, b1 + tm + 0.03, EM + 0.02, pd, pedraT);
+    }
+    // ombreiras, verga e soleira (por dentro do vão)
+    par.quad(Q(a0, b0, -G), Q(a0, b0, EM), Q(a0, b1, -G), Q(a0, b1, EM), nD, pd, [0, b0 - y0, G + EM, b1 - y0], pedraT);
+    par.quad(Q(a1, b0, -G), Q(a1, b0, EM), Q(a1, b1, -G), Q(a1, b1, EM), nE, pd, [0, b0 - y0, G + EM, b1 - y0], pedraT);
+    par.quad(Q(a0, b1, -G), Q(a1, b1, -G), Q(a0, b1, EM), Q(a1, b1, EM), nB, pd, [a0, 0, a1, G + EM], pedraT);
+    if (ab.peitoril) saliente(a0 - tm - 0.06, a1 + tm + 0.06, b0 - 0.1, b0, -G, 0.1, pd, pedraT, true);
+    else par.quad(Q(a0, b0, -G), Q(a1, b0, -G), Q(a0, b0, EM), Q(a1, b0, EM), nC, pd, [a0, 0, a1, G + EM], pedraT);
+    return [a0, a1, b0, b1];
+  };
+  const jan = () => ['g1', 'g2', 'g1', 'g3'][Math.floor(r() * (est.madeira ? 4 : 3))];
+  const sac = () => (r() < 0.3 ? 's2' : 's1');
+  const portaEm = Math.floor(r() * vaos);
+  const corrida = !f.arcada && f.andares > 2 && r() < (est.corrida || 0) ? 1 + Math.floor(r() * Math.min(2, f.andares - 1)) : -1;
+  for (let v = 0; v < vaos; v++) {
+    const u0 = (v / vaos) * larg, u1 = ((v + 1) / vaos) * larg, bw = u1 - u0;
+    // rés do chão
+    if (f.arcada) fach.quad(Q(u0, y0), Q(u1, y0), Q(u0, y0 + hR), Q(u1, y0 + hR), nF, uvCel('arcada'), tinta);
+    else if (v === portaEm) vao(u0, u1, y0, y0 + hR, { w: 1.3, h: 2.85, sill: 0.03, cel: r() < 0.5 ? 'pA' : 'pB' }, paredeR, tintaR);
+    else if (est.lojas > r() && bw > 2.4) {
+      const [a0, a1, , b1] = vao(u0, u1, y0, y0 + hR, { w: bw - 0.45, h: 2.95, sill: 0.03, cel: r() < 0.5 ? 'mA' : 'mB', moldura: 0.1 }, paredeR, tintaR);
+      if (r() < 0.4) { // toldo de lona
+        const tl = tintaDe(_toldos[Math.floor(r() * _toldos.length)], 1), m = PAR.madeira;
+        const p0 = Q(a0 - 0.1, b1 + 0.25, 0.06), p1 = Q(a1 + 0.1, b1 + 0.25, 0.06), p2 = Q(a0 - 0.1, b1 - 0.3, 1.25), p3 = Q(a1 + 0.1, b1 - 0.3, 1.25);
+        const n1 = [nx * 0.4, 0.92, nz * 0.4];
+        par.quad(p0, p1, p2, p3, n1, m, [a0, 0, a1, 1.4], tl); par.quad(p0, p1, p2, p3, [-n1[0], -n1[1], -n1[2]], m, [a0, 0, a1, 1.4], tl);
+        par.quad(Q(a0 - 0.1, b1 - 0.52, 1.25), Q(a1 + 0.1, b1 - 0.52, 1.25), p2, p3, nF, m, [a0, 0, a1, 0.22], tl);
+      }
+    } else vao(u0, u1, y0, y0 + hR, { w: 1.1, h: 1.6, sill: 1.15, cel: jan(), peitoril: true }, paredeR, tintaR);
+    for (let a = 1; a < f.andares; a++) {
+      const ya = y0 + hR + (a - 1) * hA;
+      const sacada = a <= est.varandas && bw > 2.0 && !(est.alternar && (a + v) % 2 && a > 1);
+      if (sacada) {
+        const [a0, a1, b0] = vao(u0, u1, ya, ya + hA, { w: 1.15, h: 2.45, sill: 0.06, cel: sac() }, parede, tintaP);
+        if (a !== corrida) { saliente(a0 - 0.32, a1 + 0.32, b0 - 0.16, b0, 0, 0.55, PAR.pedra, pedraT, true); grade(a0 - 0.3, a1 + 0.3, b0, 0.52); }
+      } else vao(u0, u1, ya, ya + hA, { w: 1.1, h: a === f.andares - 1 && est.ultimoBaixo ? 1.35 : 1.65, sill: 0.95, cel: jan(), peitoril: true }, parede, tintaP);
+    }
+  }
+  if (corrida > 0) { const yc = y0 + hR + (corrida - 1) * hA + 0.06; saliente(0.12, larg - 0.12, yc - 0.16, yc, 0, 0.6, PAR.pedra, pedraT, true); grade(0.14, larg - 0.14, yc, 0.57); }
+  // frisos entre andares, cunhais e cornija
+  saliente(0, larg, y0 + hR - 0.09, y0 + hR + 0.09, 0, 0.07, PAR.pedra, pedraT, false);
+  if (est.frisos) for (let a = 2; a < f.andares; a++) { const ya = y0 + hR + (a - 1) * hA; saliente(0, larg, ya - 0.06, ya + 0.06, 0, 0.05, PAR.pedra, pedraT, false); }
+  if (larg > 5) { W(0, 0.3, y0 + hR + 0.09, yT - hC, 0.035, PAR.pedra, pedraT); W(larg - 0.3, larg, y0 + hR + 0.09, yT - hC, 0.035, PAR.pedra, pedraT); }
+  saliente(-0.05, larg + 0.05, yT - hC, yT - hC + 0.2, 0, 0.16, PAR.pedra, pedraT, true);
+  saliente(-0.1, larg + 0.1, yT - hC + 0.2, yT, 0, 0.42, PAR.pedra, pedraT, true);
+  // alicerce até ao terreno (ruas inclinadas), traseiras e empenas em reboco
+  if (f.chao < y0 - 0.05) W(0, larg, f.chao - 1, y0, 0, PAR.silharia, pedraT);
+  const yB = Math.min(f.chao - 1, y0), rb = PAR.reboco;
+  par.quad(P(larg, yB, f.fundo), P(0, yB, f.fundo), P(larg, yT, f.fundo), P(0, yT, f.fundo), nT, rb, [0, yB - y0, larg, yT - y0], tinta);
+  const cume = yT + f.fundo * 0.2;
+  const empena = (u, n) => {
+    par.quad(P(u, yB, f.fundo), P(u, yB, 0), P(u, yT, f.fundo), P(u, yT, 0), n, rb, [0, yB - y0, f.fundo, yT - y0], tinta);
+    par.quad(P(u, yT, f.fundo), P(u, yT, 0), P(u, cume, f.fundo / 2), P(u, cume, f.fundo / 2), n, rb, [0, yT - y0, f.fundo, cume - y0], tinta);
+  };
+  empena(0, nE); empena(larg, nD);
+  // telhado de duas águas, com beiral sobre a cornija
+  const bq = 0.6, incl = Math.hypot(f.fundo / 2 + bq, cume - yT);
+  const nyF = (f.fundo / 2) / incl, nhF = (cume - yT) / incl;
+  const uT = larg / 2.6, vT = incl / 2.6, du = r();
+  telh.quad(Q(-0.12, yT + 0.02, bq), Q(larg + 0.12, yT + 0.02, bq), P(-0.12, cume, f.fundo / 2), P(larg + 0.12, cume, f.fundo / 2), [nx * nhF, nyF, nz * nhF], [du, 0, du + uT, vT]);
+  telh.quad(P(larg, yT - 0.08, f.fundo + 0.35), P(0, yT - 0.08, f.fundo + 0.35), P(larg, cume, f.fundo / 2), P(0, cume, f.fundo / 2), [-nx * nhF, nyF, -nz * nhF], [du, 0, du + uT, vT]);
+  // trapeiras (águas-furtadas) no telhado
+  if (est.trapeiras && !f.arcada) {
+    const decl = (cume - yT) / (f.fundo / 2);
+    for (let v = 0; v < vaos; v++) {
+      if ((v + (vaos % 2 ? 0 : 1)) % 2) continue;
+      const uc = ((v + 0.5) / vaos) * larg, d0 = 1.3, w = 0.75, yb = yT + d0 * decl - 0.1, yt = yb + 1.55, d1 = Math.min(f.fundo / 2, (yt - yT) / decl);
+      W(uc - w, uc + w, yb, yt, -d0, PAR.reboco, BRANCO);
+      fach.quad(Q(uc - 0.5, yb + 0.22, -d0 + 0.03), Q(uc + 0.5, yb + 0.22, -d0 + 0.03), Q(uc - 0.5, yt - 0.14, -d0 + 0.03), Q(uc + 0.5, yt - 0.14, -d0 + 0.03), nF, uvCel('g1'), BRANCO);
+      for (const [uu, n] of [[uc - w, nE], [uc + w, nD]]) par.quad(Q(uu, yb, -d0), Q(uu, yt, -d1), Q(uu, yt, -d0), Q(uu, yt, -d1), n, PAR.reboco, [0, 0, d1 - d0, 1.5], BRANCO);
+      telh.quad(Q(uc - w - 0.12, yt + 0.02, -d0 + 0.2), Q(uc + w + 0.12, yt + 0.02, -d0 + 0.2), Q(uc - w - 0.12, yt + 0.12, -d1), Q(uc + w + 0.12, yt + 0.12, -d1), [0, 1, 0], [0, 0, 0.7, (d1 - d0) / 2.6]);
+    }
+  }
+}
+
 // ---------- um troço de rua ----------
 // ctx = { cfg, s0, s1, k, semente, pt(s), chao(s, lat), temRio(s, lado), por(...), leve }
 export function construir(cid, ctx) {
   const { cfg, s0, s1 } = ctx;
-  const fach = new Pecas(true), telh = new Pecas(false), ferro = new Pecas(false);
+  const fach = new Pecas(true), telh = new Pecas(false), ferro = new Pecas(false), par = new Paredes(), grd = new Pecas(false), ponte = new Pecas(false);
   const eixo = (s) => { const p = ctx.pt(s); return { x: p.x, y: p.y, z: p.z, lx: Math.cos(p.rumo), lz: Math.sin(p.rumo) }; };
   const ponto = (s, lat) => { const e = eixo(s); return [e.x + e.lx * lat, e.z + e.lz * lat, e]; };
   const F = cfg.frente || 7.5;
+  const frentes = [];
   const filas = [{ lat: F, fundo: cfg.fundo || 11, frente: true }, { lat: F + (cfg.fundo || 11) + 8, fundo: 10, tras: true, simples: true }];
   if (!cid.leve) [50, 76, 108, 150].forEach((lat, i) => filas.push({ lat, fundo: 11, tras: true, simples: true, longe: true, vao: 4.2, salto: 0.25 + i * 0.1 }));
   for (const lado of [-1, 1]) {
@@ -207,67 +389,117 @@ export function construir(cid, ctx) {
           predio(fach, telh, {
             A: lado > 0 ? [bx, bz] : [ax, az], B: lado > 0 ? [ax, az] : [bx, bz], nx, nz, fundo: fila.fundo, base, chao: chaoMin, andares, cor, estilo: est,
             azulejo: az0, portadas: r() < (est.portadas || 0), arcada: !!(fila.frente && cfg.arcada && cfg.arcada(ctx.fracao(meio), lado)), simples: fila.simples, tras: fila.tras, vao: fila.vao,
-            empenaE: !fila.frente || true, empenaD: !fila.frente || true,
-          }, r);
-          void ant; void dep;
+            empenaE: true, empenaD: true,
+          }, r, par, grd);
+          if (fila.frente) frentes.push([s, fim, lado]);
         }
         s = fim;
       }
     });
   }
-  // candeeiros de rua (os da app antiga), de 30 em 30 m, alternados
-  for (let s = Math.ceil(s0 / 30) * 30; s < s1; s += 30) {
-    const lado = (s / 30) % 2 ? 1 : -1;
-    const [x, z, e] = ponto(s, lado * 4.5);
-    ctx.por('candeeiro', null, x, e.y + 0.14, z, Math.atan2(-lado * e.lz, lado * e.lx) + Math.PI, 1, 0xffffff);
+  // candeeiros de época: lanterna em coluna de ferro fundido; no Porto, onde há fachada, lanterna em consola na parede
+  for (let s = Math.ceil(s0 / 28) * 28; s < s1; s += 28) {
+    for (const lado of cfg.consolas ? [(s / 28) % 2 ? 1 : -1] : [-1, 1]) {
+      const naParede = cfg.consolas && frentes.some((q) => q[2] === lado && s > q[0] + 0.8 && s < q[1] - 0.8);
+      if (naParede) {
+        const [x, z, e] = ponto(s, lado * (F - 0.03));
+        ctx.por('candeeiroConsola', null, x, e.y + 4.25, z, Math.atan2(lado * e.lz, -lado * e.lx), 1, 0xffffff);
+      } else if (!cfg.consolas || ctx.temRio(s, lado)) {
+        const [x, z, e] = ponto(s, lado * 4.75);
+        ctx.por('candeeiroEpoca', null, x, e.y + 0.14, z, 0, 1, 0xffffff);
+      }
+    }
   }
-  if (cfg.extra) cfg.extra({ fach, telh, ferro, ponto, eixo }, ctx);
+  if (cfg.extra) cfg.extra({ fach, telh, ferro, ponte, par, ponto, eixo }, ctx);
   const grupo = new THREE.Group();
   const junta = (pecas, mat, sombra) => { const g = pecas.geo(); if (!g) return; const m = new THREE.Mesh(g, mat); m.castShadow = sombra && !cid.leve; m.receiveShadow = !cid.leve; grupo.add(m); };
   junta(fach, cid.matFachada, true); junta(telh, cid.matTelhado, true); junta(ferro, cid.matFerro, true);
+  junta(par, cid.matParede, true); junta(grd, cid.matGrade, false); junta(ponte, cid.matPonte, true);
   return grupo;
 }
 
 // ---------- marcos ----------
-// Ponte de ferro em arco sobre o rio (Dom Luís I): tabuleiro de cima, arco, tabuleiro de baixo e pilares de cantaria.
+// Ponte Dom Luís I (Porto–Gaia, 1886, Théophile Seyrig): arco de ferro de 172 m de vão e cerca de 45 m de flecha, mais
+// alto nos arranques do que no fecho, com as duas costelas a abrir para baixo; tabuleiro de cima (o do metro) em viga
+// de treliça, pousado no fecho do arco, em pilares de ferro sobre o arco e nos grandes pilares das margens; tabuleiro
+// de baixo ao nível do cais, suspenso do arco por tirantes, a passar entre torres de granito. Pintada de cinzento claro.
 export function ponteDeFerro(u, ctx, s, lado, vao, altura) {
-  const { ferro, fach } = u;
+  const fe = u.ponte, par = u.par;
   const e = u.eixo(s), y0 = e.y;
-  const em = (lat, y, ds) => [e.x + e.lx * lat + (ds || 0) * -e.lz, y0 + y, e.z + e.lz * lat + (ds || 0) * e.lx];
-  // o arco nasce no cais (fora do passeio) e acaba na outra margem; o tabuleiro de cima passa por cima da rua
-  const uv = [0, 0, 1, 1], A0 = 17, A1 = 17 + vao;
-  for (const ds of [-3.2, 3.2]) {
-    ferro.barra(em(-lado * 46, altura, ds), em(lado * (A1 + 60), altura, ds), 0.7, 1.6, uv);
-    ferro.barra(em(lado * A0, 1.6, ds), em(lado * A1, 1.6, ds), 0.5, 1.0, uv);
-    const n = 22;
-    let ant = null;
+  const em = (lat, y, ds) => [e.x + e.lx * lat * lado + (ds || 0) * -e.lz, y0 + y, e.z + e.lz * lat * lado + (ds || 0) * e.lx];
+  const uv = [0, 0, 1, 1], A0 = 21, A1 = A0 + vao, H = altura, HV = 3.2; // HV = altura da viga do tabuleiro de cima
+  const par4 = (t) => 4 * t * (1 - t);
+  const yBaixo = (t) => -4 + (H - 9.6 + 4) * par4(t), yCima = (t) => 9 + (H - HV - 9) * par4(t), abre = (t) => 3.3 + 4.6 * (1 - par4(t));
+  // --- arco: duas costelas em treliça
+  const n = 28;
+  for (const sg of [-1, 1]) {
+    let ab = null, ac = null;
     for (let i = 0; i <= n; i++) {
-      const t = i / n, lat = lado * (A0 + t * vao), y = 1.5 + (altura - 4.5) * 4 * t * (1 - t);
-      const p = em(lat, y, ds);
-      if (ant) ferro.barra(ant, p, 0.7, 1.1, uv);
-      if (i > 0 && i < n) { ferro.barra(p, em(lat, altura - 0.8, ds), 0.28, 0.28, uv); if (y > 4) ferro.barra(p, em(lat, 2, ds), 0.2, 0.2, uv); }
-      ant = p;
+      const t = i / n, lat = A0 + t * vao, ds = sg * abre(t);
+      const b = em(lat, yBaixo(t), ds), c = em(lat, yCima(t), ds);
+      if (ab) { fe.barra(ab, b, 0.75, 0.75, uv); fe.barra(ac, c, 0.65, 0.65, uv); fe.barra(ab, c, 0.26, 0.26, uv); fe.barra(ac, b, 0.26, 0.26, uv); }
+      fe.barra(b, c, 0.32, 0.32, uv);
+      ab = b; ac = c;
     }
   }
-  for (let i = 0; i <= 26; i++) {
-    const lat = lado * (-40 + (A1 + 90) * i / 26);
-    ferro.barra(em(lat, altura - 0.6, -3.2), em(lat, altura - 0.6, 3.2), 0.3, 0.3, uv);
+  for (let i = 0; i <= n; i += 2) { // travamento entre as costelas
+    const t = i / n, lat = A0 + t * vao, d = abre(t);
+    fe.barra(em(lat, yBaixo(t), -d), em(lat, yBaixo(t), d), 0.3, 0.3, uv); fe.barra(em(lat, yCima(t), -d), em(lat, yCima(t), d), 0.3, 0.3, uv);
+    if (i < n) { const t2 = (i + 2) / n, l2 = A0 + t2 * vao, d2 = abre(t2); fe.barra(em(lat, yCima(t), -d), em(l2, yCima(t2), d2), 0.18, 0.18, uv); fe.barra(em(lat, yCima(t), d), em(l2, yCima(t2), -d2), 0.18, 0.18, uv); }
   }
-  for (const ds of [-3.6, 3.6]) ferro.barra(em(-lado * 46, altura + 1.5, ds), em(lado * (A1 + 60), altura + 1.5, ds), 0.12, 0.12, uv);
-  // pilares de cantaria nas duas margens, em fiadas para a pedra não esticar
-  const cant = uvCel('cantaria'), pedra = [0.8, 0.78, 0.74];
-  const pilar = (lat) => {
-    const w = 5, d = 9;
-    const c = (a, b, y) => em(lat + a * w / 2, y, b * d / 2);
-    for (let ya = -12; ya < altura - 1; ya += 6) {
-      const yb = Math.min(altura - 0.8, ya + 6);
-      fach.quad(c(-1, -1, ya), c(1, -1, ya), c(-1, -1, yb), c(1, -1, yb), [e.lz, 0, -e.lx], cant, pedra);
-      fach.quad(c(-1, 1, ya), c(1, 1, ya), c(-1, 1, yb), c(1, 1, yb), [-e.lz, 0, e.lx], cant, pedra);
-      fach.quad(c(-1, -1, ya), c(-1, 1, ya), c(-1, -1, yb), c(-1, 1, yb), [-e.lx, 0, -e.lz], cant, pedra);
-      fach.quad(c(1, -1, ya), c(1, 1, ya), c(1, -1, yb), c(1, 1, yb), [e.lx, 0, e.lz], cant, pedra);
+  // --- tabuleiro de cima: viga de treliça de margem a margem, a passar por cima da rua e do casario
+  const L0 = -74, L1 = A1 + 74, passo = 6.2, np = Math.round((L1 - L0) / passo);
+  for (const ds of [-3.5, 3.5]) {
+    fe.barra(em(L0, H, ds), em(L1, H, ds), 0.5, 0.5, uv); fe.barra(em(L0, H - HV, ds), em(L1, H - HV, ds), 0.5, 0.5, uv);
+    fe.barra(em(L0, H + 1.25, ds * 1.1), em(L1, H + 1.25, ds * 1.1), 0.1, 0.1, uv);
+    for (let i = 0; i <= np; i++) {
+      const la = L0 + (L1 - L0) * i / np, lb = L0 + (L1 - L0) * Math.min(np, i + 1) / np;
+      fe.barra(em(la, H, ds), em(la, H - HV, ds), 0.2, 0.2, uv);
+      if (i < np) { fe.barra(em(la, H, ds), em(lb, H - HV, ds), 0.16, 0.16, uv); fe.barra(em(la, H - HV, ds), em(lb, H, ds), 0.16, 0.16, uv); }
+      if (i % 2 === 0) fe.barra(em(la, H + 0.1, ds * 1.1), em(la, H + 1.25, ds * 1.1), 0.07, 0.07, uv);
+    }
+  }
+  fe.quad(em(L0, H + 0.12, -3.9), em(L1, H + 0.12, -3.9), em(L0, H + 0.12, 3.9), em(L1, H + 0.12, 3.9), [0, 1, 0], uv);
+  fe.quad(em(L0, H - 0.1, -3.9), em(L1, H - 0.1, -3.9), em(L0, H - 0.1, 3.9), em(L1, H - 0.1, 3.9), [0, -1, 0], uv);
+  // --- pilares de ferro: em treliça, a afunilar para cima
+  const pilarFerro = (lat, yb, dsB, latB) => {
+    const yt = H - HV, nt = Math.max(1, Math.round((yt - yb) / 7.5));
+    const canto = (k, sa, sb) => { const f = k / nt; return em(lat + sa * (latB + (1.3 - latB) * f), yb + (yt - yb) * f, sb * (dsB + (3.5 - dsB) * f)); };
+    for (let k = 0; k < nt; k++) {
+      for (const sa of [-1, 1]) for (const sb of [-1, 1]) fe.barra(canto(k, sa, sb), canto(k + 1, sa, sb), 0.42, 0.42, uv);
+      for (const sa of [-1, 1]) { fe.barra(canto(k, sa, -1), canto(k + 1, sa, 1), 0.16, 0.16, uv); fe.barra(canto(k, sa, 1), canto(k + 1, sa, -1), 0.16, 0.16, uv); fe.barra(canto(k + 1, sa, -1), canto(k + 1, sa, 1), 0.2, 0.2, uv); }
+      for (const sb of [-1, 1]) { fe.barra(canto(k, -1, sb), canto(k + 1, 1, sb), 0.16, 0.16, uv); fe.barra(canto(k, 1, sb), canto(k + 1, -1, sb), 0.16, 0.16, uv); fe.barra(canto(k + 1, -1, sb), canto(k + 1, 1, sb), 0.2, 0.2, uv); }
     }
   };
-  pilar(lado * (A0 - 3)); pilar(lado * (A1 + 3));
+  for (const t of [0.13, 0.27, 0.73, 0.87]) pilarFerro(A0 + t * vao, yCima(t), abre(t), 1.3);
+  // --- cantaria: torres de granito nos arranques (o tabuleiro de baixo passa entre elas) e pilares em terra
+  const sil = PAR.silharia, granito = [0.6, 0.59, 0.57];
+  par.su = 0.3; par.sy0 = y0 - 14; par.sh = 80; par.ox = 0;
+  const nLat = [e.lx * lado, 0, e.lz * lado], nDs = [-e.lz, 0, e.lx], neg = (v) => [-v[0], -v[1], -v[2]];
+  const caixa = (l0, l1, d0, d1, ya, yb) => {
+    par.quad(em(l0, ya, d0), em(l1, ya, d0), em(l0, yb, d0), em(l1, yb, d0), neg(nDs), sil, [l0, ya, l1, yb], granito);
+    par.quad(em(l0, ya, d1), em(l1, ya, d1), em(l0, yb, d1), em(l1, yb, d1), nDs, sil, [l0, ya, l1, yb], granito);
+    par.quad(em(l0, ya, d0), em(l0, ya, d1), em(l0, yb, d0), em(l0, yb, d1), neg(nLat), sil, [d0, ya, d1, yb], granito);
+    par.quad(em(l1, ya, d0), em(l1, ya, d1), em(l1, yb, d0), em(l1, yb, d1), nLat, sil, [d0, ya, d1, yb], granito);
+    par.quad(em(l0, yb, d0), em(l1, yb, d0), em(l0, yb, d1), em(l1, yb, d1), [0, 1, 0], sil, [l0, d0, l1, d1], granito);
+    par.quad(em(l0, ya, d0), em(l1, ya, d0), em(l0, ya, d1), em(l1, ya, d1), [0, -1, 0], sil, [l0, d0, l1, d1], granito);
+  };
+  for (const lat of [A0 - 5.5, A1 + 5.5]) {
+    for (const sg of [-1, 1]) caixa(lat - 3.6, lat + 3.6, sg * 4.7, sg * 9.2, -16, 13);
+    caixa(lat - 3.6, lat + 3.6, -4.7, 4.7, 8.2, 13); caixa(lat - 4, lat + 4, -9.6, 9.6, 13, 14);
+    pilarFerro(lat, 14, 7.4, 2.6);
+  }
+  caixa(-31, -25, -5.5, 5.5, -3, H - HV); caixa(-74, -68, -5.5, 5.5, -3, H - HV); caixa(A1 + 66, A1 + 72, -5.5, 5.5, -30, H - HV);
+  // --- tabuleiro de baixo: ao nível do cais, suspenso do arco por tirantes
+  const yD = 1.1, D0 = 8.2, D1 = A1 + 14;
+  fe.quad(em(D0, yD, -4), em(D1, yD, -4), em(D0, yD, 4), em(D1, yD, 4), [0, 1, 0], uv);
+  fe.quad(em(D0, yD - 1.3, -4), em(D1, yD - 1.3, -4), em(D0, yD - 1.3, 4), em(D1, yD - 1.3, 4), [0, -1, 0], uv);
+  for (const ds of [-4, 4]) {
+    fe.barra(em(D0, yD - 0.6, ds), em(D1, yD - 0.6, ds), 0.35, 1.3, uv);
+    fe.barra(em(D0, yD + 1.1, ds), em(D1, yD + 1.1, ds), 0.09, 0.09, uv);
+    for (let l = D0; l <= D1; l += 3) fe.barra(em(l, yD, ds), em(l, yD + 1.1, ds), 0.07, 0.07, uv);
+    for (const t of [0.2, 0.32, 0.44, 0.56, 0.68, 0.8]) fe.barra(em(A0 + t * vao, yD, ds), em(A0 + t * vao, yBaixo(t), Math.sign(ds) * abre(t)), 0.24, 0.24, uv);
+  }
 }
 
 // Arco triunfal sobre a rua (Arco da Rua Augusta): dois pilares, o arco e o ático com relógio.
@@ -307,20 +539,22 @@ export function arcoTriunfal(u, ctx, s) {
 // «extra» acrescenta os marcos; ctx.marcos(f) dá as posições (em metros) dessa fração da volta dentro do troço.
 export const CIDADES = {
   porto: {
-    frente: 7.5, fundo: 10, largura: [4.6, 7.6], travessa: [95, 6], estrada: 'paralelo',
+    frente: 7.5, fundo: 10, largura: [4.6, 7.6], travessa: [95, 6], estrada: 'paralelo', consolas: true,
     estilo: {
-      andares: [3, 6], varandas: 9, portadas: 0.14, lojas: 0.55, azulejo: 0.36,
-      cores: [0xf2e8d2, 0xe9c46a, 0xd98a5a, 0xc8553d, 0xf4f1ea, 0x9db7c9, 0xe7b7a0, 0xd9d2b8, 0xb5c8a0, 0xe3a3a0, 0xf0d9a0],
+      andares: [3, 6], varandas: 9, lojas: 0.5, azulejo: 0.4, vao: 2.5, corrida: 0.35, rcPedra: 0.45, madeira: true, alternar: false,
+      pedra: tintaDe(0xb9b6ae, 1),
+      cores: [0xe8dcc0, 0xd9a441, 0xc98a5e, 0xb5523f, 0xf0ede4, 0xa9bccb, 0xe3bfa8, 0xcfc8ae, 0xb9c4a0, 0xd9a09a, 0xe6cf98, 0xa64a3c],
     },
     extra(u, ctx) {
-      for (const s of ctx.marcos(0.17)) ponteDeFerro(u, ctx, s, ctx.ladoRio, 190, 46);
+      for (const s of ctx.marcos(0.17)) ponteDeFerro(u, ctx, s, ctx.ladoRio, 172, 47);
       margemOposta(u, ctx, 215, [0xf2e8d2, 0xe9c46a, 0xd98a5a, 0xf4f1ea, 0xe7b7a0, 0xfaf6ee]);
     },
   },
   lisboa: {
     frente: 7.5, fundo: 13, largura: [13, 20], travessa: [74, 9], estrada: 'asfalto',
     estilo: {
-      andares: [5, 5], varandas: 1, portadas: 0, lojas: 0.85, azulejo: 0.12,
+      andares: [5, 5], varandas: 1, lojas: 0.6, azulejo: 0.12, vao: 2.9, rcPedra: 1, frisos: true, trapeiras: true, ultimoBaixo: true,
+      pedra: tintaDe(0xf0e8d4, 1),
       cores: [0xf3e2a8, 0xf6ecd0, 0xf0d7b4, 0xe8c1b0, 0xdfe6ea, 0xf3e2a8, 0xfaf4e4, 0xe9d28a],
     },
     // a Praça do Comércio: arcadas amarelas junto ao rio, antes do arco

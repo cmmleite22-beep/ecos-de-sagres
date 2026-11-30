@@ -162,38 +162,94 @@ export function criarCeu() {
 }
 
 // ---------- água: ondas, reflexo do céu e brilho do sol ----------
-export function criarMaterialAgua(leve) {
+// Água (mar, lagoas, rios): ondulação miúda feita de ruído em várias escalas a correr em sentidos diferentes, reflexo do
+// céu que cresce com o ângulo rasante (Fresnel), cor do fundo a escurecer com a profundidade, brilho do sol a faiscar
+// e, nos rios (opc.rio), corrente no sentido do leito, espuma junto às margens e margem a desfazer-se na terra.
+export function criarMaterialAgua(leve, opc) {
+  const rio = !!(opc && opc.rio);
   return new THREE.ShaderMaterial({
-    transparent: true, fog: false,
+    transparent: true, fog: false, depthWrite: !rio,
     uniforms: {
       tempo: { value: 0 }, rasa: { value: new THREE.Color(0x2fd0c8) }, funda: { value: new THREE.Color(0x0b4f8a) },
       ceu: { value: new THREE.Color() }, corSol: { value: new THREE.Color() }, dirSol: { value: new THREE.Vector3() },
       nevCor: { value: new THREE.Color() }, nevPerto: { value: 100 }, nevLonge: { value: 2000 }, centro: { value: new THREE.Vector3() }, raioRaso: { value: 700 },
+      corrente: { value: new THREE.Vector2(0, 0) },
     },
-    vertexShader: 'varying vec3 vMundo; void main(){ vec4 w = modelMatrix * vec4(position,1.0); vMundo = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+    vertexShader: 'varying vec3 vMundo; varying vec2 vUvA; void main(){ vUvA = uv; vec4 w = modelMatrix * vec4(position,1.0); vMundo = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
     fragmentShader: `
       uniform float tempo; uniform vec3 rasa; uniform vec3 funda; uniform vec3 ceu; uniform vec3 corSol; uniform vec3 dirSol;
-      uniform vec3 nevCor; uniform float nevPerto; uniform float nevLonge; uniform vec3 centro; uniform float raioRaso;
-      varying vec3 vMundo;
-      float onda(vec2 p, vec2 d, float f, float v){ return sin(dot(p, d) * f + tempo * v); }
+      uniform vec3 nevCor; uniform float nevPerto; uniform float nevLonge; uniform vec3 centro; uniform float raioRaso; uniform vec2 corrente;
+      varying vec3 vMundo; varying vec2 vUvA;
+      float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+      float rd(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y); }
+      // altura da ondulação: camadas a andar em sentidos cruzados
+      float alt(vec2 p){
+        vec2 c = corrente * tempo;
+        float a = rd(p * 0.35 + vec2(tempo * 0.22, tempo * 0.13) - c * 0.35) * 0.55;
+        a += rd(p * 0.9 + vec2(-tempo * 0.31, tempo * 0.24) - c * 0.9) * 0.3;
+        ${leve ? '' : `a += rd(p * 2.3 + vec2(tempo * 0.5, -tempo * 0.42) - c * 2.3) * 0.16;
+        a += rd(p * 5.7 + vec2(-tempo * 0.8, -tempo * 0.6) - c * 5.7) * 0.08;`}
+        return a;
+      }
       void main(){
-        vec2 p = vMundo.xz;
-        ${leve ? `vec2 gx = vec2(onda(p, vec2(0.8,0.6), 0.09, 1.1) + onda(p, vec2(-0.5,0.86), 0.21, 1.7) * 0.5, onda(p, vec2(0.3,-0.95), 0.13, 1.3));`
-    : `vec2 gx = vec2(onda(p, vec2(0.8,0.6), 0.09, 1.1) + onda(p, vec2(-0.5,0.86), 0.21, 1.7) * 0.5 + onda(p, vec2(0.95,-0.3), 0.55, 2.6) * 0.3 + onda(p, vec2(-0.2,-0.98), 1.3, 3.4) * 0.16,
-                       onda(p, vec2(0.3,-0.95), 0.13, 1.3) + onda(p, vec2(-0.86,-0.5), 0.34, 2.1) * 0.45 + onda(p, vec2(0.6,0.8), 0.9, 3.0) * 0.22 + onda(p, vec2(0.98,0.2), 1.7, 3.9) * 0.12);`}
-        vec3 n = normalize(vec3(gx.x * 0.09, 1.0, gx.y * 0.09));
+        vec2 p = ${rio ? 'vec2(vUvA.x * 7.6, vUvA.y * 8.0)' : 'vMundo.xz'};
+        float dc = length(cameraPosition - vMundo);
+        // longe, a ondulação miúda esbate-se para não cintilar
+        float e = 0.18 + dc * 0.004;
+        float a0 = alt(p), ax = alt(p + vec2(e, 0.0)), az = alt(p + vec2(0.0, e));
+        float forca = ${rio ? '0.5' : '0.75'} / (1.0 + dc * 0.012);
+        vec3 n = normalize(vec3((a0 - ax) / e * forca, 1.0, (a0 - az) / e * forca));
         vec3 ver = normalize(cameraPosition - vMundo);
-        float fres = pow(1.0 - max(dot(ver, n), 0.0), 3.0);
-        float dist = length(vMundo.xz - centro.xz);
-        vec3 base = mix(rasa, funda, smoothstep(40.0, raioRaso, dist));
-        base *= 0.86 + 0.14 * gx.x;
-        vec3 c = mix(base, ceu, clamp(fres * 0.55 + 0.04, 0.0, 0.6));
+        float fres = 0.02 + 0.98 * pow(1.0 - max(dot(ver, n), 0.0), 5.0);
+        ${rio ? `float margem = min(vUvA.x, 1.0 - vUvA.x) * 2.0;
+        vec3 base = mix(rasa, funda, smoothstep(0.0, 0.7, margem));`
+    : `float dist = length(vMundo.xz - centro.xz);
+        vec3 base = mix(rasa, funda, smoothstep(40.0, raioRaso, dist));`}
+        base *= 0.8 + 0.4 * a0;
+        // reflexo do céu: mais claro para o horizonte
         vec3 refl = reflect(-ver, n);
+        vec3 ceuR = mix(nevCor, ceu, pow(clamp(refl.y, 0.0, 1.0), 0.45));
+        vec3 c = mix(base, ceuR, clamp(fres, 0.0, 0.85));
         float s = max(dot(refl, dirSol), 0.0);
-        c += corSol * (pow(s, 90.0) * 1.3 + pow(s, 700.0) * 9.0);
+        c += corSol * (pow(s, 120.0) * 0.9 + pow(s, 900.0) * 7.0);
+        float alfa = 0.96;
+        ${rio ? `// espuma: junto às margens e em fiadas que descem com a corrente
+        float esp = rd(vec2(vUvA.x * 9.0, vUvA.y * 3.0 - tempo * 1.4)) * rd(p * 1.7 - corrente * tempo * 1.7);
+        float eb = smoothstep(0.34, 0.0, margem) * smoothstep(0.18, 0.5, esp + 0.2) + smoothstep(0.62, 0.8, esp) * 0.5;
+        c = mix(c, vec3(0.93, 0.96, 0.97), clamp(eb, 0.0, 0.85));
+        alfa = 0.94 * smoothstep(0.0, 0.14, margem);` : ''}
+        c = mix(c, nevCor, smoothstep(nevLonge * 0.35, nevLonge, dc) * 0.7);
+        gl_FragColor = vec4(c, alfa);
+      }`,
+  });
+}
+
+// Queda de água: fios brancos a cair, mais abertos em cima, espuma em baixo.
+export function criarMaterialQueda() {
+  return new THREE.ShaderMaterial({
+    transparent: true, fog: false, depthWrite: false, side: THREE.DoubleSide,
+    uniforms: { tempo: { value: 0 }, nevCor: { value: new THREE.Color() }, nevLonge: { value: 2000 }, cor: { value: new THREE.Color(0xdfeef2) } },
+    vertexShader: 'varying vec3 vMundo; varying vec2 vUvA; void main(){ vUvA = uv; vec4 w = modelMatrix * vec4(position,1.0); vMundo = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: `
+      uniform float tempo; uniform vec3 nevCor; uniform float nevLonge; uniform vec3 cor;
+      varying vec3 vMundo; varying vec2 vUvA;
+      float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+      float rd(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y); }
+      void main(){
+        // vUvA.y: 0 em cima, 1 em baixo; a água acelera a cair
+        float y = vUvA.y, q = y * y * 2.2 + y * 0.6;
+        float f = rd(vec2(vUvA.x * 26.0, q * 5.0 - tempo * 3.2)) * 0.6 + rd(vec2(vUvA.x * 61.0, q * 9.0 - tempo * 4.6)) * 0.4;
+        float larg = rd(vec2(vUvA.x * 7.0, q * 1.5 - tempo * 1.1));
+        float a = smoothstep(0.2, 0.62, f * 0.75 + larg * 0.45);
+        float lados = smoothstep(0.0, 0.16, min(vUvA.x, 1.0 - vUvA.x));
+        float espuma = smoothstep(0.78, 1.0, y);
+        a = clamp(a + espuma * 0.7, 0.0, 1.0) * lados * (0.82 + 0.18 * smoothstep(0.0, 0.06, y));
+        vec3 c = mix(cor * 0.72, vec3(1.0), smoothstep(0.45, 0.9, f) * 0.8 + espuma * 0.5);
         float dc = length(cameraPosition - vMundo);
         c = mix(c, nevCor, smoothstep(nevLonge * 0.35, nevLonge, dc) * 0.7);
-        gl_FragColor = vec4(c, 0.96);
+        gl_FragColor = vec4(c, a * 0.95);
       }`,
   });
 }

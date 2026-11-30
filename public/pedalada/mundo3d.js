@@ -7,13 +7,14 @@ import { h2, ruido, fbm, suave, aleatorio, modelo, ehPlanta, criarRotor, criarCi
 import * as FX from './mundo3d-efeitos.js';
 import * as REAL from './mundo3d-real.js';
 import * as CIDADE from './mundo3d-cidade.js';
+import * as AGUA from './mundo3d-agua.js';
 
 const P = (window.Pedalada = window.Pedalada || {});
 const C = P.Circuitos;
 
 const TROCO = 400; // metros por troço de mundo
 const EX = 1.8; // ampliação vertical do relevo da estrada: 5 % vê-se como 9 %
-const LATS_BASE = [-560, -400, -290, -205, -145, -100, -68, -46, -31, -21, -14, -9.5, -5.9, 5.9, 9.5, 14, 21, 31, 46, 68, 100, 145, 205, 290, 400, 560];
+const LATS_BASE = [-560, -400, -290, -205, -145, -100, -68, -46, -31, -27.5, -24, -21, -14, -9.5, -5.9, 5.9, 9.5, 14, 21, 24, 27.5, 31, 46, 68, 100, 145, 205, 290, 400, 560];
 // gráficos novos: mais uma coluna de cada lado, a descer, para as encostas ao longe terem corpo de serra e não parecerem folhas soltas
 const LATS_REAL = [-900].concat(LATS_BASE, [900]);
 const CAMARAS = ['seguir', 'longe', 'perto', 'guiador', 'lado', 'drone', 'frente'];
@@ -267,7 +268,38 @@ function criarMundo(canvas, opcoes) {
     const sv = C.naVolta(perfil, s);
     return Math.max(1 - suave(limite, limite + 400, sv), limite < perfil.volta ? suave(perfil.volta - 400, perfil.volta, sv) : 0);
   }
+  // até onde o terreno de cada ponto da estrada se pode afastar para cada lado: só até meio caminho de outra parte
+  // do percurso (ou do centro da curva). Sem isto as faixas dobravam-se umas sobre as outras e a serra ficava às escamas.
+  let _estrAm = null;
+  function amostrasEstrada() {
+    if (!_estrAm) { _estrAm = []; for (let s = 0; s < perfil.volta; s += 20) { const p = pt(s); _estrAm.push({ x: p.x, z: p.z, s }); } }
+    return _estrAm;
+  }
+  function limiteLateral(s) {
+    const p = pt(s), lx = Math.cos(p.rumo), lz = Math.sin(p.rumo), sv = ((s % perfil.volta) + perfil.volta) % perfil.volta;
+    let neg = 2000, posi = 2000;
+    for (const q of amostrasEstrada()) {
+      const ds = Math.abs(q.s - sv); if (Math.min(ds, perfil.volta - ds) < 30) continue;
+      const dx = q.x - p.x, dz = q.z - p.z, d2 = dx * dx + dz * dz, e = lx * dx + lz * dz;
+      if (e > 1e-3) posi = Math.min(posi, d2 / (2 * e)); else if (e < -1e-3) neg = Math.min(neg, d2 / (-2 * e));
+    }
+    return [Math.max(40, neg * 0.97), Math.max(40, posi * 0.97)];
+  }
+  // o sítio (x, z) pertence a este troço? Não, se houver outra parte do percurso mais perto dele.
+  function sitioDoTroco(x, z, s0, s1) {
+    let melhor = 1e18, sm = 0;
+    for (const q of amostrasEstrada()) { const d = (q.x - x) * (q.x - x) + (q.z - z) * (q.z - z); if (d < melhor) { melhor = d; sm = q.s; } }
+    if (melhor < 400) return true;
+    const a = ((s0 % perfil.volta) + perfil.volta) % perfil.volta, comp = s1 - s0;
+    const rel = (((sm - a) % perfil.volta) + perfil.volta) % perfil.volta;
+    return rel < comp + 120 || rel > perfil.volta - 120;
+  }
+  let aguas = [], matsAgua = null;
   function alturaTerreno(s, lat, wx, wz, yE) {
+    const h = alturaBase(s, lat, wx, wz, yE);
+    return aguas.length ? AGUA.ajustar(aguas, perfil.volta, h, s, lat) : h;
+  }
+  function alturaBase(s, lat, wx, wz, yE) {
     const a = Math.abs(lat);
     const t = suave(7, 120, a);
     let h = yE - 0.05 - 0.35 * suave(6, 8.5, a) * (1 - suave(9, 18, a));
@@ -354,12 +386,15 @@ function criarMundo(canvas, opcoes) {
       const p = pt(s);
       const dx = Math.cos(p.rumo), dz = Math.sin(p.rumo);
       centros.push({ s, p, dx, dz, yE: p.y });
+      const lim = rl ? limiteLateral(s) : null;
       for (let j = 0; j < nc; j++) {
-        const lat = LATS[j];
+        let lat = LATS[j];
+        // por dentro das curvas o terreno não passa do centro da curva: as faixas dobravam-se umas sobre as outras e a serra ficava às escamas
+        if (lim) lat = lat < 0 ? Math.max(lat, -lim[0]) : Math.min(lat, lim[1]);
         const wx = p.x + dx * lat, wz = p.z + dz * lat;
         const o = (i * nc + j) * 3;
         pos[o] = wx; pos[o + 2] = wz;
-        if (Math.abs(lat) > 600) { const l5 = Math.sign(lat) * 560; pos[o + 1] = alturaTerreno(s, l5, p.x + dx * l5, p.z + dz * l5, p.y) - 320; }
+        if (Math.abs(LATS[j]) > 600) { const l5 = Math.sign(lat) * Math.min(560, Math.abs(lat)); pos[o + 1] = alturaTerreno(s, l5, p.x + dx * l5, p.z + dz * l5, p.y) - 320; }
         else pos[o + 1] = alturaTerreno(s, lat, wx, wz, p.y);
         uv[(i * nc + j) * 2] = wx / 14; uv[(i * nc + j) * 2 + 1] = wz / 14;
       }
@@ -407,6 +442,7 @@ function criarMundo(canvas, opcoes) {
     const terreno = new THREE.Mesh(geo, rl ? real.matTerreno : matTerreno);
     terreno.receiveShadow = !leve;
     g.add(terreno);
+    if (aguas.length) g.add(AGUA.construir(aguas, matsAgua, { s0, s1, volta: perfil.volta, pt }));
     function fita(posicoes, colunas, pares, mat, extra) {
       const ix = [];
       for (let i = 0; i < linhas - 1; i++) for (const c0 of pares) { const a = i * colunas + c0; ix.push(a, a + 1, a + colunas, a + 1, a + colunas + 1, a + colunas); }
@@ -433,7 +469,10 @@ function criarMundo(canvas, opcoes) {
       const chave = nome + '|' + (variante ? JSON.stringify(variante) : '') + (pertoSo ? '|p' : '');
       let l = lotes.get(chave);
       if (!l) { l = { nome, variante, itens: [], pertoSo }; lotes.set(chave, l); }
+      if (rl && !cdd && !sitioDoTroco(x, z, s0, s1)) return false;
+      if (aguas.length && AGUA.dentro(aguas, x, z)) return false;
       l.itens.push([x, y, z, ry, esc, cor2, escY || esc]);
+      return true;
     }
     const centroEm = (s) => centros[Math.max(0, Math.min(centros.length - 1, Math.round((s - s0) / passo)))];
     function chao(s, lat) {
@@ -509,7 +548,7 @@ function criarMundo(canvas, opcoes) {
           if (!mar0 && zona(s, 520, 11 + lado * 2) < tema.linha.limiar) continue;
           const c = centroEm(s), lat = lado * 6.55;
           const f = centroEm(s + 3), t = centroEm(s - 3);
-          por(nome, vl, c.p.x + c.dx * lat, c.yE + 0.02, c.p.z + c.dz * lat, rumoObj(c) + (lado < 0 ? Math.PI : 0), 1, 0xffffff, 1, true);
+          if (!por(nome, vl, c.p.x + c.dx * lat, c.yE + 0.02, c.p.z + c.dz * lat, rumoObj(c) + (lado < 0 ? Math.PI : 0), 1, 0xffffff, 1, true)) continue;
           lotes.get(nome + '|' + (vl ? JSON.stringify(vl) : '') + '|p').itens.at(-1).push(Math.atan2(f.yE - t.yE, 6) * (lado < 0 ? -1 : 1));
         }
       }
@@ -821,7 +860,7 @@ function criarMundo(canvas, opcoes) {
   }
 
   function definirCircuito(p) {
-    perfil = p;
+    perfil = p; _estrAm = null;
     if (!p.trajeto) C.trajeto(p);
     semente = p.semente = p.semente || (Array.from(p.info.id || 'x').reduce((a, ch) => a + ch.charCodeAt(0), 0) % 97) + 1;
     tema = TEMAS[p.info.cenario] || TEMAS.campo;
@@ -893,6 +932,14 @@ function criarMundo(canvas, opcoes) {
       lagos.add(m);
       return { x, z, raio: l.raio, nivel };
     });
+    // ribeiras e cascatas do percurso
+    aguas = [];
+    aguas = AGUA.preparar(p, { pt, base: alturaBase, limite: limiteLateral, semente });
+    if (aguas.length) {
+      if (!matsAgua) matsAgua = AGUA.materiais(leve, null);
+      matsAgua.pedra = usarReal() && real && real.modelos.r_muro ? real.modelos.r_muro.partes[0].mat : (matsAgua.pedraSimples || (matsAgua.pedraSimples = new THREE.MeshLambertMaterial({ color: 0x8d877a })));
+      materiaisAgua.push(matsAgua.rio);
+    }
     materiaisAgua.forEach((m) => { m.uniforms.ceu.value.set(tema.ceu[1]).lerp(new THREE.Color(tema.ceu[0]), 0.35); m.uniforms.corSol.value.set(so.cor); m.uniforms.dirSol.value.copy(dirSol); });
     // mar de nuvens
     marNuvens.visible = fundoNuvens.visible = !!tema.marNuvens;
@@ -1072,6 +1119,7 @@ function criarMundo(canvas, opcoes) {
       ceu.mat.uniforms.forca.value = abaixo ? 0.25 + 0.75 * dentro : 1;
     }
     cena.fog.near = nevPerto; cena.fog.far = nevLonge;
+    if (matsAgua) { matsAgua.queda.uniforms.tempo.value = tempo; matsAgua.queda.uniforms.nevCor.value.copy(cena.fog.color); matsAgua.queda.uniforms.nevLonge.value = nevLonge * 2.6; }
     materiaisAgua.forEach((m) => {
       m.uniforms.tempo.value = tempo; m.uniforms.nevCor.value.copy(cena.fog.color); m.uniforms.nevPerto.value = nevPerto; m.uniforms.nevLonge.value = nevLonge * 2.6;
       if (!m.userData.fixo) m.uniforms.centro.value.set(cx, 0, cz);
@@ -1092,7 +1140,7 @@ function criarMundo(canvas, opcoes) {
   }
 
   return {
-    definirCircuito, definirCiclista, definirModo, atualizar, redimensionar, renderer, cena, camaras: CAMARAS, nomesCamaras: NOMES_CAMARAS,
+    definirCircuito, definirCiclista, definirModo, atualizar, redimensionar, renderer, cena, somAgua: (x, z) => (aguas.length ? AGUA.somPerto(aguas, x, z) : null), aguas: () => aguas, camaras: CAMARAS, nomesCamaras: NOMES_CAMARAS,
     estado: () => ({ qualidade, bloom: !!(composer && usarBloom), trocos: trocos.size, desenhos: renderer.info.render.calls, triangulos: renderer.info.render.triangles }),
   };
 }

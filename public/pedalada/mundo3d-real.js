@@ -26,6 +26,7 @@ function carregarTextura(nome, opc) {
 export async function carregarCidade(real, renderer) {
   const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const nomes = { fachadas: ['fachadas.webp', 1], fachadasN: ['fachadas_n.jpg', 0], fachadasM: ['fachadas_m.jpg', 0], telha: ['telha.jpg', 1], telhaN: ['telha_n.jpg', 0],
+    paredes: ['paredes.jpg', 1], paredesN: ['paredes_n.jpg', 0], sujidade: ['sujidade.jpg', 0], grade: ['grade.jpg', 0],
     calcada: ['calcada.jpg', 1], calcadaN: ['calcada_n.jpg', 0], paralelo: ['paralelo.jpg', 1], paraleloN: ['paralelo_n.jpg', 0] };
   const chaves = Object.keys(nomes);
   const lista = await Promise.all(chaves.map((k) => carregarTextura(nomes[k][0], { cor: !!nomes[k][1], aniso })));
@@ -371,10 +372,10 @@ function materialTerreno(tex, ref) {
         vec3 c = mix(cE, cF * 0.85, manchas * 0.8);
         float incl = 1.0 - normalize(vNrmM).y;
         float wR = smoothstep(0.16, 0.34, incl + (cR.g - 0.4) * 0.25);
-        c = mix(c, cR, wR);
-        // a cor do tema entra só como tom, para manter searas, neve e areia dos outros percursos
+        // a cor do tema entra só como tom, para manter searas, neve e areia dos outros percursos (a rocha fica com a cor dela)
         vec3 tom = vTinta / max(uRef, vec3(0.02));
-        c *= mix(vec3(1.0), clamp(tom, 0.4, 1.8), 0.4);
+        c *= mix(vec3(1.0), clamp(tom, 0.4, 1.8), 0.4 * (1.0 - wR));
+        c = mix(c, cR * vec3(1.05, 1.0, 0.9), wR);
         diffuseColor.rgb *= c;`);
   };
   m.customProgramCacheKey = () => 'terrenoReal';

@@ -46,12 +46,14 @@
       id: 'douro', km: 35, nome: 'Vale do Douro', local: 'Pinhão, Douro', dificuldade: 3,
       descricao: 'Junto ao rio e depois a subir pelos socalcos das vinhas.',
       cenario: 'douro', alturaInicial: 80, nivelAgua: 70, marEsquerda: 0.1, curvas: 1.5,
+      aguas: [{ f: 0.27 }, { f: 0.66, cascata: true }],
       trocos: [[3.5, 0.5], [1, 3], [2, 6], [1.5, 7.5], [1, 4], [2, 6.5], [1, 2], [2, -5], [1.5, -3]],
     },
     {
       id: 'sintra', km: 21, voltas: 3, nome: 'Serra de Sintra', local: 'Sintra', dificuldade: 3,
       descricao: '3 voltas pela floresta cerrada, com curvas apertadas junto ao Palácio da Pena.',
       cenario: 'sintra', alturaInicial: 200, curvas: 2.2,
+      aguas: [{ f: 0.2, cascata: true }, { f: 0.62 }],
       trocos: [[1, 3], [1.2, 7], [0.8, 9], [1, 6], [0.8, 10], [1, 5], [1.5, -6], [1, -8], [1.2, -2], [0.5, 1]],
     },
     {
@@ -70,12 +72,14 @@
       id: 'torre', km: 40, nome: 'Covilhã à Torre', local: 'Serra da Estrela', dificuldade: 3,
       descricao: 'Sobe à Torre, a grande subida de Portugal continental (quase 1200 m), e desce pela outra encosta.',
       cenario: 'estrela', alturaInicial: 650, curvas: 1.4,
+      aguas: [{ f: 0.3, cascata: true }, { f: 0.58 }],
       trocos: [[2, 5.5], [3, 7], [1.5, 4], [3, 7.5], [1, 3], [2, 6], [3, 7], [1.5, 4.5], [2, 6.5], [1, 3]],
     },
     {
       id: 'arieiro', km: 44, nome: 'Pico do Arieiro', local: 'Madeira', dificuldade: 4,
       descricao: 'Rampas duras desde o Funchal até aos 1800 m e descida vertiginosa. Só para pernas fortes!',
       cenario: 'madeira', alturaInicial: 60, curvas: 1.6,
+      aguas: [{ f: 0.22, cascata: true }, { f: 0.55, cascata: true }],
       trocos: [[1.5, 9], [2, 11], [1, 7], [2.5, 10], [1.5, 8], [2, 9.5], [1, 6], [2.5, 8.5], [2, 7], [1.5, 8], [1.5, 6], [1, 4]],
     },
   ];

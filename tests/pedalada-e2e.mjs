@@ -73,7 +73,7 @@ const erros = [];
 const textosVistos = new Set();
 async function pagina(opcoes, query = '') {
   const pg = await browser.newPage({ locale: 'pt-PT', ...opcoes }); // os testes leem os textos em português
-  pg.on('pageerror', (e) => erros.push(e.message));
+  pg.on('pageerror', (e) => erros.push(e.message + ' ' + String(e.stack).split('\n').slice(1, 4).join(' | ')));
   // falhas de rede para fora (ex.: SDK do Cast em gstatic) não contam; um 404 local continua a contar
   pg.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource: net::ERR_/.test(m.text())) erros.push(m.text()); });
   if (process.env.COLETAR) { // junta todos os textos que aparecem no ecrã (serve para manter as traduções em dia)
@@ -161,7 +161,7 @@ console.log('✓ treino livre');
 
 // 2d. app Android: o botão TV abre uma lista na página (sem janelas nativas) e liga à TV escolhida
 pg = await browser.newPage({ locale: 'pt-PT', viewport: { width: 412, height: 915 } });
-pg.on('pageerror', (e) => erros.push(e.message));
+pg.on('pageerror', (e) => erros.push(e.message + ' ' + String(e.stack).split('\n').slice(1, 4).join(' | ')));
 await pg.addInitScript(() => {
   const chamadas = (window.__chamadas = []);
   window.BikeNative = {
@@ -300,7 +300,7 @@ console.log('✓ línguas');
 
 // 2h. versão completa (app Android): 3 treinos grátis, depois pede a compra única pela Google Play
 pg = await browser.newPage({ locale: 'pt-PT', viewport: { width: 412, height: 915 } });
-pg.on('pageerror', (e) => erros.push(e.message));
+pg.on('pageerror', (e) => erros.push(e.message + ' ' + String(e.stack).split('\n').slice(1, 4).join(' | ')));
 await pg.addInitScript(() => {
   const loja = (window.__loja = { chamadas: [], comprada: false });
   const diz = (o) => setTimeout(() => window.Pedalada.nativo(JSON.stringify({ t: 'loja', ok: true, ...o })), 30);

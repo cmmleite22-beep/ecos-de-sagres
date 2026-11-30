@@ -8,9 +8,9 @@
   // quanto de cada som de fundo em cada cenário
   var AMBIENTES = {
     alentejo: { passaros: 0.5, cigarras: 0.55 }, marginal: { mar: 0.7, gaivotas: 1 }, vicentina: { mar: 0.9, gaivotas: 1, brisa: 0.25 },
-    setecidades: { passaros: 0.6, floresta: 0.4, ribeiro: 0.2 }, faial: { mar: 0.6, passaros: 0.35, gaivotas: 0.7 }, campo: { passaros: 0.7, floresta: 0.35 },
-    douro: { passaros: 0.45, ribeiro: 0.3, cigarras: 0.2 }, sintra: { floresta: 0.7, passaros: 0.5, ribeiro: 0.3 }, estrela: { brisa: 0.5, passaros: 0.25 }, madeira: { passaros: 0.4, floresta: 0.35, brisa: 0.3 },
-    porto: { gaivotas: 0.8, ribeiro: 0.25, brisa: 0.2 }, lisboa: { gaivotas: 0.5, passaros: 0.25, brisa: 0.2 },
+    setecidades: { passaros: 0.6, floresta: 0.4 }, faial: { mar: 0.6, passaros: 0.35, gaivotas: 0.7 }, campo: { passaros: 0.7, floresta: 0.35 },
+    douro: { passaros: 0.45, cigarras: 0.2 }, sintra: { floresta: 0.7, passaros: 0.5 }, estrela: { brisa: 0.5, passaros: 0.25 }, madeira: { passaros: 0.4, floresta: 0.35, brisa: 0.3 },
+    porto: { gaivotas: 0.8, brisa: 0.2 }, lisboa: { gaivotas: 0.5, passaros: 0.25, brisa: 0.2 },
   };
   var ctx = null, mestre = null, buffers = {}, pedidos = {}, camadas = {}, ligado = true, ativo = false, amb = {}, ultimaMud = null, proxGaivota = 0;
 
@@ -157,7 +157,11 @@
     alvo(camadas.passaros, (amb.passaros || 0) * 0.5 * nat);
     alvo(camadas.floresta, (amb.floresta || 0) * 0.5 * nat);
     alvo(camadas.cigarras, (amb.cigarras || 0) * 0.3 * nat);
-    alvo(camadas.ribeiro, (amb.ribeiro || 0) * 0.4 * nat);
+    // água: só se ouve ao pé dela (ribeira por baixo da ponte, cascata ao lado da estrada)
+    var ag = e.agua || {};
+    alvo(camadas.ribeiro, Math.min(1, (ag.ribeiro || 0) * 0.75 + (ag.cascata || 0) * 0.35), 1 - (ag.cascata || 0) * 0.12);
+    if (!camadas.cascata && (ag.cascata || 0) > 0.01) { camada('cascata', ruido(3, false), 'lowpass'); if (camadas.cascata) camadas.cascata.filtro.frequency.value = 1500; }
+    alvo(camadas.cascata, (ag.cascata || 0) * 0.22, 1, 900 + (ag.cascata || 0) * 1500);
     alvo(camadas.mar, (amb.mar || 0) * 0.55 * (1 - k * 0.25));
     if (amb.gaivotas && t > proxGaivota) {
       proxGaivota = t + 9 + Math.random() * 16;
