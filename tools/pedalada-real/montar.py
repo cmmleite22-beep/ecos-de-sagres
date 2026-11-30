@@ -203,4 +203,25 @@ sangrar(ra).save(os.path.join(OUT, 'rasteiras.webp'), quality=86, method=6)
 ceu = abrir('sky48.jpg').resize((4096, 2048), Image.LANCZOS).crop((0, 0, 4096, 1024))
 guardar_jpg(ceu, 'ceu.jpg', 86)
 guardar_jpg(ceu.resize((1024, 256), Image.LANCZOS), 'ceu_leve.jpg', 80)
+
+# ---------- cidade: telha, calcada portuguesa, paralelo de granito e atlas de fachadas ----------
+chao('clay_roof_tiles_02', 'telha', 512)
+chao('cobblestone_floor_08', 'paralelo')
+
+def calcada():
+    """Calcada portuguesa: cubos de calcario claro com ondas de basalto, a partir de uma fotografia de pedra miuda."""
+    base = np.asarray(abrir('cobblestone_pavement__Diffuse.jpg').resize((1024, 1024), Image.LANCZOS)).astype(np.float32)
+    lum = base.mean(axis=2, keepdims=True)
+    claro = np.clip(222 + (lum - lum.mean()) * 1.5, 0, 255) * np.array([1.0, 0.985, 0.94], np.float32)
+    y, x = np.mgrid[0:1024, 0:1024] / 1024.0
+    onda = ((y * 4 + 0.16 * np.sin(x * 2 * np.pi * 2)) % 1.0)
+    escuro = (np.abs(onda - 0.5) < 0.2)[..., None]
+    # a fronteira entre branco e preto segue as pedras: desloca-se com a luminancia da fotografia
+    escuro = ((np.abs(onda - 0.5) - (lum[..., 0] - lum.mean()) / 900.0) < 0.2)[..., None]
+    out = np.where(escuro, claro * 0.34, claro * 0.93)
+    guardar_jpg(Image.fromarray(np.clip(out, 0, 255).astype(np.uint8)), 'calcada.jpg', 84)
+    guardar_jpg(abrir('cobblestone_pavement__nor_gl.jpg').resize((1024, 1024), Image.LANCZOS), 'calcada_n.jpg', 85)
+calcada()
+
+# o atlas de fachadas, as paredes, a sujidade e as grades das cidades sao feitos pelo cidade.py
 print('feito:', sorted(os.listdir(OUT)))

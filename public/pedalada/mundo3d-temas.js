@@ -105,6 +105,33 @@ export const TEMAS = {
       sol: [0xfff3dc, 4.2], amb: [0xbfd6ee, 0x4a5a36, 1.5], nev: [0xa9c1d9, 90, 2300], exp: 0.95, ceu: 1.0, longe: 0x3c5648,
     },
   },
+  // cidades: sem os gráficos novos caem no aspeto antigo (casas de aldeia de um lado e do outro)
+  porto: {
+    ceu: [0x2a66cc, 0x8fc4f0, 0xffe9c0], sol: { az: 0.7, el: 0.5, cor: 0xfff0d0, forca: 3.6 }, amb: [0xcfe0ff, 0x8a7a6a, 1.0], nev: [0xcfdcec, 260, 3200], exp: 1.0,
+    erva: [0x6f8a4a, 0x5a7a40, 0x8a9a55], rocha: 0x77736a, berma: 0x8a8478, amp: 34,
+    arvores: [['folhosa', 3], ['manso', 2], ['cipreste', 1]], dens: 5, bosque: 0.4,
+    linha: { modelo: 'rail', limiar: 2 }, bermas: [['tufo', 6]], flores: [0xffffff],
+    aldeia: { limiar: -1, casas: [{ barra: 0x2a62b8 }, { barra: 0xe0b23a, acesa: true }, { m: 'moradia' }], candeeiros: true },
+    soltos: [['barco', 2.2, 50, 170, 1.25, 'mar', { cor: 0x4a2a1a, vela: 0xf3e2c0 }]],
+    agua: [0x4f9ab0, 0x1f4f6a], longe: { cor: 0x6a7a8a, alt: 0.5 }, part: { cor: 0xffffff, tam: 60, queda: 0.05, n: 0.3 }, nuvens: { cor: 0xffffff, n: 12 }, bloom: 0.45, precipicio: 0,
+    real: {
+      cidade: 'porto', arvores: [['r_folhosa', 3], ['r_pinheiro', 2]], dens: 14, bermas: [],
+      sol: [0xfff1dc, 4.0], amb: [0xc4d8f0, 0x6a655c, 1.5], nev: [0xb4c8de, 120, 1700], exp: 0.95, ceu: 1.0, longe: 0x55606a,
+    },
+  },
+  lisboa: {
+    ceu: [0x2f78d8, 0x9fd0ff, 0xfff0c8], sol: { az: 5.6, el: 0.55, cor: 0xfff4d8, forca: 3.8 }, amb: [0xd4e4ff, 0x9a8a70, 1.0], nev: [0xd8e4f0, 300, 3400], exp: 1.0,
+    erva: [0x7a9a4a, 0x6a8a40, 0x9aaa55], rocha: 0x8a8478, berma: 0xa09a8c, amp: 22,
+    arvores: [['folhosa', 3], ['palmeira', 2], ['manso', 1]], dens: 5, bosque: 0.4,
+    linha: { modelo: 'rail', limiar: 2 }, bermas: [['tufo', 6]], flores: [0xffffff],
+    aldeia: { limiar: -1, casas: [{ barra: 0xe0b23a, acesa: true }, { barra: 0x2a62b8 }, { m: 'moradia' }], candeeiros: true },
+    soltos: [['barco', 1.6, 80, 500, 1.4, 'mar']],
+    agua: [0x5aa8c8, 0x1f5a8a], longe: { cor: 0x7a8a9a, alt: 0.35 }, part: { cor: 0xffffff, tam: 60, queda: 0.05, n: 0.3 }, nuvens: { cor: 0xffffff, n: 12 }, bloom: 0.45, precipicio: 0,
+    real: {
+      cidade: 'lisboa', arvores: [['r_folhosa', 3], ['r_pinheiro', 1]], dens: 10, bermas: [],
+      sol: [0xfff4e0, 4.3], amb: [0xcadcf2, 0x7a7466, 1.6], nev: [0xbccfe2, 130, 1700], exp: 0.95, ceu: 1.0, longe: 0x5c6670,
+    },
+  },
   estrela: {
     ceu: [0x1450c8, 0x6aa8ff, 0xffd8b0], sol: { az: 2.6, el: 0.25, cor: 0xffc890, forca: 3.6 }, amb: [0xc8dcff, 0x6a6a5a, 0.95], nev: [0xd8dcec, 300, 4200], exp: 1.0,
     erva: [0x8a9a4a, 0x6f8040, 0xb0a85a], rocha: 0x8a857a, berma: 0x8a8068, amp: 120, rugoso: 1, neve: 1650,

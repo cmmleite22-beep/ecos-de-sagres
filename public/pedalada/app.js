@@ -221,6 +221,7 @@
     alentejo: ['#2f6fd8', '#ffb469', '#ffe0a0'], marginal: ['#3a4fc8', '#ff8a6a', '#ffd08a'], vicentina: ['#1f63d6', '#7fc4ff', '#ffe6b0'],
     setecidades: ['#1c6fe0', '#6ec0ff', '#d9f4ff'], faial: ['#1257cf', '#58b4ff', '#fff0c2'], campo: ['#1e73e6', '#74c6ff', '#e8f7c8'],
     douro: ['#2a66cc', '#ffb070', '#ffe2b0'], sintra: ['#2a7fc8', '#9fe0d8', '#fff2c0'], estrela: ['#1450c8', '#6aa8ff', '#ffd8b0'], madeira: ['#2a3fb8', '#ff7a8a', '#ffc070'],
+    porto: ['#2a66cc', '#8fc4f0', '#ffe9c0'], lisboa: ['#2f78d8', '#9fd0ff', '#fff0c8'],
   };
   function desenharLista() {
     var grelha = $('lista-circuitos');
@@ -700,7 +701,7 @@
     $('m-dist').textContent = num(v.distancia / 1000, 2);
     $('m-subida').textContent = Math.round(v.subida);
     $('m-kcal').textContent = Math.round(v.kcal || 0);
-    if (P.Som) P.Som.atualizar({ v: v.velocidade, cad: v.cadencia || 0, pausa: v.pausada, mudanca: v.fisica.relacao, altitude: C.altitudeEm(p, v.distancia), travar: v.fisica.travar, mudo: tv.ligada, corrida: v.corrida });
+    if (P.Som) P.Som.atualizar({ v: v.velocidade, cad: v.cadencia || 0, pausa: v.pausada, mudanca: v.fisica.relacao, altitude: C.altitudeEm(p, v.distancia), travar: v.fisica.travar, agua: aguaPerto(p, v.distancia), mudo: tv.ligada, corrida: v.corrida });
     $('m-tempo').textContent = tempoTxt(v.tempo);
     if (p.circular && !v.corrida) {
       var volta = Math.floor(v.distancia / p.volta) + 1;
@@ -928,6 +929,12 @@
   mostrarCamara();
   // som
   var somLigado = lerGuardado('som', true);
+  // quão perto se está de uma ribeira ou de uma cascata (o mundo 3D sabe onde estão)
+  function aguaPerto(p, dist) {
+    if (!mundo || !mundo.somAgua || mundoPerfil !== p) return null;
+    var q = C.pontoEm(p, dist);
+    return q ? mundo.somAgua(q.x, q.z) : null;
+  }
   function mostrarSom() { $('txt-som').textContent = somLigado ? 'Som' : 'Sem som'; $('bt-som').classList.toggle('desligado', !somLigado); if (P.Som) P.Som.ligar(somLigado); }
   $('bt-som').onclick = function () { somLigado = !somLigado; guardar('som', somLigado); mostrarSom(); };
   mostrarSom();

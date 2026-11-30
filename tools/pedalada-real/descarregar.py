@@ -12,6 +12,7 @@ TEXTURAS = {  # asset: mapas (resolucao 1k, JPG)
     'asphalt_02': ['Diffuse', 'nor_gl'], 'forrest_ground_01': ['Diffuse', 'nor_gl'], 'forest_leaves_02': ['Diffuse', 'nor_gl'],
     'mossy_rock': ['Diffuse', 'nor_gl'], 'mossy_stone_wall': ['Diffuse', 'nor_gl'], 'bark_brown_02': ['Diffuse', 'nor_gl'],
     'pine_bark': ['Diffuse', 'nor_gl'], 'rocky_terrain_02': ['Diffuse'],
+    'clay_roof_tiles_02': ['Diffuse', 'nor_gl'], 'cobblestone_floor_08': ['Diffuse', 'nor_gl'], 'cobblestone_pavement': ['Diffuse', 'nor_gl'], 'painted_plaster_wall': ['Diffuse'],
     'fern_02': ['Diffuse', 'Alpha'], 'grass_medium_02': ['Diffuse', 'Alpha'], 'shrub_03': ['Diffuse', 'Alpha'],
 }
 MODELOS = {  # asset: mapas das folhas que vem com o modelo (so se usam as texturas, nao a malha)

@@ -38,7 +38,7 @@ assert.ok(FTMS.lerResposta(FTMS.hexParaBytes('801101')).ok);
 const v0 = Circuitos.velocidadeDaPotencia(200, 0, 85) * 3.6, v8 = Circuitos.velocidadeDaPotencia(200, 8, 85) * 3.6;
 assert.ok(v0 > 30 && v0 < 38, 'plano ' + v0); assert.ok(v8 > 9 && v8 < 14, 'subida ' + v8);
 assert.ok(Circuitos.velocidadeDaPotencia(0, -6, 85) * 3.6 > 30);
-assert.equal(Circuitos.lista.length, 10);
+assert.equal(Circuitos.lista.length, 12);
 for (const c of Circuitos.lista) {
   const p = Circuitos.construir(c);
   const t = Circuitos.trajeto(p), n = t.x.length - 1;
@@ -73,7 +73,7 @@ const erros = [];
 const textosVistos = new Set();
 async function pagina(opcoes, query = '') {
   const pg = await browser.newPage({ locale: 'pt-PT', ...opcoes }); // os testes leem os textos em português
-  pg.on('pageerror', (e) => erros.push(e.message));
+  pg.on('pageerror', (e) => erros.push(e.message + ' ' + String(e.stack).split('\n').slice(1, 4).join(' | ')));
   // falhas de rede para fora (ex.: SDK do Cast em gstatic) não contam; um 404 local continua a contar
   pg.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource: net::ERR_/.test(m.text())) erros.push(m.text()); });
   if (process.env.COLETAR) { // junta todos os textos que aparecem no ecrã (serve para manter as traduções em dia)
@@ -99,7 +99,7 @@ async function pagina(opcoes, query = '') {
 let pg = await pagina({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 2 }, '?rapido=30' + (capturas ? '' : '&leve=1')); // sem placa gráfica o 3D completo é lento demais para os tempos do teste
 if (capturas) await pg.screenshot({ path: join(capturas, 'telemovel-inicio.png'), fullPage: true });
 const nCircuitos = await pg.$$eval('.circuito', (l) => l.length);
-assert.equal(nCircuitos, 12, '10 circuitos + surpresa + livre');
+assert.equal(nCircuitos, 14, '12 circuitos + surpresa + livre');
 await pg.click('#bt-demo');
 await pg.waitForFunction(() => window.Pedalada.estado.bicicleta && window.Pedalada.estado.bicicleta.modo === 'simulacao');
 await pg.click('.circuito[data-id="intervalos"]');
@@ -161,7 +161,7 @@ console.log('✓ treino livre');
 
 // 2d. app Android: o botão TV abre uma lista na página (sem janelas nativas) e liga à TV escolhida
 pg = await browser.newPage({ locale: 'pt-PT', viewport: { width: 412, height: 915 } });
-pg.on('pageerror', (e) => erros.push(e.message));
+pg.on('pageerror', (e) => erros.push(e.message + ' ' + String(e.stack).split('\n').slice(1, 4).join(' | ')));
 await pg.addInitScript(() => {
   const chamadas = (window.__chamadas = []);
   window.BikeNative = {
@@ -300,7 +300,7 @@ console.log('✓ línguas');
 
 // 2h. versão completa (app Android): 3 treinos grátis, depois pede a compra única pela Google Play
 pg = await browser.newPage({ locale: 'pt-PT', viewport: { width: 412, height: 915 } });
-pg.on('pageerror', (e) => erros.push(e.message));
+pg.on('pageerror', (e) => erros.push(e.message + ' ' + String(e.stack).split('\n').slice(1, 4).join(' | ')));
 await pg.addInitScript(() => {
   const loja = (window.__loja = { chamadas: [], comprada: false });
   const diz = (o) => setTimeout(() => window.Pedalada.nativo(JSON.stringify({ t: 'loja', ok: true, ...o })), 30);

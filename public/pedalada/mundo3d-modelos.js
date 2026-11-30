@@ -333,6 +333,16 @@ function porta(c, x, z, ry, cor) {
   c.forma('caixa', x, 1.08, z, 1.0, 2.1, 0.15, mistura(cor, 0x000000, 0.25), cor, 0, ry, 0);
   c.forma('caixa', x, 0.07, z + 0.3, 1.5, 0.14, 0.6, 0xbdb5a4, null, 0, ry, 0); // degrau
 }
+// lanterna de quatro faces: prato, vidros foscos acesos, cantos de ferro, chapéu e remate
+function lanterna(c, x, y, z, V, V2) {
+  c.forma('caixa', x, y + 0.015, z, 0.2, 0.03, 0.2, V);
+  c.brilho('caixa', x, y + 0.24, z, 0.25, 0.42, 0.25, 0xffe6b4, 1.5);
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach((q) => c.forma('caixa', x + q[0] * 0.125, y + 0.24, z + q[1] * 0.125, 0.028, 0.44, 0.028, V));
+  c.forma('caixa', x, y + 0.47, z, 0.34, 0.03, 0.34, V);
+  c.forma('cone8', x, y + 0.6, z, 0.24, 0.24, 0.24, V, V2, 0, Math.PI / 8, 0);
+  c.bola(x, y + 0.76, z, 0.045, 0.06, 0.045, V);
+}
+
 const CONSTRUCOES = {
   // casa portuguesa caiada: telhado de telha, barra e portadas de cor (a cor vem na variante)
   casa(c, o) {
@@ -429,6 +439,24 @@ const CONSTRUCOES = {
     c.forma('caixa', 0.7, 6.25, 0, 1.6, 0.08, 0.1, 0x2f3338);
     c.forma('caixa', 1.4, 6.15, 0, 0.6, 0.12, 0.3, 0x2f3338);
     c.brilho('caixa', 1.4, 6.06, 0, 0.5, 0.06, 0.24, 0xffd58a, 3.5);
+  },
+  // candeeiros de época das cidades: lanterna de quatro faces em coluna de ferro fundido, e em consola de parede
+  candeeiroEpoca(c) {
+    const V = 0x18221e, V2 = 0x2e3d36;
+    c.cilindro(0, 0, 0, 0.21, 0.42, V, V2, 0.16); c.cilindro(0, 0.42, 0, 0.14, 0.3, V, V2, 0.085);
+    c.cilindro(0, 0.72, 0, 0.075, 2.7, V, V2, 0.048); c.cilindro(0, 1.5, 0, 0.095, 0.09, V, V2, 0.095); c.cilindro(0, 3.05, 0, 0.07, 0.07, V, V2, 0.07);
+    c.forma('caixa', 0, 3.2, 0, 0.78, 0.035, 0.035, V); c.bola(0.39, 3.2, 0, 0.04, 0.04, 0.04, V); c.bola(-0.39, 3.2, 0, 0.04, 0.04, 0.04, V);
+    c.cilindro(0, 3.42, 0, 0.05, 0.14, V, V2, 0.15);
+    lanterna(c, 0, 3.56, 0, V, V2);
+  },
+  candeeiroConsola(c) {
+    const V = 0x18221e, V2 = 0x2e3d36;
+    c.forma('caixa', 0.025, 0.05, 0, 0.05, 0.62, 0.16, V);
+    c.forma('caixa', 0.46, 0.3, 0, 0.92, 0.04, 0.04, V);
+    c.forma('caixa', 0.36, 0.06, 0, 0.86, 0.035, 0.035, V, V, 0, 0, 0.6);
+    c.bola(0.72, 0.36, 0, 0.06, 0.06, 0.06, V); c.bola(0.06, -0.2, 0, 0.05, 0.05, 0.05, V);
+    c.forma('caixa', 0.86, 0.22, 0, 0.03, 0.16, 0.03, V);
+    lanterna(c, 0.86, -0.42, 0, V, V2);
   },
   fardo(c) { c.forma('cil10', 0, 0.75, 0, 0.75, 1.3, 0.75, 0xc9a23c, 0xf3d877, 0, 0, Math.PI / 2); },
   vaca(c) {
