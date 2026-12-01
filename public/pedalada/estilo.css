@@ -129,7 +129,16 @@ input[type=range] { width: 100%; accent-color: var(--ouro2); height: 28px; }
 .barra-acoes .ico { color: var(--ouro); font-size: 15px; }
 .barra-acoes .botao.desligado { opacity: .6; }
 .painel { position: absolute; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); padding: 8px 8px 6px; border-radius: 22px; }
-#perfil { width: 100%; height: 44px; display: block; border-radius: 12px; background: rgba(0, 0, 0, .25); }
+/* o painel do treino é mais translúcido: deixa ver a estrada por trás; a sombra no texto mantém os números legíveis */
+.painel.vidro { background: rgba(10, 14, 24, .14); -webkit-backdrop-filter: blur(3px) saturate(1.2); backdrop-filter: blur(3px) saturate(1.2); box-shadow: 0 6px 22px rgba(0, 0, 0, .2), inset 0 1px 0 rgba(255, 255, 255, .08); }
+.painel .metrica { text-shadow: 0 1px 3px rgba(0, 0, 0, .8), 0 0 10px rgba(0, 0, 0, .4); }
+.painel .metrica.destaque b { text-shadow: none; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .8)) drop-shadow(0 0 10px rgba(255, 170, 80, .45)); }
+/* painel mínimo: uma linha com os números principais, sem o perfil; sem painel: só o mundo */
+#ecra-pedalar.painel-minimo #perfil, #ecra-pedalar.painel-minimo .metrica:not(.min) { display: none; }
+#ecra-pedalar.painel-minimo .metricas { grid-template-columns: repeat(5, 1fr); margin-top: 0; }
+#ecra-pedalar.painel-minimo .painel { padding: 4px 8px 2px; }
+#ecra-pedalar.painel-desligado .painel { display: none; }
+#perfil { width: 100%; height: 44px; display: block; border-radius: 12px; background: rgba(0, 0, 0, .12); }
 .metricas { display: grid; grid-template-columns: repeat(5, 1fr); margin-top: 4px; }
 .metrica { padding: 6px 4px 3px; display: flex; flex-direction: column; align-items: center; text-align: center; min-width: 0; position: relative; }
 .metrica + .metrica::before { content: ''; position: absolute; left: 0; top: 22%; bottom: 22%; width: 1px; background: linear-gradient(transparent, var(--linha), transparent); }

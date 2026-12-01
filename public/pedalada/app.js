@@ -656,7 +656,7 @@
   // parte da altura do ecrã tapada pelo painel dos números
   function fracaoPainel() {
     var c = $('cena'), pn = document.querySelector('#ecra-pedalar .painel');
-    return c.clientHeight && pn ? (pn.offsetHeight + 12) / c.clientHeight : 0;
+    return c.clientHeight && pn && pn.offsetHeight ? (pn.offsetHeight + 12) / c.clientHeight : 0;
   }
   function desenharMundo(v, p, dt) {
     // com a TV ligada é ela que desenha o mundo: o telemóvel poupa a bateria
@@ -742,6 +742,7 @@
   function terminar(chegou) {
     var v = estado.volta, p = estado.perfil;
     if (!v || v.terminada) return;
+    $('janela-terminar').classList.add('oculto');
     chegou = chegou || !!v.completo;
     v.terminada = true;
     if (estado.bicicleta) estado.bicicleta.definirInclinacao(0, C.fracaoDaInclinacao(0, 0), true);
@@ -931,6 +932,17 @@
   function mostrarCamara() { $('txt-camara').textContent = NOMES_CAM[estado.camara]; }
   $('bt-camara').onclick = function () { estado.camara = (estado.camara + 1) % NOMES_CAM.length; guardar('camara', estado.camara); mostrarCamara(); if (tv.ligada) enviarTv(estadoParaTv()); };
   mostrarCamara();
+  // painel do treino: completo, minimalista (só os números principais, sem o perfil) ou desligado
+  var NOMES_PAINEL = ['Painel completo', 'Painel mínimo', 'Sem painel'];
+  estado.painel = lerGuardado('painel', 0) % 3;
+  function mostrarPainel() {
+    var e = $('ecra-pedalar');
+    e.classList.toggle('painel-minimo', estado.painel === 1);
+    e.classList.toggle('painel-desligado', estado.painel === 2);
+    $('txt-painel').textContent = NOMES_PAINEL[estado.painel];
+  }
+  $('bt-painel').onclick = function () { estado.painel = (estado.painel + 1) % 3; guardar('painel', estado.painel); mostrarPainel(); };
+  mostrarPainel();
   // som
   var somLigado = lerGuardado('som', true);
   // quão perto se está de uma ribeira ou de uma cascata (o mundo 3D sabe onde estão)
@@ -986,7 +998,10 @@
     desenharDispositivos();
   };
   $('bt-pausa').onclick = function () { var v = estado.volta; if (v) { v.pausada = !v.pausada; atualizarPausa(); if (estado.bicicleta) estado.bicicleta.ultimaInclinacao = null; } };
-  $('bt-terminar').onclick = function () { terminar(false); };
+  // terminar pede confirmação, para um toque sem querer não acabar com o treino
+  $('bt-terminar').onclick = function () { $('janela-terminar').classList.remove('oculto'); };
+  $('bt-terminar-nao').onclick = function () { $('janela-terminar').classList.add('oculto'); };
+  $('bt-terminar-sim').onclick = function () { $('janela-terminar').classList.add('oculto'); terminar(false); };
   $('bt-voltar').onclick = function () { mostrarEcra('inicio'); desenharHistorico(); enviarTv({ t: 'inicio' }); };
   $('bt-mais').onclick = function () { mudarInclinacaoLivre(1); };
   $('bt-menos').onclick = function () { mudarInclinacaoLivre(-1); };

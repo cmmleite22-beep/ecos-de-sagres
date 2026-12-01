@@ -125,6 +125,7 @@ const local = await pg.textContent('#p-local');
 console.log('  depois da meta:', local);
 assert.match(local, /Volta 4 \(extra\)/);
 await pg.click('#bt-terminar');
+await pg.click('#bt-terminar-sim');
 await pg.waitForSelector('#ecra-fim.ativo');
 assert.equal(await pg.textContent('#f-titulo'), 'Circuito terminado!');
 const resumo = await pg.textContent('.resumo');
@@ -158,6 +159,7 @@ await pg.click('.circuito[data-id="livre"]');
 for (let i = 0; i < 8; i++) await pg.click('#bt-mais');
 await pg.waitForFunction(() => window.Pedalada.estado.demo.inclinacao >= 3.9, null, { timeout: 60000 });
 await pg.click('#bt-terminar');
+await pg.click('#bt-terminar-sim');
 await pg.waitForSelector('#ecra-fim.ativo');
 console.log('✓ treino livre');
 
@@ -237,6 +239,7 @@ assert.ok(reg.some((x) => x.startsWith('03')), 'mudou a inclinação da passadei
 assert.ok(reg.every((x) => /^(00|03)/.test(x)), 'só pede controlo e inclinação: ' + reg.join(' '));
 assert.ok(await pg.evaluate(() => window.Pedalada.mundo ? !!window.Pedalada.mundo.definirModo : true));
 await pg.click('#bt-terminar');
+await pg.click('#bt-terminar-sim');
 assert.equal(await pg.textContent('#f-titulo'), 'Corrida terminada!');
 assert.match(await pg.textContent('#f-pot'), /min\/km/);
 assert.match(await pg.textContent('#f-voltas'), /min\/km/);
@@ -271,7 +274,7 @@ await pg.waitForTimeout(800);
 assert.equal(await pg.evaluate(() => window.Pedalada.estado.ecra), 'pedalar', 'o toque que mostra os botões não termina');
 // o esconder e voltar já ficou provado acima; numa máquina lenta (3D em software) os 5 s passam entre o toque e o clique,
 // por isso o «Terminar» carrega-se diretamente
-await pg.evaluate(() => document.getElementById('bt-terminar').click());
+await pg.evaluate(() => { document.getElementById('bt-terminar').click(); document.getElementById('bt-terminar-sim').click(); });
 await pg.waitForFunction(() => window.Pedalada.estado.ecra !== 'pedalar', null, { timeout: 15000 });
 assert.equal(await pg.textContent('#f-titulo'), 'Caminhada terminada!');
 console.log('✓ corrida na passadeira');
@@ -315,7 +318,7 @@ await pg.click('#bt-demo');
 await pg.waitForFunction(() => window.Pedalada.estado.bicicleta);
 await pg.click('.circuito[data-id="livre"]');
 await pg.waitForFunction(() => window.Pedalada.estado.volta && window.Pedalada.estado.volta.distancia > 60, null, { timeout: 60000 });
-await pg.evaluate(() => document.getElementById('bt-terminar').click());
+await pg.evaluate(() => { document.getElementById('bt-terminar').click(); document.getElementById('bt-terminar-sim').click(); });
 await pg.waitForSelector('#ecra-fim.ativo');
 assert.equal(await pg.evaluate(() => localStorage.getItem('pedalada.treinos')), '1');
 await pg.click('#bt-voltar');

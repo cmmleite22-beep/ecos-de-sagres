@@ -501,10 +501,28 @@ function criarMundo(canvas, opcoes) {
       return true;
     }
     const centroEm = (s) => centros[Math.max(0, Math.min(centros.length - 1, Math.round((s - s0) / passo)))];
+    // altura do chão onde se pousa um objeto: a da malha do terreno, não a da fórmula. Entre duas colunas da malha
+    // o terreno é uma reta; com a fórmula, nas lombas os arbustos e as árvores ficavam a flutuar acima da erva.
+    const limRow = new Map();
     function chao(s, lat) {
       const c = centroEm(s);
       const wx = c.p.x + c.dx * lat, wz = c.p.z + c.dz * lat;
-      return { c, wx, wz, h: alturaTerreno(s, lat, wx, wz, c.yE), alt: c.p.alt };
+      const hNo = (l) => alturaTerreno(c.s, l, c.p.x + c.dx * l, c.p.z + c.dz * l, c.yE);
+      let h;
+      if (Math.abs(lat) <= 5.9) h = alturaTerreno(c.s, lat, wx, wz, c.yE);
+      else {
+        let lim = null;
+        if (rl) { lim = limRow.get(c.s); if (!lim) { lim = limiteLateral(c.s); limRow.set(c.s, lim); } }
+        const col = (l) => (lim ? (l < 0 ? Math.max(l, -lim[0]) : Math.min(l, lim[1])) : l);
+        let a0 = null, a1 = null;
+        for (let j = 0; j + 1 < LATS.length; j++) {
+          const l0 = col(LATS[j]), l1 = col(LATS[j + 1]);
+          if (lat >= l0 && lat <= l1 && Math.abs(LATS[j]) <= 600 && Math.abs(LATS[j + 1]) <= 600) { a0 = l0; a1 = l1; break; }
+        }
+        if (a0 === null || a1 - a0 < 1e-3) h = alturaTerreno(c.s, lat, wx, wz, c.yE);
+        else { const t = (lat - a0) / (a1 - a0); h = hNo(a0) * (1 - t) + hNo(a1) * t; }
+      }
+      return { c, wx, wz, h, alt: c.p.alt };
     }
     if (cdd) {
       const ladoRio = perfil.info.marEsquerda ? -1 : 1;

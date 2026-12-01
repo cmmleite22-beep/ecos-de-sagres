@@ -101,6 +101,7 @@
     <div class="barra-acoes">
       <button id="bt-camara" class="botao vidro" title="Mudar a câmara"><span class="ico">◉</span><span id="txt-camara">Câmara</span></button>
       <button id="bt-som" class="botao vidro" title="Som"><span class="ico">♪</span><span id="txt-som">Som</span></button>
+      <button id="bt-painel" class="botao vidro" title="Painel"><span class="ico">▤</span><span id="txt-painel">Painel completo</span></button>
       <button id="bt-tv2" class="botao vidro botao-tv oculto"><span class="ico-tv"></span><span class="txt">TV</span></button>
       <button id="bt-voltas" class="botao vidro"><span class="ico">↻</span><span>Voltas</span></button>
       <button id="bt-pausa" class="botao vidro">Pausa</button>
@@ -109,15 +110,15 @@
     <div class="painel vidro">
       <canvas id="perfil"></canvas>
       <div class="metricas">
-        <div class="metrica destaque"><span>Velocidade</span><b id="m-vel">0,0</b><small>km/h</small></div>
-        <div class="metrica"><span>Potência</span><b id="m-pot">0</b><small id="m-pot-u">W</small></div>
+        <div class="metrica destaque min"><span>Velocidade</span><b id="m-vel">0,0</b><small>km/h</small></div>
+        <div class="metrica min"><span>Potência</span><b id="m-pot">0</b><small id="m-pot-u">W</small></div>
         <div class="metrica"><span>Cadência</span><b id="m-cad">0</b><small>rpm</small></div>
         <div class="metrica" id="metrica-fc"><span>Pulsação</span><b id="m-fc">–</b><small>bpm</small></div>
         <div class="metrica"><span>Calorias</span><b id="m-kcal">0</b><small>kcal</small></div>
-        <div class="metrica"><span>Distância</span><b id="m-dist">0,00</b><small id="m-dist-total">km</small></div>
-        <div class="metrica"><span>Tempo</span><b id="m-tempo">0:00</b><small id="m-falta"></small></div>
+        <div class="metrica min"><span>Distância</span><b id="m-dist">0,00</b><small id="m-dist-total">km</small></div>
+        <div class="metrica min"><span>Tempo</span><b id="m-tempo">0:00</b><small id="m-falta"></small></div>
         <div class="metrica"><span>Subida</span><b id="m-subida">0</b><small>m</small></div>
-        <div class="metrica metrica-inc"><span>Inclinação</span><b id="p-inclinacao">0,0 %</b><small id="m-inc-u">plano</small></div>
+        <div class="metrica metrica-inc min"><span>Inclinação</span><b id="p-inclinacao">0,0 %</b><small id="m-inc-u">plano</small></div>
         <div class="metrica"><span>Resistência</span><b id="m-res">–</b><small id="m-res-u"></small></div>
       </div>
     </div>
@@ -167,6 +168,17 @@
         <button id="bt-perfil-apagar" class="botao perigo oculto">Apagar perfil</button>
         <button id="bt-perfil-nome" class="botao">Mudar o nome</button>
         <button id="bt-definicoes-fechar" class="botao principal">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="janela-terminar" class="janela oculto">
+    <div class="janela-caixa">
+      <h3>Terminar o treino?</h3>
+      <p class="ajuda">O treino fica guardado no histórico até onde chegaste.</p>
+      <div class="janela-botoes">
+        <button id="bt-terminar-nao" class="botao principal">Continuar a treinar</button>
+        <button id="bt-terminar-sim" class="botao perigo">Terminar</button>
       </div>
     </div>
   </div>
