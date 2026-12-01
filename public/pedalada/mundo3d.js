@@ -649,6 +649,7 @@ function criarMundo(canvas, opcoes) {
             if (debaixoDeAgua(q) || Math.abs(q.h - c.yE) > 5) continue;
             const ry = Math.atan2(-lado * c.dx, -lado * c.dz);
             const vv = Object.assign({}, v); delete vv.m;
+            if (rl && real.modelos.r_casa0) { por('r_casa' + (grande || h2(s, lado * 3) < 0.4 ? 1 : 0), null, q.wx, q.h - 0.3, q.wz, ry, grande ? 1.15 : 1.05 + h2(s, 3) * 0.2, grande ? 0xd8d2c4 : v.barra || 0x2a62b8); continue; }
             por(v.m || 'casa', vv, q.wx, q.h - 0.3, q.wz, ry, grande ? 1 : 1.05 + h2(s, 3) * 0.2, 0xffffff);
           }
         }

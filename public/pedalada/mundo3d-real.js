@@ -28,7 +28,7 @@ export async function carregarCidade(real, renderer) {
   const nomes = { fachadas: ['fachadas.webp', 1], fachadasN: ['fachadas_n.jpg', 0], fachadasM: ['fachadas_m.jpg', 0], telha: ['telha.jpg', 1], telhaN: ['telha_n.jpg', 0],
     paredes: ['paredes.jpg', 1], paredesN: ['paredes_n.jpg', 0], sujidade: ['sujidade.jpg', 0], grade: ['grade.jpg', 0],
     calcada: ['calcada.jpg', 1], calcadaN: ['calcada_n.jpg', 0], paralelo: ['paralelo.jpg', 1], paraleloN: ['paralelo_n.jpg', 0] };
-  const chaves = Object.keys(nomes);
+  const chaves = Object.keys(nomes).filter((k) => !real.tex[k]); // a telha já vem com as casas de aldeia
   const lista = await Promise.all(chaves.map((k) => carregarTextura(nomes[k][0], { cor: !!nomes[k][1], aniso })));
   chaves.forEach((k, i) => { real.tex[k] = lista[i]; });
   return real;
@@ -317,6 +317,61 @@ function floresHortensia(semente) {
   g.userData.partilhada = true;
   return g;
 }
+// ---------- casa de aldeia: paredes caiadas, barra e molduras de cor, telhado de telha, chaminé ----------
+// caixa com UV em metros (para a telha e a pedra não esticarem)
+function caixaM(m, cx, cy, cz, w, h, d, esc) {
+  const e = esc || 2, x0 = cx - w / 2, x1 = cx + w / 2, y0 = cy, y1 = cy + h, z0 = cz - d / 2, z1 = cz + d / 2;
+  const face = (a, b, c, dd, n, lu, lv) => {
+    const i0 = m.vertice(a[0], a[1], a[2], n[0], n[1], n[2], 0, 0), i1 = m.vertice(b[0], b[1], b[2], n[0], n[1], n[2], lu / e, 0);
+    const i2 = m.vertice(c[0], c[1], c[2], n[0], n[1], n[2], 0, lv / e), i3 = m.vertice(dd[0], dd[1], dd[2], n[0], n[1], n[2], lu / e, lv / e);
+    m.i.push(i0, i1, i2, i1, i3, i2);
+  };
+  face([x0, y0, z1], [x1, y0, z1], [x0, y1, z1], [x1, y1, z1], [0, 0, 1], w, h);
+  face([x1, y0, z0], [x0, y0, z0], [x1, y1, z0], [x0, y1, z0], [0, 0, -1], w, h);
+  face([x1, y0, z1], [x1, y0, z0], [x1, y1, z1], [x1, y1, z0], [1, 0, 0], d, h);
+  face([x0, y0, z0], [x0, y0, z1], [x0, y1, z0], [x0, y1, z1], [-1, 0, 0], d, h);
+  face([x0, y1, z1], [x1, y1, z1], [x0, y1, z0], [x1, y1, z0], [0, 1, 0], w, d);
+}
+function casaAldeia(v) {
+  const par = new Malha(), bar = new Malha(), tel = new Malha(), vid = new Malha(), mad = new Malha();
+  const w = v ? 9.4 : 7.6, d = 6, h = 3.1, alt = 1.9, bei = 0.38;
+  caixaM(par, 0, 0, 0, w, h, d);
+  // empenas (triângulos por cima das paredes dos topos)
+  [-1, 1].forEach((k) => {
+    const x = k * w / 2, a = par.vertice(x, h, k * d / 2, k, 0, 0, 0, 0), b = par.vertice(x, h, -k * d / 2, k, 0, 0, 1, 0), c = par.vertice(x, h + alt, 0, k, 0, 0, 0.5, 1);
+    par.i.push(a, b, c);
+  });
+  // barra, cunhais e cimalha da cor da casa
+  caixaM(bar, 0, 0, 0, w + 0.1, 0.72, d + 0.1);
+  [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([i, k]) => caixaM(bar, i * (w / 2 - 0.12), 0.72, k * (d / 2 - 0.12), 0.34, h - 0.72, 0.34));
+  caixaM(bar, 0, h - 0.16, 0, w + 0.16, 0.16, d + 0.16);
+  // telhado de duas águas com beiral
+  [-1, 1].forEach((k) => {
+    const z0 = k * (d / 2 + bei), y0 = h - bei * alt / (d / 2), comp = Math.hypot(d / 2 + bei, alt + bei * alt / (d / 2));
+    const n = new THREE.Vector3(0, d / 2, k * alt).normalize(), x0 = -w / 2 - bei, x1 = w / 2 + bei;
+    const a = tel.vertice(x0, y0 + 0.06, z0, n.x, n.y, n.z, 0, 0), b = tel.vertice(x1, y0 + 0.06, z0, n.x, n.y, n.z, (x1 - x0) / 2.2, 0);
+    const c = tel.vertice(x0, h + alt + 0.06, 0, n.x, n.y, n.z, 0, comp / 2.2), e = tel.vertice(x1, h + alt + 0.06, 0, n.x, n.y, n.z, (x1 - x0) / 2.2, comp / 2.2);
+    if (k > 0) tel.i.push(a, b, c, b, e, c); else tel.i.push(b, a, e, a, c, e);
+  });
+  caixaM(tel, 0, h + alt, 0, w + 2 * bei, 0.12, 0.3, 2.2);
+  // chaminé alentejana, larga e caiada, com remate de cor
+  const chx = v ? -2.6 : 2.3;
+  caixaM(par, chx, h + 0.3, -1.1, 1.25, 2.3, 0.75); caixaM(bar, chx, h + 2.6, -1.1, 1.4, 0.14, 0.9); caixaM(par, chx, h + 2.74, -1.1, 0.9, 0.3, 0.5);
+  // porta e janelas: moldura de cor, caixilho branco, vidro e portada de madeira
+  const janela = (x, z, k, lado) => { // k = +1 frente, −1 trás; lado: nas paredes dos topos
+    const P = (m, dx, y, prof, lw, lh, esp) => (lado ? caixaM(m, x + lado * prof, y, z + dx, esp, lh, lw) : caixaM(m, x + dx, y, z + k * prof, lw, lh, esp));
+    P(bar, 0, 1.12, 0.03, 1.3, 1.62, 0.08); P(vid, 0, 1.26, 0.05, 0.98, 1.34, 0.08);
+    P(par, 0, 1.26, 0.06, 0.06, 1.34, 0.09); P(par, 0, 1.88, 0.06, 0.98, 0.06, 0.09); P(par, 0, 1.0, 0.07, 1.42, 0.12, 0.16);
+  };
+  const xs = v ? [-3.2, -1.3, 3.1] : [-2.3, 2.5];
+  xs.forEach((x) => janela(x, d / 2, 1)); (v ? [-2.6, 0, 2.6] : [-1.9, 1.9]).forEach((x) => janela(x, -d / 2, -1));
+  janela(w / 2, 0.2, 0, 1); janela(-w / 2, -0.3, 0, -1);
+  const px = v ? 1.0 : 0.2;
+  caixaM(bar, px, 0, d / 2 + 0.03, 1.5, 2.5, 0.08); caixaM(mad, px, 0.08, d / 2 + 0.05, 1.08, 2.2, 0.08); caixaM(par, px, 0, d / 2 + 0.3, 1.7, 0.1, 0.5);
+  caixaM(vid, px, 1.55, d / 2 + 0.06, 0.6, 0.5, 0.09);
+  return { par: par.geo(), bar: bar.geo(), tel: tel.geo(), vid: vid.geo(), mad: mad.geo() };
+}
+
 function rochedo(semente) {
   const r = aleatorio(semente);
   const g = new THREE.IcosahedronGeometry(1, 2);
@@ -540,7 +595,7 @@ export async function carregar(renderer, opc) {
   const nomes = {
     asfalto: ['asfalto.jpg', 1], asfaltoN: ['asfalto_n.jpg', 0], erva: ['erva.jpg', 1], ervaN: ['erva_n.jpg', 0], folhada: ['folhada.jpg', 1], rocha: ['rocha.jpg', 1],
     muro: ['muro.jpg', 1], muroN: ['muro_n.jpg', 0], casca: ['casca.jpg', 1], cascaN: ['casca_n.jpg', 0], cascaPinho: ['casca_pinho.jpg', 1], cascaPinhoN: ['casca_pinho_n.jpg', 0],
-    macro: ['macro.jpg', 1], copas: ['copas.webp', 1], rasteiras: ['rasteiras.webp', 1], ceu: [leve ? 'ceu_leve.jpg' : 'ceu.jpg', 1],
+    macro: ['macro.jpg', 1], telha: ['telha.jpg', 1], telhaN: ['telha_n.jpg', 0], copas: ['copas.webp', 1], rasteiras: ['rasteiras.webp', 1], ceu: [leve ? 'ceu_leve.jpg' : 'ceu.jpg', 1],
   };
   const chaves = Object.keys(nomes);
   const lista = await Promise.all(chaves.map((k) => carregarTextura(nomes[k][0], { cor: !!nomes[k][1], aniso })));
@@ -592,6 +647,14 @@ export async function carregar(renderer, opc) {
   modelos.r_arbusto = { partes: [{ geo: arbusto(8), mat: matRasteira, cor: true, sombra: true }] };
   modelos.r_rocha = { partes: [{ geo: rochedo(3), mat: matRocha, cor: true, sombra: true, recebe: true }] };
   modelos.r_hortensia = { partes: [{ geo: arbusto(21), mat: matRasteira, cor: false, sombra: true }, { geo: floresHortensia(5), mat: std({ color: 0xffffff, roughness: 0.85, metalness: 0, envMapIntensity: 0.3 }), cor: true }] };
+  // casas de aldeia (duas plantas); a cor de cada exemplar pinta a barra, os cunhais e as molduras
+  const matCal = std({ color: 0xf3eee2, roughness: 0.93, metalness: 0, envMapIntensity: 0.25 }), matBarra = std({ color: 0xd9d9d9, roughness: 0.85, metalness: 0, envMapIntensity: 0.25 });
+  const matTelha = std({ map: tex.telha, normalMap: tex.telhaN, color: 0xe6cdbc, roughness: 0.9, metalness: 0, envMapIntensity: 0.25, side: THREE.DoubleSide });
+  const matVidro = std({ color: 0x24313b, roughness: 0.2, metalness: 0, envMapIntensity: 0.4 }), matMadeira = std({ color: 0x5b3a24, roughness: 0.7, metalness: 0, envMapIntensity: 0.3 });
+  for (let v = 0; v < 2; v++) {
+    const c = casaAldeia(v);
+    modelos['r_casa' + v] = { partes: [{ geo: c.par, mat: matCal, sombra: true, recebe: true }, { geo: c.bar, mat: matBarra, cor: true, recebe: true }, { geo: c.tel, mat: matTelha, sombra: true }, { geo: c.vid, mat: matVidro }, { geo: c.mad, mat: matMadeira }] };
+  }
   modelos.r_vinha = { partes: [{ geo: bardoVinha(11), mat: matCopa, cor: true }] };
   modelos.r_muro = { partes: [{ geo: trocoMuro(), mat: matMuro, cor: false, sombra: true, recebe: true }] };
 
