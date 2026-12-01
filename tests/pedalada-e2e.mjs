@@ -135,6 +135,7 @@ assert.ok(await pg.isVisible('#historico'));
 console.log('✓ 3 voltas com simulação de inclinação e volta extra');
 
 // 2b. bicicleta só com nível de resistência (sem simulação), telemóvel deitado, Covilhã à Torre
+await pg.close(); // as páginas antigas continuam a desenhar e roubam tempo às novas
 pg = await pagina({ viewport: { width: 915, height: 412 }, deviceScaleFactor: 2 }, '?rapido=20&demo=nivel&leve=1');
 await pg.click('#bt-demo');
 await pg.waitForFunction(() => window.Pedalada.estado.bicicleta && window.Pedalada.estado.bicicleta.modo === 'resistencia');
@@ -149,6 +150,7 @@ if (capturas) await pg.screenshot({ path: join(capturas, 'deitado-torre.png') })
 console.log('✓ modo nível de resistência');
 
 // 2c. treino livre: os botões + e − mudam a resistência
+await pg.close(); // as páginas antigas continuam a desenhar e roubam tempo às novas
 pg = await pagina({ viewport: { width: 412, height: 915 } }, '?rapido=5&leve=1'); // o 3D completo sem placa gráfica é lento de mais no CI
 await pg.click('#bt-demo');
 await pg.waitForFunction(() => window.Pedalada.estado.bicicleta && window.Pedalada.estado.bicicleta.modo === 'simulacao');
@@ -187,6 +189,7 @@ assert.deepEqual(await pg.evaluate(() => window.__chamadas), ['procurar', 'escol
 console.log('✓ escolher TV na app Android');
 
 // 2e. perfis: cada ciclista tem o seu histórico e o seu peso
+await pg.close(); // as páginas antigas continuam a desenhar e roubam tempo às novas
 pg = await pagina({ viewport: { width: 412, height: 915 } });
 await pg.evaluate(() => localStorage.setItem('pedalada.historico', JSON.stringify([{ nome: 'Costa Vicentina', id: 'vicentina', data: 1, distancia: 25000, tempo: 3120, subida: 283, kcal: 610, pot: 172, voltas: [], melhores: { 300: 236, 1200: 201 } }])));
 await pg.reload();
@@ -251,7 +254,7 @@ assert.equal(await pg.textContent('#vel-manual'), '8,5');
 await pg.waitForFunction(() => window.Pedalada.estado.volta.distancia > 20, null, { timeout: 60000 });
 // caminhada: mesma passadeira, distâncias mais curtas, a pé pelo passeio
 await pg.close(); // as páginas antigas continuam a desenhar e roubam tempo às novas
-pg = await pagina({ viewport: { width: 412, height: 915 } }, '?rapido=20&leve=1&esconder=1');
+pg = await pagina({ viewport: { width: 412, height: 915 } }, '?rapido=20&leve=1&esconder=1&real=0'); // sem placa gráfica os gráficos novos atrasam os toques: este teste é só dos botões
 await pg.click('#atividade [data-atividade="caminhada"]');
 assert.equal(await pg.textContent('#titulo-perfis'), 'Quem vai caminhar?');
 await pg.click('#meta-corrida button >> text=1 km');

@@ -604,24 +604,8 @@ function margemOposta(u, ctx, dist, cores) {
   }
 }
 
-// Elétrico amarelo de Lisboa, parado junto ao passeio.
+// Elétrico amarelo de Lisboa, parado nos carris junto ao passeio (o modelo está em mundo3d-modelos.js).
 function eletrico(u, ctx, s, lat) {
-  const { fach } = u;
-  const comp = 8.4, larg = 2.3, alt = 3.1;
-  const a = u.eixo(s), b = u.eixo(s + comp);
-  const cel = uvCel('eletrico');
-  const P = (e, l, y) => [e.x + e.lx * l, e.y + 0.42 + y, e.z + e.lz * l];
-  const l0 = lat - Math.sign(lat) * larg / 2, l1 = lat + Math.sign(lat) * larg / 2;
-  const n = [a.lx, 0, a.lz], sg = Math.sign(lat);
-  fach.quad(P(a, l0, 0), P(b, l0, 0), P(a, l0, alt), P(b, l0, alt), [-sg * n[0], 0, -sg * n[2]], cel, BRANCO);
-  fach.quad(P(a, l1, 0), P(b, l1, 0), P(a, l1, alt), P(b, l1, alt), [sg * n[0], 0, sg * n[2]], cel, BRANCO);
-  // topos: usa-se um sexto da célula (uma janela e o amarelo por baixo)
-  const topo = [cel[0], cel[1], cel[0] + (cel[2] - cel[0]) / 6, cel[3]];
-  fach.quad(P(a, l0, 0), P(a, l1, 0), P(a, l0, alt), P(a, l1, alt), [a.lz, 0, -a.lx], topo, BRANCO);
-  fach.quad(P(b, l0, 0), P(b, l1, 0), P(b, l0, alt), P(b, l1, alt), [-a.lz, 0, a.lx], topo, BRANCO);
-  // tejadilho e rodado
-  const corn = uvCel('cornija');
-  fach.quad(P(a, l0, alt), P(b, l0, alt), P(a, l1, alt), P(b, l1, alt), [0, 1, 0], corn, BRANCO);
-  u.ferro.barra(P(a, lat, -0.2), P(b, lat, -0.2), larg * 0.8, 0.5, [0, 0, 1, 1]);
-  u.ferro.barra(P(u.eixo(s + comp / 2), lat, alt), P(u.eixo(s + comp / 2), lat, alt + 2.2), 0.08, 0.08, [0, 0, 1, 1]);
+  const e = u.eixo(s + 4.3);
+  ctx.por('eletrico', null, e.x + e.lx * lat, e.y + 0.16, e.z + e.lz * lat, Math.PI / 2 - Math.atan2(e.lz, e.lx), 1, 0xffffff);
 }

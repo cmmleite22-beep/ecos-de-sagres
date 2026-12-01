@@ -458,6 +458,55 @@ const CONSTRUCOES = {
     c.forma('caixa', 0.86, 0.22, 0, 0.03, 0.16, 0.03, V);
     lanterna(c, 0.86, -0.42, 0, V, V2);
   },
+  // elétrico amarelo de Lisboa (um «remodelado» de dois eixos), parado nos carris, com a vara no fio
+  eletrico(c) {
+    const AM = 0xeab308, AM2 = 0xffd23a, CR = 0xf7f1de, VD = 0x1c2730, FE = 0x23282b, TJ = 0x8f9290, TJ2 = 0xb9bbb8, MAD = 0x5e3420;
+    // carris embutidos na calçada e fio aéreo
+    c.caixa(0, -0.05, 0, 34, 0.05, 1.5, 0x5a5650);
+    for (const z of [-0.45, 0.45]) c.caixa(0, -0.04, z, 34, 0.055, 0.07, 0x9aa0a4);
+    c.caixa(0, 5.5, 0, 34, 0.025, 0.025, 0x1a1a1a);
+    // rodado: dois eixos, caixas de óleo e molas
+    for (const x of [-1.35, 1.35]) {
+      for (const z of [-0.47, 0.47]) c.forma('cil10', x, 0.37, z, 0.37, 0.11, 0.37, FE, 0x4a5054, Math.PI / 2, 0, 0);
+      c.forma('cil6', x, 0.37, 0, 0.07, 1.0, 0.07, FE, FE, Math.PI / 2, 0, 0);
+      for (const z of [-0.62, 0.62]) c.caixa(x, 0.27, z, 0.5, 0.22, 0.1, 0x33393c);
+    }
+    for (const z of [-0.62, 0.62]) c.caixa(0, 0.36, z, 3.9, 0.12, 0.08, FE);
+    c.caixa(0, 0.5, 0, 8.3, 0.22, 2.0, 0x2a2e30);
+    // salão: saia amarela, friso, janelas e faixa de cima
+    c.caixa(0, 0.72, 0, 5.4, 1.0, 2.3, AM, 0, AM2);
+    c.caixa(0, 0.72, 0, 5.42, 0.09, 2.32, 0x8a6a10);
+    c.caixa(0, 1.72, 0, 5.44, 0.07, 2.34, CR);
+    c.caixa(0, 1.79, 0, 5.3, 0.9, 2.18, VD);
+    for (let i = 0; i <= 8; i++) for (const z of [-1.12, 1.12]) c.caixa(-2.7 + i * 0.675, 1.79, z, i % 8 ? 0.07 : 0.12, 0.9, 0.07, CR);
+    for (const z of [-1.12, 1.12]) c.caixa(0, 2.4, z, 5.4, 0.04, 0.05, CR);
+    c.caixa(0, 2.69, 0, 5.44, 0.3, 2.3, CR);
+    // plataformas das pontas: mais estreitas, com porta de madeira, para-brisas, farol e bandeira de destino
+    for (const g of [-1, 1]) {
+      c.caixa(g * 3.42, 0.72, 0, 1.45, 1.0, 2.1, AM, 0, AM2);
+      c.caixa(g * 4.25, 0.72, 0, 0.3, 1.0, 1.66, AM, 0, AM2);
+      for (const z of [-0.84, 0.84]) c.cilindro(g * 4.17, 0.72, z, 0.22, 1.0, AM, AM2);
+      c.caixa(g * 3.5, 1.72, 0, 1.64, 0.07, 2.14, CR); c.caixa(g * 4.27, 1.72, 0, 0.3, 0.07, 1.72, CR);
+      c.caixa(g * 3.42, 1.79, 0, 1.45, 0.9, 1.98, VD); c.caixa(g * 4.24, 1.79, 0, 0.26, 0.9, 1.58, VD);
+      for (const z of [-0.82, 0.82]) { c.cilindro(g * 4.18, 1.79, z, 0.07, 0.9, CR); c.caixa(g * 3.42, 2.4, z * 1.24, 1.45, 0.04, 0.05, CR); }
+      c.caixa(g * 4.38, 1.79, 0, 0.05, 0.9, 0.07, CR);
+      for (const z of [-1.02, 1.02]) { c.caixa(g * 2.74, 1.79, z, 0.1, 0.9, 0.08, CR); c.caixa(g * 3.25, 0.74, z + Math.sign(z) * 0.035, 0.78, 1.92, 0.05, MAD, 0, 0x7a4a2c); c.caixa(g * 3.25, 1.85, z + Math.sign(z) * 0.05, 0.56, 0.7, 0.04, VD); c.caixa(g * 3.25, 0.42, z + Math.sign(z) * 0.16, 0.8, 0.05, 0.3, FE); }
+      c.caixa(g * 3.5, 2.69, 0, 1.64, 0.3, 2.1, CR); c.caixa(g * 4.27, 2.69, 0, 0.3, 0.3, 1.7, CR);
+      c.caixa(g * 4.43, 2.73, 0, 0.03, 0.2, 0.86, 0x121416);
+      c.brilho('caixa', g * 4.45, 2.83, 0, 0.02, 0.13, 0.5, 0xffc24a, 1.6);
+      c.forma('cil10', g * 4.42, 1.12, 0, 0.13, 0.08, 0.13, 0xd9d9d4, 0xffffff, 0, 0, Math.PI / 2);
+      c.brilho('caixa', g * 4.47, 1.12, 0, 0.02, 0.15, 0.15, 0xfff2c8, 2.2);
+      c.caixa(g * 4.44, 0.5, 0, 0.14, 0.18, 1.7, FE);
+      c.forma('caixa', g * 4.5, 0.2, 0, 0.05, 0.32, 1.5, 0x3a4044, 0x3a4044, 0, 0, g * 0.35);
+      c.caixa(g * 4.42, 1.3, g * 0.55, 0.04, 0.34, 0.5, 0xf3ecd6);
+    }
+    // tejadilho abaulado, base da vara e vara até ao fio
+    c.caixa(0, 2.99, 0, 8.72, 0.07, 2.38, TJ);
+    c.forma('cil10', 0, 3.04, 0, 0.34, 8.6, 1.12, TJ, TJ2, 0, 0, Math.PI / 2);
+    c.caixa(0, 3.36, 0, 1.3, 0.1, 0.6, FE); c.cilindro(0, 3.4, 0, 0.12, 0.22, FE);
+    c.forma('caixa', -1.85, 4.55, 0, 4.2, 0.05, 0.05, FE, FE, 0, 0, -0.5);
+    c.bola(-3.7, 5.45, 0, 0.07, 0.07, 0.07, FE);
+  },
   fardo(c) { c.forma('cil10', 0, 0.75, 0, 0.75, 1.3, 0.75, 0xc9a23c, 0xf3d877, 0, 0, Math.PI / 2); },
   vaca(c) {
     c.forma('caixa', 0, 1.0, 0, 1.75, 0.82, 0.68, 0xf4f1ea, 0xffffff);
