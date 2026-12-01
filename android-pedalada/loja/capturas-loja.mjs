@@ -11,7 +11,7 @@ const repo = join(aqui, '..', '..');
 const { chromium } = createRequire(join(repo, 'tests', 'x.js'))('playwright');
 const raiz = join(repo, 'public');
 const F = JSON.parse(fs.readFileSync(join(aqui, 'fichas.json'), 'utf8'));
-const tipos = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.ogg': 'audio/ogg', '.png': 'image/png' };
+const tipos = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.ogg': 'audio/ogg', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg' };
 const srv = createServer(async (req, res) => {
   try {
     const p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
@@ -25,7 +25,7 @@ const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=sw
 // capturas do telemóvel: [nome, circuito, metros, câmara, atividade, ciclista]
 let lingua = 'pt';
 const CENAS = [
-  ['1-estrada', 'sete-cidades', 2600, 0, 'bici', { tipo: 'mulher', camisola: '#e63946', pele: '#e8b896', cabelo: '#3a2a1c' }],
+  ['1-estrada', 'sintra', 2600, 0, 'bici', { tipo: 'mulher', camisola: '#e63946', pele: '#e8b896', cabelo: '#3a2a1c' }],
   ['2-guiador', 'douro', 900, 3, 'bici', { tipo: 'homem', camisola: '#1e88e5', pele: '#c98e62', cabelo: '#1a1410' }],
   ['3-corrida', 'marginal', 700, 0, 'corrida', { tipo: 'homem', camisola: '#ff8f00', pele: '#a5714a', cabelo: '#1a1410' }],
   ['4-serra', 'torre', 9000, 1, 'bici', { tipo: 'menina', camisola: '#ec407a', pele: '#f6d3b3', cabelo: '#7a4a22' }],
@@ -38,26 +38,34 @@ async function cena(pg, [nome, circ, m, cam, atividade, cic], ficheiro) {
   await pg.waitForFunction(() => window.Pedalada.estado.bicicleta);
   await pg.evaluate((id) => window.Pedalada.comecar(id), circ);
   await pg.waitForFunction(() => window.Pedalada.estado.volta);
-  await pg.evaluate(([m, cam]) => { const e = window.Pedalada.estado; e.volta.distancia = m; e.camara = cam; }, [m, cam]);
-  await pg.waitForTimeout(12000);
-  await pg.screenshot({ path: ficheiro });
+  await pg.evaluate(([m, cam]) => { const e = window.Pedalada.estado; Object.defineProperty(e.volta, 'distancia', { configurable: true, get: () => m, set() {} }); e.camara = cam; }, [m, cam]);
+  // a imagem só aparece depois de os gráficos novos carregarem
+  await pg.waitForFunction(() => getComputedStyle(document.getElementById('cena')).opacity === '1', null, { timeout: 120000 });
+  await pg.waitForTimeout(9000);
+  // com o 3D em software os relógios atrasam-se e o painel mostrava 0 W / 0 rpm: dá à bicicleta de demonstração uns segundos de pedalada antes da captura
+  await pg.evaluate(() => { const d = window.Pedalada.estado.demo; if (d) for (let i = 0; i < 12; i++) (d._passoPassadeira && d.opcoes.passadeira ? d._passoPassadeira() : d._passo());
+    const v = window.Pedalada.estado.volta; if (!v.caminhada && !v.corrida && v.velocidade < 3) v.velocidade = 3.1; });
+  await pg.waitForTimeout(400);
+  await pg.screenshot({ path: ficheiro, timeout: 180000 });
   console.log(ficheiro);
 }
 // uma pasta por língua da ficha, com as capturas na língua da app
 const APP = { 'pt-PT': 'pt', 'pt-BR': 'pt-BR', 'en-US': 'en', 'fr-FR': 'fr', 'es-ES': 'es', 'de-DE': 'de' };
-for (const loja of Object.keys(F)) {
+const SO = process.env.LOJAS ? process.env.LOJAS.split(',') : null;
+for (const loja of Object.keys(F).filter((l) => !SO || SO.includes(l))) {
   lingua = APP[loja];
   fs.mkdirSync(join(aqui, loja), { recursive: true });
   const tel = await browser.newPage({ viewport: { width: 432, height: 768 }, deviceScaleFactor: 2.5 });
-  await tel.goto(base + '?lingua=' + lingua); await tel.waitForTimeout(2500);
-  await tel.screenshot({ path: join(aqui, loja, 'captura-0-circuitos.png') });
+  await tel.goto(base + '?lingua=' + lingua); await tel.waitForTimeout(5000);
+  await tel.screenshot({ path: join(aqui, loja, 'captura-0-circuitos.png'), timeout: 180000 });
   for (const c of CENAS) await cena(tel, c, join(aqui, loja, `captura-${c[0]}.png`));
   await tel.close();
 }
+if (process.env.SEM_GRAFICO) { await browser.close(); srv.close(); process.exit(0); }
 lingua = 'pt';
 // fundo do gráfico de destaque: uma vista larga, sem painel
 const largo = await browser.newPage({ viewport: { width: 1024, height: 500 } });
-await cena(largo, ['fundo', 'sete-cidades', 2600, 1, 'bici', CENAS[0][5]], join(aqui, 'fundo-tmp.png'));
+await cena(largo, ['fundo', 'sintra', 2600, 1, 'bici', CENAS[0][5]], join(aqui, 'fundo-tmp.png'));
 await largo.addStyleTag({ content: '#ecra-pedalar > :not(canvas) { display: none !important; }' });
 await largo.waitForTimeout(2500);
 await largo.screenshot({ path: join(aqui, 'fundo-tmp.png') });

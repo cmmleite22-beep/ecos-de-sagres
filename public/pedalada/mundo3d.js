@@ -36,8 +36,8 @@ async function carregarBloom() {
   ]);
   return { EffectComposer: a.EffectComposer, RenderPass: b.RenderPass, UnrealBloomPass: c.UnrealBloomPass, OutputPass: d.OutputPass, ShaderPass: e.ShaderPass };
 }
-let PP = null;
-const ppPronto = carregarBloom().then((m) => { PP = m; }, (e) => { console.warn('Sem pós-processamento:', e && e.message); });
+let PP = null, ppFalhou = false;
+const ppPronto = carregarBloom().then((m) => { PP = m; }, (e) => { ppFalhou = true; console.warn('Sem pós-processamento:', e && e.message); });
 
 function criarMundo(canvas, opcoes) {
   opcoes = opcoes || {};
@@ -131,7 +131,7 @@ function criarMundo(canvas, opcoes) {
     REAL.carregar(renderer, { leve }).then((r) => {
       real = r; cena.add(r.ceu.malha);
       if (perfil && tema.real) definirCircuito(perfil);
-    }, (e) => console.warn('Sem gráficos novos:', e && e.message));
+    }, (e) => { realFalhou = true; console.warn('Sem gráficos novos:', e && e.message); });
   }
 
   // partículas, riscos de velocidade e rasto do ciclista
@@ -196,7 +196,19 @@ function criarMundo(canvas, opcoes) {
   }
 
   // gráficos novos (texturas fotográficas, árvores com folhagem): carregam em segundo plano e só entram nos temas que os pedem
-  let real = null;
+  let real = null, realFalhou = opcoes.real === false, cidFalhou = false;
+  // ao arrancar, a imagem só aparece quando os gráficos novos (e a cidade, e o brilho) estão prontos:
+  // antes via-se por instantes o aspeto antigo, que depois era trocado pelo novo
+  let inicioEspera = 0, aMostrar = true;
+  function esconderAteCarregar() { aMostrar = false; inicioEspera = performance.now(); canvas.style.transition = 'none'; canvas.style.opacity = '0'; }
+  esconderAteCarregar();
+  function aCarregar() {
+    if (performance.now() - inicioEspera > 15000) return false; // nunca fica às escuras por muito tempo
+    if (usarBloom && !leve && !PP && !ppFalhou) return true;
+    if (!tema.real || realFalhou) return false;
+    if (!real) return true;
+    return !!(tema.real.cidade && !cid && !cidFalhou);
+  }
   const usarReal = () => !!(real && tema.real);
   // cidades: as texturas e os materiais só se preparam quando se escolhe um circuito de cidade
   let cid = null, cidAPedir = false;
@@ -204,8 +216,9 @@ function criarMundo(canvas, opcoes) {
   function pedirCidade() {
     if (cid || cidAPedir || !real) return;
     cidAPedir = true;
+    esconderAteCarregar(); // a primeira volta numa cidade também espera pelas texturas da cidade
     REAL.carregarCidade(real, renderer).then(() => { cid = CIDADE.preparar(real, { leve }); if (perfil && tema.real && tema.real.cidade) definirCircuito(perfil); },
-      (e) => { console.warn('Sem cidade:', e && e.message); });
+      (e) => { cidFalhou = true; console.warn('Sem cidade:', e && e.message); });
   }
   let perfil = null, tema = TEMAS.campo, alt0 = 0, versao = -1, semente = 1, aguaY = 0, temMar = false, cumeS = 0;
   const trocos = new Map();
@@ -1188,6 +1201,10 @@ function criarMundo(canvas, opcoes) {
     }
     sol.position.set(cx, p.y, cz).addScaledVector(dirSol, 150);
     sol.target.position.set(cx, p.y, cz);
+    if (!aMostrar) {
+      if (aCarregar()) return;
+      aMostrar = true; canvas.style.transition = 'opacity 0.5s ease-out'; canvas.style.opacity = '1';
+    }
     if (composer && usarBloom) composer.render(dt); else renderer.render(cena, camara);
     medir(dt);
   }
