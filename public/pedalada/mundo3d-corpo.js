@@ -26,7 +26,7 @@ class Pele {
   constructor(seg, nomes) {
     this.seg = seg; this.nomes = nomes;
     this.pos = []; this.uv = []; this.cor = []; this.si = []; this.sw = [];
-    this.idx = [[], [], []]; this.costuras = []; this._c = new THREE.Color();
+    this.idx = [[], [], [], [], []]; this.costuras = []; this._c = new THREE.Color();
   }
   // aneis: { c: [x, y, z], a: [eixo «para cima»], f, t, l (raios à frente, atrás e de lado), w: { osso: peso }, cor, mat, v }
   // o material e a cor de cada anel valem para a faixa que vai dele até ao anel seguinte
@@ -45,7 +45,7 @@ class Pele {
         p.fromArray(r.c).addScaledVector(u, cs * (cs > 0 ? r.f : r.t)).addScaledVector(w, sn * r.l);
         if (o.yMin != null && p.y < o.yMin) p.y = o.yMin;
         this.pos.push(p.x, p.y, p.z);
-        this.uv.push(0.5 - j / n, r.v == null ? 0.5 : r.v);
+        this.uv.push(0.5 - j / n, r.v == null ? p.y : r.v);
         const c = o.corDe ? this._c.set(o.corDe(p, r)) : this._c;
         this.cor.push(c.r, c.g, c.b);
         for (let k = 0; k < 4; k++) { const e = ws[k]; this.si.push(e ? this.nomes.indexOf(e[0]) : 0); this.sw.push(e ? e[1] / tot : 0); }
@@ -95,6 +95,89 @@ class Pele {
   }
 }
 
+// ---------- texturas desenhadas: tecido e cara ----------
+const _tex = new Map();
+function textura(chave, w, h, desenhar, repetir) {
+  if (_tex.has(chave)) return _tex.get(chave);
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  desenhar(cv.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.wrapS = THREE.RepeatWrapping;
+  if (repetir) { t.wrapT = THREE.RepeatWrapping; t.repeat.set(repetir[0], repetir[1]); }
+  _tex.set(chave, t);
+  return t;
+}
+function sorte(semente) { let a = semente >>> 0; return () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; }; }
+// malha do tecido e pregas suaves; desenha-se por cima de qualquer cor (multiplica)
+export function pintarTecido(g, W, H, forca) {
+  const r = sorte(77), k = forca == null ? 1 : forca;
+  g.save();
+  for (let y = 0; y < H; y += 2) { g.fillStyle = 'rgba(0,0,0,' + (0.035 * k) + ')'; g.fillRect(0, y, W, 1); }
+  for (let x = 0; x < W; x += 3) { g.fillStyle = 'rgba(0,0,0,' + (0.022 * k) + ')'; g.fillRect(x, 0, 1, H); }
+  for (let i = 0; i < W * H / 60; i++) { g.fillStyle = r() < 0.5 ? 'rgba(0,0,0,' + (0.05 * k) + ')' : 'rgba(255,255,255,' + (0.05 * k) + ')'; g.fillRect(r() * W, r() * H, 1.5, 1.5); }
+  // pregas: riscas largas e esbatidas, escuras de um lado e claras do outro
+  g.lineCap = 'round';
+  for (let i = 0; i < 9; i++) {
+    const x = r() * W, y = r() * H, dx = (r() - 0.5) * W * 0.5, dy = (0.12 + r() * 0.2) * H * (r() < 0.5 ? 1 : -1), cx = x + dx * 0.5 + (r() - 0.5) * 30, cy = y + dy * 0.5;
+    for (let p = 0; p < 4; p++) {
+      g.strokeStyle = 'rgba(0,0,0,' + (0.03 * k) + ')'; g.lineWidth = (14 - p * 3) * W / 256;
+      for (const o of [0, -W, W]) { g.beginPath(); g.moveTo(x + o, y); g.quadraticCurveTo(cx + o, cy, x + dx + o, y + dy); g.stroke(); }
+    }
+    g.strokeStyle = 'rgba(255,255,255,' + (0.1 * k) + ')'; g.lineWidth = 2.5 * W / 256;
+    for (const o of [0, -W, W]) { g.beginPath(); g.moveTo(x + o + 5, y - 3); g.quadraticCurveTo(cx + o + 5, cy - 3, x + dx + o + 5, y + dy - 3); g.stroke(); }
+  }
+  g.restore();
+}
+function texturaTecido() {
+  return textura('tecido', 256, 256, (g, W, H) => { g.fillStyle = '#f4f4f4'; g.fillRect(0, 0, W, H); pintarTecido(g, W, H, 1.25); }, [3, 5]);
+}
+// cara pintada com sombras suaves: o centro da cara fica em u = 0,25; v vai do queixo (0) ao alto da cabeça (1)
+function texturaCara(pele, cabelo, o) {
+  o = o || {};
+  return textura('cara3|' + pele + '|' + cabelo + '|' + (o.mulher ? 'm' : '') + (o.crianca ? 'c' : ''), 512, 256, (g, W, H) => {
+    const P = new THREE.Color(pele), tom = (k, a) => { const n = parseInt(P.getHexString(), 16), q = (v) => Math.min(255, Math.round(v * k)); return 'rgba(' + q(n >> 16) + ',' + q((n >> 8) & 255) + ',' + q(n & 255) + ',' + (a == null ? 1 : a) + ')'; };
+    const hexC = '#' + new THREE.Color(cabelo).getHexString();
+    const cx = W * 0.25, Y = (v) => H * (1 - v);
+    g.fillStyle = tom(1); g.fillRect(0, 0, W, H);
+    // volume: mais claro ao centro da cara, mais escuro para os lados e por baixo do queixo
+    let gr = g.createLinearGradient(cx - W * 0.25, 0, cx + W * 0.25, 0);
+    gr.addColorStop(0, tom(0.84, 0.4)); gr.addColorStop(0.3, tom(0.97, 0.1)); gr.addColorStop(0.5, 'rgba(255,255,255,0.1)'); gr.addColorStop(0.7, tom(0.97, 0.1)); gr.addColorStop(1, tom(0.84, 0.4));
+    g.fillStyle = gr; g.fillRect(0, 0, W * 0.5, H);
+    gr = g.createLinearGradient(0, Y(0.2), 0, Y(0));
+    gr.addColorStop(0, tom(0.7, 0)); gr.addColorStop(1, tom(0.62, 0.75));
+    g.fillStyle = gr; g.fillRect(0, Y(0.2), W, H);
+    const el = (x, y, rx, ry, cor) => { g.fillStyle = cor; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); g.fill(); };
+    const esbatido = (x, y, rx, ry, cor0, cor1) => { const q = g.createRadialGradient(x, y, 0, x, y, 1); q.addColorStop(0, cor0); q.addColorStop(1, cor1); g.save(); g.translate(x, y); g.scale(rx, ry); g.translate(-x, -y); g.fillStyle = q; g.beginPath(); g.arc(x, y, 1, 0, Math.PI * 2); g.fill(); g.restore(); };
+    const yo = Y(0.548), dx = W * 0.058;
+    // faces rosadas e sombra das órbitas
+    [-1, 1].forEach((k) => { esbatido(cx + k * dx * 1.35, Y(0.36), 26, 20, 'rgba(214,96,86,0.2)', 'rgba(214,96,86,0)'); esbatido(cx + k * dx, yo - 2, 24, 13, tom(0.66, 0.42), tom(0.66, 0)); });
+    // nariz: sombra dos dois lados da cana e das narinas
+    [-1, 1].forEach((k) => { esbatido(cx + k * 9, Y(0.47), 5, 22, tom(0.7, 0.3), tom(0.7, 0)); el(cx + k * 6, Y(0.385), 3.2, 2, tom(0.42, 0.75)); });
+    esbatido(cx, Y(0.44), 5, 18, 'rgba(255,255,255,0.16)', 'rgba(255,255,255,0)');
+    // olhos pequenos, com pálpebra e sobrancelha esbatida
+    [-1, 1].forEach((k) => {
+      const x = cx + k * dx, rx = o.crianca ? 10 : 9, ry = o.crianca ? 4.6 : 3.6;
+      el(x, yo, rx, ry, '#ecebe6');
+      el(x, yo + 0.3, ry * 1.02, ry * 1.02, o.olhos || '#4b3525'); el(x, yo + 0.3, ry * 0.45, ry * 0.45, '#0b0b0b'); el(x - 1.2, yo - 1, 0.9, 0.9, 'rgba(255,255,255,0.8)');
+      g.strokeStyle = tom(0.3, 0.9); g.lineWidth = o.mulher ? 2.2 : 1.6; g.beginPath(); g.ellipse(x, yo + 0.6, rx + 0.8, ry + 1.4, 0, Math.PI * 1.06, Math.PI * 1.94); g.stroke();
+      g.strokeStyle = tom(0.62, 0.5); g.lineWidth = 1; g.beginPath(); g.ellipse(x, yo - 0.6, rx + 0.5, ry + 1.6, 0, Math.PI * 0.12, Math.PI * 0.88); g.stroke();
+      g.strokeStyle = hexC; g.globalAlpha = 0.78; g.lineCap = 'round'; g.lineWidth = o.mulher ? 2.6 : 4;
+      g.beginPath(); g.moveTo(x - k * rx * 1.25, yo - 11); g.quadraticCurveTo(x, yo - 15.5, x + k * rx * 1.45, yo - 10.5); g.stroke(); g.globalAlpha = 1;
+    });
+    // boca: lábio de cima mais escuro, o de baixo com luz, e a linha entre os dois
+    const yb = Y(0.262), lb = o.mulher ? '#b4524c' : tom(0.72), lb2 = o.mulher ? '#c9655c' : tom(0.84);
+    g.fillStyle = lb; g.beginPath(); g.moveTo(cx - 15, yb); g.quadraticCurveTo(cx - 6, yb - 6, cx, yb - 3.2); g.quadraticCurveTo(cx + 6, yb - 6, cx + 15, yb); g.closePath(); g.fill();
+    g.fillStyle = lb2; g.beginPath(); g.moveTo(cx - 15, yb); g.quadraticCurveTo(cx, yb + 9, cx + 15, yb); g.closePath(); g.fill();
+    g.strokeStyle = tom(0.4, 0.85); g.lineWidth = 1.4; g.beginPath(); g.moveTo(cx - 15.5, yb - 0.3); g.quadraticCurveTo(cx, yb + 1.8, cx + 15.5, yb - 0.3); g.stroke();
+    esbatido(cx, yb + 13, 14, 5, tom(0.7, 0.3), tom(0.7, 0)); // sombra por baixo do lábio
+    if (!o.mulher && !o.crianca) { // barba por fazer
+      const r = sorte(9);
+      for (let i = 0; i < 900; i++) { const a = r() * Math.PI, d = 0.55 + r() * 0.45; g.fillStyle = 'rgba(40,30,25,0.1)'; g.fillRect(cx + Math.cos(a) * 62 * d, Y(0.3) + Math.sin(a) * 52 * d, 1.3, 1.3); }
+    }
+    // orelhas (u = 0 e 0,5) um pouco mais rosadas
+    [0, 0.5, 1].forEach((u) => esbatido(W * u, Y(0.45), 12, 18, 'rgba(205,110,95,0.22)', 'rgba(205,110,95,0)'));
+  });
+}
 // ---------- esqueleto em pose de descanso (de pé, braços ao longo do corpo, a olhar para +X) ----------
 function pontosDeDescanso(zq, zs) {
   const P = {
@@ -138,9 +221,9 @@ export function criarCorpo(opc) {
 
   // ----- tronco -----
   const cint = mulher ? 0.9 : 1, peitoF = mulher ? 0.012 : 0;
-  const jersey = ciclista && opc.mapaCamisola ? 1 : 0, corCam = jersey ? 0xffffff : C.camisola;
+  const jersey = ciclista && opc.mapaCamisola ? 1 : 3, corCam = jersey === 1 ? 0xffffff : C.camisola;
   const y0 = 0.992, y1 = 1.512, vT = (y) => (y - y0) / (y1 - y0);
-  const T = (y, f, t, l, w, cor, mat, x) => ({ c: [x || 0, y, 0], f, t, l, w, cor, mat: mat || 0, v: vT(y) });
+  const T = (y, f, t, l, w, cor, mat, x) => ({ c: [x || 0, y, 0], f, t, l, w, cor, mat: mat == null ? 3 : mat, v: mat === 1 ? vT(y) : y });
   const calcasT = C.calcas, folga = ciclista ? 1 : 1.04; // a roupa de passeio é um pouco mais larga
   const tronco = [
     T(0.852, 0.008, 0.008, 0.008, { bacia: 1 }, calcasT),
@@ -157,7 +240,7 @@ export function criarCorpo(opc) {
     T(1.445, 0.1, 0.106, 0.166 * ko, { peito: 1 }, corCam, jersey),
     T(1.485, 0.076, 0.086, 0.12 * ko, { peito: 1 }, corCam, jersey),
     T(1.508, 0.06, 0.064, 0.066, { peito: 0.5, pescoco: 0.5 }, corCam, jersey),
-    T(y1, 0.056, 0.059, 0.058, { peito: 0.5, pescoco: 0.5 }, pele),
+    T(y1, 0.056, 0.059, 0.058, { peito: 0.5, pescoco: 0.5 }, pele, 0),
     T(1.545, 0.052 * km, 0.055 * km, 0.054 * km, { pescoco: 1 }, pele, 0, 0.005),
     T(1.585, 0.05 * km, 0.054 * km, 0.052 * km, { pescoco: 0.5, cabeca: 0.5 }, pele, 0, 0.012),
     T(1.62, 0.045 * km, 0.05 * km, 0.048 * km, { cabeca: 1 }, pele, 0, 0.015),
@@ -167,21 +250,20 @@ export function criarCorpo(opc) {
   // ----- cabeça (segue só o osso da cabeça) -----
   const hx = 0.018, hy = 1.6; // a cabeça cresce a partir da base do crânio
   const H = (y) => hy + (y - hy) * kc, R = (r) => r * kc, wc = { cabeca: 1 };
-  const cab = (y, f, t, l, cor, x) => ({ c: [hx + (x || 0) * kc, H(y), 0], f: R(f), t: R(t), l: R(l), w: wc, cor });
+  const cab = (y, f, t, l, cor, x, mat) => ({ c: [hx + (x || 0) * kc, H(y), 0], f: R(f), t: R(t), l: R(l), w: wc, cor, mat: mat || 0, v: (y - 1.572) / 0.232 });
+  const cara = (y, f, t, l, x) => cab(y, f, t, l, 0xffffff, x, 4);
   B.tubo([
-    cab(1.572, 0.006, 0.006, 0.006, pele, 0.03), cab(1.584, 0.042, 0.022, 0.038, pele, 0.022), cab(1.607, 0.07, 0.05, 0.057, pele, 0.008),
-    cab(1.638, 0.084, 0.074, 0.069, pele), cab(1.678, 0.088, 0.094, 0.076, pele), cab(1.72, 0.087, 0.1, 0.078, pele),
-    cab(1.76, 0.074, 0.09, 0.072, pele), cab(1.79, 0.046, 0.06, 0.05, pele), cab(1.804, 0.006, 0.006, 0.006, pele),
+    cara(1.572, 0.006, 0.006, 0.006, 0.03), cara(1.584, 0.044, 0.022, 0.038, 0.022), cara(1.607, 0.072, 0.05, 0.056, 0.008),
+    cara(1.632, 0.085, 0.07, 0.066), cara(1.655, 0.088, 0.084, 0.072), cara(1.678, 0.09, 0.094, 0.076), cara(1.7, 0.086, 0.098, 0.077), cara(1.72, 0.089, 0.1, 0.078),
+    cara(1.76, 0.076, 0.09, 0.072), cara(1.79, 0.046, 0.06, 0.05), cara(1.804, 0.006, 0.006, 0.006),
   ]);
-  B.bola([hx + R(0.092), H(1.668), 0], R(0.013), R(0.02), R(0.012), wc, peleEsc); // nariz
+  // nariz (cana e ponta), queixo e orelhas em relevo; olhos, sobrancelhas e boca vão pintados na cara
+  B.bola([hx + R(0.086), H(1.686), 0], R(0.009), R(0.026), R(0.0085), wc, pele, 0, [0.3, 1, 0]);
+  B.bola([hx + R(0.091), H(1.666), 0], R(0.0105), R(0.009), R(0.012), wc, pele);
   [-1, 1].forEach((k) => {
     B.bola([hx - R(0.008), H(1.674), k * R(0.078)], R(0.014), R(0.026), R(0.008), wc, peleEsc); // orelhas
-    if (!opc.oculos) {
-      B.bola([hx + R(0.079), H(1.699), k * R(0.03)], R(0.006), R(0.006), R(0.011), wc, 0x241a14); // olhos
-      B.bola([hx + R(0.0815), H(1.713), k * R(0.031)], R(0.004), R(0.0022), R(0.014), wc, escurecer(C.pele, 0.6)); // sobrancelhas
-    }
+    B.bola([hx - R(0.004), H(1.674), k * R(0.081)], R(0.007), R(0.015), R(0.004), wc, escurecer(C.pele, 0.7));
   });
-  B.bola([hx + R(0.079), H(1.632), 0], R(0.006), R(0.0045), R(0.021), wc, mulher ? 0xa9544c : escurecer(C.pele, 0.68)); // boca
   // cabelo
   const cabelo = C.cabelo;
   B.tubo([
@@ -214,7 +296,7 @@ export function criarCorpo(opc) {
     const corM = C.camisola, fm = ciclista ? 1 : 1.03;
     const A = ([y, f, t, l, w, dz]) => {
       const vestido = y > manga, g = vestido ? fm : 1;
-      return { c: [0, y, z + k * (dz || 0)], f: f * km * g, t: t * km * g, l: l * km * g, w, cor: vestido ? (ciclista && y < manga + 0.008 ? C.acento : corM) : pele };
+      return { c: [0, y, z + k * (dz || 0)], f: f * km * g, t: t * km * g, l: l * km * g, w, cor: vestido ? (ciclista && y < manga + 0.008 ? C.acento : corM) : pele, mat: vestido ? 3 : 0 };
     };
     B.tubo(comBainha([
       [1.494, 0.008, 0.008, 0.008, { peito: 0.6, [br]: 0.4 }, -0.03], [1.482, 0.036, 0.036, 0.03, { peito: 0.5, [br]: 0.5 }, -0.016],
@@ -240,7 +322,7 @@ export function criarCorpo(opc) {
       let cor = vestido ? C.calcas : pele;
       if (ciclista && vestido && y < fimCalcao + 0.008) cor = C.acento;
       if (!vestido && y <= topoMeia) cor = C.meia;
-      return { c: [0, y, z], f: f * km * g, t: t * km * g, l: l * km * g, w, cor };
+      return { c: [0, y, z], f: f * km * g, t: t * km * g, l: l * km * g, w, cor, mat: vestido || (!ciclista && y <= topoMeia) || (ciclista && !vestido && y <= topoMeia) ? 3 : 0 };
     };
     B.tubo(comBainha(comBainha([
       [1.03, 0.012, 0.012, 0.012, { bacia: 1 }], [0.992, 0.068, 0.082, 0.068, { bacia: 0.7, [cx]: 0.3 }], [0.93, 0.088, 0.094, 0.082, { bacia: 0.35, [cx]: 0.65 }],
@@ -261,10 +343,13 @@ export function criarCorpo(opc) {
   const geo = B.geometria();
   const base = opc.simples ? (o) => new THREE.MeshLambertMaterial(o) : (o) => new THREE.MeshStandardMaterial(o);
   const fosco = opc.simples ? {} : { roughness: 0.74, metalness: 0, envMapIntensity: 0.35 };
+  const tecido = texturaTecido();
   const mats = [
-    base(Object.assign({ vertexColors: true }, fosco)),
-    base(Object.assign({ color: 0xffffff, map: opc.mapaCamisola || null }, fosco)),
+    base(Object.assign({ vertexColors: true }, opc.simples ? {} : { roughness: 0.62, metalness: 0, envMapIntensity: 0.35 })),
+    base(Object.assign({ color: 0xffffff, map: opc.mapaCamisola || null }, fosco, opc.simples ? {} : { bumpMap: tecido, bumpScale: 0.6, roughness: 0.82 })),
     base(Object.assign({ vertexColors: true }, opc.simples ? {} : { roughness: 0.32, metalness: 0.08, envMapIntensity: 0.7 })),
+    base(Object.assign({ vertexColors: true, map: tecido }, fosco, opc.simples ? {} : { bumpMap: tecido, bumpScale: 0.9, roughness: 0.86 })),
+    base(Object.assign({ color: 0xffffff, map: texturaCara(C.pele, C.cabelo, { mulher, crianca: !!opc.crianca }) }, opc.simples ? {} : { roughness: 0.6, metalness: 0, envMapIntensity: 0.35 })),
   ];
   if (opc.mapaCamisola) opc.mapaCamisola.wrapS = THREE.RepeatWrapping;
   const malha = new THREE.SkinnedMesh(geo, mats);
