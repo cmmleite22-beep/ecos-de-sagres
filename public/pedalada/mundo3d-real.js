@@ -282,12 +282,12 @@ function tufo(cel, larg, alt, n, semente, inclinar) {
 function arbusto(semente) {
   const r = aleatorio(semente), m = new Malha();
   const centro = new THREE.Vector3(0, 0.45, 0), d = new THREE.Vector3(), lado = new THREE.Vector3(), base = new THREE.Vector3(), cima = new THREE.Vector3();
-  for (let k = 0; k < 12; k++) {
+  for (let k = 0; k < 20; k++) {
     dirAleatoria(r, d, 0, 1);
-    base.set(d.x * 0.55, 0.3 + d.y * 0.5, d.z * 0.55);
+    base.set(d.x * 0.6, 0.25 + d.y * 0.55, d.z * 0.6);
     dirAleatoria(r, cima, 0.3, 1);
     dirAleatoria(r, lado, -0.3, 0.3); lado.cross(cima).normalize();
-    cartao(m, base, cima, lado, 1.1, 1.1, CELR.arbusto, centro, 'centro');
+    cartao(m, base, cima, lado, 0.8, 0.8, CELR.arbusto, centro, 'centro');
   }
   return m.geo();
 }
@@ -646,7 +646,8 @@ export async function carregar(renderer, opc) {
   modelos.r_ervabaixa = { partes: [{ geo: tufo(CELR.ervaBaixa, 1.1, 0.5, 3, 4, 0.2), mat: matRasteira, cor: true }] };
   modelos.r_arbusto = { partes: [{ geo: arbusto(8), mat: matRasteira, cor: true, sombra: true }] };
   modelos.r_rocha = { partes: [{ geo: rochedo(3), mat: matRocha, cor: true, sombra: true, recebe: true }] };
-  modelos.r_hortensia = { partes: [{ geo: arbusto(21), mat: matRasteira, cor: false, sombra: true }, { geo: floresHortensia(5), mat: std({ color: 0xffffff, roughness: 0.85, metalness: 0, envMapIntensity: 0.3 }), cor: true }] };
+  const matFolhaEscura = comVento(std({ map: tex.rasteiras, color: 0x5f8f55, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.85, metalness: 0, envMapIntensity: 0.3 }), tempo, 0.07, true);
+  modelos.r_hortensia = { partes: [{ geo: arbusto(21), mat: matFolhaEscura, cor: false, sombra: true }, { geo: floresHortensia(5), mat: std({ color: 0xffffff, roughness: 0.85, metalness: 0, envMapIntensity: 0.3 }), cor: true }] };
   // casas de aldeia (duas plantas); a cor de cada exemplar pinta a barra, os cunhais e as molduras
   const matCal = std({ color: 0xf3eee2, roughness: 0.93, metalness: 0, envMapIntensity: 0.25 }), matBarra = std({ color: 0xd9d9d9, roughness: 0.85, metalness: 0, envMapIntensity: 0.25 });
   const matTelha = std({ map: tex.telha, normalMap: tex.telhaN, color: 0xe6cdbc, roughness: 0.9, metalness: 0, envMapIntensity: 0.25, side: THREE.DoubleSide });

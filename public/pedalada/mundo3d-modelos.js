@@ -374,31 +374,85 @@ const CONSTRUCOES = {
     c.caixa(8.5, 0, 1, 5, 0.25, 9, 0xe7e1d2); // terraço
     c.caixa(8.5, 0.26, 1, 3.6, 0.06, 6.5, 0x2fc7d6, 0, 0x7fe9f0); // piscina
   },
+  // moinho de vento: torre caiada a afunilar sobre soco de pedra, barra de cor, porta e janelas com moldura, capelo e mastro das velas
   moinho(c, o) {
-    c.cilindro(0, 0, 0, 2.6, 6.2, 0xddd5c4, 0xefe9da, 2.0);
-    c.caixa(0, 0, 0, 5.3, 0.6, 5.3, o.barra || 0x2a62b8, Math.PI / 4);
-    c.cone(0, 6.2, 0, 2.35, 2.4, o.telhado || 0x5a4a3a, o.telhado2 || 0x7b6650, 8);
-    c.forma('caixa', 0, 1.1, 2.4, 0.9, 2.0, 0.3, o.barra || 0x2a62b8);
+    const B = o.barra || 0x2a62b8, CAL = 0xe9e3d4, CAL2 = 0xf8f4ea, T = o.telhado || 0x5a4a3a, T2 = o.telhado2 || 0x7b6650;
+    c.cilindro(0, 0, 0, 3.05, 0.5, 0x8a8478, 0xa29c8e, 2.95); // soco de pedra
+    c.cilindro(0, 0.5, 0, 2.75, 0.9, B, B, 2.66); // barra
+    c.cilindro(0, 1.4, 0, 2.66, 4.9, CAL, CAL2, 2.05);
+    c.cilindro(0, 6.3, 0, 2.16, 0.22, B, B, 2.16); // cinta por baixo do capelo
+    c.cone(0, 6.5, 0, 2.5, 2.3, T, T2, 8);
+    c.bola(0, 8.85, 0, 0.16, 0.16, 0.16, 0x2b2b2b);
+    // porta com moldura e degrau
+    c.forma('caixa', 0, 1.25, 2.6, 1.3, 2.5, 0.3, B); c.forma('caixa', 0, 1.15, 2.7, 0.95, 2.1, 0.2, 0x4a2f1c);
+    c.caixa(0, 0, 3.0, 1.8, 0.22, 0.7, 0x9a9488);
+    // janelas pequenas a meio da torre
+    [[1, 0], [-1, 0], [0, -1]].forEach((d) => {
+      const r = 2.32, ry = Math.atan2(d[0], d[1]);
+      c.forma('caixa', d[0] * r, 4.2, d[1] * r, 0.8, 0.95, 0.2, B, B, 0, ry, 0);
+      c.forma('caixa', d[0] * (r + 0.06), 4.2, d[1] * (r + 0.06), 0.5, 0.65, 0.16, 0x1e2a33, 0x1e2a33, 0, ry, 0);
+    });
+    // eixo das velas e rabo do capelo
+    c.forma('cil6', 0, 6.9, 2.3, 0.14, 1.5, 0.14, 0x4a3a2a, 0x4a3a2a, Math.PI / 2, 0, 0);
+    c.forma('caixa', 0, 5.6, -3.0, 0.14, 0.14, 3.6, 0x4a3a2a, 0x4a3a2a, 0.55, 0, 0);
   },
+  // farol: casa do faroleiro, torre com faixa vermelha, varandim, lanterna envidraçada e cúpula
   farol(c) {
-    c.cilindro(0, 0, 0, 2.4, 3, 0xf3efe6, 0xffffff, 2.2);
-    c.cilindro(0, 3, 0, 1.6, 15, 0xffffff, 0xffffff, 1.05);
-    c.cilindro(0, 7, 0, 1.42, 2.4, 0xd8322a, 0xe8483c, 1.3);
-    c.cilindro(0, 18, 0, 1.7, 0.35, 0x2b2b2b, 0x2b2b2b, 1.7);
-    c.cilindro(0, 18.35, 0, 1.0, 1.8, 0x23415f, 0x4f86b0, 1.0);
-    c.brilho('esfera', 0, 19.2, 0, 0.75, 0.75, 0.75, 0xfff0b0, 4);
-    c.cone(0, 20.15, 0, 1.25, 1.2, 0xc5302a, 0xd8483c, 8);
-    c.caixa(5, 0, 0, 7, 3.4, 5, 0xddd5c4, 0, 0xefe9da);
-    telhado(c, 5, 3.55, 0, 7, 5, 1.5, { quatro: true });
+    const CAL = 0xf1ede2, CAL2 = 0xffffff, V = 0xc5302a, FE = 0x2b2b2b;
+    c.cilindro(0, 0, 0, 2.7, 0.6, 0x8f897c, 0xa8a294, 2.6);
+    c.cilindro(0, 0.6, 0, 2.4, 2.6, CAL, CAL2, 2.1);
+    c.cilindro(0, 3.2, 0, 2.2, 0.25, V, V, 2.2);
+    c.cilindro(0, 3.45, 0, 1.75, 6.0, CAL2, CAL2, 1.5);
+    c.cilindro(0, 9.45, 0, 1.5, 2.6, V, 0xe0463a, 1.38);
+    c.cilindro(0, 12.05, 0, 1.38, 5.6, CAL2, CAL2, 1.15);
+    // janelas da escada
+    [5.2, 8.2, 13.6, 15.8].forEach((y, i) => { const r = 1.72 - y * 0.035; c.forma('caixa', 0, y, r, 0.42, 0.8, 0.14, 0x1e2a33); c.forma('caixa', i % 2 ? r : -r, y + 0.9, 0, 0.14, 0.8, 0.42, 0x1e2a33); });
+    c.forma('caixa', 0, 1.7, 2.2, 1.0, 2.1, 0.2, 0x244a37);
+    // varandim com guarda
+    c.cilindro(0, 17.65, 0, 1.5, 0.3, FE, FE, 2.05); c.cilindro(0, 17.95, 0, 2.05, 0.12, FE, FE, 2.05);
+    for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; c.caixa(Math.cos(a) * 1.95, 18.05, Math.sin(a) * 1.95, 0.06, 0.95, 0.06, FE); }
+    // lanterna
+    c.cilindro(0, 18.05, 0, 1.15, 0.5, CAL2, CAL2, 1.15);
+    c.cilindro(0, 18.55, 0, 1.05, 1.7, 0x2e5878, 0x8fc4e6, 1.05);
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; c.caixa(Math.cos(a) * 1.07, 18.55, Math.sin(a) * 1.07, 0.07, 1.7, 0.07, FE); }
+    c.brilho('esfera', 0, 19.4, 0, 0.7, 0.7, 0.7, 0xfff0b0, 4);
+    c.cilindro(0, 20.25, 0, 1.25, 0.16, V, V, 1.25);
+    c.forma('esfera', 0, 20.4, 0, 1.15, 0.95, 1.15, V, 0xe0463a);
+    c.caixa(0, 21.2, 0, 0.07, 1.0, 0.07, FE); c.bola(0, 21.45, 0, 0.14, 0.14, 0.14, FE);
+    // casa do faroleiro
+    c.caixa(5.4, 0, 0, 7.4, 0.5, 5.4, 0x8f897c);
+    c.caixa(5.4, 0.5, 0, 7, 3.0, 5, 0xe6dfcf, 0, 0xf6f1e4);
+    c.caixa(5.4, 0.5, 0, 7.06, 0.7, 5.06, V);
+    telhado(c, 5.4, 3.6, 0, 7, 5, 1.5, { quatro: true });
+    [3.6, 7.2].forEach((x) => { c.forma('caixa', x, 2.2, 2.52, 1.0, 1.3, 0.1, 0xffffff); c.forma('caixa', x, 2.2, 2.56, 0.75, 1.05, 0.08, 0x1e2a33); });
+    c.forma('caixa', 5.4, 1.55, 2.54, 1.0, 2.1, 0.1, 0x244a37);
+    c.caixa(7.6, 4.2, -0.8, 0.6, 1.3, 0.6, 0xf1ede2); c.caixa(7.6, 5.5, -0.8, 0.8, 0.15, 0.8, V);
   },
+  // capela caiada: cunhais e barra de cor, frontão com sineira e sino, cruz, óculo, porta com moldura, escadaria e adro murado
   capela(c, o) {
-    c.caixa(0, 0, 0, 5, 4.5, 8, 0xddd5c4, 0, 0xefe9da);
-    c.caixa(0, 0, 0, 5.06, 0.8, 8.06, o.barra || 0xe0b23a);
-    telhado(c, 0, 4.65, 0, 5, 8, 1.9, { aoComprido: true });
-    c.caixa(0, 4.5, 3.9, 2.0, 2.8, 0.5, 0xf6f1e4);
-    c.brilho('caixa', 0, 5.9, 4.0, 0.5, 0.7, 0.6, 0xffd27a, 1.2);
-    c.caixa(0, 7.3, 3.9, 0.14, 1.1, 0.14, 0x3a3a3a); c.caixa(0, 7.9, 3.9, 0.6, 0.14, 0.14, 0x3a3a3a);
-    c.forma('caixa', 0, 1.3, 4.03, 1.3, 2.6, 0.1, 0x5a3a22);
+    const B = o.barra || 0xe0b23a, CAL = 0xe6dfcf, CAL2 = 0xf7f2e6, PED = 0x9a9488, MAD = 0x4f3320;
+    c.caixa(0, 0, 0, 5.6, 0.35, 8.6, PED);
+    c.caixa(0, 0.35, 0, 5, 4.3, 8, CAL, 0, CAL2);
+    c.caixa(0, 0.35, 0, 5.08, 0.8, 8.08, B);
+    [[-2.4, 3.9], [2.4, 3.9], [-2.4, -3.9], [2.4, -3.9]].forEach((p) => c.caixa(p[0], 0.35, p[1], 0.42, 4.4, 0.42, B)); // cunhais
+    telhado(c, 0, 4.75, 0, 5.2, 8.2, 1.9, { aoComprido: true });
+    // frontão por cima da fachada
+    c.caixa(0, 4.65, 3.95, 5.1, 0.22, 0.5, B);
+    c.caixa(0, 4.87, 3.95, 3.9, 0.75, 0.42, CAL2); c.caixa(0, 5.62, 3.95, 2.7, 0.7, 0.42, CAL2);
+    // sineira com arco e sino
+    c.caixa(-0.72, 6.32, 3.95, 0.36, 1.5, 0.42, CAL2); c.caixa(0.72, 6.32, 3.95, 0.36, 1.5, 0.42, CAL2);
+    c.caixa(0, 7.82, 3.95, 1.9, 0.3, 0.5, B); c.caixa(0, 8.12, 3.95, 1.2, 0.35, 0.42, CAL2);
+    c.forma('cone8', 0, 7.2, 3.95, 0.36, 0.55, 0.36, 0x9a7a2a, 0xd8b85a); c.bola(0, 6.9, 3.95, 0.09, 0.09, 0.09, 0x3a3a3a);
+    c.caixa(0, 8.47, 3.95, 0.13, 1.15, 0.13, 0x33302c); c.caixa(0, 9.15, 3.95, 0.62, 0.13, 0.13, 0x33302c);
+    // porta, moldura e óculo
+    c.forma('caixa', 0, 1.75, 4.03, 1.75, 3.0, 0.12, B); c.forma('caixa', 0, 1.65, 4.08, 1.3, 2.6, 0.1, MAD);
+    c.forma('caixa', 0, 1.65, 4.12, 0.05, 2.6, 0.08, 0x2e1c10);
+    c.forma('cil10', 0, 3.95, 4.03, 0.52, 0.12, 0.52, B, B, Math.PI / 2, 0, 0); c.forma('cil10', 0, 3.95, 4.07, 0.36, 0.12, 0.36, 0x22303c, 0x22303c, Math.PI / 2, 0, 0);
+    // janelas laterais
+    [-1, 1].forEach((l) => [-1.8, 1.4].forEach((z) => { c.forma('caixa', l * 2.52, 2.9, z, 0.1, 1.5, 0.85, B); c.forma('caixa', l * 2.56, 2.9, z, 0.08, 1.25, 0.6, 0x22303c); }));
+    // escadaria e muro do adro
+    c.caixa(0, 0, 4.75, 2.6, 0.18, 1.0, PED); c.caixa(0, 0.18, 4.55, 2.2, 0.17, 0.6, PED);
+    [-1, 1].forEach((l) => { c.caixa(l * 3.6, 0, 5.6, 2.6, 0.75, 0.35, CAL2); c.caixa(l * 3.6, 0.75, 5.6, 2.7, 0.1, 0.45, B); c.caixa(l * 2.2, 0, 5.6, 0.45, 1.05, 0.45, CAL2); });
   },
   // Palácio da Pena (Sintra): torres amarelas e vermelhas com cúpulas
   palacio(c) {
@@ -508,12 +562,25 @@ const CONSTRUCOES = {
     c.bola(-3.7, 5.45, 0, 0.07, 0.07, 0.07, FE);
   },
   fardo(c) { c.forma('cil10', 0, 0.75, 0, 0.75, 1.3, 0.75, 0xc9a23c, 0xf3d877, 0, 0, Math.PI / 2); },
+  // vaca malhada (frísia), de corpo arredondado, cabeça baixa, cornos, orelhas, úbere e rabo
   vaca(c) {
-    c.forma('caixa', 0, 1.0, 0, 1.75, 0.82, 0.68, 0xf4f1ea, 0xffffff);
-    c.forma('caixa', -0.35, 1.08, 0.01, 0.75, 0.7, 0.7, 0x1a1a1a); c.forma('caixa', 0.55, 0.95, 0.02, 0.45, 0.5, 0.7, 0x1a1a1a);
-    c.forma('caixa', 1.1, 1.05, 0, 0.55, 0.45, 0.4, 0xf4f1ea, 0xffffff, 0, 0, -0.5);
-    c.forma('caixa', 1.32, 0.86, 0, 0.26, 0.2, 0.32, 0xe9b3a6);
-    [[-0.65, 0.26], [-0.65, -0.26], [0.65, 0.26], [0.65, -0.26]].forEach((p) => c.caixa(p[0], 0, p[1], 0.14, 0.62, 0.14, 0xe8e4da));
+    const BR = 0xf1ede4, BR2 = 0xffffff, PR = 0x1b1a19, RO = 0xe2a79a;
+    c.bola(0, 1.08, 0, 0.92, 0.5, 0.42, BR, BR2, 0, true);
+    c.bola(-0.62, 1.12, 0, 0.42, 0.46, 0.4, BR, BR2, 0, true); c.bola(0.62, 1.1, 0, 0.42, 0.47, 0.39, BR, BR2, 0, true);
+    // malhas pretas, ligeiramente fora do corpo
+    c.bola(-0.3, 1.2, 0.2, 0.42, 0.3, 0.26, PR, PR, 0.2, true); c.bola(-0.35, 1.22, -0.2, 0.36, 0.3, 0.26, PR, PR, 0.2, true);
+    c.bola(0.52, 1.02, -0.22, 0.3, 0.26, 0.22, PR, PR, 0.2, true); c.bola(0.6, 1.25, 0.16, 0.24, 0.2, 0.26, PR, PR, 0.2, true);
+    // pescoço e cabeça
+    c.forma('caixa', 1.02, 1.2, 0, 0.5, 0.42, 0.34, PR, PR, 0, 0, -0.55);
+    c.bola(1.3, 1.22, 0, 0.3, 0.24, 0.2, PR, PR, 0, true);
+    c.forma('caixa', 1.42, 1.2, 0, 0.3, 0.22, 0.1, BR, BR2);
+    c.bola(1.56, 1.1, 0, 0.16, 0.14, 0.15, RO, RO, 0, true);
+    c.bola(1.2, 1.4, 0.24, 0.07, 0.05, 0.14, PR); c.bola(1.2, 1.4, -0.24, 0.07, 0.05, 0.14, PR);
+    c.forma('cone6', 1.16, 1.5, 0.13, 0.04, 0.2, 0.04, 0xd8cfb8, 0xefe8d6, 0.5, 0, 0); c.forma('cone6', 1.16, 1.5, -0.13, 0.04, 0.2, 0.04, 0xd8cfb8, 0xefe8d6, -0.5, 0, 0);
+    // pernas com casco escuro
+    [[-0.68, 0.22], [-0.68, -0.22], [0.66, 0.2], [0.66, -0.2]].forEach((p) => { c.forma('cil6', p[0], 0.4, p[1], 0.085, 0.8, 0.085, BR, BR2); c.forma('cil6', p[0], 0.05, p[1], 0.095, 0.1, 0.095, 0x2a2622, 0x2a2622); });
+    c.bola(-0.42, 0.66, 0, 0.2, 0.14, 0.17, RO, RO, 0, true);
+    c.forma('cil6', -1.02, 0.86, 0, 0.025, 0.75, 0.025, BR, BR, 0, 0, 0.1); c.bola(-1.06, 0.46, 0, 0.05, 0.1, 0.05, PR);
   },
   barco(c, o) {
     c.forma('caixa', 0, 0.3, 0, 6.5, 0.9, 1.9, 0xf7f7f2, 0xffffff);

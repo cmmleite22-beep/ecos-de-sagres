@@ -19,7 +19,7 @@ export const TEMAS = {
     real: {
       arvores: [['r_sobreiro', 5], ['r_oliveira', 3], ['r_manso', 1.2], ['r_cipreste', 0.5]], dens: 60,
       aleia: { modelos: [['r_sobreiro', 3], ['r_oliveira', 2], ['r_manso', 1]], passo: 9, lat: [6.8, 11], limiar: 0.1, esc: [1.15, 1.6] },
-      bermas: [['r_erva', 420, 12], ['r_ervabaixa', 520, 9], ['r_arbusto', 30, 24], ['r_rocha', 6, 26]], ervaTom: [1.28, 0.98, 0.6],
+      bermas: [['r_erva', 630, 12], ['r_ervabaixa', 780, 9], ['r_arbusto', 30, 24], ['r_rocha', 6, 26]], ervaTom: [1.28, 0.98, 0.6],
       sol: [0xffd8a0, 5.2], solEl: 0.42, amb: [0xc4d8f2, 0x8a7448, 1.45], nev: [0xc9d3dc, 260, 4000], exp: 1.0, sat: 1.14, contraste: 1.07, ceu: 1.0, longe: 0x8a7c58, chao: [1.65, 1.3, 0.62], rocha: [1.2, 1.05, 0.8],
     },
   },
@@ -37,7 +37,7 @@ export const TEMAS = {
     real: {
       arvores: [['r_manso', 4], ['r_palmeira', 2], ['r_folhosa', 2], ['r_cipreste', 1], ['r_flor', 0.6]], dens: 70,
       aleia: { modelos: [['r_manso', 3], ['r_palmeira', 2], ['r_folhosa', 1.5]], passo: 9, lat: [6.8, 11], limiar: 0.0, esc: [1.1, 1.5] },
-      bermas: [['r_erva', 300, 10], ['r_ervabaixa', 420, 8], ['r_arbusto', 60, 18], ['r_rocha', 8, 24]],
+      bermas: [['r_erva', 450, 10], ['r_ervabaixa', 630, 8], ['r_arbusto', 60, 18], ['r_rocha', 8, 24]],
       sol: [0xffd6a4, 5.2], solEl: 0.4, amb: [0xc4daf4, 0x7a7458, 1.45], nev: [0xbcd0e4, 240, 4000], exp: 1.0, sat: 1.14, contraste: 1.07, ceu: 1.0, longe: 0x5a6a78, chao: [1.15, 1.08, 0.8], rocha: [1.25, 1.05, 0.78],
     },
   },
@@ -54,7 +54,7 @@ export const TEMAS = {
     real: {
       arvores: [['r_manso', 3], ['r_oliveira', 1.5], ['r_sobreiro', 1]], dens: 40,
       aleia: { modelos: [['r_manso', 3], ['r_sobreiro', 1]], passo: 9, lat: [6.8, 11], limiar: 0.3, esc: [1.1, 1.5] },
-      bermas: [['r_erva', 380, 12], ['r_ervabaixa', 560, 10], ['r_arbusto', 130, 26], ['r_rocha', 16, 26]], ervaTom: [1.15, 0.98, 0.7],
+      bermas: [['r_erva', 570, 12], ['r_ervabaixa', 840, 10], ['r_arbusto', 130, 26], ['r_rocha', 16, 26]], ervaTom: [1.15, 0.98, 0.7],
       sol: [0xffe0b4, 5.2], solEl: 0.5, amb: [0xc6dcf6, 0x8a7a50, 1.45], nev: [0xbfd3e6, 260, 4000], exp: 1.0, sat: 1.14, contraste: 1.07, ceu: 1.0, longe: 0x7a7860, chao: [1.3, 1.15, 0.7], rocha: [1.55, 1.1, 0.62],
     },
   },
@@ -72,8 +72,8 @@ export const TEMAS = {
     real: {
       arvores: [['r_cedro', 5], ['r_folhosa', 2.5], ['r_pinheiro', 1]], dens: 280,
       aleia: { modelos: [['r_folhosa', 3], ['r_pinheiro', 2]], passo: 9, lat: [6.8, 11], limiar: -0.1, esc: [1.15, 1.7] },
-      bermas: [['r_feto', 260, 14], ['r_erva', 520, 10], ['r_ervabaixa', 620, 8], ['r_arbusto', 50, 20], ['r_rocha', 8, 24]],
-      sol: [0xffe2b8, 5.2], solEl: 0.55, amb: [0xc2daf2, 0x486a3a, 1.45], nev: [0xb4cfe0, 160, 3200], exp: 1.0, sat: 1.14, contraste: 1.07, ceu: 1.0, longe: 0x3f5f50, chao: [0.9, 1.1, 0.78], rocha: [0.5, 0.5, 0.52],
+      bermas: [['r_feto', 260, 14], ['r_erva', 780, 10], ['r_ervabaixa', 930, 8], ['r_arbusto', 50, 20], ['r_rocha', 8, 24]], ervaTom: [0.92, 1.12, 0.7],
+      sol: [0xffe2b8, 5.2], solEl: 0.55, amb: [0xc2daf2, 0x486a3a, 1.45], nev: [0xb4cfe0, 160, 3200], exp: 1.0, sat: 1.14, contraste: 1.07, ceu: 1.0, longe: 0x3f5f50, chao: [0.8, 1.08, 0.72], rocha: [0.5, 0.5, 0.52],
     },
   },
   faial: {
@@ -90,8 +90,8 @@ export const TEMAS = {
     real: {
       arvores: [['r_cedro', 2], ['r_folhosa', 3], ['r_manso', 1]], dens: 90,
       aleia: { modelos: [['r_folhosa', 3], ['r_manso', 1]], passo: 9, lat: [6.8, 11], limiar: 0.2, esc: [1.1, 1.5] },
-      bermas: [['r_feto', 120, 14], ['r_erva', 480, 10], ['r_ervabaixa', 620, 8], ['r_arbusto', 50, 20], ['r_rocha', 12, 24]],
-      sol: [0xffe0b4, 5.2], solEl: 0.52, amb: [0xc2daf4, 0x486a3a, 1.45], nev: [0xb8d0e4, 220, 3800], exp: 1.0, sat: 1.14, contraste: 1.07, ceu: 1.0, longe: 0x4a6278, chao: [0.92, 1.1, 0.78], rocha: [0.4, 0.4, 0.43],
+      bermas: [['r_feto', 120, 14], ['r_erva', 720, 10], ['r_ervabaixa', 930, 8], ['r_arbusto', 50, 20], ['r_rocha', 12, 24]], ervaTom: [0.92, 1.12, 0.7],
+      sol: [0xffe0b4, 5.2], solEl: 0.52, amb: [0xc2daf4, 0x486a3a, 1.45], nev: [0xb8d0e4, 220, 3800], exp: 1.0, sat: 1.14, contraste: 1.07, ceu: 1.0, longe: 0x4a6278, chao: [0.8, 1.08, 0.72], rocha: [0.52, 0.5, 0.5],
     },
   },
   campo: {
@@ -109,7 +109,7 @@ export const TEMAS = {
     real: {
       arvores: [['r_folhosa', 5], ['r_flor', 1.2], ['r_pinheiro', 1.5], ['r_cipreste', 0.5]], dens: 140,
       aleia: { modelos: [['r_folhosa', 4], ['r_flor', 1], ['r_pinheiro', 1.5]], passo: 9, lat: [6.8, 11], limiar: 0.0, esc: [1.15, 1.65] },
-      bermas: [['r_erva', 520, 10], ['r_ervabaixa', 640, 8], ['r_feto', 60, 14], ['r_arbusto', 50, 20], ['r_rocha', 5, 26]],
+      bermas: [['r_erva', 780, 10], ['r_ervabaixa', 950, 8], ['r_feto', 60, 14], ['r_arbusto', 50, 20], ['r_rocha', 5, 26]],
       sol: [0xffdfb0, 5.2], solEl: 0.5, amb: [0xc4dcf4, 0x567a3c, 1.45], nev: [0xb9d1e4, 220, 3600], exp: 1.0, sat: 1.14, contraste: 1.07, ceu: 1.0, longe: 0x4f7058, chao: [1.0, 1.1, 0.8],
     },
   },
@@ -128,7 +128,7 @@ export const TEMAS = {
     real: {
       arvores: [['r_outono', 3], ['r_oliveira', 3], ['r_folhosa', 1.5], ['r_cipreste', 1], ['r_manso', 1]], dens: 75,
       aleia: { modelos: [['r_outono', 3], ['r_oliveira', 2], ['r_cipreste', 1], ['r_folhosa', 1]], passo: 9, lat: [6.8, 11], limiar: 0.1, esc: [1.1, 1.5] },
-      bermas: [['r_erva', 380, 12], ['r_ervabaixa', 520, 9], ['r_arbusto', 60, 22], ['r_rocha', 12, 26]], ervaTom: [1.2, 0.98, 0.65],
+      bermas: [['r_erva', 570, 12], ['r_ervabaixa', 780, 9], ['r_arbusto', 60, 22], ['r_rocha', 12, 26]], ervaTom: [1.2, 0.98, 0.65],
       sol: [0xffd49a, 5.2], solEl: 0.42, amb: [0xc4d6ee, 0x80603a, 1.45], nev: [0xc3cfdc, 220, 3600], exp: 1.0, sat: 1.14, contraste: 1.07, ceu: 1.0, longe: 0x6a6052, chao: [1.3, 1.12, 0.7], rocha: [1.0, 0.82, 0.62],
     },
   },
@@ -191,7 +191,7 @@ export const TEMAS = {
     real: {
       arvores: [['r_pinheiro', 6], ['r_cedro', 2], ['r_folhosa', 1.2], ['r_outono', 0.8]], dens: 170,
       aleia: { modelos: [['r_pinheiro', 4], ['r_folhosa', 1], ['r_outono', 1]], passo: 9, lat: [6.8, 11], limiar: -0.05, esc: [1.15, 1.7] },
-      bermas: [['r_erva', 360, 12], ['r_ervabaixa', 560, 9], ['r_arbusto', 60, 22], ['r_rocha', 40, 28]], ervaTom: [1.12, 0.98, 0.7],
+      bermas: [['r_erva', 540, 12], ['r_ervabaixa', 840, 9], ['r_arbusto', 60, 22], ['r_rocha', 40, 28]], ervaTom: [1.12, 0.98, 0.7],
       sol: [0xffdcae, 5.2], solEl: 0.45, amb: [0xc4d8f4, 0x6a6a58, 1.45], nev: [0xbccde2, 260, 4200], exp: 1.0, sat: 1.14, contraste: 1.07, ceu: 1.0, longe: 0x56627a, chao: [1.18, 1.05, 0.72], rocha: [1.12, 1.1, 1.06],
     },
   },
@@ -209,8 +209,8 @@ export const TEMAS = {
     real: {
       arvores: [['r_folhosa', 5], ['r_cedro', 2], ['r_palmeira', 1], ['r_flor', 0.6]], dens: 320,
       aleia: { modelos: [['r_folhosa', 4], ['r_palmeira', 1.2], ['r_pinheiro', 1]], passo: 9, lat: [6.8, 11], limiar: -0.2, esc: [1.15, 1.7] },
-      bermas: [['r_feto', 300, 14], ['r_erva', 460, 10], ['r_ervabaixa', 600, 8], ['r_arbusto', 70, 20], ['r_rocha', 16, 26]],
-      sol: [0xffd8a6, 5.2], solEl: 0.45, amb: [0xc6d8f2, 0x56704a, 1.45], nev: [0xbdcee0, 200, 3800], exp: 1.0, sat: 1.14, contraste: 1.07, ceu: 1.0, longe: 0x4a5668, chao: [0.95, 1.1, 0.78], rocha: [0.72, 0.56, 0.5],
+      bermas: [['r_feto', 300, 14], ['r_erva', 690, 10], ['r_ervabaixa', 900, 8], ['r_arbusto', 70, 20], ['r_rocha', 16, 26]], ervaTom: [0.95, 1.12, 0.72],
+      sol: [0xffd8a6, 5.2], solEl: 0.45, amb: [0xc6d8f2, 0x56704a, 1.45], nev: [0xbdcee0, 200, 3800], exp: 1.0, sat: 1.14, contraste: 1.07, ceu: 1.0, longe: 0x4a5668, chao: [0.82, 1.08, 0.72], rocha: [0.72, 0.56, 0.5],
     },
   },
 };

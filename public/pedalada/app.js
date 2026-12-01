@@ -223,6 +223,19 @@
     douro: ['#2a66cc', '#ffb070', '#ffe2b0'], sintra: ['#2a7fc8', '#9fe0d8', '#fff2c0'], estrela: ['#1450c8', '#6aa8ff', '#ffd8b0'], madeira: ['#2a3fb8', '#ff7a8a', '#ffc070'],
     porto: ['#2a66cc', '#8fc4f0', '#ffe9c0'], lisboa: ['#2f78d8', '#9fd0ff', '#fff0c8'],
   };
+  // mapa do percurso (a linha da estrada vista de cima), sem fundo, para o canto da imagem do cartão
+  function mapaDoPercurso(p) {
+    if (p.info.livre || !C.trajeto) return '';
+    var t = p.trajeto || C.trajeto(p), n = t.x.length;
+    var x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, i;
+    for (i = 0; i < n; i++) { x0 = Math.min(x0, t.x[i]); x1 = Math.max(x1, t.x[i]); z0 = Math.min(z0, t.z[i]); z1 = Math.max(z1, t.z[i]); }
+    var e = 88 / Math.max(x1 - x0, z1 - z0, 1), ox = 50 - ((x0 + x1) / 2) * e, oz = 50 - ((z0 + z1) / 2) * e;
+    var salto = Math.max(1, Math.floor(n / 160)), d = '';
+    for (i = 0; i < n; i += salto) d += (d ? 'L' : 'M') + (t.x[i] * e + ox).toFixed(1) + ' ' + (t.z[i] * e + oz).toFixed(1);
+    if (p.circular) d += 'Z';
+    var px = (t.x[0] * e + ox).toFixed(1), pz = (t.z[0] * e + oz).toFixed(1);
+    return '<svg class="mapa" viewBox="0 0 100 100" aria-hidden="true"><path d="' + d + '" fill="none" stroke="rgba(6,10,18,.6)" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/><path d="' + d + '" fill="none" stroke="#fff" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="' + px + '" cy="' + pz + '" r="5.5" fill="#ffb347" stroke="rgba(6,10,18,.75)" stroke-width="1.6"/></svg>';
+  }
   function desenharLista() {
     var grelha = $('lista-circuitos');
     grelha.innerHTML = '';
@@ -232,9 +245,9 @@
       bt.className = 'circuito';
       bt.dataset.id = c.id;
       var ce = CEUS[c.cenario] || CEUS.campo;
-      bt.innerHTML = '<div class="postal">' + (P.Postais ? P.Postais.svg(c.cenario) : '<i class="sol"></i>') + '<img class="foto" alt="" loading="lazy" decoding="async"><canvas></canvas></div><div class="corpo"><h4></h4><div class="local"></div><p></p><div class="numeros"></div></div>';
+      bt.innerHTML = '<div class="postal">' + (P.Postais ? P.Postais.svg(c.cenario) : '<i class="sol"></i>') + '<img class="foto" alt="" loading="lazy" decoding="async">' + mapaDoPercurso(p) + '<canvas></canvas></div><div class="corpo"><h4></h4><div class="local"></div><p></p><div class="numeros"></div></div>';
       bt.querySelector('.postal').style.background = 'linear-gradient(180deg,' + ce[0] + ' 0%,' + ce[1] + ' 62%,' + ce[2] + ' 100%)';
-      // o cartão mostra o percurso como ele é no 3D (imagem tirada do próprio mundo); se faltar, fica o postal desenhado
+      // o cartão mostra o percurso como ele é no 3D (imagem tirada do próprio mundo, sem ciclista); se faltar, fica o postal desenhado
       var foto = bt.querySelector('.foto');
       foto.onerror = function () { foto.remove(); };
       foto.src = 'postais/' + c.id + '.webp';

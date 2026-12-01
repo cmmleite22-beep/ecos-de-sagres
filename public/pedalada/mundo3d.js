@@ -1193,7 +1193,7 @@ function criarMundo(canvas, opcoes) {
   }
 
   return {
-    definirCircuito, definirCiclista, definirModo, atualizar, redimensionar, renderer, cena, somAgua: (x, z) => (aguas.length ? AGUA.somPerto(aguas, x, z) : null), aguas: () => aguas, camaras: CAMARAS, nomesCamaras: NOMES_CAMARAS,
+    definirCircuito, definirCiclista, definirModo, atualizar, redimensionar, renderer, cena, somAgua: (x, z) => (aguas.length ? AGUA.somPerto(aguas, x, z) : null), aguas: () => aguas, gente: () => [ciclista.grupo].concat(corredor ? [corredor.grupo] : [], bots.map((b) => b.m.grupo)), camaras: CAMARAS, nomesCamaras: NOMES_CAMARAS,
     estado: () => ({ qualidade, bloom: !!(composer && usarBloom), trocos: trocos.size, desenhos: renderer.info.render.calls, triangulos: renderer.info.render.triangles }),
   };
 }
