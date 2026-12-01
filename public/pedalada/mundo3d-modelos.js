@@ -1190,9 +1190,23 @@ export function criarPeao(cores) {
   g.scale.setScalar(esc);
   const pose = fig.pose, V = (x, y, z) => new THREE.Vector3(x, y, z || 0);
   const zq = 0.09 * K.anca, zs = 0.168 * K.omb, zT = new THREE.Vector3();
+  // os pés assentam no chão: a pose calcula-se uma vez sem desenhar, mede-se o ponto mais baixo dos pés
+  // (calcanhar ou biqueira) e o corpo todo desce ou sobe para esse ponto ficar no chão
+  // acerto fixo da altura, um por andamento: o ponto mais baixo dos pés ao longo da passada toca no chão.
+  // (corrigir a cada imagem colava sempre um pé ao chão e tirava a fase no ar da corrida: o corpo dava solavancos)
+  const acerto = {};
+  function acertoDe(c) {
+    const k = c ? 'c' : 'a';
+    if (acerto[k] == null) { let m = Infinity; for (let i = 0; i < 32; i++) m = Math.min(m, posar((i / 32) * Math.PI * 2, c, 0, false)); acerto[k] = -m; }
+    return acerto[k];
+  }
   function animar(fase, aCorrer) {
     const c = aCorrer === undefined ? correr : aCorrer;
-    const sobe = Math.cos(fase * 2) * (c ? 0.045 : 0.018) - (c ? 0.05 : 0.012);
+    posar(fase, c, acertoDe(c), true);
+  }
+  function posar(fase, c, sobe, aplicar) {
+    const pose = aplicar ? fig.pose : () => {};
+    let baixo = Infinity;
     const incl = c ? 0.2 : 0.04, tw = Math.sin(fase) * (c ? 0.2 : 0.1);
     const cima = V(Math.sin(incl), Math.cos(incl), 0);
     // bacia (roda ao contrário dos ombros) e coluna
@@ -1216,7 +1230,10 @@ export function criarPeao(cores) {
       // o pé pousa de calcanhar, fica plano e sai em bicos
       const pe = Math.max(-0.75, Math.min(0.45, (joelho - coxaA) * 0.55 - (s < 0 ? -s * (c ? 0.55 : 0.35) : 0))) + a2;
       pose('coxa' + l, anca, jo); pose('perna' + l, jo, torn);
-      pose('pe' + l, torn, V(torn.x + Math.cos(pe) * 0.2, torn.y + Math.sin(pe) * 0.2, torn.z), null, true);
+      const bico = V(torn.x + Math.cos(pe) * 0.2, torn.y + Math.sin(pe) * 0.2, torn.z);
+      // o tornozelo fica ~7 cm acima da sola; a biqueira ~2 cm
+      baixo = Math.min(baixo, torn.y - 0.075, bico.y - 0.02);
+      pose('pe' + l, torn, bico, null, true);
       // braços: balançam ao contrário das pernas; a correr vão dobrados
       const sb = -s, bA = sb * (c ? 0.85 : 0.42) - (c ? 0.1 : 0) - incl;
       const om = b2.clone().addScaledVector(cima, 0.14); om.x += Math.sin(tw) * k * zs; om.z += Math.cos(tw) * k * zs;
@@ -1227,6 +1244,7 @@ export function criarPeao(cores) {
       const dm = pu.clone().sub(cot).normalize();
       pose('braco' + l, om, cot); pose('ante' + l, cot, pu); pose('mao' + l, pu, pu.clone().addScaledVector(dm, 0.1), null, true);
     });
+    return baixo;
   }
   animar(0, correr);
   return { grupo: g, animar };

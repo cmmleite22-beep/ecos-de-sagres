@@ -9,78 +9,78 @@
       id: 'alentejo', km: 60, voltas: 2, nome: 'Planície Alentejana', local: 'Évora a Monsaraz', dificuldade: 1,
       descricao: 'Duas voltas longas entre searas douradas e sobreiros. Fácil, mas comprido.',
       cenario: 'alentejo', alturaInicial: 250, curvas: 0.4,
-      trocos: [[3, 0.5], [2, -1], [2, 1.5], [3, 0], [1.5, 2], [1, -2], [3, 0.5], [1, 3.5]],
+      trocos: [[2, 0.5], [1.5, 2], [1, -1.5], [2, 0.5], [0.8, 3.5], [1.2, -2.5], [2.5, 0.5], [0.6, 4], [0.8, -3], [2, 1], [1, -1], [0.5, 4.5], [1, -3], [2, 0], [1.5, 1.5], [1.4, -2.5]],
     },
     {
       id: 'marginal', km: 40, voltas: 2, nome: 'Marginal de Lisboa a Cascais', local: 'Lisboa', dificuldade: 1,
       descricao: 'Ida e volta junto ao mar, plano para rolar depressa.',
       cenario: 'marginal', alturaInicial: 5, marEsquerda: 1e9, curvas: 0.6,
-      trocos: [[2, 0.3], [1, 1.2], [1, -1], [3, 0.2], [0.6, 2], [0.6, -2], [3, 0], [1, 1], [1, -1.2], [3, 0.2], [0.8, 1.5], [1, -1.4], [2, 0]],
+      trocos: [[2, 0.3], [0.5, 2.5], [0.6, -2], [2, 0.3], [0.4, 3.5], [0.5, -2.8], [1.5, 0.5], [0.8, 1.8], [0.8, -1.8], [2, 0.2], [0.3, 4], [0.4, -3], [1.5, 0.3], [0.7, 2], [1, -2], [1.5, 0]],
     },
     {
       id: 'vicentina', km: 25, nome: 'Costa Vicentina', local: 'Aljezur, Algarve', dificuldade: 2,
       descricao: 'Falésias sobre o Atlântico, com um sobe e desce suave.',
       cenario: 'vicentina', alturaInicial: 60, marEsquerda: 1e9, curvas: 0.9,
-      trocos: [[2, 1], [1, 3], [1.5, -2], [2, 2.5], [1, -3.5], [2, 1], [1.2, 4], [1.5, -3], [2, 0.5]],
+      trocos: [[1.5, 1], [1, 3.5], [0.8, -2.5], [0.6, 5], [1.2, -3.5], [1.5, 1.5], [0.8, 6], [0.5, 1], [1.2, -4.5], [1, 2], [0.4, 7], [0.9, -4], [1.5, 0.5], [1, -1.5]],
     },
     {
       id: 'sete-cidades', km: 32, nome: 'Lagoa das Sete Cidades', local: 'São Miguel, Açores', dificuldade: 2,
       descricao: 'Ao longo da costa, subida à Vista do Rei e descida pelas lagoas Azul e Verde.',
       cenario: 'setecidades', alturaInicial: 40, curvas: 1.2, marEsquerda: 0.12,
       lagos: [{ f: 0.38, lat: 330, raio: 230, cor: '#2a6fb0' }, { f: 0.43, lat: 360, raio: 200, cor: '#2f8a6a' }],
-      trocos: [[1.5, 1], [2, 4.5], [2, 6.5], [1, 3], [1.5, 8], [0.8, 2], [1, -3], [2.5, -6.5], [1.2, -2], [2.5, 0.5]],
+      trocos: [[1.5, 1], [1.5, 4.5], [0.6, -1.5], [1.5, 6.5], [0.8, 2], [1.2, 8], [0.5, -2], [0.8, 5], [1, -3], [1.5, -6.5], [0.6, 2.5], [1.5, -5.5], [1, -1.5], [1.5, 1], [1, -2]],
     },
     {
       id: 'faial', km: 45, nome: 'Volta ao Faial', local: 'Faial, Açores', dificuldade: 2,
       descricao: 'Sobe e desce constante à beira-mar, com vista para o Pico.',
       cenario: 'faial', alturaInicial: 20, marEsquerda: 1e9, curvas: 1,
-      trocos: [[1.5, 3], [1, 5], [1.5, -3], [1, -5], [2, 2], [1.2, 6], [0.8, 2], [2, -4], [1.5, 1], [1, 4.5], [2, -3.5], [1.5, 0.5], [1, 3], [1.5, -4], [2, 0]],
+      trocos: [[1.5, 1.5], [1, 5], [1.2, -3.5], [0.6, 7], [1, -5], [2, 1.5], [1.2, 6], [0.4, -1], [0.8, 4], [2, -4.5], [1.5, 0.5], [0.5, 8], [1, -3], [1, 3], [1.5, -4], [1.5, 0]],
     },
     {
       id: 'intervalos', km: 12, voltas: 3, nome: 'Rampas curtas', local: 'Treino no campo', dificuldade: 2,
-      descricao: '3 voltas a um circuito com 3 rampas a 7 % e recuperação plana entre elas.',
+      descricao: '3 voltas a um circuito com 4 rampas curtas de 7 a 9 % e descidas para recuperar entre elas.',
       cenario: 'campo', alturaInicial: 100,
-      trocos: [[0.8, 0], [0.4, 7], [0.6, -1], [0.4, 7], [0.6, -1], [0.4, 7], [0.8, -2]],
+      trocos: [[0.8, 0.5], [0.4, 7], [0.5, -2.5], [0.3, 4], [0.4, 7], [0.6, -2.5], [0.25, 9], [0.5, -1], [0.4, 7], [0.8, -2.5]],
     },
     {
       id: 'douro', km: 35, nome: 'Vale do Douro', local: 'Pinhão, Douro', dificuldade: 3,
       descricao: 'Junto ao rio e depois a subir pelos socalcos das vinhas.',
       cenario: 'douro', alturaInicial: 80, nivelAgua: 70, marEsquerda: 0.1, curvas: 1.5,
       aguas: [{ f: 0.27 }, { f: 0.66, cascata: true }],
-      trocos: [[3.5, 0.5], [1, 3], [2, 6], [1.5, 7.5], [1, 4], [2, 6.5], [1, 2], [2, -5], [1.5, -3]],
+      trocos: [[2.5, 0.5], [0.8, 3], [0.6, -1.5], [1.5, 6], [0.5, 2], [1.2, 7.5], [0.8, -3], [1, 5], [0.4, 9], [1.2, -4], [0.8, 1.5], [1.5, -6], [0.6, 2], [1.5, -4.5], [1, -0.5]],
     },
     {
       id: 'sintra', km: 21, voltas: 3, nome: 'Serra de Sintra', local: 'Sintra', dificuldade: 3,
       descricao: '3 voltas pela floresta cerrada, com curvas apertadas junto ao Palácio da Pena.',
       cenario: 'sintra', alturaInicial: 200, curvas: 2.2,
       aguas: [{ f: 0.2, cascata: true }, { f: 0.62 }],
-      trocos: [[1, 3], [1.2, 7], [0.8, 9], [1, 6], [0.8, 10], [1, 5], [1.5, -6], [1, -8], [1.2, -2], [0.5, 1]],
+      trocos: [[1, 2.5], [1, 7], [0.5, -2], [0.6, 9], [0.8, 4], [0.4, -4], [0.7, 10], [0.6, 5], [1, -6], [0.4, 6], [0.8, -8], [0.5, 3], [1, -5], [0.8, -1.5], [0.5, 1]],
     },
     {
       id: 'ribeira', km: 15, voltas: 3, nome: 'Ribeira do Porto', local: 'Porto', dificuldade: 2,
       descricao: 'Pelo cais da Ribeira, por baixo da ponte de ferro, e depois a subir pelas ruas de azulejo até à Sé.',
       cenario: 'porto', alturaInicial: 8, nivelAgua: 2, marEsquerda: 0.34, curvas: 1.3,
-      trocos: [[1.7, 0], [0.4, 5], [0.35, 9], [0.5, 4], [0.4, 7], [0.5, -2], [0.6, -8], [0.55, -5]],
+      trocos: [[1.7, 0], [0.4, 5], [0.3, 9], [0.25, -2], [0.4, 7], [0.3, 3], [0.35, -4], [0.25, 8], [0.5, -6], [0.3, 2], [0.5, -6.5], [0.4, -1]],
     },
     {
       id: 'baixa', km: 16, voltas: 4, nome: 'Baixa de Lisboa', local: 'Lisboa', dificuldade: 1,
       descricao: 'Da Praça do Comércio pelo arco da Rua Augusta, entre prédios pombalinos, com uma subida ao Chiado.',
       cenario: 'lisboa', alturaInicial: 6, nivelAgua: 1, marEsquerda: 0.1, curvas: 0.5,
-      trocos: [[1.3, 0], [0.5, 0.5], [0.4, 4], [0.35, 7], [0.4, 1], [0.45, -6], [0.6, -1.5]],
+      trocos: [[1.2, 0], [0.4, 1], [0.3, 4], [0.3, 7], [0.25, -3], [0.25, 5], [0.45, -6], [0.3, 2], [0.4, -3.5], [0.5, -0.5]],
     },
     {
       id: 'torre', km: 40, nome: 'Covilhã à Torre', local: 'Serra da Estrela', dificuldade: 3,
       descricao: 'Sobe à Torre, a grande subida de Portugal continental (quase 1200 m), e desce pela outra encosta.',
       cenario: 'estrela', alturaInicial: 650, curvas: 1.4,
       aguas: [{ f: 0.3, cascata: true }, { f: 0.58 }],
-      trocos: [[2, 5.5], [3, 7], [1.5, 4], [3, 7.5], [1, 3], [2, 6], [3, 7], [1.5, 4.5], [2, 6.5], [1, 3]],
+      trocos: [[1, 2.5], [2, 7], [0.8, -2], [3, 7], [1, 2.5], [0.6, -3], [2, 7.5], [1, 3], [1.5, 6.5], [0.5, -2], [2.5, 7.5], [3, -7.5], [0.6, 2], [4.5, -8], [0.5, 1.5], [2.5, -6.5], [1.5, -2]],
     },
     {
       id: 'arieiro', km: 44, nome: 'Pico do Arieiro', local: 'Madeira', dificuldade: 4,
       descricao: 'Rampas duras desde o Funchal até aos 1800 m e descida vertiginosa. Só para pernas fortes!',
       cenario: 'madeira', alturaInicial: 60, curvas: 1.6,
       aguas: [{ f: 0.22, cascata: true }, { f: 0.55, cascata: true }],
-      trocos: [[1.5, 9], [2, 11], [1, 7], [2.5, 10], [1.5, 8], [2, 9.5], [1, 6], [2.5, 8.5], [2, 7], [1.5, 8], [1.5, 6], [1, 4]],
+      trocos: [[1, 4], [1.5, 9], [0.6, 3], [2.5, 11], [0.6, -2], [2, 8], [1, 4.5], [1.5, 10], [0.8, -3], [2, 8.5], [0.8, 5], [1.2, 9], [2.5, -8], [0.6, 2], [2.5, -9], [0.8, 1], [2, -6], [1, -2]],
     },
   ];
 
@@ -102,13 +102,19 @@
     var trocos = [];
     var total = 0;
     var alvo = km || (10 + Math.floor(rnd() * 16));
-    var g = 0;
-    while (total < alvo) {
-      var comp = 0.4 + rnd() * 1.6;
-      g = Math.max(-7, Math.min(9, g * 0.3 + (rnd() * 14 - 5)));
+    // aquecimento suave, depois subidas e descidas alternadas de tamanhos variados (rampas curtas
+    // e duras ou longas e moderadas), com rolante plano de vez em quando, e a acabar a descer devagar
+    trocos.push([0.8, 1]); total += 0.8;
+    var sobe = true;
+    while (total < alvo - 0.8) {
+      var comp, g;
+      if (rnd() < 0.18) { comp = 0.5 + rnd() * 1; g = rnd() * 1.5 - 0.5; }
+      else if (sobe) { var curta = rnd() < 0.45; comp = curta ? 0.25 + rnd() * 0.4 : 0.8 + rnd() * 1.4; g = curta ? 6 + rnd() * 4 : 2.5 + rnd() * 4.5; sobe = false; }
+      else { comp = 0.4 + rnd() * 1.4; g = -(2 + rnd() * 5); sobe = true; }
       trocos.push([comp, Math.round(g * 2) / 2]);
       total += comp;
     }
+    trocos.push([0.8, -1]);
     return {
       id: 'aleatorio', nome: 'Circuito surpresa', local: 'Gerado hoje',
       descricao: 'Um percurso novo todos os dias, com subidas e descidas ao acaso.',

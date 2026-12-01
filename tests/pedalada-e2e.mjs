@@ -125,6 +125,7 @@ const local = await pg.textContent('#p-local');
 console.log('  depois da meta:', local);
 assert.match(local, /Volta 4 \(extra\)/);
 await pg.click('#bt-terminar');
+await pg.click('#bt-terminar-sim');
 await pg.waitForSelector('#ecra-fim.ativo');
 assert.equal(await pg.textContent('#f-titulo'), 'Circuito terminado!');
 const resumo = await pg.textContent('.resumo');
@@ -145,7 +146,9 @@ await pg.waitForTimeout(1000);
 r = await pg.evaluate(() => ({ inc: window.Pedalada.estado.volta.inclinacao, nivel: window.Pedalada.estado.demo.nivel, registo: window.Pedalada.estado.demo.registo }));
 console.log(`  a ${r.inc.toFixed(1)} %: nível de resistência ${r.nivel / 10} de 32`);
 assert.ok(r.registo.some((x) => x.startsWith('04')), 'enviou nível de resistência');
-assert.ok(r.nivel > 120, 'subida = resistência alta');
+// o nível sobe por passos (os comandos são espaçados): dá-se-lhe tempo para chegar lá a meio da subida
+await pg.waitForFunction(() => window.Pedalada.estado.demo.nivel > 120, null, { timeout: 30000 }).catch(() => {});
+assert.ok(await pg.evaluate(() => window.Pedalada.estado.demo.nivel) > 120, 'subida = resistência alta');
 if (capturas) await pg.screenshot({ path: join(capturas, 'deitado-torre.png') });
 console.log('✓ modo nível de resistência');
 
@@ -158,6 +161,7 @@ await pg.click('.circuito[data-id="livre"]');
 for (let i = 0; i < 8; i++) await pg.click('#bt-mais');
 await pg.waitForFunction(() => window.Pedalada.estado.demo.inclinacao >= 3.9, null, { timeout: 60000 });
 await pg.click('#bt-terminar');
+await pg.click('#bt-terminar-sim');
 await pg.waitForSelector('#ecra-fim.ativo');
 console.log('✓ treino livre');
 
@@ -237,6 +241,7 @@ assert.ok(reg.some((x) => x.startsWith('03')), 'mudou a inclinação da passadei
 assert.ok(reg.every((x) => /^(00|03)/.test(x)), 'só pede controlo e inclinação: ' + reg.join(' '));
 assert.ok(await pg.evaluate(() => window.Pedalada.mundo ? !!window.Pedalada.mundo.definirModo : true));
 await pg.click('#bt-terminar');
+await pg.click('#bt-terminar-sim');
 assert.equal(await pg.textContent('#f-titulo'), 'Corrida terminada!');
 assert.match(await pg.textContent('#f-pot'), /min\/km/);
 assert.match(await pg.textContent('#f-voltas'), /min\/km/);
@@ -262,6 +267,18 @@ await pg.evaluate(() => window.Pedalada.comecar('marginal'));
 await pg.waitForFunction(() => window.Pedalada.estado.volta && window.Pedalada.estado.volta.completo, null, { timeout: 120000 });
 r = await pg.evaluate(() => ({ v: window.Pedalada.estado.volta.velocidade * 3.6, cam: window.Pedalada.estado.volta.caminhada }));
 assert.ok(r.cam && r.v > 3.5 && r.v < 6.5, 'caminha a cerca de 5 km/h: ' + r.v);
+// a equipa acompanha a caminhada (colegas no passeio, à frente de quem joga)
+await pg.evaluate(() => document.getElementById('bt-equipa').click());
+// chegam por trás e põem-se uns metros à frente
+assert.ok(await pg.evaluate(() => window.Pedalada.estado.equipa.s < window.Pedalada.estado.volta.distancia), 'a equipa começa atrás');
+await pg.waitForFunction(() => { const P = window.Pedalada, e = P.estado.equipa; return e && !e.chegada; }, null, { timeout: 90000 });
+r = await pg.evaluate(() => { const P = window.Pedalada, e = P.estado.equipa; return e && { gap: e.s - P.estado.volta.distancia, v: e.v * 3.6, txt: document.getElementById('txt-equipa').textContent }; });
+console.log('  equipa:', JSON.stringify(r));
+assert.ok(r && r.gap > -5 && r.gap < 30 && r.v > 2, 'a equipa vai perto e a andar');
+await pg.evaluate(() => document.getElementById('bt-equipa').click());
+// dispensada, fica para trás até desaparecer
+assert.ok(await pg.evaluate(() => window.Pedalada.estado.equipa.saida));
+assert.equal(await pg.textContent('#txt-equipa'), 'Chamar a equipa');
 // os botões do lado escondem-se ao fim de 5 s e voltam ao tocar no ecrã
 await pg.waitForSelector('.barra-acoes.escondida', { state: 'attached', timeout: 15000 });
 // o toque que os faz voltar cai onde estava o «Terminar» e não pode terminar a volta
@@ -271,7 +288,7 @@ await pg.waitForTimeout(800);
 assert.equal(await pg.evaluate(() => window.Pedalada.estado.ecra), 'pedalar', 'o toque que mostra os botões não termina');
 // o esconder e voltar já ficou provado acima; numa máquina lenta (3D em software) os 5 s passam entre o toque e o clique,
 // por isso o «Terminar» carrega-se diretamente
-await pg.evaluate(() => document.getElementById('bt-terminar').click());
+await pg.evaluate(() => { document.getElementById('bt-terminar').click(); document.getElementById('bt-terminar-sim').click(); });
 await pg.waitForFunction(() => window.Pedalada.estado.ecra !== 'pedalar', null, { timeout: 15000 });
 assert.equal(await pg.textContent('#f-titulo'), 'Caminhada terminada!');
 console.log('✓ corrida na passadeira');
@@ -315,7 +332,7 @@ await pg.click('#bt-demo');
 await pg.waitForFunction(() => window.Pedalada.estado.bicicleta);
 await pg.click('.circuito[data-id="livre"]');
 await pg.waitForFunction(() => window.Pedalada.estado.volta && window.Pedalada.estado.volta.distancia > 60, null, { timeout: 60000 });
-await pg.evaluate(() => document.getElementById('bt-terminar').click());
+await pg.evaluate(() => { document.getElementById('bt-terminar').click(); document.getElementById('bt-terminar-sim').click(); });
 await pg.waitForSelector('#ecra-fim.ativo');
 assert.equal(await pg.evaluate(() => localStorage.getItem('pedalada.treinos')), '1');
 await pg.click('#bt-voltar');

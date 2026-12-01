@@ -189,7 +189,7 @@ function criarMundo(canvas, opcoes) {
   }
   for (let i = 0; i < nPeoes; i++) {
     const correr = i % 2 === 1;
-    const m = criarPeao({ camisola: escolher(CORES_CAMISOLAS), calcas: correr ? 0x1b1b1b : escolher([0x34495e, 0x2c3e50, 0x7f8c8d, 0x5d4037, 0x1a237e]), pele: escolher(CORES_PELE), cabelo: escolher([0x2b1b10, 0x5a3a20, 0xd9b26f, 0x111111, 0x8a4b2a]), correr, variante: Math.floor(rBot() * 20) });
+    const m = criarPeao({ camisola: escolher(CORES_CAMISOLAS), calcas: correr ? 0x1b1b1b : escolher([0x34495e, 0x2c3e50, 0x7f8c8d, 0x5d4037, 0x1a237e]), pele: escolher(CORES_PELE), cabelo: escolher([0x2b1b10, 0x5a3a20, 0xd9b26f, 0x111111, 0x8a4b2a]), correr, sombras: !leve, variante: Math.floor(rBot() * 20) });
     m.grupo.scale.setScalar(0.92 + rBot() * 0.16);
     cena.add(m.grupo);
     bots.push({ tipo: correr ? 'correr' : 'andar', m, sentido: rBot() < 0.5 ? 1 : -1, v: correr ? 2.6 + rBot() * 1.2 : 1.1 + rBot() * 0.5, s: 0, fase: rBot() * 6, lat: 0, ativo: false });
@@ -279,6 +279,59 @@ function criarMundo(canvas, opcoes) {
     }
   }
   const g0 = (b) => C.inclinacaoEm(perfil, b.s) * b.sentido;
+
+  // equipa chamada para dar ânimo: três colegas que seguem à frente de quem joga, em fila (bicicleta)
+  // ou lado a lado (a correr e a caminhar). O ritmo é decidido pela app; aqui só se desenham.
+  let equipa = [], equipaModo = '';
+  const CORES_EQUIPA = ['#1d6fd8', '#f4b400', '#20a464'];
+  function criarEquipa() {
+    equipa.forEach((m) => cena.remove(m.m.grupo));
+    equipa = [];
+    equipaModo = modoMundo;
+    for (let i = 0; i < 3; i++) {
+      const cor = CORES_EQUIPA[i];
+      const m = modoMundo === 'bici'
+        ? criarCiclista({ sombras: !leve, simples: leve, numero: NUMEROS[(i * 3 + 1) % NUMEROS.length], cores: { camisola: cor, camisola2: '#ffffff', quadro: cor, pele: CORES_PELE[(i * 2 + 1) % CORES_PELE.length], capacete: cor } })
+        : criarPeao({ camisola: cor, calcas: 0x1b1b1b, pele: CORES_PELE[(i * 2 + 1) % CORES_PELE.length], cabelo: [0x2b1b10, 0x5a3a20, 0x111111][i], correr: modoMundo === 'corrida', sombras: !leve, variante: i * 7 + 2 });
+      cena.add(m.grupo);
+      equipa.push({ m, pedal: i * 2.1, roda: 0, fase: i * 1.7 });
+    }
+  }
+  function atualizarEquipa(eq, d, dt) {
+    if (!eq) { if (equipa.length) { equipa.forEach((m) => cena.remove(m.m.grupo)); equipa = []; } return; }
+    if (!equipa.length || equipaModo !== modoMundo) criarEquipa();
+    const v = Math.max(0, eq.v || 0), base = d + (eq.gap || 0);
+    // posições na formação: [à frente do último, lateral]
+    // lado a lado, ligeiramente desencontrados (como um grupo a sério, e não em fila)
+    const forma = modoMundo === 'bici' ? [[0, 0.45], [1.3, 1.7], [0.5, 2.95]]
+      : modoMundo === 'corrida' ? [[0, 0.35], [0.9, 1.6], [0.3, 2.85]] : [[0, 3.95], [1.1, 4.6], [0.4, 5.2]];
+    equipa.forEach((m, i) => {
+      const s = base + forma[i][0] + Math.sin(tempo * 0.25 + i * 2) * 0.2;
+      let lat = forma[i][1] + Math.sin(tempo * 0.3 + i) * 0.12;
+      // ao passar por quem joga (a chegar ou a ficar para trás) desviam-se para o lado
+      const latJ = modoMundo === 'caminhada' ? 4.45 : 1.6, dl = lat - latJ, perto = 1 - suave(1.5, 3.5, Math.abs(s - d));
+      if (perto > 0 && Math.abs(dl) < 1) lat = latJ + (dl >= 0 ? 1 : -1) * (Math.abs(dl) + (1 - Math.abs(dl)) * perto);
+      const c = pt(s), f = pt(s + 1.2), t = pt(s - 1.2);
+      const x = c.x + Math.cos(c.rumo) * lat, z = c.z + Math.sin(c.rumo) * lat, yaw = Math.PI / 2 - c.rumo;
+      if (modoMundo === 'bici') {
+        const g = C.inclinacaoEm(perfil, s);
+        // cadência a acompanhar a velocidade, alisada (as pernas não mudam de ritmo de repente)
+        const cadAlvo = v > 1 ? Math.max(60, Math.min(95, 50 + v * 3.6 * 1.3)) + i * 3 : 0;
+        m.cad = (m.cad || 0) + (cadAlvo - (m.cad || 0)) * Math.min(1, dt * 1.5);
+        m.pedal += m.cad / 60 * Math.PI * 2 * dt;
+        m.roda += (v / 0.335) * dt;
+        m.m.grupo.position.set(x, c.y + 0.04, z);
+        m.m.grupo.rotation.set(0, yaw, Math.atan2(f.y - t.y, 2.4), 'YZX');
+        m.m.animar({ angPedal: m.pedal, angRoda: m.roda, dePe: g > 8, encolhido: g < -4, parado: v < 0.3, aero: (v * 3.6 - 30) / 26 }, dt);
+      } else {
+        const aCorrer = v > 1.9;
+        m.fase += v * dt * (aCorrer ? 3.2 : 4.6);
+        m.m.grupo.position.set(x, c.y + (lat > 4 ? 0.14 : 0.03), z);
+        m.m.grupo.rotation.set(0, yaw, 0);
+        m.m.animar(v > 0.15 ? m.fase : 0.0001, aCorrer);
+      }
+    });
+  }
 
   // ---------- terreno ----------
   function pesoDoMar(s) {
@@ -501,10 +554,28 @@ function criarMundo(canvas, opcoes) {
       return true;
     }
     const centroEm = (s) => centros[Math.max(0, Math.min(centros.length - 1, Math.round((s - s0) / passo)))];
+    // altura do chão onde se pousa um objeto: a da malha do terreno, não a da fórmula. Entre duas colunas da malha
+    // o terreno é uma reta; com a fórmula, nas lombas os arbustos e as árvores ficavam a flutuar acima da erva.
+    const limRow = new Map();
     function chao(s, lat) {
       const c = centroEm(s);
       const wx = c.p.x + c.dx * lat, wz = c.p.z + c.dz * lat;
-      return { c, wx, wz, h: alturaTerreno(s, lat, wx, wz, c.yE), alt: c.p.alt };
+      const hNo = (l) => alturaTerreno(c.s, l, c.p.x + c.dx * l, c.p.z + c.dz * l, c.yE);
+      let h;
+      if (Math.abs(lat) <= 5.9) h = alturaTerreno(c.s, lat, wx, wz, c.yE);
+      else {
+        let lim = null;
+        if (rl) { lim = limRow.get(c.s); if (!lim) { lim = limiteLateral(c.s); limRow.set(c.s, lim); } }
+        const col = (l) => (lim ? (l < 0 ? Math.max(l, -lim[0]) : Math.min(l, lim[1])) : l);
+        let a0 = null, a1 = null;
+        for (let j = 0; j + 1 < LATS.length; j++) {
+          const l0 = col(LATS[j]), l1 = col(LATS[j + 1]);
+          if (lat >= l0 && lat <= l1 && Math.abs(LATS[j]) <= 600 && Math.abs(LATS[j + 1]) <= 600) { a0 = l0; a1 = l1; break; }
+        }
+        if (a0 === null || a1 - a0 < 1e-3) h = alturaTerreno(c.s, lat, wx, wz, c.yE);
+        else { const t = (lat - a0) / (a1 - a0); h = hNo(a0) * (1 - t) + hNo(a1) * t; }
+      }
+      return { c, wx, wz, h, alt: c.p.alt };
     }
     if (cdd) {
       const ladoRio = perfil.info.marEsquerda ? -1 : 1;
@@ -808,9 +879,13 @@ function criarMundo(canvas, opcoes) {
       placa.add(pe);
       g.add(placa);
     }
-    // arco de partida/chegada no início de cada volta
-    for (let n = Math.ceil(s0 / perfil.volta); perfil.circular && n * perfil.volta < s1; n++) {
-      const c = pt(n * perfil.volta);
+    // arco de partida/chegada no início de cada volta, e outro na meta escolhida quando ela fica a meio
+    const sArcos = [];
+    for (let n = Math.ceil(s0 / perfil.volta); perfil.circular && n * perfil.volta < s1; n++) sArcos.push(n * perfil.volta);
+    const sm = perfil.meta;
+    if (sm && isFinite(sm) && sm >= s0 && sm < s1 && Math.abs(sm - Math.round(sm / perfil.volta) * perfil.volta) > 30) sArcos.push(sm);
+    for (const sA of sArcos) {
+      const c = pt(sA);
       const arco = new THREE.Group();
       arco.position.set(c.x, c.y, c.z);
       arco.rotation.y = -c.rumo;
@@ -1111,6 +1186,7 @@ function criarMundo(canvas, opcoes) {
       ciclista.animar({ angPedal: e.angPedal, angRoda: e.fisica ? e.fisica.angRoda : 0, dePe: e.fisica && e.fisica.dePe, encolhido: e.fisica && e.fisica.encolhido, parado: vel < 0.3, aero: (vel * 3.6 - 30) / 26 }, dt);
       rasto.atualizar(vel, tempo);
     }
+    atualizarEquipa(e.equipa, d, dt);
     // câmara
     const modo = CAMARAS[((e.camara || 0) % CAMARAS.length + CAMARAS.length) % CAMARAS.length];
     if (modo !== modoAnt) { ciclista.primeiraPessoa(modo === 'guiador'); primeiro = primeiro || modoAnt !== ''; modoAnt = modo; }
@@ -1210,7 +1286,7 @@ function criarMundo(canvas, opcoes) {
   }
 
   return {
-    definirCircuito, definirCiclista, definirModo, atualizar, redimensionar, renderer, cena, somAgua: (x, z) => (aguas.length ? AGUA.somPerto(aguas, x, z) : null), aguas: () => aguas, gente: () => [ciclista.grupo].concat(corredor ? [corredor.grupo] : [], bots.map((b) => b.m.grupo)), camaras: CAMARAS, nomesCamaras: NOMES_CAMARAS,
+    definirCircuito, definirCiclista, definirModo, atualizar, redimensionar, renderer, cena, somAgua: (x, z) => (aguas.length ? AGUA.somPerto(aguas, x, z) : null), aguas: () => aguas, gente: () => [ciclista.grupo].concat(corredor ? [corredor.grupo] : [], bots.map((b) => b.m.grupo), equipa.map((m) => m.m.grupo)), camaras: CAMARAS, nomesCamaras: NOMES_CAMARAS,
     estado: () => ({ qualidade, bloom: !!(composer && usarBloom), trocos: trocos.size, desenhos: renderer.info.render.calls, triangulos: renderer.info.render.triangles }),
   };
 }

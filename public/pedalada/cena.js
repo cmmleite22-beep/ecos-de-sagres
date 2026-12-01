@@ -254,6 +254,7 @@
     var fim = p.volta || p.distancia;
     var inicio = 0;
     if (distancia != null && p.circular) distancia = C.naVolta(p, distancia);
+    if (opcoes.fim && opcoes.fim < fim) fim = opcoes.fim;
     if (p.info.livre) { inicio = Math.max(0, distancia - 2500); fim = inicio + 5000; }
     var amin = 1e9, amax = -1e9;
     for (var m = inicio; m <= fim; m += p.passo) {
@@ -283,6 +284,11 @@
       };
       linha('rgba(8, 12, 22, .55)', 3.5, 0.5);
       linha('rgba(255, 255, 255, .9)', 1.4, 0);
+    }
+    if (opcoes.meta != null) {
+      // onde fica a meta escolhida: linha axadrezada
+      var xm = X(opcoes.meta);
+      for (var yq = 0; yq < H; yq += 4) { ctx.fillStyle = (yq / 4) % 2 ? '#111' : '#fff'; ctx.fillRect(xm - 1.5, yq, 3, 4); }
     }
     if (distancia != null) {
       var x = X(distancia);

@@ -37,6 +37,10 @@
   // em modo corrida, os textos falam da passadeira
   function tx(s) { return corrida() ? String(s).replace(/Bicicleta/g, 'Passadeira').replace(/bicicleta/g, 'passadeira') : s; }
   var METAS = [2, 5, 10, 21, 0], METAS_CAM = [1, 2, 3, 5, 0]; // km; 0 = sem fim
+  var METAS_BICI = [0, 10, 20, 30]; // km; 0 = circuito completo
+  var metaBici = lerGuardado('metaBici', 0);
+  // meta de bicicleta em metros: a escolhida, se for mais curta do que o circuito
+  function metaBiciDe(p) { return metaBici && metaBici * 1000 < p.distancia ? metaBici * 1000 : p.distancia; }
   var metaCorrida = lerGuardado('metaCorrida', 5), metaCaminhada = lerGuardado('metaCaminhada', 2);
   function metaAtual() { return caminhada() ? metaCaminhada : metaCorrida; }
   // ritmo em min/km a partir da velocidade em m/s
@@ -245,11 +249,17 @@
       bt.querySelector('p').textContent = c.descricao;
       bt.querySelector('.numeros').innerHTML = c.livre ? '<span>Distância <b>sem fim</b></span>'
         : corrida() ? '<span>' + (metaAtual() ? '<b>' + metaAtual() + '</b> km de ' + Tc('corrida', 'caminhada') : Tc('Corrida', 'Caminhada') + ' <b>sem fim</b>') + '</span><span>máx. <b>' + num(p.inclinacaoMax, 0) + '</b> %</span>'
+        : metaBiciDe(p) < p.distancia ? '<span><b>' + num(metaBiciDe(p) / 1000, 0) + '</b> km de ' + num(p.distancia / 1000, 0) + '</span>' + '<span><b>' + Math.round(subidaAte(p, metaBiciDe(p))) + '</b> m a subir</span><span>máx. <b>' + num(p.inclinacaoMax, 0) + '</b> %</span>'
         : '<span><b>' + num(p.distancia / 1000, 0) + '</b> km' + (p.voltas > 1 ? ' (' + p.voltas + ' voltas)' : '') + '</span><span><b>' + Math.round(p.subida) + '</b> m a subir</span><span>máx. <b>' + num(p.inclinacaoMax, 0) + '</b> %</span>';
       bt.onclick = function () { comecar(c); };
       grelha.appendChild(bt);
-      requestAnimationFrame(function () { Cena.desenharPerfil(bt.querySelector('canvas'), p, null, { margemTopo: 6, contorno: true }); });
+      requestAnimationFrame(function () { Cena.desenharPerfil(bt.querySelector('canvas'), p, null, { margemTopo: 6, contorno: true, meta: !corrida() && !c.livre && metaBiciDe(p) < p.distancia ? metaBiciDe(p) % p.volta : null }); });
     });
+  }
+  function subidaAte(p, metros) {
+    var s = 0, a0 = C.altitudeEm(p, 0);
+    for (var m = p.passo; m <= metros; m += p.passo) { var a = C.altitudeEm(p, m); if (a > a0) s += a - a0; a0 = a; }
+    return s;
   }
   function desenharHistorico() {
     var h = lerGuardado('historico', []);
@@ -455,10 +465,12 @@
       var p = C.construir(c);
       C.trajeto(p);
       estado.perfil = p;
+      estado.equipa = null; if ($('bt-equipa')) mostrarEquipa();
       estado.volta = { distancia: 0, tempo: 0, subida: 0, energia: 0, velocidade: 0, angPedal: 0, pausada: false, terminada: false, inclinLivre: 0, relogio: 0, potencia: 0, fisica: new C.Fisica({ massa: cfg.peso }), voltas: [], acVolta: novoAcumulador(0), acTotal: novoAcumulador(0), amostras: [], amT: 0, amE: 0,
-        corrida: corrida(), caminhada: caminhada(), meta: c.livre ? Infinity : corrida() ? (metaAtual() ? metaAtual() * 1000 : Infinity) : p.distancia, velManual: lerGuardado(caminhada() ? 'velManualCam' : 'velManual', caminhada() ? 5 : 8) };
+        corrida: corrida(), caminhada: caminhada(), meta: c.livre ? Infinity : corrida() ? (metaAtual() ? metaAtual() * 1000 : Infinity) : metaBiciDe(p), velManual: lerGuardado(caminhada() ? 'velManualCam' : 'velManual', caminhada() ? 5 : 8) };
       rotulosPainel(estado.volta);
       $('aviso-volta').classList.add('oculto');
+      p.meta = isFinite(estado.volta.meta) ? estado.volta.meta : 0;
       if (P.Som) P.Som.iniciar(c.cenario);
       enviarTv({ t: 'circuito', info: c, ciclista: cfg.ciclista, corrida: corrida(), caminhada: caminhada(), meta: isFinite(estado.volta.meta) ? estado.volta.meta : 0 });
       $('p-nome').textContent = c.nome;
@@ -597,7 +609,83 @@
     requestAnimationFrame(ciclo);
   }
 
-  function passo(dt) {
+  function passo(dt) { passoJogador(dt); passoEquipa(dt); }
+
+  // ---------- equipa: colegas virtuais que puxam por ti ----------
+  // Partem ao teu ritmo (média dos últimos ~40 s: potência de bicicleta, velocidade a correr ou a caminhar)
+  // e de 30 em 30 s ajustam-se à tua resposta: se os acompanhas, apertam um pouco; se ficas para trás,
+  // abrandam e esperam; se os passas, aceleram mais. Nunca se afastam demasiado: esperam por ti ou apanham-te.
+  function chamarEquipa() {
+    var v = estado.volta;
+    if (!v || v.terminada) return;
+    var e = estado.equipa;
+    // se estavam a ir embora, voltam; senão chegam de trás, a apanhar-te
+    if (e && e.saida) { e.saida = false; mostrarEquipa(); return; }
+    var bici = !v.corrida;
+    estado.equipa = { s: v.distancia - 45, v: v.velocidade, inc: 0.03, ref: bici ? Math.max(90, v.potencia || 150) : Math.max(1, v.velocidade || 2.2), bici: bici, t: 0, somaGap: 0, n: 0, chegada: true, saida: false };
+    avisoCurto('A equipa vem a caminho', 'Seguem ao teu ritmo e vão puxando conforme respondes.');
+    mostrarEquipa();
+  }
+  // dispensada, a equipa abranda e fica para trás até desaparecer
+  function dispensarEquipa() { if (estado.equipa) estado.equipa.saida = true; mostrarEquipa(); }
+  function mostrarEquipa() {
+    var ativa = !!(estado.equipa && !estado.equipa.saida);
+    $('txt-equipa').textContent = ativa ? 'Dispensar a equipa' : 'Chamar a equipa';
+    $('bt-equipa').classList.toggle('ativo', ativa);
+  }
+  function passoEquipa(dt) {
+    var v = estado.volta, e = estado.equipa, p = estado.perfil;
+    if (!v || !e || v.terminada) return;
+    var vj = v.velocidade || 0, gap = e.s - v.distancia, alvo;
+    if (e.bici) { if (vj > 0.5 && v.potencia > 0) e.ref += (v.potencia - e.ref) * Math.min(1, dt / 40); }
+    else if (vj > 0.3) e.ref += (vj - e.ref) * Math.min(1, dt / 40);
+    var ritmo = e.bici ? C.velocidadeDaPotencia(e.ref * (1 + e.inc), C.inclinacaoEm(p, e.s), 82) : e.ref * (1 + e.inc);
+    if (e.saida) {
+      // a ir embora: deixam-te seguir e ficam para trás; ao longe desaparecem
+      alvo = Math.max(0, Math.min(vj * 0.55, ritmo * 0.55));
+      if (gap < -90 || (vj < 0.2 && gap < -40)) { estado.equipa = null; mostrarEquipa(); return; }
+      e.v += (alvo - e.v) * Math.min(1, dt * 0.7); e.s += Math.max(0, e.v) * dt;
+      return;
+    }
+    if (e.chegada) {
+      // a chegar por trás: mais depressa do que tu até estarem uns metros à frente
+      // (o excesso de velocidade diminui à medida que se aproximam, para não travarem de repente)
+      if (gap >= 5) { e.chegada = false; e.vj = vj; }
+      else { alvo = vj + Math.min(3, (8 - gap) * 0.07 + 0.4); e.v += (alvo - e.v) * Math.min(1, dt * 0.8); e.s += Math.max(0, e.v) * dt; return; }
+    }
+    // sem saltos: a tua velocidade entra alisada (~2 s) e a distância a ti puxa-os como uma mola suave
+    // (mais de ~7 m à frente abrandam, se os passas aceleram), em vez de mudarem de ritmo aos solavancos
+    e.vj = e.vj == null ? vj : e.vj + (vj - e.vj) * Math.min(1, dt / 2);
+    if (v.pausada || e.vj < 0.3) alvo = gap > 3 ? 0 : Math.min(ritmo, 1) * 0.5; // paras tu, param eles um pouco à frente
+    else {
+      var mola = Math.max(-0.35, Math.min(0.25, -(gap - 7) * 0.025 - (e.v - e.vj) * 0.12)); // fração do ritmo a tirar ou a pôr (com amortecimento)
+      alvo = Math.max(e.vj * 0.8, ritmo) * (1 + mola);
+      if (gap > 14) alvo = Math.min(alvo, e.vj * (1 - Math.min(0.15, (gap - 14) * 0.01)));
+    }
+    e.v += (alvo - e.v) * Math.min(1, dt * 0.3);
+    e.s += Math.max(0, e.v) * dt;
+    if (v.pausada || vj < 0.2) return;
+    e.t += dt; e.somaGap += gap * dt; e.n += dt;
+    if (e.t < 30) return;
+    var media = e.somaGap / e.n;
+    if (media < -3) e.inc = Math.min(0.25, e.inc + 0.04);
+    else if (media <= 10) e.inc = Math.min(0.25, e.inc + 0.02);
+    else if (media > 18) e.inc = Math.max(-0.12, e.inc - 0.03);
+    e.t = 0; e.somaGap = 0; e.n = 0;
+    // o ajuste é silencioso: nota-se só no ritmo da equipa
+  }
+  function avisoCurto(titulo, texto) {
+    var el = $('aviso-volta');
+    el.innerHTML = '<b></b><span></span>';
+    el.querySelector('b').textContent = titulo;
+    el.querySelector('span').textContent = texto;
+    el.classList.remove('oculto');
+    clearTimeout(fecharVolta.t);
+    fecharVolta.t = setTimeout(function () { el.classList.add('oculto'); }, 5000);
+    enviarTv({ t: 'volta', titulo: titulo, texto: texto });
+  }
+
+  function passoJogador(dt) {
     var v = estado.volta, p = estado.perfil, b = estado.bicicleta;
     if (!v || v.terminada) return;
     v.relogio += dt;
@@ -645,9 +733,10 @@
     var cadPernas = cad > 0 ? cad : fresco && d.velocidade > 2 ? Math.min(110, d.velocidade * 3) : 0;
     v.cadPernas = (v.cadPernas || 0) + (cadPernas - (v.cadPernas || 0)) * Math.min(1, dt * 4);
     v.angPedal += (v.cadPernas / 60) * Math.PI * 2 * dt;
-    if (!p.info.livre && !v.completo && v.distancia >= p.distancia) {
+    if (!p.info.livre && !v.completo && v.distancia >= v.meta) {
       v.completo = true;
-      mensagem('Circuito completo! 🏁 Podes continuar a dar voltas ou carregar em Terminar.', 7000);
+      if (v.meta < p.distancia) mensagem('Meta! 🏁 Podes continuar a pedalar ou carregar em Terminar.', 7000);
+      else mensagem('Circuito completo! 🏁 Podes continuar a dar voltas ou carregar em Terminar.', 7000);
     }
   }
 
@@ -656,7 +745,7 @@
   // parte da altura do ecrã tapada pelo painel dos números
   function fracaoPainel() {
     var c = $('cena'), pn = document.querySelector('#ecra-pedalar .painel');
-    return c.clientHeight && pn ? (pn.offsetHeight + 12) / c.clientHeight : 0;
+    return c.clientHeight && pn && pn.offsetHeight ? (pn.offsetHeight + 12) / c.clientHeight : 0;
   }
   function desenharMundo(v, p, dt) {
     // com a TV ligada é ela que desenha o mundo: o telemóvel poupa a bateria
@@ -670,7 +759,7 @@
       var chaveCic = JSON.stringify(cfg.ciclista);
       if (mundoCiclista !== chaveCic && mundo.definirCiclista) { mundo.definirCiclista(cfg.ciclista); mundoCiclista = chaveCic; }
       if (mundo.definirModo) mundo.definirModo(v.caminhada ? 'caminhada' : v.corrida ? 'corrida' : 'bici');
-      mundo.atualizar({ distancia: v.distancia, angPedal: v.angPedal, fisica: v.fisica, camara: estado.camara || 0, painel: fracaoPainel() }, dt || 0.016);
+      mundo.atualizar({ distancia: v.distancia, angPedal: v.angPedal, fisica: v.fisica, camara: estado.camara || 0, painel: fracaoPainel(), equipa: estado.equipa ? { gap: estado.equipa.s - v.distancia, v: estado.equipa.v } : null }, dt || 0.016);
       P.mundo = mundo;
       return;
     }
@@ -685,7 +774,8 @@
     var v = estado.volta, p = estado.perfil, b = estado.bicicleta;
     if (!v) return;
     desenharMundo(v, p, dtReal);
-    Cena.desenharPerfil($('perfil'), p, v.distancia);
+    // com uma meta mais curta do que a volta, o gráfico mostra só o troço até à meta
+    Cena.desenharPerfil($('perfil'), p, v.distancia, { fim: !v.completo && isFinite(v.meta) && v.meta < p.volta ? v.meta : 0 });
     var g = v.inclinacao || 0;
     var el = $('p-inclinacao');
     el.textContent = (g > 0.05 ? '+' : '') + num(g, 1) + '%';
@@ -742,6 +832,7 @@
   function terminar(chegou) {
     var v = estado.volta, p = estado.perfil;
     if (!v || v.terminada) return;
+    $('janela-terminar').classList.add('oculto');
     chegou = chegou || !!v.completo;
     v.terminada = true;
     if (estado.bicicleta) estado.bicicleta.definirInclinacao(0, C.fracaoDaInclinacao(0, 0), true);
@@ -805,6 +896,7 @@
       kcal: Math.round(v.kcal || 0), cam: estado.camara || 0,
       nivel: v.corrida ? 0 : b && b.modo === 'manual' ? Math.max(1, Math.round(1 + v.fracao * ((b.gama ? Math.round(b.gama.max / 10) : 16) - 1))) : 0,
       cor: v.corrida ? 1 : 0, med: v.corrida && v.tempo > 5 ? Math.round((v.distancia / v.tempo) * 100) / 100 : 0,
+      eq: estado.equipa ? [Math.round((estado.equipa.s - v.distancia) * 10) / 10, Math.round(estado.equipa.v * 100) / 100] : 0,
     };
   }
   function enviarTvPeriodico() {
@@ -931,6 +1023,18 @@
   function mostrarCamara() { $('txt-camara').textContent = NOMES_CAM[estado.camara]; }
   $('bt-camara').onclick = function () { estado.camara = (estado.camara + 1) % NOMES_CAM.length; guardar('camara', estado.camara); mostrarCamara(); if (tv.ligada) enviarTv(estadoParaTv()); };
   mostrarCamara();
+  // painel do treino: completo, minimalista (só os números principais, sem o perfil) ou desligado
+  var NOMES_PAINEL = ['Painel completo', 'Painel mínimo', 'Sem painel'];
+  estado.painel = lerGuardado('painel', 0) % 3;
+  function mostrarPainel() {
+    var e = $('ecra-pedalar');
+    e.classList.toggle('painel-minimo', estado.painel === 1);
+    e.classList.toggle('painel-desligado', estado.painel === 2);
+    $('txt-painel').textContent = NOMES_PAINEL[estado.painel];
+  }
+  $('bt-equipa').onclick = function () { if (estado.equipa && !estado.equipa.saida) dispensarEquipa(); else chamarEquipa(); };
+  $('bt-painel').onclick = function () { estado.painel = (estado.painel + 1) % 3; guardar('painel', estado.painel); mostrarPainel(); };
+  mostrarPainel();
   // som
   var somLigado = lerGuardado('som', true);
   // quão perto se está de uma ribeira ou de uma cascata (o mundo 3D sabe onde estão)
@@ -986,7 +1090,10 @@
     desenharDispositivos();
   };
   $('bt-pausa').onclick = function () { var v = estado.volta; if (v) { v.pausada = !v.pausada; atualizarPausa(); if (estado.bicicleta) estado.bicicleta.ultimaInclinacao = null; } };
-  $('bt-terminar').onclick = function () { terminar(false); };
+  // terminar pede confirmação, para um toque sem querer não acabar com o treino
+  $('bt-terminar').onclick = function () { $('janela-terminar').classList.remove('oculto'); };
+  $('bt-terminar-nao').onclick = function () { $('janela-terminar').classList.add('oculto'); };
+  $('bt-terminar-sim').onclick = function () { $('janela-terminar').classList.add('oculto'); terminar(false); };
   $('bt-voltar').onclick = function () { mostrarEcra('inicio'); desenharHistorico(); enviarTv({ t: 'inicio' }); };
   $('bt-mais').onclick = function () { mudarInclinacaoLivre(1); };
   $('bt-menos').onclick = function () { mudarInclinacaoLivre(-1); };
@@ -1017,16 +1124,17 @@
     $('bt-demo').textContent = T('Experimentar sem bicicleta', 'Experimentar sem passadeira');
     $('titulo-perfis').textContent = T('Quem vai pedalar?', Tc('Quem vai correr?', 'Quem vai caminhar?'));
     $('rotulo-ciclista').textContent = T('Ciclista', Tc('Corredor', 'Figura'));
-    $('rotulo-meta').textContent = Tc('Distância da corrida', 'Distância da caminhada');
+    $('rotulo-meta').textContent = corrida() ? Tc('Distância da corrida', 'Distância da caminhada') : 'Meta do treino';
     $('ajuda-dificuldade').textContent = T('100 % = a inclinação real. Com menos, as subidas custam menos.', '100 % = a inclinação real da estrada. A passadeira nunca desce abaixo de 0 %.');
-    $('linha-meta').classList.toggle('oculto', !corrida());
+    $('linha-meta').classList.remove('oculto');
     var m = $('meta-corrida');
     m.innerHTML = '';
-    (caminhada() ? METAS_CAM : METAS).forEach(function (km) {
+    (corrida() ? (caminhada() ? METAS_CAM : METAS) : METAS_BICI).forEach(function (km) {
       var bt = document.createElement('button');
-      bt.className = 'segmento' + (metaAtual() === km ? ' ativo' : '');
-      bt.textContent = km ? km + ' km' : 'Sem fim';
-      bt.onclick = function () { if (caminhada()) { metaCaminhada = km; guardar('metaCaminhada', km); } else { metaCorrida = km; guardar('metaCorrida', km); } desenharAtividade(); desenharLista(); };
+      var atual = corrida() ? metaAtual() : metaBici;
+      bt.className = 'segmento' + (atual === km ? ' ativo' : '');
+      bt.textContent = km ? km + ' km' : corrida() ? 'Sem fim' : 'Circuito completo';
+      bt.onclick = function () { if (!corrida()) { metaBici = km; guardar('metaBici', km); } else if (caminhada()) { metaCaminhada = km; guardar('metaCaminhada', km); } else { metaCorrida = km; guardar('metaCorrida', km); } desenharAtividade(); desenharLista(); };
       m.appendChild(bt);
     });
     if (!estado.bicicleta) atualizarEstado('desligada', 'Bicicleta desligada');
