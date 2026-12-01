@@ -17,7 +17,7 @@ const srv = createServer(async (req, res) => {
 }).listen(0);
 export const base = `http://127.0.0.1:${srv.address().port}/pedalada/`;
 export const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-export const FPS = 24;
+export const FPS = Number(process.env.FPS) || 24;
 // grava um clipe: devolve {pg, frames(n), toque(seletor)}
 export async function clipe(pasta, viewport, dsf, init) {
   fs.rmSync(pasta, { recursive: true, force: true }); fs.mkdirSync(pasta, { recursive: true });
