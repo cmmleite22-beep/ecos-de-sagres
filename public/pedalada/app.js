@@ -232,8 +232,12 @@
       bt.className = 'circuito';
       bt.dataset.id = c.id;
       var ce = CEUS[c.cenario] || CEUS.campo;
-      bt.innerHTML = '<div class="postal">' + (P.Postais ? P.Postais.svg(c.cenario) : '<i class="sol"></i>') + '<canvas></canvas></div><div class="corpo"><h4></h4><div class="local"></div><p></p><div class="numeros"></div></div>';
+      bt.innerHTML = '<div class="postal">' + (P.Postais ? P.Postais.svg(c.cenario) : '<i class="sol"></i>') + '<img class="foto" alt="" loading="lazy" decoding="async"><canvas></canvas></div><div class="corpo"><h4></h4><div class="local"></div><p></p><div class="numeros"></div></div>';
       bt.querySelector('.postal').style.background = 'linear-gradient(180deg,' + ce[0] + ' 0%,' + ce[1] + ' 62%,' + ce[2] + ' 100%)';
+      // o cartão mostra o percurso como ele é no 3D (imagem tirada do próprio mundo); se faltar, fica o postal desenhado
+      var foto = bt.querySelector('.foto');
+      foto.onerror = function () { foto.remove(); };
+      foto.src = 'postais/' + c.id + '.webp';
       bt.querySelector('h4').textContent = c.nome;
       bt.querySelector('.local').innerHTML = '<span class="nivel n' + (c.dificuldade || 0) + '"></span> ';
       bt.querySelector('.local .nivel').textContent = C.DIFICULDADES[c.dificuldade || 0] || 'Livre';

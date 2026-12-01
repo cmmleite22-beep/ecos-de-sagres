@@ -303,6 +303,20 @@ function bardoVinha(semente) {
   }
   return m.geo();
 }
+// cabeças de flor da hortênsia: bolas facetadas pousadas na copa do arbusto (a cor vem de cada exemplar)
+function floresHortensia(semente) {
+  const r = aleatorio(semente), pos = [], nor = [];
+  const bola = new THREE.IcosahedronGeometry(1, 1), P = bola.attributes.position, N = bola.attributes.normal;
+  for (let k = 0; k < 16; k++) {
+    const a = r() * Math.PI * 2, el = 0.15 + r() * 1.2, R = 0.62 + r() * 0.12, t = 0.15 + r() * 0.07;
+    const cx = Math.cos(a) * Math.cos(el) * R, cy = 0.42 + Math.sin(el) * R * 0.75, cz = Math.sin(a) * Math.cos(el) * R;
+    for (let i = 0; i < P.count; i++) { pos.push(cx + P.getX(i) * t, cy + P.getY(i) * t * 0.8, cz + P.getZ(i) * t); nor.push(N.getX(i), N.getY(i), N.getZ(i)); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.userData.partilhada = true;
+  return g;
+}
 function rochedo(semente) {
   const r = aleatorio(semente);
   const g = new THREE.IcosahedronGeometry(1, 2);
@@ -577,6 +591,7 @@ export async function carregar(renderer, opc) {
   modelos.r_ervabaixa = { partes: [{ geo: tufo(CELR.ervaBaixa, 1.1, 0.5, 3, 4, 0.2), mat: matRasteira, cor: true }] };
   modelos.r_arbusto = { partes: [{ geo: arbusto(8), mat: matRasteira, cor: true, sombra: true }] };
   modelos.r_rocha = { partes: [{ geo: rochedo(3), mat: matRocha, cor: true, sombra: true, recebe: true }] };
+  modelos.r_hortensia = { partes: [{ geo: arbusto(21), mat: matRasteira, cor: false, sombra: true }, { geo: floresHortensia(5), mat: std({ color: 0xffffff, roughness: 0.85, metalness: 0, envMapIntensity: 0.3 }), cor: true }] };
   modelos.r_vinha = { partes: [{ geo: bardoVinha(11), mat: matCopa, cor: true }] };
   modelos.r_muro = { partes: [{ geo: trocoMuro(), mat: matMuro, cor: false, sombra: true, recebe: true }] };
 

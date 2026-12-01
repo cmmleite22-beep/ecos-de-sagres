@@ -563,6 +563,7 @@ function criarMundo(canvas, opcoes) {
           if (al.sebe) _cor.set(tema.coresFlor[Math.floor(h2(Math.floor(s / 40), lado * 3) * tema.coresFlor.length)]).multiplyScalar(1.1);
           else _cor.setHSL(0, 0, 0.9 + h2(s, 2) * 0.2);
           const esc = al.sebe ? 0.95 + h2(s, 5) * 0.5 : 0.95 + h2(s, 5) * 0.25;
+          if (rl && al.sebe) { por('r_hortensia', null, q.wx, q.h - 0.05, q.wz, h2(s, 9) * 6.28, esc * 1.15, _cor.multiplyScalar(0.8).getHex(), esc * 1.15, true); continue; }
           const nova = rl && NOVAS[al.modelo];
           if (nova) { const br = 0.8 + h2(s, 2) * 0.25; por(nova + (h2(s, 4) < 0.5 ? 0 : 1), null, q.wx, q.h - 0.1, q.wz, h2(s, 9) * 6.28, esc * 0.9, _cor.setRGB(br, br, br * 0.9).getHex(), esc * 0.95, 'lod'); continue; }
           por(al.modelo, null, q.wx, q.h - 0.12, q.wz, h2(s, 9) * 6.28, esc, _cor.getHex(), esc, al.sebe);
