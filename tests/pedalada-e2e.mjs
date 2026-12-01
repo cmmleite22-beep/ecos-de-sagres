@@ -104,7 +104,8 @@ await pg.click('#bt-demo');
 await pg.waitForFunction(() => window.Pedalada.estado.bicicleta && window.Pedalada.estado.bicicleta.modo === 'simulacao');
 await pg.click('.circuito[data-id="intervalos"]');
 await pg.waitForFunction(() => window.Pedalada.estado.volta.inclinacao > 6, null, { timeout: 60000 });
-await pg.waitForTimeout(1500);
+// os comandos de simulação são espaçados: espera que a bicicleta apanhe a subida (perfis novos sobem de 4 para 7 % de seguida)
+await pg.waitForFunction(() => { const P = window.Pedalada; return P.estado.volta.inclinacao > 6 && Math.abs(P.estado.demo.inclinacao - P.estado.volta.inclinacao * 0.5) < 0.6; }, null, { timeout: 30000 }).catch(() => {});
 let r = await pg.evaluate(() => {
   const P = window.Pedalada, v = P.estado.volta;
   return { inc: v.inclinacao, simInc: P.estado.demo.inclinacao, registo: P.estado.demo.registo, vel: v.velocidade * 3.6 };
