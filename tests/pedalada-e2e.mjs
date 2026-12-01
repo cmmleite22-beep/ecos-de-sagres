@@ -269,12 +269,16 @@ r = await pg.evaluate(() => ({ v: window.Pedalada.estado.volta.velocidade * 3.6,
 assert.ok(r.cam && r.v > 3.5 && r.v < 6.5, 'caminha a cerca de 5 km/h: ' + r.v);
 // a equipa acompanha a caminhada (colegas no passeio, à frente de quem joga)
 await pg.evaluate(() => document.getElementById('bt-equipa').click());
-await pg.waitForTimeout(3000);
+// chegam por trás e põem-se uns metros à frente
+assert.ok(await pg.evaluate(() => window.Pedalada.estado.equipa.s < window.Pedalada.estado.volta.distancia), 'a equipa começa atrás');
+await pg.waitForFunction(() => { const P = window.Pedalada, e = P.estado.equipa; return e && !e.chegada; }, null, { timeout: 90000 });
 r = await pg.evaluate(() => { const P = window.Pedalada, e = P.estado.equipa; return e && { gap: e.s - P.estado.volta.distancia, v: e.v * 3.6, txt: document.getElementById('txt-equipa').textContent }; });
 console.log('  equipa:', JSON.stringify(r));
 assert.ok(r && r.gap > -5 && r.gap < 30 && r.v > 2, 'a equipa vai perto e a andar');
 await pg.evaluate(() => document.getElementById('bt-equipa').click());
-assert.equal(await pg.evaluate(() => window.Pedalada.estado.equipa), null);
+// dispensada, fica para trás até desaparecer
+assert.ok(await pg.evaluate(() => window.Pedalada.estado.equipa.saida));
+assert.equal(await pg.textContent('#txt-equipa'), 'Chamar a equipa');
 // os botões do lado escondem-se ao fim de 5 s e voltam ao tocar no ecrã
 await pg.waitForSelector('.barra-acoes.escondida', { state: 'attached', timeout: 15000 });
 // o toque que os faz voltar cai onde estava o «Terminar» e não pode terminar a volta

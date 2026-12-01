@@ -302,10 +302,15 @@ function criarMundo(canvas, opcoes) {
     if (!equipa.length || equipaModo !== modoMundo) criarEquipa();
     const v = Math.max(0, eq.v || 0), base = d + (eq.gap || 0);
     // posições na formação: [à frente do último, lateral]
-    const forma = modoMundo === 'bici' ? [[0, 1.6], [2.3, 1.5], [4.6, 1.65]]
-      : modoMundo === 'corrida' ? [[0, 0.9], [0, 2.3], [1.9, 1.6]] : [[0, 4.0], [0, 4.9], [1.6, 4.45]];
+    // lado a lado, ligeiramente desencontrados (como um grupo a sério, e não em fila)
+    const forma = modoMundo === 'bici' ? [[0, 0.45], [1.3, 1.7], [0.5, 2.95]]
+      : modoMundo === 'corrida' ? [[0, 0.35], [0.9, 1.6], [0.3, 2.85]] : [[0, 3.95], [1.1, 4.6], [0.4, 5.2]];
     equipa.forEach((m, i) => {
-      const s = base + forma[i][0] + Math.sin(tempo * 0.4 + i * 2) * 0.25, lat = forma[i][1] + Math.sin(tempo * 0.3 + i) * 0.12;
+      const s = base + forma[i][0] + Math.sin(tempo * 0.4 + i * 2) * 0.25;
+      let lat = forma[i][1] + Math.sin(tempo * 0.3 + i) * 0.12;
+      // ao passar por quem joga (a chegar ou a ficar para trás) desviam-se para o lado
+      const latJ = modoMundo === 'caminhada' ? 4.45 : 1.6, dl = lat - latJ, perto = 1 - suave(1.5, 3.5, Math.abs(s - d));
+      if (perto > 0 && Math.abs(dl) < 1) lat = latJ + (dl >= 0 ? 1 : -1) * (Math.abs(dl) + (1 - Math.abs(dl)) * perto);
       const c = pt(s), f = pt(s + 1.2), t = pt(s - 1.2);
       const x = c.x + Math.cos(c.rumo) * lat, z = c.z + Math.sin(c.rumo) * lat, yaw = Math.PI / 2 - c.rumo;
       if (modoMundo === 'bici') {
@@ -871,9 +876,13 @@ function criarMundo(canvas, opcoes) {
       placa.add(pe);
       g.add(placa);
     }
-    // arco de partida/chegada no início de cada volta
-    for (let n = Math.ceil(s0 / perfil.volta); perfil.circular && n * perfil.volta < s1; n++) {
-      const c = pt(n * perfil.volta);
+    // arco de partida/chegada no início de cada volta, e outro na meta escolhida quando ela fica a meio
+    const sArcos = [];
+    for (let n = Math.ceil(s0 / perfil.volta); perfil.circular && n * perfil.volta < s1; n++) sArcos.push(n * perfil.volta);
+    const sm = perfil.meta;
+    if (sm && isFinite(sm) && sm >= s0 && sm < s1 && Math.abs(sm - Math.round(sm / perfil.volta) * perfil.volta) > 30) sArcos.push(sm);
+    for (const sA of sArcos) {
+      const c = pt(sA);
       const arco = new THREE.Group();
       arco.position.set(c.x, c.y, c.z);
       arco.rotation.y = -c.rumo;

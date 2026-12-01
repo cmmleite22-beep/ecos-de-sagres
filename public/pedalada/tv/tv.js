@@ -34,10 +34,11 @@
         for (i = 0; i < perfil.inclinacoes.length; i++) perfil.altitudes[i + 1] = perfil.altitudes[i] + (perfil.inclinacoes[i] / 100) * perfil.passo;
       }
       C.trajeto(perfil);
+      if (!corrida && meta && meta < perfil.distancia) perfil.meta = meta;
       d = 0; est = null;
       $('nome').textContent = m.info.nome;
       $('local').textContent = m.info.local;
-      $('dist-total').textContent = m.info.livre || (corrida && !meta) ? '' : 'de ' + num((corrida ? meta : perfil.distancia) / 1000, 1);
+      $('dist-total').textContent = m.info.livre || (corrida && !meta) ? '' : 'de ' + num((meta || perfil.distancia) / 1000, 1);
       $('fim').classList.add('oculto');
       document.body.classList.remove('espera');
       if (mundo) mundo.definirCircuito(perfil);
@@ -99,7 +100,7 @@
       if (mundo && mundo.definirModo) mundo.definirModo(caminhada ? 'caminhada' : corrida ? 'corrida' : 'bici');
       if (mundo) mundo.atualizar({ distancia: d, angPedal: angPedal, fisica: fisica, camaraTv: true, camara: est ? est.cam || 0 : 0, painel: fracaoPainel(), equipa: est && est.eq ? { gap: est.eq[0], v: est.eq[1] } : null }, dt);
       if (P.Som && est) P.Som.atualizar({ v: est.pausa ? 0 : est.v, cad: est.cad, pausa: est.pausa, mudanca: est.mud ? { prato: est.mud, carreto: 0 } : null, altitude: C.altitudeEm(perfil, d), corrida: corrida });
-      Cena.desenharPerfil($('perfil'), perfil, d);
+      Cena.desenharPerfil($('perfil'), perfil, d, { fim: perfil.meta && perfil.meta < perfil.volta && d < perfil.meta ? perfil.meta : 0 });
     }
     requestAnimationFrame(ciclo);
   }
