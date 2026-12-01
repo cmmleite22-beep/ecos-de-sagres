@@ -280,6 +280,51 @@ function criarMundo(canvas, opcoes) {
   }
   const g0 = (b) => C.inclinacaoEm(perfil, b.s) * b.sentido;
 
+  // equipa chamada para dar ânimo: três colegas que seguem à frente de quem joga, em fila (bicicleta)
+  // ou lado a lado (a correr e a caminhar). O ritmo é decidido pela app; aqui só se desenham.
+  let equipa = [], equipaModo = '';
+  const CORES_EQUIPA = ['#1d6fd8', '#f4b400', '#20a464'];
+  function criarEquipa() {
+    equipa.forEach((m) => cena.remove(m.m.grupo));
+    equipa = [];
+    equipaModo = modoMundo;
+    for (let i = 0; i < 3; i++) {
+      const cor = CORES_EQUIPA[i];
+      const m = modoMundo === 'bici'
+        ? criarCiclista({ sombras: !leve, simples: leve, numero: NUMEROS[(i * 3 + 1) % NUMEROS.length], cores: { camisola: cor, camisola2: '#ffffff', quadro: cor, pele: CORES_PELE[(i * 2 + 1) % CORES_PELE.length], capacete: cor } })
+        : criarPeao({ camisola: cor, calcas: 0x1b1b1b, pele: CORES_PELE[(i * 2 + 1) % CORES_PELE.length], cabelo: [0x2b1b10, 0x5a3a20, 0x111111][i], correr: modoMundo === 'corrida', sombras: !leve, variante: i * 7 + 2 });
+      cena.add(m.grupo);
+      equipa.push({ m, pedal: i * 2.1, roda: 0, fase: i * 1.7 });
+    }
+  }
+  function atualizarEquipa(eq, d, dt) {
+    if (!eq) { if (equipa.length) { equipa.forEach((m) => cena.remove(m.m.grupo)); equipa = []; } return; }
+    if (!equipa.length || equipaModo !== modoMundo) criarEquipa();
+    const v = Math.max(0, eq.v || 0), base = d + (eq.gap || 0);
+    // posições na formação: [à frente do último, lateral]
+    const forma = modoMundo === 'bici' ? [[0, 1.6], [2.3, 1.5], [4.6, 1.65]]
+      : modoMundo === 'corrida' ? [[0, 0.9], [0, 2.3], [1.9, 1.6]] : [[0, 4.0], [0, 4.9], [1.6, 4.45]];
+    equipa.forEach((m, i) => {
+      const s = base + forma[i][0] + Math.sin(tempo * 0.4 + i * 2) * 0.25, lat = forma[i][1] + Math.sin(tempo * 0.3 + i) * 0.12;
+      const c = pt(s), f = pt(s + 1.2), t = pt(s - 1.2);
+      const x = c.x + Math.cos(c.rumo) * lat, z = c.z + Math.sin(c.rumo) * lat, yaw = Math.PI / 2 - c.rumo;
+      if (modoMundo === 'bici') {
+        const g = C.inclinacaoEm(perfil, s);
+        m.pedal += (v > 1 ? 80 + i * 4 : 0) / 60 * Math.PI * 2 * dt;
+        m.roda += (v / 0.335) * dt;
+        m.m.grupo.position.set(x, c.y + 0.04, z);
+        m.m.grupo.rotation.set(0, yaw, Math.atan2(f.y - t.y, 2.4), 'YZX');
+        m.m.animar({ angPedal: m.pedal, angRoda: m.roda, dePe: g > 8, encolhido: g < -4, parado: v < 0.3, aero: (v * 3.6 - 30) / 26 }, dt);
+      } else {
+        const aCorrer = v > 1.9;
+        m.fase += v * dt * (aCorrer ? 3.2 : 4.6);
+        m.m.grupo.position.set(x, c.y + (lat > 4 ? 0.14 : 0.03), z);
+        m.m.grupo.rotation.set(0, yaw, 0);
+        m.m.animar(v > 0.15 ? m.fase : 0.0001, aCorrer);
+      }
+    });
+  }
+
   // ---------- terreno ----------
   function pesoDoMar(s) {
     const info = perfil.info;
@@ -1129,6 +1174,7 @@ function criarMundo(canvas, opcoes) {
       ciclista.animar({ angPedal: e.angPedal, angRoda: e.fisica ? e.fisica.angRoda : 0, dePe: e.fisica && e.fisica.dePe, encolhido: e.fisica && e.fisica.encolhido, parado: vel < 0.3, aero: (vel * 3.6 - 30) / 26 }, dt);
       rasto.atualizar(vel, tempo);
     }
+    atualizarEquipa(e.equipa, d, dt);
     // câmara
     const modo = CAMARAS[((e.camara || 0) % CAMARAS.length + CAMARAS.length) % CAMARAS.length];
     if (modo !== modoAnt) { ciclista.primeiraPessoa(modo === 'guiador'); primeiro = primeiro || modoAnt !== ''; modoAnt = modo; }
@@ -1228,7 +1274,7 @@ function criarMundo(canvas, opcoes) {
   }
 
   return {
-    definirCircuito, definirCiclista, definirModo, atualizar, redimensionar, renderer, cena, somAgua: (x, z) => (aguas.length ? AGUA.somPerto(aguas, x, z) : null), aguas: () => aguas, gente: () => [ciclista.grupo].concat(corredor ? [corredor.grupo] : [], bots.map((b) => b.m.grupo)), camaras: CAMARAS, nomesCamaras: NOMES_CAMARAS,
+    definirCircuito, definirCiclista, definirModo, atualizar, redimensionar, renderer, cena, somAgua: (x, z) => (aguas.length ? AGUA.somPerto(aguas, x, z) : null), aguas: () => aguas, gente: () => [ciclista.grupo].concat(corredor ? [corredor.grupo] : [], bots.map((b) => b.m.grupo), equipa.map((m) => m.m.grupo)), camaras: CAMARAS, nomesCamaras: NOMES_CAMARAS,
     estado: () => ({ qualidade, bloom: !!(composer && usarBloom), trocos: trocos.size, desenhos: renderer.info.render.calls, triangulos: renderer.info.render.triangles }),
   };
 }

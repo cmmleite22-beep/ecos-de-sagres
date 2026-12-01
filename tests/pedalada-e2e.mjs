@@ -146,7 +146,9 @@ await pg.waitForTimeout(1000);
 r = await pg.evaluate(() => ({ inc: window.Pedalada.estado.volta.inclinacao, nivel: window.Pedalada.estado.demo.nivel, registo: window.Pedalada.estado.demo.registo }));
 console.log(`  a ${r.inc.toFixed(1)} %: nível de resistência ${r.nivel / 10} de 32`);
 assert.ok(r.registo.some((x) => x.startsWith('04')), 'enviou nível de resistência');
-assert.ok(r.nivel > 120, 'subida = resistência alta');
+// o nível sobe por passos (os comandos são espaçados): dá-se-lhe tempo para chegar lá a meio da subida
+await pg.waitForFunction(() => window.Pedalada.estado.demo.nivel > 120, null, { timeout: 30000 }).catch(() => {});
+assert.ok(await pg.evaluate(() => window.Pedalada.estado.demo.nivel) > 120, 'subida = resistência alta');
 if (capturas) await pg.screenshot({ path: join(capturas, 'deitado-torre.png') });
 console.log('✓ modo nível de resistência');
 
@@ -265,6 +267,14 @@ await pg.evaluate(() => window.Pedalada.comecar('marginal'));
 await pg.waitForFunction(() => window.Pedalada.estado.volta && window.Pedalada.estado.volta.completo, null, { timeout: 120000 });
 r = await pg.evaluate(() => ({ v: window.Pedalada.estado.volta.velocidade * 3.6, cam: window.Pedalada.estado.volta.caminhada }));
 assert.ok(r.cam && r.v > 3.5 && r.v < 6.5, 'caminha a cerca de 5 km/h: ' + r.v);
+// a equipa acompanha a caminhada (colegas no passeio, à frente de quem joga)
+await pg.evaluate(() => document.getElementById('bt-equipa').click());
+await pg.waitForTimeout(3000);
+r = await pg.evaluate(() => { const P = window.Pedalada, e = P.estado.equipa; return e && { gap: e.s - P.estado.volta.distancia, v: e.v * 3.6, txt: document.getElementById('txt-equipa').textContent }; });
+console.log('  equipa:', JSON.stringify(r));
+assert.ok(r && r.gap > -5 && r.gap < 30 && r.v > 2, 'a equipa vai perto e a andar');
+await pg.evaluate(() => document.getElementById('bt-equipa').click());
+assert.equal(await pg.evaluate(() => window.Pedalada.estado.equipa), null);
 // os botões do lado escondem-se ao fim de 5 s e voltam ao tocar no ecrã
 await pg.waitForSelector('.barra-acoes.escondida', { state: 'attached', timeout: 15000 });
 // o toque que os faz voltar cai onde estava o «Terminar» e não pode terminar a volta

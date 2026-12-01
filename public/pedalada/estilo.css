@@ -319,3 +319,4 @@ input[type=range] { width: 100%; accent-color: var(--ouro2); height: 28px; }
 #janela-loja { z-index: 12; }
 #janela-loja .janela-botoes { flex-wrap: wrap; }
 #loja-texto { margin: 0 0 10px; }
+.barra-acoes .botao.ativo { border-color: var(--ouro); color: var(--ouro); }

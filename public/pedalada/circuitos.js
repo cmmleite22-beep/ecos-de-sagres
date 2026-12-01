@@ -9,7 +9,7 @@
       id: 'alentejo', km: 60, voltas: 2, nome: 'Planície Alentejana', local: 'Évora a Monsaraz', dificuldade: 1,
       descricao: 'Duas voltas longas entre searas douradas e sobreiros. Fácil, mas comprido.',
       cenario: 'alentejo', alturaInicial: 250, curvas: 0.4,
-      trocos: [[2, 0.5], [1.5, 2], [1, -1.5], [2, 0.5], [0.8, 3.5], [1.2, -2.5], [2.5, 0.5], [0.6, 4], [0.8, -3], [2, 1], [1, -1], [0.5, 4.5], [1, -3], [2, 0], [1.5, 1.5], [1.5, -2.5]],
+      trocos: [[2, 0.5], [1.5, 2], [1, -1.5], [2, 0.5], [0.8, 3.5], [1.2, -2.5], [2.5, 0.5], [0.6, 4], [0.8, -3], [2, 1], [1, -1], [0.5, 4.5], [1, -3], [2, 0], [1.5, 1.5], [1.4, -2.5]],
     },
     {
       id: 'marginal', km: 40, voltas: 2, nome: 'Marginal de Lisboa a Cascais', local: 'Lisboa', dificuldade: 1,
@@ -73,7 +73,7 @@
       descricao: 'Sobe à Torre, a grande subida de Portugal continental (quase 1200 m), e desce pela outra encosta.',
       cenario: 'estrela', alturaInicial: 650, curvas: 1.4,
       aguas: [{ f: 0.3, cascata: true }, { f: 0.58 }],
-      trocos: [[1.5, 2], [2, 6], [0.8, -2], [3, 7], [1, 2.5], [0.6, -3], [2, 7.5], [1, 3], [1.5, 6.5], [0.5, -2], [2.5, 7.5], [3, -7.5], [0.6, 2], [4.5, -8], [0.5, 1.5], [2.5, -6.5], [1.5, -2]],
+      trocos: [[1, 2.5], [2, 7], [0.8, -2], [3, 7], [1, 2.5], [0.6, -3], [2, 7.5], [1, 3], [1.5, 6.5], [0.5, -2], [2.5, 7.5], [3, -7.5], [0.6, 2], [4.5, -8], [0.5, 1.5], [2.5, -6.5], [1.5, -2]],
     },
     {
       id: 'arieiro', km: 44, nome: 'Pico do Arieiro', local: 'Madeira', dificuldade: 4,

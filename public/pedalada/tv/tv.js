@@ -97,7 +97,7 @@
       }
       if (mundo && ciclista && mundo.definirCiclista && JSON.stringify(ciclista) !== ciclistaPosto) { ciclistaPosto = JSON.stringify(ciclista); mundo.definirCiclista(ciclista); }
       if (mundo && mundo.definirModo) mundo.definirModo(caminhada ? 'caminhada' : corrida ? 'corrida' : 'bici');
-      if (mundo) mundo.atualizar({ distancia: d, angPedal: angPedal, fisica: fisica, camaraTv: true, camara: est ? est.cam || 0 : 0, painel: fracaoPainel() }, dt);
+      if (mundo) mundo.atualizar({ distancia: d, angPedal: angPedal, fisica: fisica, camaraTv: true, camara: est ? est.cam || 0 : 0, painel: fracaoPainel(), equipa: est && est.eq ? { gap: est.eq[0], v: est.eq[1] } : null }, dt);
       if (P.Som && est) P.Som.atualizar({ v: est.pausa ? 0 : est.v, cad: est.cad, pausa: est.pausa, mudanca: est.mud ? { prato: est.mud, carreto: 0 } : null, altitude: C.altitudeEm(perfil, d), corrida: corrida });
       Cena.desenharPerfil($('perfil'), perfil, d);
     }

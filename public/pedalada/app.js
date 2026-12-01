@@ -455,6 +455,7 @@
       var p = C.construir(c);
       C.trajeto(p);
       estado.perfil = p;
+      estado.equipa = null; if ($('bt-equipa')) mostrarEquipa();
       estado.volta = { distancia: 0, tempo: 0, subida: 0, energia: 0, velocidade: 0, angPedal: 0, pausada: false, terminada: false, inclinLivre: 0, relogio: 0, potencia: 0, fisica: new C.Fisica({ massa: cfg.peso }), voltas: [], acVolta: novoAcumulador(0), acTotal: novoAcumulador(0), amostras: [], amT: 0, amE: 0,
         corrida: corrida(), caminhada: caminhada(), meta: c.livre ? Infinity : corrida() ? (metaAtual() ? metaAtual() * 1000 : Infinity) : p.distancia, velManual: lerGuardado(caminhada() ? 'velManualCam' : 'velManual', caminhada() ? 5 : 8) };
       rotulosPainel(estado.volta);
@@ -597,7 +598,65 @@
     requestAnimationFrame(ciclo);
   }
 
-  function passo(dt) {
+  function passo(dt) { passoJogador(dt); passoEquipa(dt); }
+
+  // ---------- equipa: colegas virtuais que puxam por ti ----------
+  // Partem ao teu ritmo (média dos últimos ~40 s: potência de bicicleta, velocidade a correr ou a caminhar)
+  // e de 30 em 30 s ajustam-se à tua resposta: se os acompanhas, apertam um pouco; se ficas para trás,
+  // abrandam e esperam; se os passas, aceleram mais. Nunca se afastam demasiado: esperam por ti ou apanham-te.
+  function chamarEquipa() {
+    var v = estado.volta;
+    if (!v || v.terminada) return;
+    var bici = !v.corrida;
+    estado.equipa = { s: v.distancia + 6, v: v.velocidade, inc: 0.03, ref: bici ? Math.max(90, v.potencia || 150) : Math.max(1, v.velocidade || 2.2), bici: bici, t: 0, somaGap: 0, n: 0 };
+    avisoCurto('A equipa chegou', 'Seguem ao teu ritmo e vão puxando conforme respondes.');
+    mostrarEquipa();
+  }
+  function dispensarEquipa() { estado.equipa = null; mostrarEquipa(); }
+  function mostrarEquipa() {
+    $('txt-equipa').textContent = estado.equipa ? 'Dispensar a equipa' : 'Chamar a equipa';
+    $('bt-equipa').classList.toggle('ativo', !!estado.equipa);
+  }
+  function passoEquipa(dt) {
+    var v = estado.volta, e = estado.equipa, p = estado.perfil;
+    if (!v || !e || v.terminada) return;
+    var vj = v.velocidade || 0, gap = e.s - v.distancia, alvo;
+    if (e.bici) { if (vj > 0.5 && v.potencia > 0) e.ref += (v.potencia - e.ref) * Math.min(1, dt / 40); }
+    else if (vj > 0.3) e.ref += (vj - e.ref) * Math.min(1, dt / 40);
+    var ritmo = e.bici ? C.velocidadeDaPotencia(e.ref * (1 + e.inc), C.inclinacaoEm(p, e.s), 82) : e.ref * (1 + e.inc);
+    if (v.pausada || vj < 0.2) alvo = gap > 3 ? 0 : ritmo * 0.5; // paras tu, param eles um pouco à frente
+    else if (gap > 25) alvo = vj * 0.85; // ficaste para trás: esperam
+    else if (gap > 14) alvo = Math.min(ritmo, vj * 0.97);
+    else if (gap < -4) alvo = Math.max(ritmo, vj * 1.12); // passaste-os: apanham-te
+    else alvo = ritmo;
+    e.v += (alvo - e.v) * Math.min(1, dt * 0.7);
+    e.s += Math.max(0, e.v) * dt;
+    if (v.pausada || vj < 0.2) return;
+    e.t += dt; e.somaGap += gap * dt; e.n += dt;
+    if (e.t < 30) return;
+    var media = e.somaGap / e.n, antes = e.inc;
+    if (media < -3) e.inc = Math.min(0.25, e.inc + 0.04);
+    else if (media <= 10) e.inc = Math.min(0.25, e.inc + 0.02);
+    else if (media > 18) e.inc = Math.max(-0.12, e.inc - 0.03);
+    e.t = 0; e.somaGap = 0; e.n = 0;
+    if (e.inc !== antes) {
+      var pc = Math.round(Math.abs(e.inc) * 100);
+      avisoCurto(e.inc > antes ? 'A equipa aperta o ritmo' : 'A equipa abranda para te esperar',
+        pc === 0 ? 'Ritmo da equipa igual ao teu' : 'Ritmo da equipa: ' + pc + (e.inc > 0 ? ' % acima do teu' : ' % abaixo do teu'));
+    }
+  }
+  function avisoCurto(titulo, texto) {
+    var el = $('aviso-volta');
+    el.innerHTML = '<b></b><span></span>';
+    el.querySelector('b').textContent = titulo;
+    el.querySelector('span').textContent = texto;
+    el.classList.remove('oculto');
+    clearTimeout(fecharVolta.t);
+    fecharVolta.t = setTimeout(function () { el.classList.add('oculto'); }, 5000);
+    enviarTv({ t: 'volta', titulo: titulo, texto: texto });
+  }
+
+  function passoJogador(dt) {
     var v = estado.volta, p = estado.perfil, b = estado.bicicleta;
     if (!v || v.terminada) return;
     v.relogio += dt;
@@ -670,7 +729,7 @@
       var chaveCic = JSON.stringify(cfg.ciclista);
       if (mundoCiclista !== chaveCic && mundo.definirCiclista) { mundo.definirCiclista(cfg.ciclista); mundoCiclista = chaveCic; }
       if (mundo.definirModo) mundo.definirModo(v.caminhada ? 'caminhada' : v.corrida ? 'corrida' : 'bici');
-      mundo.atualizar({ distancia: v.distancia, angPedal: v.angPedal, fisica: v.fisica, camara: estado.camara || 0, painel: fracaoPainel() }, dt || 0.016);
+      mundo.atualizar({ distancia: v.distancia, angPedal: v.angPedal, fisica: v.fisica, camara: estado.camara || 0, painel: fracaoPainel(), equipa: estado.equipa ? { gap: estado.equipa.s - v.distancia, v: estado.equipa.v } : null }, dt || 0.016);
       P.mundo = mundo;
       return;
     }
@@ -806,6 +865,7 @@
       kcal: Math.round(v.kcal || 0), cam: estado.camara || 0,
       nivel: v.corrida ? 0 : b && b.modo === 'manual' ? Math.max(1, Math.round(1 + v.fracao * ((b.gama ? Math.round(b.gama.max / 10) : 16) - 1))) : 0,
       cor: v.corrida ? 1 : 0, med: v.corrida && v.tempo > 5 ? Math.round((v.distancia / v.tempo) * 100) / 100 : 0,
+      eq: estado.equipa ? [Math.round((estado.equipa.s - v.distancia) * 10) / 10, Math.round(estado.equipa.v * 100) / 100] : 0,
     };
   }
   function enviarTvPeriodico() {
@@ -941,6 +1001,7 @@
     e.classList.toggle('painel-desligado', estado.painel === 2);
     $('txt-painel').textContent = NOMES_PAINEL[estado.painel];
   }
+  $('bt-equipa').onclick = function () { if (estado.equipa) dispensarEquipa(); else chamarEquipa(); };
   $('bt-painel').onclick = function () { estado.painel = (estado.painel + 1) % 3; guardar('painel', estado.painel); mostrarPainel(); };
   mostrarPainel();
   // som
