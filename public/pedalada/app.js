@@ -649,15 +649,20 @@
     }
     if (e.chegada) {
       // a chegar por trás: mais depressa do que tu até estarem uns metros à frente
-      if (gap >= 4) e.chegada = false;
-      else { alvo = Math.max(vj * 1.3 + 1.2, ritmo * 1.2); e.v += (alvo - e.v) * Math.min(1, dt * 1.2); e.s += Math.max(0, e.v) * dt; return; }
+      // (o excesso de velocidade diminui à medida que se aproximam, para não travarem de repente)
+      if (gap >= 5) { e.chegada = false; e.vj = vj; }
+      else { alvo = vj + Math.min(3, (8 - gap) * 0.07 + 0.4); e.v += (alvo - e.v) * Math.min(1, dt * 0.8); e.s += Math.max(0, e.v) * dt; return; }
     }
-    if (v.pausada || vj < 0.2) alvo = gap > 3 ? 0 : ritmo * 0.5; // paras tu, param eles um pouco à frente
-    else if (gap > 25) alvo = vj * 0.85; // ficaste para trás: esperam
-    else if (gap > 14) alvo = Math.min(ritmo, vj * 0.97);
-    else if (gap < -4) alvo = Math.max(ritmo, vj * 1.12); // passaste-os: apanham-te
-    else alvo = ritmo;
-    e.v += (alvo - e.v) * Math.min(1, dt * 0.7);
+    // sem saltos: a tua velocidade entra alisada (~2 s) e a distância a ti puxa-os como uma mola suave
+    // (mais de ~7 m à frente abrandam, se os passas aceleram), em vez de mudarem de ritmo aos solavancos
+    e.vj = e.vj == null ? vj : e.vj + (vj - e.vj) * Math.min(1, dt / 2);
+    if (v.pausada || e.vj < 0.3) alvo = gap > 3 ? 0 : Math.min(ritmo, 1) * 0.5; // paras tu, param eles um pouco à frente
+    else {
+      var mola = Math.max(-0.35, Math.min(0.25, -(gap - 7) * 0.025 - (e.v - e.vj) * 0.12)); // fração do ritmo a tirar ou a pôr (com amortecimento)
+      alvo = Math.max(e.vj * 0.8, ritmo) * (1 + mola);
+      if (gap > 14) alvo = Math.min(alvo, e.vj * (1 - Math.min(0.15, (gap - 14) * 0.01)));
+    }
+    e.v += (alvo - e.v) * Math.min(1, dt * 0.3);
     e.s += Math.max(0, e.v) * dt;
     if (v.pausada || vj < 0.2) return;
     e.t += dt; e.somaGap += gap * dt; e.n += dt;

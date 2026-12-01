@@ -322,3 +322,8 @@ input[type=range] { width: 100%; accent-color: var(--ouro2); height: 28px; }
 #loja-texto { margin: 0 0 10px; }
 .barra-acoes .botao.ativo { border-color: var(--ouro); color: var(--ouro); }
 .aviso-volta { z-index: 6; }
+/* avisos (voltas, equipa): caixa compacta e centrada; a animação «subir» apagava o translateX e a caixa ia para a direita, por cima dos botões */
+.aviso-volta { left: 0; right: 0; margin: 0 auto; width: max-content; max-width: min(88%, 420px); transform: none; padding: 9px 16px; }
+.aviso-volta b { font-size: 17px; }
+.aviso-volta span { font-size: 13px; }
+@media (orientation: landscape) { .aviso-volta { max-width: min(42%, 380px); top: 18%; } }

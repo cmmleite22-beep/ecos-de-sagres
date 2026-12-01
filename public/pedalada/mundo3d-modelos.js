@@ -1192,10 +1192,17 @@ export function criarPeao(cores) {
   const zq = 0.09 * K.anca, zs = 0.168 * K.omb, zT = new THREE.Vector3();
   // os pés assentam no chão: a pose calcula-se uma vez sem desenhar, mede-se o ponto mais baixo dos pés
   // (calcanhar ou biqueira) e o corpo todo desce ou sobe para esse ponto ficar no chão
+  // acerto fixo da altura, um por andamento: o ponto mais baixo dos pés ao longo da passada toca no chão.
+  // (corrigir a cada imagem colava sempre um pé ao chão e tirava a fase no ar da corrida: o corpo dava solavancos)
+  const acerto = {};
+  function acertoDe(c) {
+    const k = c ? 'c' : 'a';
+    if (acerto[k] == null) { let m = Infinity; for (let i = 0; i < 32; i++) m = Math.min(m, posar((i / 32) * Math.PI * 2, c, 0, false)); acerto[k] = -m; }
+    return acerto[k];
+  }
   function animar(fase, aCorrer) {
     const c = aCorrer === undefined ? correr : aCorrer;
-    const baixo = posar(fase, c, 0, false);
-    posar(fase, c, -baixo, true);
+    posar(fase, c, acertoDe(c), true);
   }
   function posar(fase, c, sobe, aplicar) {
     const pose = aplicar ? fig.pose : () => {};

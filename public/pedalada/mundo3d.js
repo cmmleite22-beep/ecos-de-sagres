@@ -306,7 +306,7 @@ function criarMundo(canvas, opcoes) {
     const forma = modoMundo === 'bici' ? [[0, 0.45], [1.3, 1.7], [0.5, 2.95]]
       : modoMundo === 'corrida' ? [[0, 0.35], [0.9, 1.6], [0.3, 2.85]] : [[0, 3.95], [1.1, 4.6], [0.4, 5.2]];
     equipa.forEach((m, i) => {
-      const s = base + forma[i][0] + Math.sin(tempo * 0.4 + i * 2) * 0.25;
+      const s = base + forma[i][0] + Math.sin(tempo * 0.25 + i * 2) * 0.2;
       let lat = forma[i][1] + Math.sin(tempo * 0.3 + i) * 0.12;
       // ao passar por quem joga (a chegar ou a ficar para trás) desviam-se para o lado
       const latJ = modoMundo === 'caminhada' ? 4.45 : 1.6, dl = lat - latJ, perto = 1 - suave(1.5, 3.5, Math.abs(s - d));
@@ -315,7 +315,10 @@ function criarMundo(canvas, opcoes) {
       const x = c.x + Math.cos(c.rumo) * lat, z = c.z + Math.sin(c.rumo) * lat, yaw = Math.PI / 2 - c.rumo;
       if (modoMundo === 'bici') {
         const g = C.inclinacaoEm(perfil, s);
-        m.pedal += (v > 1 ? 80 + i * 4 : 0) / 60 * Math.PI * 2 * dt;
+        // cadência a acompanhar a velocidade, alisada (as pernas não mudam de ritmo de repente)
+        const cadAlvo = v > 1 ? Math.max(60, Math.min(95, 50 + v * 3.6 * 1.3)) + i * 3 : 0;
+        m.cad = (m.cad || 0) + (cadAlvo - (m.cad || 0)) * Math.min(1, dt * 1.5);
+        m.pedal += m.cad / 60 * Math.PI * 2 * dt;
         m.roda += (v / 0.335) * dt;
         m.m.grupo.position.set(x, c.y + 0.04, z);
         m.m.grupo.rotation.set(0, yaw, Math.atan2(f.y - t.y, 2.4), 'YZX');
