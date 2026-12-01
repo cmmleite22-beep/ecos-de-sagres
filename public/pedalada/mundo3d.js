@@ -16,6 +16,10 @@ const TROCO = 400; // metros por troço de mundo
 const EX = 1.8; // ampliação vertical do relevo da estrada: 5 % vê-se como 9 %
 const LATS_BASE = [-560, -400, -290, -205, -145, -100, -68, -46, -31, -27.5, -24, -21, -14, -9.5, -5.9, 5.9, 9.5, 14, 21, 24, 27.5, 31, 46, 68, 100, 145, 205, 290, 400, 560];
 // gráficos novos: mais uma coluna de cada lado, a descer, para as encostas ao longe terem corpo de serra e não parecerem folhas soltas
+// números de camisola dos outros ciclistas (só algarismos que se leem bem ao espelho; o 8 fica para quem pedala)
+const NUMEROS = [1, 10, 11, 18, 80, 81, 88, 101, 108, 110, 111, 118, 181, 188];
+// árvores antigas que têm par nos gráficos novos (alamedas e árvores soltas)
+const NOVAS = { cipreste: 'r_cipreste', palmeira: 'r_palmeira', manso: 'r_manso', oliveira: 'r_oliveira', flor: 'r_flor', folhosa: 'r_folhosa', pinheiro: 'r_pinheiro' };
 const LATS_REAL = [-900].concat(LATS_BASE, [900]);
 const CAMARAS = ['seguir', 'longe', 'perto', 'guiador', 'lado', 'drone', 'frente'];
 const NOMES_CAMARAS = { seguir: 'Atrás', longe: 'Atrás, de longe', perto: 'Rente à estrada', guiador: 'Guiador', lado: 'De lado', drone: 'Aérea', frente: 'De frente' };
@@ -138,6 +142,9 @@ function criarMundo(canvas, opcoes) {
   const rasto = FX.criarRasto();
 
   let ciclista = criarCiclista({ sombras: !leve, rico: !leve, simples: leve });
+  // o ciclista recebe as sombras das árvores e das casas, para assentar na cena
+  const assentar = (c) => { if (!leve) c.grupo.traverse((o) => { if (o.isMesh && o.material && o.material.isMeshStandardMaterial) o.receiveShadow = true; }); };
+  assentar(ciclista);
   ciclista.grupo.add(rasto.grupo);
   cena.add(ciclista.grupo);
   // troca o ciclista (homem, mulher ou criança, com as cores escolhidas no perfil)
@@ -145,6 +152,7 @@ function criarMundo(canvas, opcoes) {
     o = o || {};
     cena.remove(ciclista.grupo);
     ciclista = criarCiclista({ sombras: !leve, rico: !leve, simples: leve, tipo: o.tipo, cores: { camisola: o.camisola, pele: o.pele, cabelo: o.cabelo, quadro: o.quadro } });
+    assentar(ciclista);
     ciclista.grupo.add(rasto.grupo);
     cena.add(ciclista.grupo);
     ciclista.grupo.visible = modoMundo === 'bici';
@@ -175,7 +183,7 @@ function criarMundo(canvas, opcoes) {
   const bots = [];
   const nCic = leve ? 3 : 6, nPeoes = leve ? 6 : 14;
   for (let i = 0; i < nCic; i++) {
-    const m = criarCiclista({ sombras: false, simples: leve, cores: { camisola: escolher(CORES_CAMISOLAS), camisola2: escolher(CORES_CAMISOLAS), quadro: escolher(CORES_CAMISOLAS), pele: escolher(CORES_PELE), capacete: escolher(CORES_CAMISOLAS), acento: escolher(CORES_CAMISOLAS) } });
+    const m = criarCiclista({ sombras: false, simples: leve, numero: NUMEROS[(i * 5 + 3) % NUMEROS.length], cores: { camisola: escolher(CORES_CAMISOLAS), camisola2: escolher(CORES_CAMISOLAS), quadro: escolher(CORES_CAMISOLAS), pele: escolher(CORES_PELE), capacete: escolher(CORES_CAMISOLAS), acento: escolher(CORES_CAMISOLAS) } });
     cena.add(m.grupo);
     bots.push({ tipo: 'bici', m, sentido: i % 3 === 2 ? -1 : 1, potencia: 120 + rBot() * 160, s: 0, v: 6, pedal: rBot() * 6, roda: 0, lat: 0, ativo: false });
   }
@@ -272,7 +280,8 @@ function criarMundo(canvas, opcoes) {
   // do percurso (ou do centro da curva). Sem isto as faixas dobravam-se umas sobre as outras e a serra ficava às escamas.
   let _estrAm = null;
   function amostrasEstrada() {
-    if (!_estrAm) { _estrAm = []; for (let s = 0; s < perfil.volta; s += 20) { const p = pt(s); _estrAm.push({ x: p.x, z: p.z, s }); } }
+    // o treino livre não tem volta: não há outras partes do percurso com que comparar
+    if (!_estrAm) { _estrAm = []; for (let s = 0; isFinite(perfil.volta) && !perfil.info.livre && perfil.volta < 200000 && s < perfil.volta; s += 20) { const p = pt(s); _estrAm.push({ x: p.x, z: p.z, s }); } }
     return _estrAm;
   }
   function limiteLateral(s) {
@@ -289,7 +298,7 @@ function criarMundo(canvas, opcoes) {
   function sitioDoTroco(x, z, s0, s1) {
     let melhor = 1e18, sm = 0;
     for (const q of amostrasEstrada()) { const d = (q.x - x) * (q.x - x) + (q.z - z) * (q.z - z); if (d < melhor) { melhor = d; sm = q.s; } }
-    if (melhor < 400) return true;
+    if (melhor < 400 || melhor > 1e17) return true;
     const a = ((s0 % perfil.volta) + perfil.volta) % perfil.volta, comp = s1 - s0;
     const rel = (((sm - a) % perfil.volta) + perfil.volta) % perfil.volta;
     return rel < comp + 120 || rel > perfil.volta - 120;
@@ -327,7 +336,9 @@ function criarMundo(canvas, opcoes) {
 
   const corTmp = new THREE.Color(), corAux = new THREE.Color();
   const cores = { erva: [], campos: [], rocha: new THREE.Color(), berma: new THREE.Color(), neve: new THREE.Color(0xf6f9ff), areia: new THREE.Color(0xf0dca8) };
+  let espT = 0;
   function corTerreno(h, inclin, wx, wz, a, altReal) {
+    espT = 0;
     const n = (fbm(wx * 0.018 + 3, wz * 0.018 + 9) + 1) / 2;
     const e = cores.erva;
     corTmp.copy(e[0]).lerp(e[1], n);
@@ -342,17 +353,18 @@ function criarMundo(canvas, opcoes) {
         const cc = cores.campos[Math.floor(id * 97) % cores.campos.length];
         const risca = 0.9 + 0.1 * Math.sin((wx * 0.8 + wz * 0.6) * 1.4);
         corAux.copy(cc).multiplyScalar(risca);
-        corTmp.lerp(corAux, 0.85 * suave(0, 5, borda) * suave(26, 44, a) * (1 - suave(0.4, 0.6, inclin)));
+        const pc = 0.85 * suave(0, 5, borda) * suave(26, 44, a) * (1 - suave(0.4, 0.6, inclin));
+        corTmp.lerp(corAux, pc); espT = pc * 0.8;
       }
     }
     if (a < 9) corTmp.lerp(cores.berma, 0.55 * (1 - suave(6, 9, a)));
     if (inclin > 0.5) corTmp.lerp(cores.rocha, Math.min(1, (inclin - 0.5) * 2.2));
-    if (tema.neve && altReal > tema.neve) corTmp.lerp(cores.neve, Math.min(1, (altReal - tema.neve) / 110));
+    if (tema.neve && altReal > tema.neve) { const pn = Math.min(1, (altReal - tema.neve) / 110); corTmp.lerp(cores.neve, pn); espT = Math.max(espT * (1 - pn), pn); }
     if (tema.socalcos && a > 14) {
       const b = ((h / 3.6) % 1 + 1) % 1;
-      if (b > 0.72) corTmp.lerp(cores.rocha, 0.8);
+      if (b > 0.72) { corTmp.lerp(cores.rocha, 0.8); espT = 0.7; }
     }
-    if (temMar && h < aguaY + 3 && h > aguaY - 8 && !(tema.precipicio > 0.6)) corTmp.lerp(cores.areia, 1 - suave(aguaY + 0.8, aguaY + 3, h));
+    if (temMar && h < aguaY + 3 && h > aguaY - 8 && !(tema.precipicio > 0.6)) { const pa = 1 - suave(aguaY + 0.8, aguaY + 3, h); corTmp.lerp(cores.areia, pa); espT = Math.max(espT, pa); }
     return corTmp;
   }
 
@@ -377,7 +389,7 @@ function criarMundo(canvas, opcoes) {
     const ladoFora = perfil.info.marDireita ? 1 : -1;
     const LATS = cidadeDoTema() ? LATS_REAL.filter((l) => l * ladoFora > 0 || Math.abs(l) <= 205) : usarReal() ? LATS_REAL : LATS_BASE;
     const nc = LATS.length;
-    const pos = new Float32Array(linhas * nc * 3), cor = new Float32Array(linhas * nc * 3), uv = new Float32Array(linhas * nc * 2);
+    const pos = new Float32Array(linhas * nc * 3), cor = new Float32Array(linhas * nc * 3), uv = new Float32Array(linhas * nc * 2), esp = new Float32Array(linhas * nc);
     const posE = [], uvE = [], posP = [], uvP = [], posL = [], corL = [], posT = [], corT = [];
     const rl = usarReal(), cdd = cidadeDoTema();
     const centros = [];
@@ -424,7 +436,7 @@ function criarMundo(canvas, opcoes) {
         const dl = Math.hypot(pos[o2] - pos[o1], pos[o2 + 2] - pos[o1 + 2]) || 1;
         const inc = Math.abs(pos[o2 + 1] - pos[o1 + 1]) / dl;
         const c = corTerreno(pos[o + 1], inc, pos[o], pos[o + 2], Math.abs(LATS[j]), altReal + (pos[o + 1] - centros[i].yE));
-        cor[o] = c.r; cor[o + 1] = c.g; cor[o + 2] = c.b;
+        cor[o] = c.r; cor[o + 1] = c.g; cor[o + 2] = c.b; esp[i * nc + j] = espT;
       }
     }
     const idx = [];
@@ -437,6 +449,7 @@ function criarMundo(canvas, opcoes) {
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     geo.setAttribute('color', new THREE.BufferAttribute(cor, 3));
     geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    if (rl) geo.setAttribute('esp', new THREE.BufferAttribute(esp, 1));
     geo.setIndex(idx);
     geo.computeVertexNormals();
     const terreno = new THREE.Mesh(geo, rl ? real.matTerreno : matTerreno);
@@ -511,6 +524,8 @@ function criarMundo(canvas, opcoes) {
       if (tr) {
         // árvores novas: perto com folhagem inteira, ao longe como cartão fotografado
         const nome = escolherPeso(tr.arvores, rnd()) + (rnd() < 0.5 ? 0 : 1);
+        // os cedros têm ramos até ao chão: perto da estrada entravam pela câmara dentro
+        if (nome.startsWith('r_cedro') && Math.abs(lat) < 13) continue;
         const esc = 0.75 + rnd() * 0.6, br = 0.72 + rnd() * 0.38;
         _cor.setRGB(br * (0.92 + rnd() * 0.16), br, br * (0.82 + rnd() * 0.2));
         por(nome, null, q.wx, q.h - 0.1, q.wz, rnd() * 6.28, esc, _cor.getHex(), esc * (0.9 + rnd() * 0.25), Math.abs(lat) < 75 ? 'lod' : 'longe');
@@ -521,6 +536,20 @@ function criarMundo(canvas, opcoes) {
       _cor.setHSL(0, 0, 0.82 + rnd() * 0.3);
       if (nome === 'flor' && tema.coresFlor) _cor.set(tema.coresFlor[Math.floor(rnd() * tema.coresFlor.length)]).multiplyScalar(1.15);
       por(nome, null, q.wx, q.h - 0.25, q.wz, rnd() * 6.28, esc, _cor.getHex(), esc * (0.85 + rnd() * 0.4));
+    }
+    // gráficos novos: árvores grandes coladas à estrada, com as copas por cima de quem passa
+    if (tr && tr.aleia) {
+      const al = tr.aleia;
+      for (let s = Math.ceil(s0 / al.passo) * al.passo; s < s1; s += al.passo) for (const lado of [-1, 1]) {
+        if (zona(s, 380, 21 + lado * 3) < al.limiar || h2(s * 0.7, lado * 5) < 0.22) continue;
+        const nome = escolherPeso(al.modelos, h2(s, lado * 11));
+        const lat = lado * (al.lat[0] + (nome === 'r_sequoia' ? 1.8 : nome === 'r_cedro' ? 3.2 : 0) + h2(s, lado * 13) * (al.lat[1] - al.lat[0]));
+        const sj = Math.max(s0, Math.min(s1 - 0.5, s + (h2(s, lado * 17) - 0.5) * al.passo * 0.7));
+        const q = chao(sj, lat);
+        if (debaixoDeAgua(q) || naAldeia(sj, q.alt) || (tema.limiteArvores && q.alt > tema.limiteArvores - 150)) continue;
+        const esc = al.esc[0] + h2(s, lado * 19) * (al.esc[1] - al.esc[0]), br = 0.78 + h2(s, lado * 23) * 0.3;
+        por(nome + (h2(s, lado * 29) < 0.5 ? 0 : 1), null, q.wx, q.h - 0.15, q.wz, h2(s, 31) * 6.28, esc, _cor.setRGB(Math.min(1, br), Math.min(1, br), br * 0.88).getHex(), esc * (0.95 + h2(s, 37) * 0.2), 'lod');
+      }
     }
     // filas ao longo da estrada: alameda de árvores ou sebe de hortênsias
     if (tema.alameda) {
@@ -534,6 +563,9 @@ function criarMundo(canvas, opcoes) {
           if (al.sebe) _cor.set(tema.coresFlor[Math.floor(h2(Math.floor(s / 40), lado * 3) * tema.coresFlor.length)]).multiplyScalar(1.1);
           else _cor.setHSL(0, 0, 0.9 + h2(s, 2) * 0.2);
           const esc = al.sebe ? 0.95 + h2(s, 5) * 0.5 : 0.95 + h2(s, 5) * 0.25;
+          if (rl && al.sebe) { por('r_hortensia', null, q.wx, q.h - 0.05, q.wz, h2(s, 9) * 6.28, esc * 1.15, _cor.multiplyScalar(0.8).getHex(), esc * 1.15, true); continue; }
+          const nova = rl && NOVAS[al.modelo];
+          if (nova) { const br = 0.8 + h2(s, 2) * 0.25; por(nova + (h2(s, 4) < 0.5 ? 0 : 1), null, q.wx, q.h - 0.1, q.wz, h2(s, 9) * 6.28, esc * 0.9, _cor.setRGB(br, br, br * 0.9).getHex(), esc * 0.95, 'lod'); continue; }
           por(al.modelo, null, q.wx, q.h - 0.12, q.wz, h2(s, 9) * 6.28, esc, _cor.getHex(), esc, al.sebe);
         }
       }
@@ -564,7 +596,8 @@ function criarMundo(canvas, opcoes) {
         let esc = 0.7 + rnd() * 0.7;
         if (tr) {
           const br = 0.7 + rnd() * 0.4;
-          if (nome === 'r_erva' || nome === 'r_ervabaixa') _cor.setRGB(br * 0.78, br, br * 0.5);
+          const et = tr.ervaTom || [1, 1, 1];
+          if (nome === 'r_erva' || nome === 'r_ervabaixa') _cor.setRGB(Math.min(1, br * 0.78 * et[0]), Math.min(1, br * et[1]), br * 0.5 * et[2]);
           else if (nome === 'r_arbusto') { _cor.setRGB(br * 0.5, br * 0.72, br * 0.4); esc *= 1.3; }
           else if (nome === 'r_rocha') { _cor.setRGB(br, br, br); esc *= 0.5 + rnd() * 1.4; }
           else _cor.setRGB(br * 0.9, br, br * 0.8);
@@ -581,7 +614,18 @@ function criarMundo(canvas, opcoes) {
     // vinhas em socalcos
     if (tema.vinhas) {
       const n = Math.round(tema.vinhas.n * comp * fq);
-      for (let i = 0; i < n; i++) {
+      // gráficos novos: bardos alinhados, em parcelas cheias (cada parcela com a sua cor de outono)
+      for (let i = 0; rl && i < n * 12; i++) {
+        const s = Math.round((s0 + rnd() * (s1 - s0)) / 6.2) * 6.2;
+        const lat = Math.round((rnd() < 0.5 ? -1 : 1) * (13 + Math.pow(rnd(), 1.5) * 200) / 2.3) * 2.3;
+        if (s < s0 || s >= s1) continue;
+        const q = chao(s, lat);
+        const parcela = h2(Math.floor(q.wx / 64), Math.floor(q.wz / 64));
+        if (parcela < 0.42 || debaixoDeAgua(q) || naAldeia(s, q.alt)) continue;
+        _cor.set(tema.vinhas.cores[Math.floor(parcela * 37) % tema.vinhas.cores.length]).multiplyScalar(0.8 + rnd() * 0.2);
+        por('r_vinha', null, q.wx, q.h - 0.05, q.wz, rumoObj(q.c), 1, _cor.getHex(), 0.85 + rnd() * 0.25);
+      }
+      for (let i = 0; !rl && i < n; i++) {
         const s = s0 + rnd() * (s1 - s0);
         const lat = (rnd() < 0.5 ? -1 : 1) * (15 + Math.pow(rnd(), 1.3) * 230);
         const q = chao(s, lat);
@@ -605,6 +649,7 @@ function criarMundo(canvas, opcoes) {
             if (debaixoDeAgua(q) || Math.abs(q.h - c.yE) > 5) continue;
             const ry = Math.atan2(-lado * c.dx, -lado * c.dz);
             const vv = Object.assign({}, v); delete vv.m;
+            if (rl && real.modelos.r_casa0) { por('r_casa' + (grande || h2(s, lado * 3) < 0.4 ? 1 : 0), null, q.wx, q.h - 0.3, q.wz, ry, grande ? 1.15 : 1.05 + h2(s, 3) * 0.2, grande ? 0xd8d2c4 : v.barra || 0x2a62b8); continue; }
             por(v.m || 'casa', vv, q.wx, q.h - 0.3, q.wz, ry, grande ? 1 : 1.05 + h2(s, 3) * 0.2, 0xffffff);
           }
         }
@@ -627,6 +672,7 @@ function criarMundo(canvas, opcoes) {
         if (onde === 'mar') { if (q.h > aguaY - 1) continue; q.h = aguaY - (nome === 'barco' ? 0.1 : 1.5); } else if (debaixoDeAgua(q)) continue;
         if (ehPlanta(nome) && tema.limiteArvores && q.alt > tema.limiteArvores) continue;
         const esc = esc0 * (0.75 + rnd() * 0.5);
+        if (rl && NOVAS[nome]) { por(NOVAS[nome] + (rnd() < 0.5 ? 0 : 1), null, q.wx, q.h - 0.1, q.wz, rnd() * 6.28, esc, new THREE.Color().setHSL(0, 0, 0.75 + rnd() * 0.25).getHex(), esc, 'lod'); continue; }
         por(rl && nome === 'rocha' ? 'r_rocha' : nome, variante || null, q.wx, q.h - (nome === 'rocha' || nome === 'leixao' ? 0.4 * esc : 0.05), q.wz, rnd() * 6.28, esc, new THREE.Color().setHSL(0, 0, 0.85 + rnd() * 0.25).getHex());
       }
     }
@@ -778,7 +824,7 @@ function criarMundo(canvas, opcoes) {
   function corFinal() {
     if (!passeCor) return;
     const rl = usarReal();
-    passeCor.uniforms.saturacao.value = rl ? 1.04 : 1.2; passeCor.uniforms.contraste.value = rl ? 1.04 : 1.06;
+    passeCor.uniforms.saturacao.value = rl ? tema.real.sat || 1.04 : 1.2; passeCor.uniforms.contraste.value = rl ? tema.real.contraste || 1.04 : 1.06;
   }
   function limparTrocos() { trocos.forEach((g) => g && libertar(g)); trocos.clear(); }
 
@@ -889,7 +935,9 @@ function criarMundo(canvas, opcoes) {
     if (rl) {
       // céu fotográfico: o sol da cena fica onde está o sol da fotografia, com a cor e a neblina do tema novo
       const tr = tema.real;
-      dirSol.set(Math.cos(real.solCeu.el) * Math.cos(so.az), Math.sin(real.solCeu.el), Math.cos(real.solCeu.el) * Math.sin(so.az)).normalize();
+      // a altura do sol pode ser mais baixa do que na fotografia (sombras compridas de fim de tarde)
+      const el = tr.solEl || real.solCeu.el;
+      dirSol.set(Math.cos(el) * Math.cos(so.az), Math.sin(el), Math.cos(el) * Math.sin(so.az)).normalize();
       real.ceu.mat.uniforms.rodar.value = real.solCeu.u - so.az / (Math.PI * 2);
       real.ceu.mat.uniforms.nevoa.value.set(tr.nev[0]);
       real.ceu.mat.uniforms.brilho.value = tr.ceu || 1;
@@ -898,7 +946,11 @@ function criarMundo(canvas, opcoes) {
       cena.fog.color.set(tr.nev[0]);
       renderer.toneMappingExposure = tr.exp || 1;
       real.ref.value.copy(cores.erva[0]);
+      const tc = tr.chao || [1, 1, 1], tro = tr.rocha || [1.05, 1, 0.9];
+      real.matTerreno.userData.tomChao.value.setRGB(tc[0], tc[1], tc[2]); real.matTerreno.userData.tomRocha.value.setRGB(tro[0], tro[1], tro[2]);
     }
+    const ex = rl && !tema.real.cidade ? 62 : 42;
+    Object.assign(sol.shadow.camera, { left: -ex, right: ex, top: ex, bottom: -ex }); sol.shadow.camera.updateProjectionMatrix();
     corFinal();
     if (pmrem) {
       const cs = new THREE.Scene();
@@ -953,7 +1005,8 @@ function criarMundo(canvas, opcoes) {
     const pu = particulas.mat.uniforms, tp = tema.part;
     pu.cor.value.set(tp.cor); pu.tamanho.value = tp.tam; pu.queda.value = tp.queda;
     particulas.pontos.geometry.setDrawRange(0, Math.round(particulas.pontos.geometry.attributes.position.count * Math.min(1, tp.n / 1.3)));
-    if (bloom) bloom.strength = tema.bloom || 0.5;
+    // gráficos novos: com o sol forte, o branco do capacete e dos marcos passava o limiar e ficava com um halo; aí só brilha o que dá luz
+    if (bloom) { bloom.strength = usarReal() ? 0.28 : tema.bloom || 0.5; bloom.threshold = usarReal() ? 2.6 : 1.15; }
     criarAneis(); criarNuvens(); criarBaloes();
     limparTrocos();
     bots.forEach((b) => { b.ativo = false; });
