@@ -76,6 +76,20 @@ function tubo(m, pontos, lados, uvEsc) {
   }
 }
 
+// raízes: quatro ou cinco contrafortes a sair da base do tronco e a afundar no chão
+function raizes(m, r, base, raioT, detalhe) {
+  const n = 4 + Math.floor(r() * 2), f = r() * 6.28;
+  for (let k = 0; k < n; k++) {
+    const a = f + (k / n) * Math.PI * 2 + (r() - 0.5) * 0.6, dx = Math.cos(a), dz = Math.sin(a), comp = raioT * (2.4 + r() * 1.4);
+    tubo(m, [
+      { p: new THREE.Vector3(base.x + dx * raioT * 0.3, base.y + 0.9, base.z + dz * raioT * 0.3), r: raioT * 0.42 },
+      { p: new THREE.Vector3(base.x + dx * raioT * 1.1, base.y + 0.45, base.z + dz * raioT * 1.1), r: raioT * 0.36 },
+      { p: new THREE.Vector3(base.x + dx * comp, base.y + 0.12, base.z + dz * comp), r: raioT * 0.14 },
+      { p: new THREE.Vector3(base.x + dx * comp * 1.3, base.y - 0.05, base.z + dz * comp * 1.3), r: raioT * 0.04 },
+    ], detalhe ? 6 : 4, 1);
+  }
+}
+
 // cartão de folhagem: um retângulo com a base em «base», a crescer segundo «cima», com a largura segundo «lado».
 // As normais apontam para fora da copa (centro → cartão), para a luz cair como numa copa redonda.
 function cartao(m, base, cima, lado, alt, larg, cel, centro, ancora) {
@@ -89,6 +103,66 @@ function cartao(m, base, cima, lado, alt, larg, cel, centro, ancora) {
     return m.vertice(x, y, z, nx / l, ny / l, nz / l, u, v);
   });
   m.i.push(ids[0], ids[1], ids[2], ids[1], ids[3], ids[2]);
+}
+
+// volume da copa: bolhas irregulares (esferas com o raio a ondular) que enchem o interior da folhagem.
+// Os cartões ficam só por fora, a dar o recorte das folhas; por dentro a copa tem corpo e sombra própria
+// em vez de se verem planos cruzados. As cores dos vértices escurecem o fundo e o interior (oclusão).
+function bolha(m, cor, c, rx, ry, rz, r, centroCopa, raioCopa) {
+  const an = 7, se = 11, f1 = r() * 6.28, f2 = r() * 6.28, f3 = r() * 6.28, amp = 0.22 + r() * 0.12;
+  const ids = [];
+  const pt = (ux, uy, uz) => {
+    const ond = 1 + amp * (Math.sin(ux * 3.1 + f1) * Math.sin(uz * 2.7 + f2) + 0.6 * Math.sin(uy * 4.3 + f3 + ux * 2.0));
+    const x = c.x + ux * rx * ond, y = c.y + uy * ry * ond, z = c.z + uz * rz * ond;
+    const i = m.vertice(x, y, z, ux, uy, uz, Math.atan2(uz, ux) * 0.8, y * 0.25);
+    // oclusão: mais escuro em baixo e perto do centro da copa
+    const dc = Math.hypot(x - centroCopa.x, (y - centroCopa.y) * 1.3, z - centroCopa.z) / raioCopa;
+    const ao = Math.max(0.35, Math.min(1.08, 0.5 + 0.35 * (uy * 0.5 + 0.5) + 0.35 * Math.min(1, dc))) * (0.9 + r() * 0.2);
+    cor.push(ao, ao, ao);
+    return i;
+  };
+  const topo = pt(0, 1, 0);
+  for (let a = 1; a < an; a++) {
+    const th = (a / an) * Math.PI, sy = Math.cos(th), sr = Math.sin(th), anel = [];
+    for (let k = 0; k < se; k++) { const ph = (k / se) * Math.PI * 2; anel.push(pt(Math.cos(ph) * sr, sy, Math.sin(ph) * sr)); }
+    ids.push(anel);
+  }
+  const fundo = pt(0, -1, 0);
+  for (let k = 0; k < se; k++) {
+    const k2 = (k + 1) % se;
+    m.i.push(topo, ids[0][k2], ids[0][k]);
+    m.i.push(fundo, ids[an - 2][k], ids[an - 2][k2]);
+    for (let a = 0; a < an - 2; a++) { const p0 = ids[a][k], p1 = ids[a][k2], q0 = ids[a + 1][k], q1 = ids[a + 1][k2]; m.i.push(p0, p1, q0, p1, q1, q0); }
+  }
+}
+function geoVolume(m, cor) {
+  const g = m.geo();
+  g.computeVertexNormals();
+  g.setAttribute('color', new THREE.Float32BufferAttribute(cor, 3));
+  return g;
+}
+// enche um elipsoide (centro, raios) de bolhas: uma grande ao meio e outras à volta, achatadas por baixo
+function copaDeBolhas(r, centro, rx, ry, n) {
+  const m = new Malha(), cor = [], d = new THREE.Vector3(), c = new THREE.Vector3(), raio = Math.max(rx, ry);
+  bolha(m, cor, centro, rx * 0.55, ry * 0.62, rx * 0.55, r, centro, raio);
+  for (let k = 0; k < n; k++) {
+    dirAleatoria(r, d, -0.4, 1);
+    c.set(centro.x + d.x * rx * 0.52, centro.y + d.y * ry * 0.5, centro.z + d.z * rx * 0.52);
+    const t = 0.3 + r() * 0.14, tv = Math.min(1.4, (rx / ry) * 0.85);
+    bolha(m, cor, c, rx * t, ry * t * Math.max(1.1, tv), rx * t, r, centro, raio);
+  }
+  return geoVolume(m, cor);
+}
+// coluna de bolhas a afunilar (cedros, ciprestes, sequoias): segue a forma do cone dos ramos
+function coneDeBolhas(r, H, y0, y1, raio0, n) {
+  const m = new Malha(), cor = [], c = new THREE.Vector3(), centro = new THREE.Vector3(0, (y0 + y1) / 2, 0);
+  for (let k = 0; k < n; k++) {
+    const f = k / (n - 1), y = y0 + (y1 - y0) * f, rr = raio0 * (1 - f * 0.85);
+    const a = r() * 6.28, des = rr * 0.25;
+    c.set(Math.cos(a) * des, y, Math.sin(a) * des);
+    bolha(m, cor, c, rr * 0.75, (y1 - y0) / n * 1.3, rr * 0.75, r, centro, raio0 * 1.4);
+  }
+  return geoVolume(m, cor);
 }
 
 const CEL = { folhaA: [0.005, 0.505, 0.495, 0.995], folhaB: [0.505, 0.505, 0.995, 0.995], abeto: [0.005, 0.005, 0.495, 0.495], pinho: [0.505, 0.005, 0.995, 0.495] };
@@ -111,10 +185,12 @@ function arvoreFolhosa(semente, detalhe, o) {
     tronco.push({ p: new THREE.Vector3(x, y - 0.4, z), r: raioT * (1 - 0.5 * k / 5) * (k === 0 ? 1.35 : 1) });
     x += (r() - 0.5) * torto; z += (r() - 0.5) * torto;
   }
-  tubo(tr, tronco, detalhe ? 8 : 6, 2);
+  tubo(tr, tronco, detalhe ? 12 : 7, 2);
+  raizes(tr, r, tronco[0].p, raioT, detalhe);
   const topo = tronco[tronco.length - 1].p;
   const centro = new THREE.Vector3(topo.x, H * (o.cy || 0.72), topo.z);
   const rx = H * (o.rx || 0.36), ry = H * (o.ry || 0.3);
+  const volume = copaDeBolhas(r, centro, rx, ry, detalhe ? 14 : 8);
   // pernadas a abrir do tronco para dentro da copa
   const nPern = detalhe ? 6 : 4;
   const pontas = [];
@@ -124,23 +200,23 @@ function arvoreFolhosa(semente, detalhe, o) {
     const comp = H * (0.28 + r() * 0.16);
     const meio = de.clone().addScaledVector(d, comp * 0.5).add(new THREE.Vector3(0, comp * 0.1, 0));
     const fim = de.clone().addScaledVector(d, comp).add(new THREE.Vector3(0, comp * 0.25, 0));
-    tubo(tr, [{ p: de.clone(), r: raioT * 0.42 }, { p: meio, r: raioT * 0.26 }, { p: fim, r: raioT * 0.08 }], 5, 1);
+    tubo(tr, [{ p: de.clone(), r: raioT * 0.42 }, { p: meio, r: raioT * 0.26 }, { p: fim, r: raioT * 0.08 }], detalhe ? 7 : 5, 1);
     pontas.push(meio, fim);
   }
-  // cartões de folhagem: uma casca à volta do centro, mais uns no interior para não se ver através
-  const n = detalhe ? 120 : 60;
+  // cartões de folhagem: só na casca de fora (o interior é o volume de bolhas)
+  const n = detalhe ? 110 : 55;
   const d = new THREE.Vector3(), lado = new THREE.Vector3(), base = new THREE.Vector3(), cima = new THREE.Vector3();
   for (let k = 0; k < n; k++) {
     dirAleatoria(r, d, -0.35, 1);
-    const fr = k < n * 0.25 ? 0.25 + r() * 0.3 : 0.55 + r() * 0.35;
+    const fr = 0.7 + r() * 0.3;
     base.set(centro.x + d.x * rx * fr, centro.y + d.y * ry * fr, centro.z + d.z * rx * fr);
     if (k < pontas.length * 2) base.copy(pontas[k % pontas.length]);
     cima.copy(d); cima.y += 0.25 - r() * 0.5; cima.normalize();
     dirAleatoria(r, lado, -0.5, 0.5); lado.cross(cima).normalize();
-    const tam = H * (0.2 + r() * 0.1);
+    const tam = H * (0.15 + r() * 0.08);
     cartao(co, base, cima, lado, tam, tam * 1.05, r() < 0.5 ? CEL.folhaA : CEL.folhaB, centro);
   }
-  return { tronco: tr.geo(), copa: co.geo(), casca: 'casca', altura: H, largura: rx * 3.3 };
+  return { tronco: tr.geo(), copa: co.geo(), volume, casca: 'casca', altura: H, largura: rx * 3.3 };
 }
 
 function arvoreCedro(semente, detalhe, o) {
@@ -150,8 +226,10 @@ function arvoreCedro(semente, detalhe, o) {
   const tronco = [];
   for (let k = 0; k <= 4; k++) tronco.push({ p: new THREE.Vector3((r() - 0.5) * 0.15 * k, (k / 4) * H * 0.96 - 0.4, (r() - 0.5) * 0.15 * k), r: raioT * (1 - 0.92 * k / 4) * (k === 0 ? (o.raio ? 1.55 : 1.3) : 1) });
   if (o.raio) tronco.splice(1, 0, { p: new THREE.Vector3(0, H * 0.05, 0), r: raioT * 1.08 });
-  tubo(tr, tronco, detalhe ? (o.raio ? 12 : 7) : 5, o.raio ? 5 : 2);
+  tubo(tr, tronco, detalhe ? (o.raio ? 14 : 10) : 6, o.raio ? 5 : 2);
+  if (o.raio) raizes(tr, r, tronco[0].p, raioT, detalhe);
   const centro = new THREE.Vector3(0, H * 0.5, 0);
+  const volume = coneDeBolhas(r, H, H * ((o.base || 0.16) + 0.04), H * 0.88, H * (o.largura || 0.62) * 0.36, detalhe ? 9 : 6);
   const niveis = detalhe ? 13 : 8, porNivel = detalhe ? 6 : 5;
   const d = new THREE.Vector3(), lado = new THREE.Vector3(), base = new THREE.Vector3(), cima = new THREE.Vector3();
   for (let k = 0; k < niveis; k++) {
@@ -173,7 +251,7 @@ function arvoreCedro(semente, detalhe, o) {
   base.set(0, H * 0.9, 0); cima.set(0, 1, 0);
   cartao(co, base, cima, lado.set(1, 0, 0), H * 0.14, H * 0.11, CEL.abeto, centro);
   cartao(co, base, cima, lado.set(0, 0, 1), H * 0.14, H * 0.11, CEL.abeto, centro);
-  return { tronco: tr.geo(), copa: co.geo(), casca: o.casca || 'cascaPinho', altura: H * 1.05, largura: H * (o.largura || 0.62) };
+  return { tronco: tr.geo(), copa: co.geo(), volume, casca: o.casca || 'cascaPinho', altura: H * 1.05, largura: H * (o.largura || 0.62) };
 }
 
 function arvorePinheiro(semente, detalhe, o) {
@@ -186,7 +264,8 @@ function arvorePinheiro(semente, detalhe, o) {
     tronco.push({ p: new THREE.Vector3(x, (k / 5) * H * 0.82 - 0.4, z), r: raioT * (1 - 0.6 * k / 5) * (k === 0 ? 1.3 : 1) });
     x += (r() - 0.5) * 0.7; z += (r() - 0.5) * 0.7;
   }
-  tubo(tr, tronco, detalhe ? 8 : 6, 2);
+  tubo(tr, tronco, detalhe ? 12 : 7, 2);
+  raizes(tr, r, tronco[0].p, raioT, detalhe);
   const topo = tronco[tronco.length - 1].p;
   const centro = new THREE.Vector3(topo.x, H * 0.84, topo.z);
   const d = new THREE.Vector3(), lado = new THREE.Vector3(), base = new THREE.Vector3(), cima = new THREE.Vector3();
@@ -196,19 +275,20 @@ function arvorePinheiro(semente, detalhe, o) {
     dirAleatoria(r, d, 0.15, 0.6);
     const comp = H * (0.18 + r() * 0.1);
     const fim = de.clone().addScaledVector(d, comp);
-    tubo(tr, [{ p: de.clone(), r: raioT * 0.3 }, { p: fim, r: raioT * 0.06 }], 5, 1);
+    tubo(tr, [{ p: de.clone(), r: raioT * 0.3 }, { p: fim, r: raioT * 0.06 }], detalhe ? 7 : 5, 1);
   }
   const n = detalhe ? 46 : 26, rx = H * (o.rx || 0.27), ry = H * (o.ry || 0.13);
+  const volume = copaDeBolhas(r, centro, rx * 0.85, ry * 1.1, detalhe ? 8 : 5);
   for (let k = 0; k < n; k++) {
     dirAleatoria(r, d, -0.2, 1);
-    const fr = 0.3 + r() * 0.7;
+    const fr = 0.65 + r() * 0.35;
     base.set(centro.x + d.x * rx * fr, centro.y + d.y * ry * fr, centro.z + d.z * rx * fr);
     dirAleatoria(r, cima, 0.2, 1);
     dirAleatoria(r, lado, -0.3, 0.3); lado.cross(cima).normalize();
     const tam = H * (0.16 + r() * 0.07);
     cartao(co, base, cima, lado, tam, tam, CEL.pinho, centro, 'centro');
   }
-  return { tronco: tr.geo(), copa: co.geo(), casca: 'cascaPinho', altura: H, largura: rx * 3.0 };
+  return { tronco: tr.geo(), copa: co.geo(), volume, casca: 'cascaPinho', altura: H, largura: rx * 3.0 };
 }
 
 // sobreiro e oliveira: baixos, tronco grosso e torto, copa larga
@@ -282,15 +362,17 @@ function tufo(cel, larg, alt, n, semente, inclinar) {
 function arbusto(semente) {
   const r = aleatorio(semente), m = new Malha();
   const centro = new THREE.Vector3(0, 0.45, 0), d = new THREE.Vector3(), lado = new THREE.Vector3(), base = new THREE.Vector3(), cima = new THREE.Vector3();
-  for (let k = 0; k < 20; k++) {
+  for (let k = 0; k < 16; k++) {
     dirAleatoria(r, d, 0, 1);
-    base.set(d.x * 0.6, 0.25 + d.y * 0.55, d.z * 0.6);
+    base.set(d.x * 0.68, 0.3 + d.y * 0.52, d.z * 0.68);
     dirAleatoria(r, cima, 0.3, 1);
     dirAleatoria(r, lado, -0.3, 0.3); lado.cross(cima).normalize();
-    cartao(m, base, cima, lado, 0.8, 0.8, CELR.arbusto, centro, 'centro');
+    cartao(m, base, cima, lado, 0.62, 0.62, CELR.arbusto, centro, 'centro');
   }
   return m.geo();
 }
+// o corpo do arbusto: bolhas por dentro dos cartões
+const arbustoVolume = (semente) => copaDeBolhas(aleatorio(semente + 101), new THREE.Vector3(0, 0.42, 0), 0.62, 0.44, 4);
 // bardo de vinha: seis metros de videiras em espaldeira, com esteios
 function bardoVinha(semente) {
   const r = aleatorio(semente), m = new Malha();
@@ -546,6 +628,7 @@ function fotografar(renderer, arvores, matTroncos, matCopas) {
   arvores.forEach((a, i) => {
     const g = new THREE.Group();
     g.add(new THREE.Mesh(a.tronco, matTroncos[a.casca]), new THREE.Mesh(a.copa, matCopas[a.folha || 'copa']));
+    if (a.volume) g.add(new THREE.Mesh(a.volume, matCopas.volume));
     cena.add(g);
     // a fotografia apanha a copa toda (as folhas saem para lá da medida nominal): sem isto as árvores ao longe ficavam cortadas a direito
     a.copa.computeBoundingBox();
@@ -588,6 +671,22 @@ function fotografar(renderer, arvores, matTroncos, matCopas) {
   return { textura, geos };
 }
 
+// cor média de uma textura (só os píxeis visíveis), para o volume das copas ter o mesmo tom das folhas
+function corMedia(t) {
+  try {
+    const img = t.image, c = document.createElement('canvas'); c.width = c.height = 16;
+    const x = c.getContext('2d'); x.drawImage(img, 0, 0, 16, 16);
+    const d = x.getImageData(0, 0, 16, 16).data; let r = 0, g = 0, b = 0, a = 0;
+    for (let i = 0; i < d.length; i += 4) { const w = d[i + 3] / 255; r += d[i] * w; g += d[i + 1] * w; b += d[i + 2] * w; a += w; }
+    return a > 0.5 ? new THREE.Color().setRGB(r / a / 255, g / a / 255, b / a / 255, THREE.SRGBColorSpace) : null;
+  } catch (e) { return null; }
+}
+function corRelativa(alvo, base) {
+  const a = corMedia(alvo), b = corMedia(base);
+  if (!a || !b) return new THREE.Color(0.75, 0.85, 0.7);
+  return new THREE.Color(Math.min(2.5, a.r / Math.max(0.02, b.r)), Math.min(2.5, a.g / Math.max(0.02, b.g)), Math.min(2.5, a.b / Math.max(0.02, b.b))).multiplyScalar(0.85);
+}
+
 // ---------- pacote completo ----------
 export async function carregar(renderer, opc) {
   const leve = !!(opc && opc.leve);
@@ -617,7 +716,9 @@ export async function carregar(renderer, opc) {
   matTroncos.sequoia = std({ map: tex.casca, normalMap: tex.cascaN, color: 0xa8623c, roughness: 0.95, metalness: 0, envMapIntensity: 0.2 });
   const matCopa = comVento(std({ map: tex.copas, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.82, metalness: 0, envMapIntensity: 0.35 }), tempo, 0.006, true);
   const matPalma = comVento(std({ map: tex.rasteiras, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.8, metalness: 0, envMapIntensity: 0.3 }), tempo, 0.004, true);
-  const matCopas = { copa: matCopa, palma: matPalma };
+  // volume das copas: a fotografia da erva dá o grão de folhas ao perto; a cor acerta com a média das folhas
+  const matVolume = comVento(std({ map: tex.erva, color: corRelativa(tex.copas, tex.erva), vertexColors: true, roughness: 0.9, metalness: 0, envMapIntensity: 0.3 }), tempo, 0.006, false);
+  const matCopas = { copa: matCopa, palma: matPalma, volume: matVolume };
   const matRasteira = comVento(std({ map: tex.rasteiras, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.85, metalness: 0, envMapIntensity: 0.3 }), tempo, 0.07, true);
   const matMuro = std({ map: tex.muro, normalMap: tex.muroN, roughness: 0.95, metalness: 0, envMapIntensity: 0.2 });
   const matRocha = std({ map: tex.rocha, roughness: 0.95, metalness: 0, envMapIntensity: 0.2 });
@@ -639,15 +740,19 @@ export async function carregar(renderer, opc) {
   matLonge.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);'); };
   matLonge.customProgramCacheKey = () => 'longeReal';
   arvores.forEach((a, i) => {
-    modelos[a.nome] = { partes: [{ geo: a.tronco, mat: matTroncos[a.casca], sombra: true, cor: false }, { geo: a.copa, mat: matCopas[a.folha || 'copa'], sombra: true, cor: true }], longe: { geo: longe.geos[i], mat: matLonge } };
+    const partes = [{ geo: a.tronco, mat: matTroncos[a.casca], sombra: true, cor: false }, { geo: a.copa, mat: matCopas[a.folha || 'copa'], sombra: true, cor: true }];
+    if (a.volume) partes.push({ geo: a.volume, mat: matVolume, sombra: true, cor: true, recebe: true });
+    modelos[a.nome] = { partes, longe: { geo: longe.geos[i], mat: matLonge } };
   });
   modelos.r_feto = { partes: [{ geo: feto(5), mat: matRasteira, cor: true }] };
   modelos.r_erva = { partes: [{ geo: tufo(CELR.ervaAlta, 1.0, 0.85, 3, 9, 0.25), mat: matRasteira, cor: true }] };
   modelos.r_ervabaixa = { partes: [{ geo: tufo(CELR.ervaBaixa, 1.1, 0.5, 3, 4, 0.2), mat: matRasteira, cor: true }] };
-  modelos.r_arbusto = { partes: [{ geo: arbusto(8), mat: matRasteira, cor: true, sombra: true }] };
+  const matVolumeArbusto = comVento(std({ map: tex.erva, color: corRelativa(tex.rasteiras, tex.erva), vertexColors: true, roughness: 0.9, metalness: 0, envMapIntensity: 0.3 }), tempo, 0.05, false);
+  modelos.r_arbusto = { partes: [{ geo: arbustoVolume(8), mat: matVolumeArbusto, cor: true, sombra: true, recebe: true }, { geo: arbusto(8), mat: matRasteira, cor: true, sombra: true }] };
   modelos.r_rocha = { partes: [{ geo: rochedo(3), mat: matRocha, cor: true, sombra: true, recebe: true }] };
   const matFolhaEscura = comVento(std({ map: tex.rasteiras, color: 0x5f8f55, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.85, metalness: 0, envMapIntensity: 0.3 }), tempo, 0.07, true);
-  modelos.r_hortensia = { partes: [{ geo: arbusto(21), mat: matFolhaEscura, cor: false, sombra: true }, { geo: floresHortensia(5), mat: std({ color: 0xffffff, roughness: 0.85, metalness: 0, envMapIntensity: 0.3 }), cor: true }] };
+  const matVolumeEscuro = matVolumeArbusto.clone(); matVolumeEscuro.color.multiply(new THREE.Color(0x5f8f55)); matVolumeEscuro.onBeforeCompile = matVolumeArbusto.onBeforeCompile;
+  modelos.r_hortensia = { partes: [{ geo: arbustoVolume(21), mat: matVolumeEscuro, cor: false, sombra: true, recebe: true }, { geo: arbusto(21), mat: matFolhaEscura, cor: false, sombra: true }, { geo: floresHortensia(5), mat: std({ color: 0xffffff, roughness: 0.85, metalness: 0, envMapIntensity: 0.3 }), cor: true }] };
   // casas de aldeia (duas plantas); a cor de cada exemplar pinta a barra, os cunhais e as molduras
   const matCal = std({ color: 0xf3eee2, roughness: 0.93, metalness: 0, envMapIntensity: 0.25 }), matBarra = std({ color: 0xd9d9d9, roughness: 0.85, metalness: 0, envMapIntensity: 0.25 });
   const matTelha = std({ map: tex.telha, normalMap: tex.telhaN, color: 0xe6cdbc, roughness: 0.9, metalness: 0, envMapIntensity: 0.25, side: THREE.DoubleSide });
