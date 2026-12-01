@@ -701,7 +701,7 @@ export function criarCiclista(opc) {
     camisola2: mat(cores.camisola2 || 0xfafafa, { roughness: 0.75 }),
     calcoes: mat(0x111318, { roughness: 0.7 }),
     pele: mat(cores.pele || 0xe8b896, { roughness: 0.65 }),
-    capacete: mat(cores.capacete || 0xf5f5f5, { roughness: 0.25, metalness: 0.1 }),
+    capacete: mat(cores.capacete || 0x1c1e23, { roughness: 0.34, metalness: 0.1 }),
     sapato: mat(0xfafafa, { roughness: 0.4 }),
     oculos: mat(0x18222e, { metalness: 0.9, roughness: 0.08 }),
     acento: new THREE.MeshBasicMaterial({ color: new THREE.Color(cores.acento || 0xffb347).multiplyScalar(rico ? 1.6 : 1) }),
@@ -711,8 +711,8 @@ export function criarCiclista(opc) {
   grupo.scale.setScalar(K.esc);
   const bici = new THREE.Group();
   grupo.add(bici);
-  const cil = new THREE.CylinderGeometry(1, 1, 1, rico ? 12 : 8);
-  const esf = new THREE.SphereGeometry(1, rico ? 16 : 10, rico ? 12 : 8);
+  const cil = new THREE.CylinderGeometry(1, 1, 1, rico ? 18 : 8);
+  const esf = new THREE.SphereGeometry(1, rico ? 24 : 10, rico ? 16 : 8);
   const Y = new THREE.Vector3(0, 1, 0);
   function colocarTubo(malha, a, b, r) {
     const d = new THREE.Vector3().subVectors(b, a);
@@ -809,8 +809,10 @@ export function criarCiclista(opc) {
   const corpo = new THREE.Group();
   grupo.add(corpo);
   const G = geosCorpo(rico ? 14 : 8);
-  M.meia = mat(0xf2f2f2, { roughness: 0.8 });
-  M.vento = mat(0x14161a, { roughness: 0.5 });
+  // aberturas do capacete: no capacete preto de origem levam a cor da camisola, para se ler a forma
+  const corVento = new THREE.Color(cores.camisola || 0xe63946).multiplyScalar(0.8).getHex();
+  M.meia = mat(0x17191d, { roughness: 0.8 });
+  M.vento = mat(cores.capacete ? 0x14161a : corVento, { roughness: 0.5 });
   function osso(geo, m, sx, sz) { const o = new THREE.Mesh(geo, m); o.castShadow = sombras; corpo.add(o); return { malha: o, sx: sx || 1, sz: sz || sx || 1 }; }
   function junta(r, m) { const o = new THREE.Mesh(G.esfera, m); o.scale.setScalar(r); o.castShadow = sombras; corpo.add(o); return o; }
   const corCam = cores.camisola || 0xe63946, corCam2 = cores.camisola2 || 0xfafafa, corAc = cores.acento || 0xffb347;

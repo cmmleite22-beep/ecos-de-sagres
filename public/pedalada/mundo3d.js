@@ -16,6 +16,8 @@ const TROCO = 400; // metros por troço de mundo
 const EX = 1.8; // ampliação vertical do relevo da estrada: 5 % vê-se como 9 %
 const LATS_BASE = [-560, -400, -290, -205, -145, -100, -68, -46, -31, -27.5, -24, -21, -14, -9.5, -5.9, 5.9, 9.5, 14, 21, 24, 27.5, 31, 46, 68, 100, 145, 205, 290, 400, 560];
 // gráficos novos: mais uma coluna de cada lado, a descer, para as encostas ao longe terem corpo de serra e não parecerem folhas soltas
+// números de camisola dos outros ciclistas (só algarismos que se leem bem ao espelho; o 8 fica para quem pedala)
+const NUMEROS = [1, 10, 11, 18, 80, 81, 88, 101, 108, 110, 111, 118, 181, 188];
 // árvores antigas que têm par nos gráficos novos (alamedas e árvores soltas)
 const NOVAS = { cipreste: 'r_cipreste', palmeira: 'r_palmeira', manso: 'r_manso', oliveira: 'r_oliveira', flor: 'r_flor', folhosa: 'r_folhosa', pinheiro: 'r_pinheiro' };
 const LATS_REAL = [-900].concat(LATS_BASE, [900]);
@@ -140,6 +142,9 @@ function criarMundo(canvas, opcoes) {
   const rasto = FX.criarRasto();
 
   let ciclista = criarCiclista({ sombras: !leve, rico: !leve, simples: leve });
+  // o ciclista recebe as sombras das árvores e das casas, para assentar na cena
+  const assentar = (c) => { if (!leve) c.grupo.traverse((o) => { if (o.isMesh && o.material && o.material.isMeshStandardMaterial) o.receiveShadow = true; }); };
+  assentar(ciclista);
   ciclista.grupo.add(rasto.grupo);
   cena.add(ciclista.grupo);
   // troca o ciclista (homem, mulher ou criança, com as cores escolhidas no perfil)
@@ -147,6 +152,7 @@ function criarMundo(canvas, opcoes) {
     o = o || {};
     cena.remove(ciclista.grupo);
     ciclista = criarCiclista({ sombras: !leve, rico: !leve, simples: leve, tipo: o.tipo, cores: { camisola: o.camisola, pele: o.pele, cabelo: o.cabelo, quadro: o.quadro } });
+    assentar(ciclista);
     ciclista.grupo.add(rasto.grupo);
     cena.add(ciclista.grupo);
     ciclista.grupo.visible = modoMundo === 'bici';
@@ -177,7 +183,7 @@ function criarMundo(canvas, opcoes) {
   const bots = [];
   const nCic = leve ? 3 : 6, nPeoes = leve ? 6 : 14;
   for (let i = 0; i < nCic; i++) {
-    const m = criarCiclista({ sombras: false, simples: leve, cores: { camisola: escolher(CORES_CAMISOLAS), camisola2: escolher(CORES_CAMISOLAS), quadro: escolher(CORES_CAMISOLAS), pele: escolher(CORES_PELE), capacete: escolher(CORES_CAMISOLAS), acento: escolher(CORES_CAMISOLAS) } });
+    const m = criarCiclista({ sombras: false, simples: leve, numero: NUMEROS[(i * 5 + 3) % NUMEROS.length], cores: { camisola: escolher(CORES_CAMISOLAS), camisola2: escolher(CORES_CAMISOLAS), quadro: escolher(CORES_CAMISOLAS), pele: escolher(CORES_PELE), capacete: escolher(CORES_CAMISOLAS), acento: escolher(CORES_CAMISOLAS) } });
     cena.add(m.grupo);
     bots.push({ tipo: 'bici', m, sentido: i % 3 === 2 ? -1 : 1, potencia: 120 + rBot() * 160, s: 0, v: 6, pedal: rBot() * 6, roda: 0, lat: 0, ativo: false });
   }
@@ -997,7 +1003,8 @@ function criarMundo(canvas, opcoes) {
     const pu = particulas.mat.uniforms, tp = tema.part;
     pu.cor.value.set(tp.cor); pu.tamanho.value = tp.tam; pu.queda.value = tp.queda;
     particulas.pontos.geometry.setDrawRange(0, Math.round(particulas.pontos.geometry.attributes.position.count * Math.min(1, tp.n / 1.3)));
-    if (bloom) bloom.strength = tema.bloom || 0.5;
+    // gráficos novos: com o sol forte, o branco do capacete e dos marcos passava o limiar e ficava com um halo; aí só brilha o que dá luz
+    if (bloom) { bloom.strength = usarReal() ? 0.28 : tema.bloom || 0.5; bloom.threshold = usarReal() ? 2.6 : 1.15; }
     criarAneis(); criarNuvens(); criarBaloes();
     limparTrocos();
     bots.forEach((b) => { b.ativo = false; });
