@@ -90,7 +90,6 @@ input[type=range] { width: 100%; accent-color: var(--ouro2); height: 28px; }
 .circuito .postal .sol { position: absolute; width: 46px; height: 46px; border-radius: 50%; right: 14%; top: 22%; background: radial-gradient(circle, #fff 0 30%, rgba(255, 240, 200, .5) 45%, transparent 70%); }
 .circuito .postal svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .circuito .postal .foto { position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: cover; object-position: 50% 55%; }
-.circuito .postal svg.mapa { inset: auto; right: 9px; top: 9px; width: 62px; height: 62px; z-index: 2; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .45)); }
 .circuito canvas { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 40px; display: block; opacity: .92; }
 .circuito .corpo { padding: 12px 15px 15px; }
 .circuito h4 { margin: 0 0 3px; font-size: 17px; }
