@@ -1,6 +1,7 @@
 // Modelos do mundo 3D da Pedalada: árvores, casas, monumentos, barcos, o ciclista e os peões.
 // Cada modelo é uma só geometria com cores por vértice (para se desenharem centenas de uma vez).
 import * as THREE from 'three';
+import { criarCorpo } from './mundo3d-corpo.js';
 
 // ---------- ruído determinístico ----------
 export function h2(x, y) {
@@ -759,11 +760,15 @@ export function criarCiclista(opc) {
   const mat = (cor, extra) => (opc.simples ? new THREE.MeshLambertMaterial({ color: cor })
     : new THREE.MeshStandardMaterial(Object.assign({ color: cor, roughness: 0.6, metalness: 0.05 }, extra || {})));
   const M = {
-    quadro: mat(cores.quadro || 0xff5a1f, { metalness: 0.85, roughness: 0.22 }),
+    quadro: mat(cores.quadro || 0xff5a1f, { metalness: 0.35, roughness: 0.28 }),
     carbono: mat(0x101114, { roughness: 0.32, metalness: 0.55 }),
     preto: mat(0x151515, { roughness: 0.8 }),
     metal: mat(0xd5dade, { metalness: 1, roughness: 0.18 }),
     pneu: mat(0x17181a, { roughness: 0.92 }),
+    disco: mat(0x9aa0a6, { metalness: 0.9, roughness: 0.3, side: THREE.DoubleSide }),
+    selim: mat(0x121316, { roughness: 0.55 }),
+    fita: mat(0x16171a, { roughness: 0.95 }),
+    garrafa: mat(0xdfe3e6, { roughness: 0.5 }),
     camisola: mat(cores.camisola || 0xe63946, { roughness: 0.75 }),
     camisola2: mat(cores.camisola2 || 0xfafafa, { roughness: 0.75 }),
     calcoes: mat(0x111318, { roughness: 0.7 }),
@@ -774,6 +779,7 @@ export function criarCiclista(opc) {
     acento: new THREE.MeshBasicMaterial({ color: new THREE.Color(cores.acento || 0xffb347).multiplyScalar(rico ? 1.6 : 1) }),
     luzTras: new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 0.25, 0.15) }),
   };
+  M.disco.side = THREE.DoubleSide;
   const grupo = new THREE.Group();
   grupo.scale.setScalar(K.esc);
   const bici = new THREE.Group();
@@ -808,143 +814,121 @@ export function criarCiclista(opc) {
   // a roda da frente fica bem à frente do tubo diagonal: o quadro nunca toca no pneu
   const eixoTras = v(-0.5, R), eixoFrente = v(0.6, R), pedaleiro = v(0, 0.27);
   const selimP = v(-0.17, 0.78), direcaoCima = v(0.405, 0.86), direcaoBaixo = v(0.44, 0.74);
-  // rodas de perfil alto, com aro de carbono e um filete de cor
+  // rodas: pneu fino, aro de carbono de perfil médio, 24 raios, cubo e disco de travão
   const rodas = [];
-  [eixoTras, eixoFrente].forEach((e) => {
+  const nR = rico ? 56 : opc.simples ? 20 : 32;
+  [eixoTras, eixoFrente].forEach((e, qual) => {
     const roda = new THREE.Group();
     roda.position.copy(e);
-    const pneu = new THREE.Mesh(new THREE.TorusGeometry(R - 0.014, 0.017, 8, rico ? 48 : 24), M.pneu);
+    const pneu = new THREE.Mesh(new THREE.TorusGeometry(R - 0.0125, 0.0125, 8, nR), M.pneu);
     pneu.castShadow = sombras;
-    const aro = new THREE.Mesh(new THREE.RingGeometry(R - 0.085, R - 0.026, rico ? 48 : 24), M.carbono);
-    const aro2 = aro.clone(); aro2.rotation.y = Math.PI; aro.position.z = 0.009; aro2.position.z = -0.009;
-    const filete = new THREE.Mesh(new THREE.TorusGeometry(R - 0.088, 0.004, 4, rico ? 48 : 24), M.acento);
-    // logótipo no aro: dois arcos claros que deixam ver a roda a girar
-    for (let i = 0; i < 2; i++) {
-      const arco = new THREE.Mesh(new THREE.RingGeometry(R - 0.07, R - 0.04, 12, 1, i * Math.PI, 0.7), M.acento);
-      arco.position.z = 0.011; roda.add(arco);
-      const arcoB = arco.clone(); arcoB.rotation.y = Math.PI; arcoB.position.z = -0.011; roda.add(arcoB);
+    const aroG = new THREE.LatheGeometry([[R - 0.062, 0], [R - 0.05, 0.0085], [R - 0.024, 0.0105], [R - 0.021, 0], [R - 0.024, -0.0105], [R - 0.05, -0.0085], [R - 0.062, 0]].map((q) => new THREE.Vector2(q[0], q[1])), nR);
+    aroG.rotateX(Math.PI / 2);
+    const aro = new THREE.Mesh(aroG, M.carbono); aro.castShadow = sombras;
+    const filete = new THREE.Mesh(new THREE.TorusGeometry(R - 0.064, 0.0022, 4, nR), M.acento);
+    roda.add(pneu, aro, filete);
+    const nRaios = opc.simples ? 6 : 12;
+    for (let i = 0; i < nRaios; i++) {
+      const a = (i / nRaios) * Math.PI, zz = i % 2 ? 0.014 : -0.014;
+      tubo(roda, v(Math.cos(a) * (R - 0.06), Math.sin(a) * (R - 0.06), 0), v(0, 0, zz), 0.0012, M.metal).castShadow = false;
+      tubo(roda, v(-Math.cos(a) * (R - 0.06), -Math.sin(a) * (R - 0.06), 0), v(0, 0, -zz), 0.0012, M.metal).castShadow = false;
     }
-    roda.add(pneu, aro, aro2, filete);
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * Math.PI;
-      tubo(roda, v(Math.cos(a) * (R - 0.08), Math.sin(a) * (R - 0.08), 0.008), v(-Math.cos(a) * (R - 0.08), -Math.sin(a) * (R - 0.08), -0.008), 0.0022, M.metal);
-    }
-    bola(roda, v(0, 0, 0), 0.026, M.metal, 1, 1, 2);
+    tubo(roda, v(0, 0, -0.05), v(0, 0, 0.05), 0.014, M.carbono);
+    tubo(roda, v(0, 0, -0.058), v(0, 0, 0.058), 0.005, M.metal);
+    const disco = new THREE.Mesh(new THREE.RingGeometry(0.036, 0.072, 20), M.disco); disco.position.z = -0.036; roda.add(disco);
+    if (qual === 0) { const cass = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.026, 0.034, 16), M.metal); cass.rotation.x = Math.PI / 2; cass.position.z = 0.036; roda.add(cass); }
     bici.add(roda);
     rodas.push(roda);
   });
-  // quadro
-  const rq = 0.021;
-  tubo(bici, eixoTras, pedaleiro, rq * 0.75, M.quadro);
-  tubo(bici, eixoTras, selimP, rq * 0.65, M.quadro);
-  tubo(bici, pedaleiro, selimP, rq * 1.05, M.quadro);
-  tubo(bici, pedaleiro, direcaoBaixo, rq * 1.45, M.quadro);
-  tubo(bici, selimP, direcaoCima, rq * 1.0, M.quadro);
-  tubo(bici, direcaoBaixo, direcaoCima, rq * 1.25, M.quadro);
-  tubo(bici, direcaoBaixo, eixoFrente, rq * 0.85, M.carbono);
-  const espigao = v(-0.2, 0.86);
-  tubo(bici, selimP, espigao, 0.013, M.carbono);
-  bola(bici, v(-0.21, 0.875), 0.06, M.preto, 2.2, 0.35, 0.9);
-  bola(bici, v(-0.3, 0.8), 0.016, M.luzTras, 1, 1.4, 1.2); // luz traseira
-  const avanco = v(0.50, 0.86);
-  tubo(bici, direcaoCima, avanco, 0.014, M.carbono);
-  tubo(bici, v(0.50, 0.86, -0.2), v(0.50, 0.86, 0.2), 0.012, M.carbono);
-  [-0.2, 0.2].forEach((z) => {
-    tubo(bici, v(0.50, 0.86, z), v(0.58, 0.80, z), 0.012, M.preto);
-    tubo(bici, v(0.58, 0.80, z), v(0.53, 0.72, z), 0.012, M.preto);
+  // quadro de estrada: tubos de carbono com as uniões arredondadas, escoras e forqueta dos dois lados da roda
+  const rq = 0.019;
+  const no = (p, r, m) => bola(bici, p, r, m || M.quadro);
+  const cimaSelim = v(-0.155, 0.75), topoDir = v(0.418, 0.83), fundoDir = v(0.455, 0.7);
+  tubo(bici, pedaleiro, cimaSelim, rq * 1.0, M.quadro); // tubo do selim
+  tubo(bici, pedaleiro, v(0.447, 0.72), rq * 1.5, M.quadro); // tubo diagonal
+  tubo(bici, cimaSelim, v(0.425, 0.805), rq * 0.95, M.quadro); // tubo de cima
+  tubo(bici, v(0.412, 0.85), fundoDir, rq * 1.3, M.quadro); // caixa de direção
+  no(pedaleiro, 0.034); no(cimaSelim, rq * 1.05); no(v(0.44, 0.745), rq * 1.5);
+  const cxPed = new THREE.Mesh(cil, M.quadro); cxPed.scale.set(0.03, 0.074, 0.03); cxPed.rotation.x = Math.PI / 2; cxPed.position.copy(pedaleiro); bici.add(cxPed);
+  [-1, 1].forEach((k) => {
+    tubo(bici, v(-0.02, 0.272, k * 0.03), v(eixoTras.x, eixoTras.y, k * 0.062), 0.0105, M.quadro); // escoras de baixo
+    tubo(bici, v(-0.14, 0.715, k * 0.018), v(eixoTras.x, eixoTras.y, k * 0.062), 0.0078, M.quadro); // escoras de cima
+    bola(bici, v(eixoTras.x, eixoTras.y, k * 0.062), 0.014, M.quadro);
+    // forqueta
+    tubo(bici, v(fundoDir.x, fundoDir.y - 0.005, k * 0.012), v(0.475, 0.655, k * 0.052), 0.0125, M.quadro);
+    tubo(bici, v(0.475, 0.655, k * 0.052), v(eixoFrente.x, eixoFrente.y, k * 0.054), 0.0098, M.quadro);
+    bola(bici, v(0.475, 0.655, k * 0.052), 0.0125, M.quadro); bola(bici, v(eixoFrente.x, eixoFrente.y, k * 0.054), 0.012, M.quadro);
   });
-  tubo(bici, v(0.1, 0.42, 0.0), v(0.14, 0.6, 0.0), 0.034, M.camisola2); // bidão
-  // pedaleira (roda com o pedalar)
+  bola(bici, v(fundoDir.x + 0.004, fundoDir.y - 0.012), 0.024, M.quadro, 1, 0.7, 1.9); // coroa da forqueta
+  // pinças de travão de disco
+  bola(bici, v(eixoFrente.x - 0.03, eixoFrente.y + 0.065, -0.05), 0.02, M.preto, 0.8, 1.3, 0.6); bola(bici, v(eixoTras.x + 0.055, eixoTras.y + 0.045, -0.05), 0.02, M.preto, 1.3, 0.8, 0.6);
+  // espigão, selim com bico e carris
+  const espigao = v(-0.196, 0.872);
+  tubo(bici, cimaSelim, espigao, 0.0125, M.carbono);
+  bola(bici, v(-0.19, 0.878), 0.016, M.metal, 1.6, 0.6, 1.2);
+  [-1, 1].forEach((k) => tubo(bici, v(-0.27, 0.884, k * 0.02), v(-0.1, 0.884, k * 0.017), 0.0032, M.metal));
+  bola(bici, v(-0.262, 0.905), 0.07, M.selim, 1.02, 0.25, 0.98); bola(bici, v(-0.17, 0.903), 0.07, M.selim, 1.05, 0.21, 0.52); bola(bici, v(-0.085, 0.899), 0.045, M.selim, 1.15, 0.26, 0.42);
+  bola(bici, v(-0.325, 0.83), 0.013, M.luzTras, 0.8, 1.6, 1.2); tubo(bici, v(-0.3, 0.84), v(-0.2, 0.845), 0.005, M.preto); // luz traseira
+  // avanço e guiador de estrada: barra, curvas, manetes
+  const avanco = v(0.505, 0.862);
+  tubo(bici, topoDir, v(0.41, 0.865), 0.0165, M.carbono);
+  tubo(bici, v(0.41, 0.86), avanco, 0.0155, M.carbono); no(v(0.41, 0.862), 0.019, M.carbono); no(avanco, 0.02, M.carbono);
+  tubo(bici, v(avanco.x, avanco.y, -0.2), v(avanco.x, avanco.y, 0.2), 0.0125, M.fita);
+  tubo(bici, v(avanco.x, avanco.y, -0.055), v(avanco.x, avanco.y, 0.055), 0.0135, M.carbono);
+  [-0.2, 0.2].forEach((z) => {
+    const curva = [v(0.505, 0.862, z), v(0.55, 0.862, z), v(0.588, 0.852, z), v(0.606, 0.82, z), v(0.602, 0.775, z), v(0.578, 0.74, z), v(0.535, 0.724, z), v(0.485, 0.722, z)];
+    for (let i = 0; i < curva.length - 1; i++) { tubo(bici, curva[i], curva[i + 1], 0.0125, M.fita); bola(bici, curva[i + 1], 0.0125, M.fita); }
+    bola(bici, v(0.482, 0.722, z), 0.0135, M.acento, 0.5, 1, 1);
+    // manete: corpo de borracha, bico e alavanca
+    bola(bici, v(0.598, 0.868, z), 0.021, M.preto, 1.7, 1.0, 0.85); bola(bici, v(0.627, 0.893, z), 0.017, M.preto, 0.95, 1.5, 0.8);
+    tubo(bici, v(0.632, 0.872, z), v(0.642, 0.79, z), 0.006, M.carbono); bola(bici, v(0.642, 0.79, z), 0.006, M.carbono);
+  });
+  // bidões nos suportes
+  [[v(0.1, 0.39), v(0.185, 0.495), M.camisola2], [v(-0.05, 0.4), v(-0.085, 0.53), M.carbono]].forEach(([a, b, m], i) => {
+    tubo(bici, a, b, 0.034, i ? M.garrafa : m);
+    const d = new THREE.Vector3().subVectors(b, a).normalize();
+    tubo(bici, b, b.clone().addScaledVector(d, 0.03), 0.024, i ? M.garrafa : m); tubo(bici, b.clone().addScaledVector(d, 0.03), b.clone().addScaledVector(d, 0.05), 0.012, M.preto);
+    tubo(bici, a.clone().addScaledVector(d, -0.012), a.clone().addScaledVector(d, 0.06), 0.037, M.carbono).scale.z *= 0.45;
+  });
+  // pedaleira (roda com o pedalar): prato, braços e pedais
   const pedaleira = new THREE.Group();
   pedaleira.position.copy(pedaleiro);
   bici.add(pedaleira);
-  const prato = new THREE.Mesh(new THREE.RingGeometry(0.05, 0.105, 24), M.metal);
-  prato.position.z = 0.05; prato.material.side = THREE.DoubleSide;
+  const prato = new THREE.Mesh(new THREE.RingGeometry(0.055, 0.105, 28), M.disco);
+  prato.position.z = 0.046;
   pedaleira.add(prato);
+  for (let i = 0; i < 5; i++) { const a = i * Math.PI * 0.4; tubo(pedaleira, v(0, 0, 0.046), v(Math.cos(a) * 0.06, Math.sin(a) * 0.06, 0.046), 0.008, M.carbono); }
   const braco = 0.17;
-  [0.08, -0.08].forEach((z, i) => {
-    const ang = i * Math.PI;
-    tubo(pedaleira, v(0, 0, z), v(Math.cos(ang) * braco, Math.sin(ang) * braco, z), 0.012, M.metal);
+  [0.066, -0.066].forEach((z, i) => {
+    const ang = i * Math.PI, px = Math.cos(ang) * braco, py = Math.sin(ang) * braco, k = Math.sign(z);
+    const m = tubo(pedaleira, v(0, 0, z), v(px, py, z), 0.011, M.carbono); m.scale.z *= 0.6;
+    bola(pedaleira, v(0, 0, z), 0.017, M.carbono); bola(pedaleira, v(px, py, z), 0.013, M.carbono);
+    tubo(pedaleira, v(px, py, z), v(px, py, z + k * 0.07), 0.006, M.metal);
+    bola(pedaleira, v(px, py, z + k * 0.045), 0.03, M.preto, 1.25, 0.3, 1.0);
   });
-  // corrente e carretos
-  tubo(bici, v(0, 0.375, 0.05), v(-0.5, 0.385, 0.05), 0.004, M.metal);
-  tubo(bici, v(0, 0.165, 0.05), v(-0.5, 0.295, 0.05), 0.004, M.metal);
-  const carretos = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.03, 0.03, 12), M.metal);
-  carretos.rotation.x = Math.PI / 2; carretos.position.set(-0.5, R, 0.045); bici.add(carretos);
+  // corrente, desviador de trás e de frente
+  tubo(bici, v(0, 0.375, 0.046), v(-0.5, R + 0.045, 0.046), 0.0035, M.metal);
+  tubo(bici, v(0, 0.165, 0.046), v(-0.47, 0.2, 0.046), 0.0035, M.metal);
+  tubo(bici, v(-0.5, R, 0.06), v(-0.485, 0.25, 0.058), 0.007, M.preto); tubo(bici, v(-0.485, 0.25, 0.058), v(-0.465, 0.2, 0.05), 0.006, M.preto);
+  [v(-0.488, 0.262, 0.046), v(-0.468, 0.2, 0.046)].forEach((p) => { const r = new THREE.Mesh(cil, M.metal); r.scale.set(0.02, 0.006, 0.02); r.rotation.x = Math.PI / 2; r.position.copy(p); bici.add(r); });
+  bola(bici, v(-0.012, 0.4, 0.04), 0.018, M.preto, 1.5, 0.9, 0.5);
 
-  // corpo: ossos que são reposicionados a cada imagem
+  // corpo: uma pele contínua com esqueleto; os ossos são reposicionados a cada imagem
   const corpo = new THREE.Group();
   grupo.add(corpo);
-  const G = geosCorpo(rico ? 14 : 8);
-  // aberturas do capacete: no capacete preto de origem levam a cor da camisola, para se ler a forma
-  const corVento = new THREE.Color(cores.camisola || 0xe63946).multiplyScalar(0.8).getHex();
-  M.meia = mat(0x17191d, { roughness: 0.8 });
-  M.vento = mat(cores.capacete ? 0x14161a : corVento, { roughness: 0.5 });
-  function osso(geo, m, sx, sz) { const o = new THREE.Mesh(geo, m); o.castShadow = sombras; corpo.add(o); return { malha: o, sx: sx || 1, sz: sz || sx || 1 }; }
-  function junta(r, m) { const o = new THREE.Mesh(G.esfera, m); o.scale.setScalar(r); o.castShadow = sombras; corpo.add(o); return o; }
   const corCam = cores.camisola || 0xe63946, corCam2 = cores.camisola2 || 0xfafafa, corAc = cores.acento || 0xffb347;
-  M.jersey = mat(0xffffff, { roughness: 0.78 }); M.jersey.map = texturaCamisola(corCam, corCam2, corAc, opc.numero || 8);
+  // aberturas do capacete: no capacete preto de origem levam a cor da camisola, para se ler a forma
+  const corVento = new THREE.Color(corCam).multiplyScalar(0.8).getHex();
   M.manga = mat(corCam, { roughness: 0.78 });
-  M.punho = mat(corAc, { roughness: 0.6 });
-  M.cara = mat(0xffffff, { roughness: 0.62 }); M.cara.map = texturaCara(cores.pele || 0xe8b896, corCabelo, { mulher: mulher || menina, crianca, barba: !!cores.barba });
-  M.cabelo = mat(corCabelo, { roughness: 0.85 });
-  M.sola = mat(0x1a1b1e, { roughness: 0.7 });
-  const mm = K.membro;
-  const ossos = {
-    tronco: osso(G.tronco, M.jersey, 0.108 * (mulher ? 0.94 : 1), 0.168 * K.omb), pescoco: osso(G.pescoco, M.pele, mm),
-    // a coxa e a perna são mais fundas (frente-trás) do que largas, como num músculo a sério
-    coxaE: osso(G.coxa, M.calcoes, 1.13 * mm, 0.96 * mm), coxaD: osso(G.coxa, M.calcoes, 1.13 * mm, 0.96 * mm),
-    elasE: osso(cil, M.punho, 0.058 * mm, 0.05 * mm), elasD: osso(cil, M.punho, 0.058 * mm, 0.05 * mm),
-    pernaE: osso(G.perna, M.pele, 1.12 * mm, 0.94 * mm), pernaD: osso(G.perna, M.pele, 1.12 * mm, 0.94 * mm),
-    meiaE: osso(cil, M.meia, 0.037 * mm), meiaD: osso(cil, M.meia, 0.037 * mm),
-    bracoE: osso(G.braco, M.pele, mm), bracoD: osso(G.braco, M.pele, mm),
-    mangaE: osso(G.braco, M.manga, 1.16 * mm), mangaD: osso(G.braco, M.manga, 1.16 * mm),
-    punhoE: osso(cil, M.punho, 0.052 * mm), punhoD: osso(cil, M.punho, 0.052 * mm),
-    anteE: osso(G.ante, M.pele, mm), anteD: osso(G.ante, M.pele, mm),
-  };
-  const juntas = {
-    anca: junta(0.13, M.calcoes), ombroE: junta(0.055 * mm, M.manga), ombroD: junta(0.055 * mm, M.manga),
-    joelhoE: junta(0.046 * mm, M.pele), joelhoD: junta(0.046 * mm, M.pele),
-    cotoveloE: junta(0.036 * mm, M.pele), cotoveloD: junta(0.036 * mm, M.pele),
-    maoE: junta(0.04, M.preto), maoD: junta(0.04, M.preto),
-    peE: new THREE.Group(), peD: new THREE.Group(),
-  };
-  [juntas.peE, juntas.peD].forEach((pe) => {
-    const sap = new THREE.Mesh(G.sapato, M.sapato); sap.castShadow = sombras;
-    const sola = new THREE.Mesh(G.sapato, M.sola); sola.scale.set(1.02, 0.3, 1.03); sola.position.y = -0.022;
-    // três fitas de aperto por cima do pé
-    [0.0, 0.05, 0.1].forEach((x, i) => { const f = new THREE.Mesh(cil, i === 2 ? M.punho : M.sola); f.scale.set(0.011, 0.085 - i * 0.012, 0.011); f.rotation.x = Math.PI / 2; f.position.set(x, 0.035 - i * 0.012, 0); sap.add(f); });
-    pe.add(sap, sola);
-    pe.scale.setScalar(crianca ? 0.9 : mulher ? 0.92 : 1);
+  const fig = criarCorpo({
+    seg: rico ? 18 : opc.simples ? 8 : 12, simples: !!opc.simples, sombras, mulher: mulher || menina, traje: 'ciclista',
+    K: { omb: K.omb, anca: K.anca, membro: K.membro, cab: K.cab },
+    cores: { pele: cores.pele || 0xe8b896, cabelo: corCabelo, camisola: corCam, acento: corAc, calcas: 0x111318, sapato: cores.sapato || 0xf2f2f2, meia: cores.meia || 0x17191d, capacete: cores.capacete || 0x1c1e23 },
+    mapaCamisola: texturaCamisola(corCam, corCam2, corAc, opc.numero || 8),
+    capacete: true, corAberturas: cores.capacete ? 0x08090b : corVento, oculos: !crianca, rabo: mulher || menina || !!cores.rabo,
   });
-  corpo.add(juntas.peE, juntas.peD);
-  // cabeça: cara desenhada, orelhas, nariz, capacete de estrada com aberturas e fitas
-  const cabeca = new THREE.Group();
-  cabeca.scale.setScalar(K.cab);
-  const cranio = new THREE.Mesh(G.esfera, M.cara); cranio.scale.set(0.098, 0.118, 0.09); cranio.castShadow = sombras;
-  const nariz = new THREE.Mesh(G.esfera, M.pele); nariz.scale.set(0.015, 0.021, 0.013); nariz.position.set(0.094, -0.04, 0);
-  const queixo = new THREE.Mesh(G.esfera, M.pele); queixo.scale.set(0.045, 0.03, 0.048); queixo.position.set(0.028, -0.094, 0);
-  const capacete = new THREE.Mesh(G.meia, M.capacete); capacete.scale.set(0.15, 0.115, 0.112); capacete.position.set(-0.02, 0.036, 0); capacete.rotation.z = 0.16; capacete.castShadow = sombras;
-  cabeca.add(cranio, nariz, capacete);
-  [-1, 1].forEach((k) => {
-    const orelha = new THREE.Mesh(G.esfera, M.pele); orelha.scale.set(0.02, 0.03, 0.012); orelha.position.set(-0.005, -0.012, k * 0.09); cabeca.add(orelha);
-  });
-  if (opc.oculos) { const oculos = new THREE.Mesh(G.oculos, M.oculos); oculos.position.set(0.012, 0.012, 0); cabeca.add(oculos); }
-  if (mulher || menina || cores.rabo) { // rabo de cavalo a sair por baixo do capacete
-    const rabo = new THREE.Mesh(G.esfera, M.cabelo); rabo.scale.set(0.04, 0.13, 0.04); rabo.position.set(-0.12, -0.1, 0); rabo.rotation.z = -0.5; cabeca.add(rabo);
-    cabeca.userData.rabo = rabo;
-  }
-  [-0.05, 0, 0.05].forEach((z) => {
-    const ab = new THREE.Mesh(G.esfera, M.vento); ab.scale.set(0.085, 0.012, 0.014);
-    ab.position.set(-0.012, 0.126 - Math.abs(z) * 0.4, z); ab.rotation.z = 0.12; cabeca.add(ab);
-  });
-  const fita = new THREE.Mesh(cil, M.vento); fita.scale.set(0.005, 0.12, 0.005); fita.position.set(0.012, -0.055, 0.09); fita.rotation.z = 0.3; cabeca.add(fita);
-  const fita2 = fita.clone(); fita2.position.z = -0.09; cabeca.add(fita2);
-  corpo.add(cabeca);
-  const cabecaTudo = [cabeca, ossos.pescoco.malha, ossos.tronco.malha, juntas.ombroE, juntas.ombroD, juntas.anca];
-  const _pa = new THREE.Vector3(), _pb = new THREE.Vector3();
-  // pedaço de um membro: entre a fração f0 e a fração f1 do caminho de a para b
-  function posePedaco(o, a, b, f0, f1) { poseTubo(o, _pa.copy(a).lerp(b, f0), _pb.copy(a).lerp(b, f1)); }
+  corpo.add(fig.malha);
+  const pose = fig.pose;
 
   function ik(a, alvo, l1, l2, frente) {
     const d = new THREE.Vector3().subVectors(alvo, a);
@@ -955,10 +939,9 @@ export function criarCiclista(opc) {
     const s = frente ? 1 : -1;
     return new THREE.Vector3(a.x + Math.cos(base + s * ang) * l1, a.y + Math.sin(base + s * ang) * l1, a.z + (alvo.z - a.z) * (l1 / (l1 + l2)));
   }
-  function poseTubo(o, a, b) { colocarTubo(o.malha, a, b, 1); o.malha.scale.x = o.sx; o.malha.scale.z = o.sz; }
 
-  let balanco = 0, encolha = 0, apoio = 0; // apoio: 0 a pedalar, 1 parado com o pé esquerdo no chão
-  const olhos = new THREE.Vector3();
+  let balanco = 0, encolha = 0, apoio = 0, aero = 0; // apoio: 0 a pedalar, 1 parado com o pé esquerdo no chão; aero: 0 direito, 1 deitado sobre o guiador
+  const olhos = new THREE.Vector3(), zInc = new THREE.Vector3();
   let fp = null, rodaFp = null; // guiador da vista na primeira pessoa (criado só quando é preciso)
   function animar(e, dt) {
     const pedal = e.angPedal || 0;
@@ -966,58 +949,65 @@ export function criarCiclista(opc) {
     rodas.forEach((r) => { r.rotation.z = -(e.angRoda || 0); });
     balanco += ((e.dePe ? 1 : 0) - balanco) * Math.min(1, dt * 3);
     encolha += ((e.encolhido ? 1 : 0) - encolha) * Math.min(1, dt * 3);
+    aero += (Math.max(0, Math.min(1, e.aero || 0)) - aero) * Math.min(1, dt * 2);
     apoio += ((e.parado ? 1 : 0) - apoio) * Math.min(1, dt * 4);
-    const b = balanco, en = encolha, ap = apoio * apoio * (3 - 2 * apoio);
+    // quanto mais depressa, mais baixo vai o tronco; a descer sem pedalar fica deitado, com as mãos em baixo no guiador
+    const b = balanco, en = Math.max(encolha, aero) * (1 - balanco), ap = apoio * apoio * (3 - 2 * apoio);
+    const baixo = Math.max(0, Math.min(1, (en - 0.45) / 0.4)); // mãos nas curvas de baixo
     // parado, a bicicleta inclina-se um pouco para o lado do pé que vai ao chão
     bici.rotation.x = Math.sin(pedal) * 0.11 * b + 0.085 * ap;
     if (fp) fp.rotation.x = bici.rotation.x * 0.6;
     // de pé a bicicleta balança de um lado para o outro: as mãos e os pés acompanham o guiador e os pedais
     const cb = Math.cos(bici.rotation.x), sb = Math.sin(bici.rotation.x);
     const comBici = (q) => { const y = q.y * cb - q.z * sb; q.z = q.y * sb + q.z * cb; q.y = y; return q; };
-    const anca = v(-0.2 + 0.24 * b + 0.04 * en + 0.05 * ap, 0.93 + 0.17 * b - 0.02 * en - 0.015 * ap, Math.sin(pedal) * 0.05 * b + 0.085 * ap);
-    const ombro = v(0.24 + 0.17 * b + 0.09 * en - 0.03 * ap, 1.36 + 0.06 * b - 0.16 * en + 0.02 * ap, Math.sin(pedal) * 0.03 * b + 0.11 * ap);
-    ombro.y += Math.sin(pedal * 2) * 0.006;
-    juntas.anca.position.set(anca.x - 0.01, anca.y - 0.01, anca.z); juntas.anca.scale.set(0.125, 0.105, 0.165 * K.anca);
-    poseTubo(ossos.tronco, v(anca.x - 0.02, anca.y - 0.04, anca.z), v(ombro.x + 0.03, ombro.y + 0.02, ombro.z));
-    const cab = v(ombro.x + 0.13, ombro.y + 0.13 - 0.03 * en, ombro.z);
-    poseTubo(ossos.pescoco, v(ombro.x + 0.02, ombro.y + 0.01, ombro.z), cab);
-    cabeca.position.set(cab.x + 0.02, cab.y + 0.045, cab.z);
-    cabeca.rotation.z = -0.22 + 0.12 * en + 0.1 * b;
-    if (cabeca.userData.rabo) cabeca.userData.rabo.rotation.z = -0.5 + Math.sin(pedal * 2) * 0.08;
-    olhos.copy(cabeca.position);
+    zInc.set(0, -sb, cb);
+    const anca = v(-0.2 + 0.24 * b - 0.025 * en + 0.05 * ap, 0.945 + 0.17 * b - 0.012 * en - 0.015 * ap, Math.sin(pedal) * 0.05 * b + 0.085 * ap);
+    const ombro = v(0.235 + 0.17 * b + 0.115 * en - 0.03 * ap, 1.33 + 0.07 * b - 0.225 * en + 0.035 * ap, Math.sin(pedal) * 0.03 * b + 0.11 * ap);
+    ombro.y += Math.sin(pedal * 2) * 0.005;
+    // coluna: bacia, lombar e peito ao longo de umas costas arqueadas
+    const dir = new THREE.Vector3().subVectors(ombro, anca).normalize(), perp = v(-dir.y, dir.x, 0);
+    const base = anca.clone().addScaledVector(dir, -0.07), nuca = ombro.clone().addScaledVector(dir, 0.06);
+    const arco = 0.03 + 0.03 * en - 0.02 * b;
+    const l1 = base.clone().lerp(nuca, 0.3).addScaledVector(perp, arco * 0.8), l2 = base.clone().lerp(nuca, 0.67).addScaledVector(perp, arco);
+    pose('bacia', base, l1); pose('lombar', l1, l2); pose('peito', l2, nuca);
+    // pescoço e cabeça: a cabeça levanta-se para olhar em frente quando o tronco desce
+    const fi = 0.2 - 0.06 * en - 0.08 * b;
+    const cima = v(Math.sin(fi), Math.cos(fi), 0);
+    const pesc = dir.clone().multiplyScalar(0.45).addScaledVector(cima, 0.55).normalize();
+    const hb = nuca.clone().addScaledVector(pesc, 0.1);
+    pose('pescoco', nuca, hb);
+    pose('cabeca', hb, hb.clone().addScaledVector(cima, 0.2), null, true);
+    olhos.copy(hb).addScaledVector(cima, 0.1);
     [['E', 0.09, 0], ['D', -0.09, Math.PI]].forEach(([lado, z, fase]) => {
       const a = pedal + fase;
       // o tornozelo fica acima do pedal e o pé inclina-se ao longo da pedalada
-      const pedalP = v(pedaleiro.x + Math.cos(-a) * braco, pedaleiro.y + Math.sin(-a) * braco, z * 1.05);
+      const pedalP = v(pedaleiro.x + Math.cos(-a) * braco, pedaleiro.y + Math.sin(-a) * braco, z * 1.18);
       const inclPe = -0.28 - Math.sin(a + 0.6) * 0.22;
-      const torn = v(pedalP.x - 0.075 * Math.cos(inclPe) - 0.06 * Math.sin(-inclPe), pedalP.y + 0.075 - 0.075 * Math.sin(inclPe) * -1 * 0.5, pedalP.z);
+      const torn = v(pedalP.x - 0.075 * Math.cos(inclPe) - 0.06 * Math.sin(-inclPe), pedalP.y + 0.085 + 0.0375 * Math.sin(inclPe), pedalP.z);
       comBici(torn);
       // parado: o pé esquerdo sai do pedal e assenta no chão, ao lado da bicicleta
       const noChao = lado === 'E' ? ap : 0;
-      if (noChao) torn.lerp(v(pedaleiro.x - 0.02, 0.085, 0.3), noChao);
-      const quadril = v(anca.x, anca.y - 0.02, z * K.anca);
+      if (noChao) torn.lerp(v(pedaleiro.x - 0.02, 0.072, 0.3), noChao);
+      const quadril = v(anca.x, anca.y - 0.02, anca.z + z * K.anca);
       const joelho = ik(quadril, torn, 0.45, 0.45, true);
-      joelho.z = z * (1.0 + 0.25 * Math.max(0, Math.sin(-a))) + (torn.z - pedalP.z) * (0.5 + 0.2 * noChao);
-      poseTubo(ossos['coxa' + lado], quadril, joelho);
-      poseTubo(ossos['perna' + lado], joelho, torn);
-      posePedaco(ossos['meia' + lado], torn, joelho, 0, 0.22);
-      posePedaco(ossos['elas' + lado], quadril, joelho, 0.8, 0.84);
-      juntas['joelho' + lado].position.copy(joelho);
-      const pe = juntas['pe' + lado];
-      pe.position.set(torn.x + 0.01, torn.y - 0.045 * (noChao + (1 - noChao) * cb), torn.z - 0.045 * sb * (1 - noChao)); pe.rotation.z = inclPe * (1 - noChao); pe.rotation.x = bici.rotation.x * (1 - noChao);
+      joelho.z = z * (1.0 + 0.2 * Math.max(0, Math.sin(-a))) + (torn.z - pedalP.z) * (0.5 + 0.2 * noChao);
+      pose('coxa' + lado, quadril, joelho);
+      pose('perna' + lado, joelho, torn);
+      const ip = inclPe * (1 - noChao);
+      pose('pe' + lado, torn, v(torn.x + Math.cos(ip) * 0.2, torn.y + Math.sin(ip) * 0.2, torn.z), noChao > 0.5 ? null : zInc, true);
     });
-    [['E', 0.19], ['D', -0.19]].forEach(([lado, z]) => {
-      const mao = comBici(v(0.575 - 0.015 * en, 0.845 - 0.09 * en, z));
-      const sh = v(ombro.x + 0.01, ombro.y - 0.035, ombro.z + z * 0.86 * K.omb);
-      const cot = ik(sh, mao, 0.3, 0.29, false);
-      cot.z = z * (1.05 + 0.12 * en) + (mao.z - z) * 0.5;
-      poseTubo(ossos['braco' + lado], sh, cot);
-      posePedaco(ossos['manga' + lado], sh, cot, -0.04, 0.6);
-      posePedaco(ossos['punho' + lado], sh, cot, 0.57, 0.62);
-      poseTubo(ossos['ante' + lado], cot, mao);
-      juntas['ombro' + lado].position.copy(sh);
-      juntas['cotovelo' + lado].position.copy(cot);
-      const m = juntas['mao' + lado]; m.position.copy(mao); m.scale.set(0.05, 0.036, 0.04);
+    [['E', 1], ['D', -1]].forEach(([lado, k]) => {
+      const z = k * 0.2;
+      // mãos nas manetes; em posição baixa descem para as curvas do guiador
+      const mao = comBici(v(0.578 - 0.03 * baixo, 0.9 - 0.135 * baixo, z));
+      const dm = v(0.72 - 0.35 * baixo, -0.69 - 0.2 * baixo, 0).normalize();
+      const pulso = mao.clone().addScaledVector(dm, -0.045);
+      const sh = l2.clone().lerp(nuca, 0.7).addScaledVector(perp, -0.012); sh.z += k * 0.168 * K.omb;
+      const cot = ik(sh, pulso, 0.3, 0.29, false);
+      cot.z = k * (0.2 + 0.035 - 0.05 * en) + (mao.z - z) * 0.5;
+      pose('braco' + lado, sh, cot);
+      pose('ante' + lado, cot, pulso);
+      pose('mao' + lado, pulso, pulso.clone().addScaledVector(dm, 0.1), null, true);
     });
   }
   animar({ angPedal: 0 }, 1);
@@ -1117,7 +1107,6 @@ export function criarCiclista(opc) {
     grupo.add(fp);
   }
   function primeiraPessoa(sim) {
-    cabecaTudo.forEach((o) => { o.visible = !sim; });
     corpo.visible = !sim;
     if (sim && !fp) criarGuiador();
     if (fp) fp.visible = sim;
@@ -1132,103 +1121,55 @@ export function criarPeao(cores) {
   const correr = !!cores.correr, vr = cores.variante || 0;
   const menina = cores.tipo === 'menina', crianca = menina || cores.tipo === 'menino' || cores.tipo === 'crianca';
   const mulher = cores.tipo ? cores.tipo === 'mulher' : vr % 2 === 1, bone = !cores.tipo && vr % 5 === 2, mangaCurta = correr || vr % 3 !== 0, calcoes = correr || vr % 4 === 3;
-  const mat = (c) => new THREE.MeshLambertMaterial({ color: c });
-  const M = { camisola: mat(cores.camisola), calcas: mat(cores.calcas), pele: mat(cores.pele), cabelo: mat(cores.cabelo),
-    sapato: mat(cores.sapato || (correr ? 0xf4f4f4 : 0x2b2b2b)), sola: mat(correr ? 0xff7043 : 0x111111), meia: mat(0xf0f0f0) };
-  const G = geosCorpo(10);
-  const g = new THREE.Group();
-  const corpo = new THREE.Group(); // bacia: sobe e desce com a passada
-  g.add(corpo);
   const esc = menina ? 0.73 : crianca ? 0.75 : mulher ? 0.94 : 1; // altura
-  const larg = menina ? 0.86 : crianca ? 0.9 : mulher ? 0.9 : 1;
-  const malha = (geo, m, sx, sy, sz) => { const o = new THREE.Mesh(geo, m); o.scale.set(sx, sy, sz === undefined ? sx : sz); return o; };
-  const ANCA = 1.0, COXA = 0.45, PERNA = 0.45;
-  // tronco (roda e inclina-se a partir da bacia)
-  const tronco = new THREE.Group();
-  tronco.position.y = ANCA;
-  corpo.add(tronco);
-  const bacia = malha(G.esfera, M.calcas, 0.1, 0.11, mulher ? 0.16 : 0.15);
-  bacia.position.y = ANCA + 0.0;
-  corpo.add(bacia);
-  const tr = malha(G.troncoP, M.camisola, 0.108 * (mulher ? 0.95 : 1), 0.56, 0.172 * larg);
-  tr.position.y = -0.07; tr.scale.y = 0.6;
-  tronco.add(tr);
-  const pesc = malha(G.pescoco, M.pele, 1, 0.12, 1); pesc.position.y = 0.57; tronco.add(pesc);
-  const cabeca = new THREE.Group(); cabeca.position.y = 0.73; tronco.add(cabeca);
-  const mCara = new THREE.MeshLambertMaterial({ color: 0xffffff, map: texturaCara(cores.pele, cores.cabelo, { mulher: mulher || menina, crianca }) });
-  cabeca.add(malha(G.esfera, mCara, 0.097, 0.118, 0.09));
-  [-1, 1].forEach((k) => { const o = malha(G.esfera, M.pele, 0.02, 0.03, 0.012); o.position.set(-0.005, -0.012, k * 0.089); cabeca.add(o); });
-  const nariz = malha(G.esfera, M.pele, 0.02, 0.024, 0.016); nariz.position.set(0.092, -0.04, 0); cabeca.add(nariz);
-  if (bone) {
-    const b = malha(G.meia, M.camisola, 0.104, 0.1, 0.098); b.position.y = 0.03; cabeca.add(b);
-    const pala = malha(G.esfera, M.camisola, 0.07, 0.008, 0.07); pala.position.set(0.1, 0.045, 0); cabeca.add(pala);
-  } else {
-    const cab = malha(G.meia, M.cabelo, 0.113, 0.13, 0.103); cab.position.set(-0.018, 0.008, 0); cab.rotation.z = 0.5; cabeca.add(cab);
-  }
-  if (mulher || menina) { // rabo de cavalo, que balança
-    const rabo = malha(G.esfera, M.cabelo, 0.035, 0.11, 0.035); rabo.position.set(-0.115, -0.03, 0); rabo.rotation.z = -0.35; cabeca.add(rabo);
-    cabeca.userData.rabo = rabo;
-  }
-  const pernas = [], bracos = [];
-  [-1, 1].forEach((lado) => {
-    const z = lado * 0.085 * (mulher ? 1.05 : 1);
-    const coxa = new THREE.Group(); coxa.position.set(0, ANCA - 0.02, z);
-    if (calcoes) {
-      coxa.add(malha(G.coxaP, M.pele, 1, COXA, 1));
-      const c = malha(G.coxaP, M.calcas, 1.13, COXA * (correr ? 0.5 : 0.78), 1.13); coxa.add(c);
-    } else coxa.add(malha(G.coxaP, M.calcas, 1.06, COXA, 1.06));
-    const perna = new THREE.Group(); perna.position.y = -COXA;
-    perna.add(malha(G.esfera, calcoes ? M.pele : M.calcas, 0.055, 0.055, 0.055));
-    perna.add(malha(G.pernaP, calcoes ? M.pele : M.calcas, calcoes ? 1 : 1.12, PERNA, calcoes ? 1 : 1.12));
-    const pe = new THREE.Group(); pe.position.y = -PERNA;
-    const sap = malha(G.sapato, M.sapato, 1, 1, 1); sap.position.set(0.0, -0.035, 0); pe.add(sap);
-    const sola = malha(G.sapato, M.sola, 1.02, 0.35, 1.04); sola.position.set(0, -0.058, 0); pe.add(sola);
-    if (calcoes) { const meia = malha(G.esfera, M.meia, 0.038, 0.05, 0.038); meia.position.y = -PERNA + 0.045; perna.add(meia); }
-    perna.add(pe); coxa.add(perna); corpo.add(coxa);
-    pernas.push({ coxa, perna, pe });
-    const braco = new THREE.Group(); braco.position.set(0, 0.5, lado * 0.19 * larg);
-    braco.add(malha(G.esfera, M.camisola, 0.042, 0.042, 0.042));
-    if (mangaCurta) {
-      braco.add(malha(G.bracoP, M.pele, 0.95, 0.3, 0.95));
-      braco.add(malha(G.bracoP, M.camisola, 1.03, 0.15, 1.03));
-    } else braco.add(malha(G.bracoP, M.camisola, 1.1, 0.3, 1.1));
-    const ante = new THREE.Group(); ante.position.y = -0.29;
-    ante.add(malha(G.esfera, mangaCurta ? M.pele : M.camisola, 0.04, 0.04, 0.04));
-    ante.add(malha(G.anteP, mangaCurta ? M.pele : M.camisola, mangaCurta ? 0.95 : 1.1, 0.27, mangaCurta ? 0.95 : 1.1));
-    const mao = malha(G.esfera, M.pele, 0.036, 0.048, 0.026); mao.position.y = -0.3; ante.add(mao);
-    braco.add(ante); tronco.add(braco);
-    bracos.push({ braco, ante, lado });
+  const K = menina ? { omb: 0.8, anca: 0.92, membro: 0.8, cab: 1.2 } : crianca ? { omb: 0.86, anca: 0.88, membro: 0.86, cab: 1.2 } : mulher ? { omb: 0.87, anca: 1.05, membro: 0.9, cab: 0.97 } : { omb: 1, anca: 1, membro: 1, cab: 1 };
+  const g = new THREE.Group();
+  const fig = criarCorpo({
+    seg: cores.simples ? 8 : 12, simples: cores.simples !== false, sombras: !!cores.sombras, mulher: mulher || menina, traje: 'peao', K,
+    cores: { pele: cores.pele, cabelo: cores.cabelo, camisola: cores.camisola, calcas: cores.calcas, sapato: cores.sapato || (correr ? 0xf0f0f0 : 0x2b2b2b), sola: correr ? 0xff7043 : 0x141414, meia: 0xf0f0f0 },
+    bone, corBone: 0x2b3440, rabo: mulher || menina, mangaCurta, calcoes: calcoes ? (correr ? 0.8 : 0.66) : 0,
   });
+  g.add(fig.malha);
   g.scale.setScalar(esc);
-  if (crianca) cabeca.scale.setScalar(1.22); // as crianças têm a cabeça maior em proporção
-  if (cores.sombras) g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  const pose = fig.pose, V = (x, y, z) => new THREE.Vector3(x, y, z || 0);
+  const zq = 0.09 * K.anca, zs = 0.168 * K.omb, zT = new THREE.Vector3();
   function animar(fase, aCorrer) {
     const c = aCorrer === undefined ? correr : aCorrer;
-    pernas.forEach((p, i) => {
-      const f = fase + i * Math.PI;
-      const s = Math.sin(f), k = Math.max(0, Math.cos(f + 0.45));
+    const sobe = Math.cos(fase * 2) * (c ? 0.045 : 0.018) - (c ? 0.05 : 0.012);
+    const incl = c ? 0.2 : 0.04, tw = Math.sin(fase) * (c ? 0.2 : 0.1);
+    const cima = V(Math.sin(incl), Math.cos(incl), 0);
+    // bacia (roda ao contrário dos ombros) e coluna
+    const b0 = V(-0.01, 0.9 + sobe, 0), b1 = b0.clone().addScaledVector(cima, 0.18), b2 = b1.clone().addScaledVector(cima, 0.22), b3 = b2.clone().addScaledVector(cima, 0.2);
+    pose('bacia', b0, b1, zT.set(Math.sin(-tw * 0.7), 0, Math.cos(-tw * 0.7)));
+    pose('lombar', b1, b2);
+    zT.set(Math.sin(tw), 0, Math.cos(tw));
+    pose('peito', b2, b3, zT);
+    const ci = c ? 0.06 : 0.01, cab = V(Math.sin(ci), Math.cos(ci), 0);
+    const hb = b3.clone().addScaledVector(cima, 0.05).addScaledVector(cab, 0.05);
+    pose('pescoco', b3, hb);
+    pose('cabeca', hb, hb.clone().addScaledVector(cab, 0.2), null, true);
+    [['E', 1, 0], ['D', -1, Math.PI]].forEach(([l, k, df]) => {
+      const f = fase + df, s = Math.sin(f), kk = Math.max(0, Math.cos(f + 0.45));
       const coxaA = c ? 0.22 + s * 0.72 : 0.06 + s * 0.4;
       // o joelho dobra quando a perna vem de trás para a frente
-      const joelho = c ? 0.22 + k * 1.75 : 0.06 + k * 0.95;
-      p.coxa.rotation.z = coxaA;
-      p.perna.rotation.z = -joelho;
+      const joelho = c ? 0.22 + kk * 1.75 : 0.06 + kk * 0.95;
+      const anca = V(-Math.sin(-tw * 0.7) * k * zq * 0.5, 0.97 + sobe, k * zq);
+      const jo = anca.clone().add(V(Math.sin(coxaA) * 0.45, -Math.cos(coxaA) * 0.45, 0));
+      const a2 = coxaA - joelho, torn = jo.clone().add(V(Math.sin(a2) * 0.45, -Math.cos(a2) * 0.45, 0));
       // o pé pousa de calcanhar, fica plano e sai em bicos
-      p.pe.rotation.z = Math.max(-0.75, Math.min(0.45, (joelho - coxaA) * 0.55 - (s < 0 ? -s * (c ? 0.55 : 0.35) : 0)));
+      const pe = Math.max(-0.75, Math.min(0.45, (joelho - coxaA) * 0.55 - (s < 0 ? -s * (c ? 0.55 : 0.35) : 0))) + a2;
+      pose('coxa' + l, anca, jo); pose('perna' + l, jo, torn);
+      pose('pe' + l, torn, V(torn.x + Math.cos(pe) * 0.2, torn.y + Math.sin(pe) * 0.2, torn.z), null, true);
+      // braços: balançam ao contrário das pernas; a correr vão dobrados
+      const sb = -s, bA = sb * (c ? 0.85 : 0.42) - (c ? 0.1 : 0) - incl;
+      const om = b2.clone().addScaledVector(cima, 0.14); om.x += Math.sin(tw) * k * zs; om.z += Math.cos(tw) * k * zs;
+      const abre = k * (c ? 0.16 : 0.07);
+      const cot = om.clone().add(V(Math.sin(bA) * 0.3, -Math.cos(bA) * 0.3 * Math.cos(abre), Math.sin(abre) * 0.3));
+      const eA = bA + (c ? 1.45 + Math.max(0, -sb) * 0.35 : 0.22 + Math.max(0, -sb) * 0.3);
+      const pu = cot.clone().add(V(Math.sin(eA) * 0.29, -Math.cos(eA) * 0.29, c ? -k * 0.05 : 0));
+      const dm = pu.clone().sub(cot).normalize();
+      pose('braco' + l, om, cot); pose('ante' + l, cot, pu); pose('mao' + l, pu, pu.clone().addScaledVector(dm, 0.1), null, true);
     });
-    bracos.forEach((b, i) => {
-      const f = fase + i * Math.PI;
-      const s = Math.sin(f);
-      b.braco.rotation.z = -s * (c ? 0.85 : 0.42) - (c ? 0.1 : 0);
-      b.braco.rotation.x = b.lado * (c ? 0.16 : 0.07);
-      b.ante.rotation.z = c ? 1.45 + Math.max(0, -s) * 0.35 : 0.22 + Math.max(0, -s) * 0.3;
-    });
-    tronco.rotation.z = c ? -0.2 : -0.04;
-    tronco.rotation.y = Math.sin(fase) * (c ? 0.2 : 0.1);
-    bacia.rotation.y = -Math.sin(fase) * (c ? 0.14 : 0.08);
-    cabeca.rotation.y = -tronco.rotation.y * 0.8;
-    cabeca.rotation.z = c ? 0.12 : 0.03;
-    if (cabeca.userData.rabo) cabeca.userData.rabo.rotation.z = -0.35 + Math.sin(fase * 2) * (c ? 0.3 : 0.08);
-    corpo.position.y = Math.cos(fase * 2) * (c ? 0.045 : 0.018) - (c ? 0.05 : 0.012);
   }
   animar(0, correr);
   return { grupo: g, animar };

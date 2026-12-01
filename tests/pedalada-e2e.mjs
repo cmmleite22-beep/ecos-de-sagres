@@ -275,7 +275,11 @@ for (let i = 0; ; i++) {
   try {
     await pg.waitForSelector('.barra-acoes:not(.escondida):not(.a-chegar)', { timeout: 4000 });
     await pg.click('#bt-terminar', { timeout: 2500 }); break;
-  } catch (e) { if (i >= 10) throw e; }
+  } catch (e) {
+    // o clique pode ter chegado e a página lenta não o confirmar a tempo: se a volta já terminou, segue
+    if (await pg.evaluate(() => window.Pedalada.estado.ecra !== 'pedalar')) break;
+    if (i >= 10) throw e;
+  }
 }
 assert.equal(await pg.textContent('#f-titulo'), 'Caminhada terminada!');
 console.log('✓ corrida na passadeira');

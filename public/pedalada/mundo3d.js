@@ -183,7 +183,7 @@ function criarMundo(canvas, opcoes) {
   const bots = [];
   const nCic = leve ? 3 : 6, nPeoes = leve ? 6 : 14;
   for (let i = 0; i < nCic; i++) {
-    const m = criarCiclista({ sombras: false, simples: leve, numero: NUMEROS[(i * 5 + 3) % NUMEROS.length], cores: { camisola: escolher(CORES_CAMISOLAS), camisola2: escolher(CORES_CAMISOLAS), quadro: escolher(CORES_CAMISOLAS), pele: escolher(CORES_PELE), capacete: escolher(CORES_CAMISOLAS), acento: escolher(CORES_CAMISOLAS) } });
+    const m = criarCiclista({ sombras: !leve, simples: leve, numero: NUMEROS[(i * 5 + 3) % NUMEROS.length], cores: { camisola: escolher(CORES_CAMISOLAS), camisola2: escolher(CORES_CAMISOLAS), quadro: escolher(CORES_CAMISOLAS), pele: escolher(CORES_PELE), capacete: escolher(CORES_CAMISOLAS), acento: escolher(CORES_CAMISOLAS) } });
     cena.add(m.grupo);
     bots.push({ tipo: 'bici', m, sentido: i % 3 === 2 ? -1 : 1, potencia: 120 + rBot() * 160, s: 0, v: 6, pedal: rBot() * 6, roda: 0, lat: 0, ativo: false });
   }
@@ -257,7 +257,7 @@ function criarMundo(canvas, opcoes) {
       if (b.tipo === 'bici') {
         b.m.grupo.position.set(x, c.y + 0.04, z);
         b.m.grupo.rotation.set(0, yaw, Math.atan2(f.y - t.y, 2.4), 'YZX');
-        b.m.animar({ angPedal: b.pedal, angRoda: b.roda, dePe: g0(b) > 8 && b.potencia > 200, encolhido: g0(b) < -4 }, dt);
+        b.m.animar({ angPedal: b.pedal, angRoda: b.roda, dePe: g0(b) > 8 && b.potencia > 200, encolhido: g0(b) < -4, aero: (b.v * 3.6 - 30) / 26 }, dt);
       } else {
         b.m.grupo.position.set(x, c.y + (Math.abs(b.lat) > 4 ? 0.14 : 0.03), z);
         b.m.grupo.rotation.set(0, yaw, 0);
@@ -1095,7 +1095,7 @@ function criarMundo(canvas, opcoes) {
       corredor.grupo.rotation.set(0, Math.PI / 2 - p.rumo, 0);
       corredor.animar(vel > 0.15 ? faseCorrida : 0.0001, aCorrer);
     } else {
-      ciclista.animar({ angPedal: e.angPedal, angRoda: e.fisica ? e.fisica.angRoda : 0, dePe: e.fisica && e.fisica.dePe, encolhido: e.fisica && e.fisica.encolhido, parado: vel < 0.3 }, dt);
+      ciclista.animar({ angPedal: e.angPedal, angRoda: e.fisica ? e.fisica.angRoda : 0, dePe: e.fisica && e.fisica.dePe, encolhido: e.fisica && e.fisica.encolhido, parado: vel < 0.3, aero: (vel * 3.6 - 30) / 26 }, dt);
       rasto.atualizar(vel, tempo);
     }
     // câmara
