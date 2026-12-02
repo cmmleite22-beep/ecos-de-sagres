@@ -414,19 +414,46 @@ function caixaM(m, cx, cy, cz, w, h, d, esc) {
   face([x0, y0, z0], [x0, y0, z1], [x0, y1, z0], [x0, y1, z1], [-1, 0, 0], d, h);
   face([x0, y1, z1], [x1, y1, z1], [x0, y1, z0], [x1, y1, z0], [0, 1, 0], w, d);
 }
-function casaAldeia(v) {
-  const par = new Malha(), bar = new Malha(), tel = new Malha(), vid = new Malha(), mad = new Malha();
-  const w = v ? 9.4 : 7.6, d = 6, h = 3.1, alt = 1.9, bei = 0.38;
+// tipos de casa de aldeia. Todas têm paredes, telhado de duas águas, portas e janelas com portadas;
+// mudam as medidas, os pisos, a pedra, o telhado e as chaminés. A cor de cada exemplar pinta a malha «bar».
+//  terrea / terreaL: casa térrea caiada com barra e cunhais de cor (duas plantas)
+//  dois: casa de dois pisos com sacada de ferro ao centro
+//  xisto: casa de pedra da serra (xisto/granito), janelas pequenas de madeira pintada, telhado de lousa
+//  monte: monte alentejano, comprido e baixo, barra alta, duas chaminés largas
+//  acores: casa açoriana caiada com cunhais, molduras e soco de basalto, portadas de cor
+const TIPOS_CASA = {
+  terrea: { w: 7.6, d: 6, pisos: 1, hp: 3.1, alt: 1.9, barra: 0.72, cunhais: 'cor', mold: 'cor', chamines: [[0.3, 'alentejana']], porta: 0.45 },
+  dois: { w: 8.2, d: 7, pisos: 2, hp: 2.9, alt: 2.1, barra: 0.6, cunhais: 'cor', mold: 'cor', portadas: true, chamines: [[0.32, 'simples']], porta: 0.5, sacada: true },
+  xisto: { w: 7.2, d: 6.2, pisos: 1, hp: 2.9, alt: 1.6, barra: 0, cunhais: null, mold: 'cor', pedra: true, jan: 0.72, portadas: true, chamines: [[-0.3, 'pedra']], porta: 0.55, bei: 0.28 },
+  monte: { w: 17, d: 6.6, pisos: 1, hp: 2.8, alt: 1.45, barra: 0.95, cunhais: 'cor', mold: 'cor', chamines: [[-0.33, 'alentejana'], [0.26, 'alentejana']], porta: 0.45, porta2: 0.77, passo: 3.2 },
+  acores: { w: 8, d: 6.4, pisos: 1, hp: 3.2, alt: 2.0, barra: 0.45, cunhais: 'pedra', mold: 'pedra', portadas: true, chamines: [[-0.32, 'simples']], porta: 0.5 },
+};
+// quatro variantes de cada estilo: mudam a largura, os pisos, a porta, o anexo (−1/+1 = de que lado) e o telhado
+const VARIANTES_CASA = {
+  terrea: [{}, { w: 9.6, porta: 0.62, chamines: [[-0.3, 'alentejana']] }, { w: 7, pisos: 2, hp: 2.8, chamines: [[0.3, 'simples']], portadas: true }, { w: 7.8, anexo: 1, porta: 0.3 }],
+  dois: [{}, { w: 10.4, sacada: false, varanda: true, porta: 0.3 }, { w: 6.6, anexo: -1, sacada: false, alt: 2.5 }, { w: 9, porta: 0.72, chamines: [[-0.3, 'simples'], [0.35, 'simples']] }],
+  xisto: [{}, { w: 6.4, pisos: 2, hp: 2.6 }, { w: 9.4, anexo: 1, porta: 0.3 }, { w: 5.6, alt: 1.3, porta: 0.5, chamines: [[0.25, 'pedra']] }],
+  monte: [{}, { w: 12.5, anexo: 1, porta2: undefined, chamines: [[-0.25, 'alentejana']] }, { w: 21, chamines: [[-0.38, 'alentejana'], [0, 'alentejana'], [0.34, 'alentejana']], porta: 0.3, porta2: 0.66 }, { w: 10.5, d: 7.4, alt: 1.7, porta2: undefined, anexo: -1 }],
+  acores: [{}, { pisos: 2, hp: 2.9, w: 7.6 }, { w: 10, anexo: 1, porta: 0.35 }, { w: 6.8, alt: 2.4, porta: 0.42, chamines: [[0.3, 'simples']] }],
+};
+function casaAldeia(tipo, k) {
+  const o = Object.assign({}, TIPOS_CASA[tipo], VARIANTES_CASA[tipo][k || 0]);
+  const par = new Malha(), bar = new Malha(), tel = new Malha(), vid = new Malha(), mad = new Malha(), ped = new Malha();
+  const { w, d, alt } = o, bei = o.bei || 0.38, h = o.hp * o.pisos, J = o.jan || 1;
+  const mCunhal = o.cunhais === 'pedra' ? ped : bar, mMold = o.mold === 'pedra' ? ped : bar;
   caixaM(par, 0, 0, 0, w, h, d);
   // empenas (triângulos por cima das paredes dos topos)
   [-1, 1].forEach((k) => {
-    const x = k * w / 2, a = par.vertice(x, h, k * d / 2, k, 0, 0, 0, 0), b = par.vertice(x, h, -k * d / 2, k, 0, 0, 1, 0), c = par.vertice(x, h + alt, 0, k, 0, 0, 0.5, 1);
+    const x = k * w / 2, a = par.vertice(x, h, k * d / 2, k, 0, 0, 0, 0), b = par.vertice(x, h, -k * d / 2, k, 0, 0, d / 2, 0), c = par.vertice(x, h + alt, 0, k, 0, 0, d / 4, alt / 2);
     par.i.push(a, b, c);
   });
-  // barra, cunhais e cimalha da cor da casa
-  caixaM(bar, 0, 0, 0, w + 0.1, 0.72, d + 0.1);
-  [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([i, k]) => caixaM(bar, i * (w / 2 - 0.12), 0.72, k * (d / 2 - 0.12), 0.34, h - 0.72, 0.34));
-  caixaM(bar, 0, h - 0.16, 0, w + 0.16, 0.16, d + 0.16);
+  // barra (soco), cunhais e cimalha
+  if (o.barra) caixaM(o.cunhais === 'pedra' ? ped : bar, 0, 0, 0, w + 0.1, o.barra, d + 0.1);
+  if (o.cunhais) {
+    [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([i, k]) => caixaM(mCunhal, i * (w / 2 - 0.12), o.barra, k * (d / 2 - 0.12), 0.36, h - o.barra, 0.36));
+    caixaM(mCunhal, 0, h - 0.16, 0, w + 0.16, 0.16, d + 0.16);
+    if (o.pisos > 1) caixaM(mCunhal, 0, o.hp - 0.1, 0, w + 0.08, 0.12, d + 0.08); // friso entre pisos
+  }
   // telhado de duas águas com beiral
   [-1, 1].forEach((k) => {
     const z0 = k * (d / 2 + bei), y0 = h - bei * alt / (d / 2), comp = Math.hypot(d / 2 + bei, alt + bei * alt / (d / 2));
@@ -436,22 +463,75 @@ function casaAldeia(v) {
     if (k > 0) tel.i.push(a, b, c, b, e, c); else tel.i.push(b, a, e, a, c, e);
   });
   caixaM(tel, 0, h + alt, 0, w + 2 * bei, 0.12, 0.3, 2.2);
-  // chaminé alentejana, larga e caiada, com remate de cor
-  const chx = v ? -2.6 : 2.3;
-  caixaM(par, chx, h + 0.3, -1.1, 1.25, 2.3, 0.75); caixaM(bar, chx, h + 2.6, -1.1, 1.4, 0.14, 0.9); caixaM(par, chx, h + 2.74, -1.1, 0.9, 0.3, 0.5);
-  // porta e janelas: moldura de cor, caixilho branco, vidro e portada de madeira
-  const janela = (x, z, k, lado) => { // k = +1 frente, −1 trás; lado: nas paredes dos topos
-    const P = (m, dx, y, prof, lw, lh, esp) => (lado ? caixaM(m, x + lado * prof, y, z + dx, esp, lh, lw) : caixaM(m, x + dx, y, z + k * prof, lw, lh, esp));
-    P(bar, 0, 1.12, 0.03, 1.3, 1.62, 0.08); P(vid, 0, 1.26, 0.05, 0.98, 1.34, 0.08);
-    P(par, 0, 1.26, 0.06, 0.06, 1.34, 0.09); P(par, 0, 1.88, 0.06, 0.98, 0.06, 0.09); P(par, 0, 1.0, 0.07, 1.42, 0.12, 0.16);
+  // chaminés: alentejana (larga, caiada, com remate de cor), simples (estreita, caiada) ou de pedra
+  o.chamines.forEach(([fx, est]) => {
+    const cx = fx * w, z = -d / 4, yb = h + alt * 0.5 - 0.2;
+    if (est === 'alentejana') { caixaM(par, cx, yb, z, 1.25, h + alt + 1.0 - yb, 0.75); caixaM(bar, cx, h + alt + 1.0, z, 1.4, 0.14, 0.9); caixaM(par, cx, h + alt + 1.14, z, 0.9, 0.3, 0.5); }
+    else if (est === 'pedra') { caixaM(par, cx, yb, z, 0.8, h + alt + 0.9 - yb, 0.7); caixaM(tel, cx, h + alt + 0.9, z, 0.95, 0.1, 0.85, 2.2); }
+    else { caixaM(par, cx, yb, z, 0.7, h + alt + 0.8 - yb, 0.55); caixaM(mCunhal, cx, h + alt + 0.8, z, 0.82, 0.12, 0.67); }
+  });
+  // janela: moldura, vidro, caixilho branco, peitoril e (às vezes) portadas abertas encostadas à parede
+  const janela = (x, z, k, lado, y0) => { // k = +1 frente, −1 trás; lado: nas paredes dos topos
+    const P = (m, dx, y, prof, lw, lh, esp) => (lado ? caixaM(m, x + lado * prof, y0 + y, z + dx, esp, lh, lw) : caixaM(m, x + dx, y0 + y, z + k * prof, lw, lh, esp));
+    const lw = 1.3 * J, lh = 1.62 * J, gw = 0.98 * J, gh = 1.34 * J, yb = 1.12 * (o.pisos > 1 ? 0.85 : 1);
+    P(mMold, 0, yb, 0.03, lw, lh, 0.08); P(vid, 0, yb + 0.14, 0.05, gw, gh, 0.08);
+    P(o.pedra ? mad : par, 0, yb + 0.14, 0.06, 0.06, gh, 0.09); P(o.pedra ? mad : par, 0, yb + 0.14 + gh / 2, 0.06, gw, 0.06, 0.09);
+    P(o.pedra ? ped : o.mold === 'pedra' ? ped : par, 0, yb - 0.12, 0.07, lw + 0.12, 0.12, 0.16);
+    if (o.portadas && !lado) [-1, 1].forEach((sx) => P(bar, sx * (lw / 2 + gw / 4 + 0.04), yb + 0.08, 0.06, gw / 2, gh + 0.06, 0.05));
   };
-  const xs = v ? [-3.2, -1.3, 3.1] : [-2.3, 2.5];
-  xs.forEach((x) => janela(x, d / 2, 1)); (v ? [-2.6, 0, 2.6] : [-1.9, 1.9]).forEach((x) => janela(x, -d / 2, -1));
-  janela(w / 2, 0.2, 0, 1); janela(-w / 2, -0.3, 0, -1);
-  const px = v ? 1.0 : 0.2;
-  caixaM(bar, px, 0, d / 2 + 0.03, 1.5, 2.5, 0.08); caixaM(mad, px, 0.08, d / 2 + 0.05, 1.08, 2.2, 0.08); caixaM(par, px, 0, d / 2 + 0.3, 1.7, 0.1, 0.5);
-  caixaM(vid, px, 1.55, d / 2 + 0.06, 0.6, 0.5, 0.09);
-  return { par: par.geo(), bar: bar.geo(), tel: tel.geo(), vid: vid.geo(), mad: mad.geo() };
+  // vãos da fachada: igualmente espaçados pela largura; no rés-do-chão a porta toma o lugar de uma janela
+  const passo = o.passo || 2.5, n = Math.max(2, Math.round((w - 1.4) / passo)), vaos = [];
+  for (let i = 0; i < n; i++) vaos.push(-w / 2 + 0.7 + (i + 0.5) * (w - 1.4) / n);
+  const perto = (x, f) => f !== undefined && Math.abs(x - (f - 0.5) * w) < 1.25;
+  const px1 = (o.porta - 0.5) * w, px2 = o.porta2 !== undefined ? (o.porta2 - 0.5) * w : undefined;
+  const meio = vaos.reduce((m, x) => (Math.abs(x) < Math.abs(m) ? x : m), vaos[0]);
+  for (let piso = 0; piso < o.pisos; piso++) {
+    vaos.forEach((x) => {
+      if (piso === 0 && (perto(x, o.porta) || perto(x, o.porta2))) return;
+      if (piso > 0 && o.sacada && x === meio) return;
+      janela(x, d / 2, 1, 0, piso * o.hp);
+    });
+    vaos.filter((x, i) => i % 2 === (piso % 2)).forEach((x) => janela(x, -d / 2, -1, 0, piso * o.hp));
+  }
+  if (!o.anexo || o.anexo !== 1) janela(w / 2, 0.2, 0, 1, 0);
+  if (!o.anexo || o.anexo !== -1) janela(-w / 2, -0.3, 0, -1, 0);
+  // portas: moldura, madeira, postigo de vidro e degrau
+  const porta = (px) => {
+    caixaM(mMold, px, 0, d / 2 + 0.03, 1.5, 2.5, 0.08); caixaM(o.pedra ? bar : mad, px, 0.08, d / 2 + 0.05, 1.08, 2.2, 0.08);
+    caixaM(o.pedra || o.mold === 'pedra' ? ped : par, px, 0, d / 2 + 0.3, 1.7, 0.1, 0.5); caixaM(vid, px, 1.55, d / 2 + 0.06, 0.6, 0.5, 0.09);
+  };
+  porta(px1); if (px2 !== undefined) porta(px2);
+  // anexo de um lado (palheiro, forno, arrumos): mais baixo, telhado de uma água, portão de madeira
+  if (o.anexo) {
+    const k = o.anexo, aw = 3.4, ad = d - 0.8, ah = Math.min(2.5, o.hp - 0.3), cx = k * (w / 2 + aw / 2);
+    caixaM(par, cx, 0, -0.2, aw, ah, ad);
+    if (o.barra) caixaM(o.cunhais === 'pedra' ? ped : bar, cx, 0, -0.2, aw + 0.06, o.barra, ad + 0.06);
+    const xi = k * w / 2, xo = k * (w / 2 + aw + 0.35), yi = ah + 0.55, yo = ah - 0.05, z0 = -0.2 - ad / 2 - 0.3, z1 = -0.2 + ad / 2 + 0.3;
+    const n = new THREE.Vector3(k * (yi - yo), aw + 0.35, 0).normalize(), L = Math.hypot(aw + 0.35, yi - yo) / 2.2;
+    const A = tel.vertice(xi, yi, z0, n.x, n.y, n.z, 0, L), B = tel.vertice(xi, yi, z1, n.x, n.y, n.z, (z1 - z0) / 2.2, L);
+    const C = tel.vertice(xo, yo, z0, n.x, n.y, n.z, 0, 0), D = tel.vertice(xo, yo, z1, n.x, n.y, n.z, (z1 - z0) / 2.2, 0);
+    if (k > 0) tel.i.push(A, B, C, B, D, C); else tel.i.push(B, A, D, A, C, D);
+    // as duas paredes da frente/trás sobem até ao telhado inclinado
+    [z0 + 0.3, z1 - 0.3].forEach((z, j) => { const s2 = j ? 1 : -1, a2 = par.vertice(xi, ah, z, 0, 0, s2, 0, 0), b2 = par.vertice(k * (w / 2 + aw), ah, z, 0, 0, s2, 1, 0), c2 = par.vertice(xi, yi - 0.05, z, 0, 0, s2, 0, 0.3); if ((k > 0) === (j === 1)) par.i.push(a2, b2, c2); else par.i.push(b2, a2, c2); });
+    caixaM(mMold, cx, 0, -0.2 + ad / 2 + 0.03, 2.2, 2.1, 0.08); caixaM(o.pedra ? bar : mad, cx, 0.05, -0.2 + ad / 2 + 0.05, 1.9, 1.95, 0.08);
+  }
+  // varanda corrida de madeira no piso de cima
+  if (o.varanda) {
+    const y = o.hp;
+    caixaM(par, 0, y - 0.02, d / 2 + 0.55, w * 0.7, 0.14, 1.1);
+    caixaM(mad, 0, y + 1.0, d / 2 + 1.06, w * 0.7, 0.07, 0.07);
+    for (let x = -w * 0.35; x <= w * 0.35 + 0.01; x += 0.25) caixaM(mad, x, y + 0.12, d / 2 + 1.06, 0.04, 0.88, 0.04);
+  }
+  // sacada de ferro no piso de cima: laje, grade e porta envidraçada
+  if (o.sacada && o.pisos > 1) {
+    const sx = meio, y = o.hp;
+    caixaM(mMold, sx, y + 0.05, d / 2 + 0.03, 1.4, 2.3, 0.08); caixaM(vid, sx, y + 0.15, d / 2 + 0.05, 1.0, 2.05, 0.08);
+    caixaM(ped.p.length ? ped : par, sx, y - 0.02, d / 2 + 0.35, 1.9, 0.12, 0.7);
+    caixaM(mad, sx, y + 1.0, d / 2 + 0.68, 1.9, 0.05, 0.05);
+    for (let i = 0; i <= 8; i++) caixaM(mad, sx - 0.92 + i * 0.23, y + 0.1, d / 2 + 0.68, 0.03, 0.9, 0.03);
+    [-1, 1].forEach((k) => { caixaM(mad, sx + k * 0.93, y + 1.0, d / 2 + 0.36, 0.05, 0.05, 0.64); for (let i = 1; i <= 2; i++) caixaM(mad, sx + k * 0.93, y + 0.1, d / 2 + 0.03 + i * 0.22, 0.03, 0.9, 0.03); });
+  }
+  return { par: par.geo(), bar: bar.geo(), tel: tel.geo(), vid: vid.geo(), mad: mad.geo(), ped: ped.p.length ? ped.geo() : null };
 }
 
 function rochedo(semente) {
@@ -757,10 +837,20 @@ export async function carregar(renderer, opc) {
   const matCal = std({ color: 0xf3eee2, roughness: 0.93, metalness: 0, envMapIntensity: 0.25 }), matBarra = std({ color: 0xd9d9d9, roughness: 0.85, metalness: 0, envMapIntensity: 0.25 });
   const matTelha = std({ map: tex.telha, normalMap: tex.telhaN, color: 0xe6cdbc, roughness: 0.9, metalness: 0, envMapIntensity: 0.25, side: THREE.DoubleSide });
   const matVidro = std({ color: 0x24313b, roughness: 0.2, metalness: 0, envMapIntensity: 0.4 }), matMadeira = std({ color: 0x5b3a24, roughness: 0.7, metalness: 0, envMapIntensity: 0.3 });
-  for (let v = 0; v < 2; v++) {
-    const c = casaAldeia(v);
-    modelos['r_casa' + v] = { partes: [{ geo: c.par, mat: matCal, sombra: true, recebe: true }, { geo: c.bar, mat: matBarra, cor: true, recebe: true }, { geo: c.tel, mat: matTelha, sombra: true }, { geo: c.vid, mat: matVidro }, { geo: c.mad, mat: matMadeira }] };
-  }
+  // pedra das casas da serra (o muro, mais cinzento), lousa (a telha escurecida) e basalto dos Açores
+  const matPedraCasa = std({ map: tex.muro, normalMap: tex.muroN, color: 0xfff4e6, roughness: 0.95, metalness: 0, envMapIntensity: 0.2 });
+  const matLousa = std({ normalMap: tex.telhaN, color: 0x5d6168, roughness: 0.75, metalness: 0, envMapIntensity: 0.35, side: THREE.DoubleSide });
+  const matBasalto = std({ map: tex.rocha, color: 0x4a4a4c, roughness: 0.92, metalness: 0, envMapIntensity: 0.2 });
+  matPedraCasa.color.setRGB(1.75, 1.62, 1.48);
+  const matFerro = std({ color: 0x1d1f22, roughness: 0.5, metalness: 0.6, envMapIntensity: 0.4 });
+  Object.keys(TIPOS_CASA).forEach((t) => VARIANTES_CASA[t].forEach((vv, k) => {
+    const c = casaAldeia(t, k), pedra = TIPOS_CASA[t].pedra, ferro = t === 'dois' && !vv.varanda;
+    const partes = [{ geo: c.par, mat: pedra ? matPedraCasa : matCal, sombra: true, recebe: true }, { geo: c.bar, mat: matBarra, cor: true, recebe: true },
+      { geo: c.tel, mat: pedra ? matLousa : matTelha, sombra: true }, { geo: c.vid, mat: matVidro }, { geo: c.mad, mat: ferro ? matFerro : matMadeira }];
+    if (c.ped) partes.push({ geo: c.ped, mat: pedra ? matPedraCasa : matBasalto, recebe: true });
+    modelos['r_casa_' + t + k] = { partes, larg: Object.assign({}, TIPOS_CASA[t], vv).w + (vv.anexo ? 3.4 : 0) };
+  }));
+  modelos.r_casa0 = modelos.r_casa_terrea0; modelos.r_casa1 = modelos.r_casa_terrea1;
   modelos.r_vinha = { partes: [{ geo: bardoVinha(11), mat: matCopa, cor: true }] };
   modelos.r_muro = { partes: [{ geo: trocoMuro(), mat: matMuro, cor: false, sombra: true, recebe: true }] };
 

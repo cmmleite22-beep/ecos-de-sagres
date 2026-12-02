@@ -718,6 +718,52 @@ function criarMundo(canvas, opcoes) {
         por('vinha', null, q.wx, q.h, q.wz, rumoObj(q.c), 1.3, _cor.getHex(), 1.3);
       }
     }
+    // casa de aldeia dos gráficos novos: estilo da região, uma de quatro variantes, cor da casa e o que a rodeia
+    // (muro de pedra ou sebe à frente com a entrada aberta, árvore no quintal, arbustos ou hortênsias junto à fachada)
+    const CORES_MADEIRA = [0x6b4a2e, 0x456b3f, 0x7a3a2a, 0x2f4f6f], CORES_ACORES = [0x3f8a4a, 0xb8322a, 0x2a62b8, 0x2f2f33, 0xd9b23a];
+    function casaComEnvolvente(s, lado, v, grande, lat, q, ry) {
+      const ad = tema.aldeia, estilos = ad.estilos || ['terrea'];
+      const t = grande ? 'dois' : estilos[Math.floor(h2(s * 1.7, lado * 11) * estilos.length)];
+      const k = Math.floor(h2(s * 2.3, lado * 13) * 4), nome = 'r_casa_' + t + k, mod = real.modelos[nome];
+      if (!mod) return;
+      const larg = mod.larg || 8, latC = lat + lado * (larg > 14 ? 4 : 0), qc = latC === lat ? q : chao(s, latC);
+      if (Math.abs(qc.h - q.h) > 3) return;
+      const cor = grande ? 0xd8d2c4 : t === 'xisto' ? CORES_MADEIRA[Math.floor(h2(s, lado * 19) * 4)] : t === 'acores' ? CORES_ACORES[Math.floor(h2(s, lado * 19) * 5)] : v.barra || 0x2a62b8;
+      if (!por(nome, null, qc.wx, qc.h - 0.3, qc.wz, ry, grande ? 1.1 : 1 + h2(s, 3) * 0.12, cor)) return;
+      const e = h2(s * 3.1, lado * 17), meio = larg / 2 + 1.5, latF = latC - lado * 6.2;
+      // muro de pedra ou sebe entre a casa e a estrada, com uma abertura à frente da porta
+      if (e < (ad.muro ?? 0.45)) {
+        for (let off = -meio + 3; off <= meio - 2.9; off += 6) {
+          if (Math.abs(off) < 2.5) continue;
+          const qm = chao(s + off, latF), cm = centroEm(s + off);
+          if (Math.abs(qm.h - qc.h) > 2) continue;
+          if (por('r_muro', null, qm.wx, qm.h - 0.05, qm.wz, rumoObj(cm) + (lado < 0 ? Math.PI : 0), 1, 0xffffff, 1, true)) lotes.get('r_muro||p').itens.at(-1).push(0);
+        }
+      } else if (e < 0.75) {
+        for (let off = -meio; off <= meio; off += 1.6) {
+          if (Math.abs(off) < 1.6) continue;
+          const qm = chao(s + off, latF);
+          _cor.setRGB(0.36, 0.56, 0.3);
+          por('r_arbusto', null, qm.wx, qm.h - 0.05, qm.wz, h2(off, s) * 6.28, 0.75, _cor.getHex(), 0.65 + h2(s, off) * 0.2, true);
+        }
+      }
+      // árvore do quintal, de um dos lados da casa
+      const tr2 = tema.real && tema.real.arvores;
+      if (tr2 && h2(s, lado * 23) < 0.7) {
+        const ls = h2(s, lado * 29) < 0.5 ? -1 : 1, qa = chao(s + ls * (larg / 2 + 3.5), latC + lado * (1 + h2(s, 31) * 3));
+        const na = escolherPeso(tr2, h2(s, lado * 37)) + (h2(s, 41) < 0.5 ? 0 : 1);
+        if (!na.startsWith('r_cedro') && !na.startsWith('r_sequoia')) { const esc = 0.7 + h2(s, 43) * 0.4; por(na, null, qa.wx, qa.h - 0.1, qa.wz, h2(s, 47) * 6.28, esc, 0xd8e0c8, esc, 'lod'); }
+      }
+      // arbustos ou hortênsias encostados à fachada
+      const nArb = Math.floor(h2(s, lado * 53) * 3);
+      for (let i = 0; i < nArb; i++) {
+        const off = (h2(s, i * 7 + lado) - 0.5) * (larg - 2);
+        if (Math.abs(off) < 1.4) continue;
+        const qb = chao(s + off, latC - lado * 4.1);
+        if (ad.flores) { _cor.set(ad.flores[Math.floor(h2(s, i * 11) * ad.flores.length)]); por('r_hortensia', null, qb.wx, qb.h - 0.05, qb.wz, h2(s, i) * 6.28, 0.6, _cor.getHex(), 0.6, true); }
+        else { _cor.setRGB(0.4, 0.6, 0.32); por('r_arbusto', null, qb.wx, qb.h - 0.05, qb.wz, h2(s, i) * 6.28, 0.6, _cor.getHex(), 0.55, true); }
+      }
+    }
     // aldeias: casas viradas para a estrada e candeeiros
     if (tema.aldeia && !cdd) {
       const ad = tema.aldeia;
@@ -732,8 +778,8 @@ function criarMundo(canvas, opcoes) {
             const q = chao(s, lat);
             if (debaixoDeAgua(q) || Math.abs(q.h - c.yE) > 5) continue;
             const ry = Math.atan2(-lado * c.dx, -lado * c.dz);
-            const vv = Object.assign({}, v); delete vv.m;
-            if (rl && real.modelos.r_casa0) { por('r_casa' + (grande || h2(s, lado * 3) < 0.4 ? 1 : 0), null, q.wx, q.h - 0.3, q.wz, ry, grande ? 1.15 : 1.05 + h2(s, 3) * 0.2, grande ? 0xd8d2c4 : v.barra || 0x2a62b8); continue; }
+            const vv = Object.assign({}, v); delete vv.m; delete vv.t;
+            if (rl && real.modelos.r_casa0) { casaComEnvolvente(s, lado, v, grande, lat, q, ry); continue; }
             por(v.m || 'casa', vv, q.wx, q.h - 0.3, q.wz, ry, grande ? 1 : 1.05 + h2(s, 3) * 0.2, 0xffffff);
           }
         }
