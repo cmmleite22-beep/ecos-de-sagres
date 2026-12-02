@@ -710,6 +710,9 @@
 
     var ponto = C.pontoEm(p, v.distancia);
     v.fisica.massaCiclista = cfg.peso;
+    // BTT: cada piso rola de maneira diferente (a gravilha e a pedra prendem, o estradão e as tábuas rolam bem) e pede outra velocidade máxima
+    var piso = p.pisos ? C.PISOS[C.pisoEm(p, v.distancia) || 'single'] : null;
+    if (piso) { v.fisica.crr = piso.crr; v.fisica.vmaxPiso = piso.vmax; }
     v.velocidade = v.fisica.passo(dt, { potencia: pot, cadencia: cad, inclinacao: inclin, altitude: ponto.y, curvatura: ponto.curvatura });
     var antes = C.altitudeEm(p, v.distancia);
     v.distancia += v.velocidade * dt;
@@ -795,7 +798,7 @@
     $('m-dist').textContent = num(v.distancia / 1000, 2);
     $('m-subida').textContent = Math.round(v.subida);
     $('m-kcal').textContent = Math.round(v.kcal || 0);
-    if (P.Som) P.Som.atualizar({ v: v.velocidade, cad: v.cadencia || 0, pausa: v.pausada, mudanca: v.fisica.relacao, altitude: C.altitudeEm(p, v.distancia), travar: v.fisica.travar, agua: aguaPerto(p, v.distancia), mudo: tv.ligada, corrida: v.corrida });
+    if (P.Som) P.Som.atualizar({ v: v.velocidade, cad: v.cadencia || 0, pausa: v.pausada, mudanca: v.fisica.relacao, altitude: C.altitudeEm(p, v.distancia), travar: v.fisica.travar, agua: aguaPerto(p, v.distancia), mudo: tv.ligada, corrida: v.corrida, piso: p.pisos ? C.pisoEm(p, v.distancia) : null });
     $('m-tempo').textContent = tempoTxt(v.tempo);
     if (p.circular && !v.corrida) {
       var volta = Math.floor(v.distancia / p.volta) + 1;

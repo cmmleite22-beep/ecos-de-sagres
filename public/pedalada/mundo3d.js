@@ -22,7 +22,8 @@ const NUMEROS = [1, 10, 11, 18, 80, 81, 88, 101, 108, 110, 111, 118, 181, 188];
 const NOVAS = { cipreste: 'r_cipreste', palmeira: 'r_palmeira', manso: 'r_manso', oliveira: 'r_oliveira', flor: 'r_flor', folhosa: 'r_folhosa', pinheiro: 'r_pinheiro' };
 const LATS_REAL = [-900].concat(LATS_BASE, [900]);
 // trilho de BTT: o terreno chega até 2,5 m do eixo (o caminho tem 3 m e uma borda de folhas)
-const LATS_TRILHO = LATS_REAL.flatMap((l) => (l === -5.9 ? [-4.2, -2.5] : l === 5.9 ? [2.5, 4.2] : [l]));
+// (mais colunas junto ao caminho para a falésia cair a pique e a parede de rocha subir logo a seguir à borda)
+const LATS_TRILHO = LATS_REAL.flatMap((l) => (l === -5.9 ? [-6.5, -4.2, -3, -2.5] : l === 5.9 ? [2.5, 3, 4.2, 6.5] : [l]));
 const CAMARAS = ['seguir', 'longe', 'perto', 'guiador', 'lado', 'drone', 'frente'];
 const NOMES_CAMARAS = { seguir: 'Atrás', longe: 'Atrás, de longe', perto: 'Rente à estrada', guiador: 'Guiador', lado: 'De lado', drone: 'Aérea', frente: 'De frente' };
 
@@ -259,7 +260,7 @@ function criarMundo(canvas, opcoes) {
       b.m.grupo.visible = true;
       if (b.tipo === 'bici') {
         const g = C.inclinacaoEm(perfil, b.s) * b.sentido;
-        const alvo = C.velocidadeDaPotencia(b.potencia, g, 82, tema.trilho ? 0.012 : 0);
+        const alvo = Math.min(tema.trilho && perfil.pisos ? C.PISOS[C.pisoEm(perfil, b.s) || 'single'].vmax : 99, C.velocidadeDaPotencia(b.potencia, g, 82, tema.trilho && perfil.pisos ? C.PISOS[C.pisoEm(perfil, b.s) || 'single'].crr : tema.trilho ? 0.012 : 0));
         b.v += (alvo - b.v) * Math.min(1, dt * 0.5);
         b.s += b.v * b.sentido * dt;
         b.pedal += (b.v > 1 ? 75 + b.potencia / 10 : 0) / 60 * Math.PI * 2 * dt;
@@ -379,11 +380,13 @@ function criarMundo(canvas, opcoes) {
     const rel = (((sm - a) % perfil.volta) + perfil.volta) % perfil.volta;
     return rel < comp + 120 || rel > perfil.volta - 120;
   }
-  let aguas = [], matsAgua = null;
+  let aguas = [], matsAgua = null, tremorPiso = 1;
   function alturaTerreno(s, lat, wx, wz, yE) {
     const h = alturaBase(s, lat, wx, wz, yE);
     return aguas.length ? AGUA.ajustar(aguas, perfil.volta, h, s, lat) : h;
   }
+  // lado da parede de rocha na falésia (1 = direita): o lado para onde a encosta sobe
+  const ladoFalesia = (s) => (Math.sin(s / 1300 + semente) >= 0 ? 1 : -1);
   function alturaBase(s, lat, wx, wz, yE) {
     const a = Math.abs(lat);
     // no trilho de BTT o terreno começa logo a seguir ao caminho (a estrada precisa de 7 m planos para cada lado)
@@ -407,6 +410,15 @@ function criarMundo(canvas, opcoes) {
     for (const l of perfil.lagosMundo || []) {
       const d = Math.hypot(wx - l.x, wz - l.z);
       if (d < l.raio * 1.7 && a > 18) h = Math.min(h, l.nivel - 12 + (h - l.nivel + 12) * suave(l.raio * 0.7, l.raio * 1.7, d));
+    }
+    // BTT, troço junto à falésia: do lado de baixo o terreno cai a pique logo a seguir à borda do caminho,
+    // do lado de cima levanta-se uma parede de rocha
+    if (tema.trilho && perfil.pisos && a > 2.6) {
+      const pf = C.pesoPisoEm(perfil, s, 'falesia');
+      if (pf > 0) {
+        if (lat * ladoFalesia(s) < 0) h -= pf * (Math.min(a - 2.6, 7) * 4.6 * (0.8 + 0.45 * fbm(wx * 0.07 + 5, wz * 0.07)) + Math.max(0, a - 9.6) * 0.35); // a pique e recortada
+        else h += pf * 7.5 * suave(2.7, 5.5, a) * (0.85 + 0.4 * fbm(wx * 0.09 + 9, wz * 0.09));
+      }
     }
     return h;
   }
@@ -466,16 +478,25 @@ function criarMundo(canvas, opcoes) {
     const ladoFora = perfil.info.marDireita ? 1 : -1;
     const LATS = cidadeDoTema() ? LATS_REAL.filter((l) => l * ladoFora > 0 || Math.abs(l) <= 205) : usarReal() ? (tema.trilho ? LATS_TRILHO : LATS_REAL) : LATS_BASE;
     const nc = LATS.length;
-    const pos = new Float32Array(linhas * nc * 3), cor = new Float32Array(linhas * nc * 3), uv = new Float32Array(linhas * nc * 2), esp = new Float32Array(linhas * nc);
     const posE = [], uvE = [], corE = [], posP = [], uvP = [], posL = [], corL = [], posT = [], corT = [];
     const rl = usarReal(), cdd = cidadeDoTema();
     const tri = !!(tema.trilho && rl);
     const centros = [];
-    for (let i = 0; i < linhas; i++) {
-      const s = Math.min(s0 + i * passo, s1);
-      const p = pt(s);
-      const dx = Math.cos(p.rumo), dz = Math.sin(p.rumo);
-      centros.push({ s, p, dx, dz, yE: p.y });
+    for (let i = 0; i < linhas; i++) { const s = Math.min(s0 + i * passo, s1), p = pt(s); centros.push({ s, p, dx: Math.cos(p.rumo), dz: Math.sin(p.rumo), yE: p.y }); }
+    // linhas do terreno: de 10 em 10 m; no trilho, de metro a metro junto às ribeiras (o leito e as margens são estreitos)
+    let filas = centros;
+    if (tri && perfil.pontes && perfil.pontes.length) {
+      const ss = centros.map((c) => c.s);
+      for (const b of perfil.pontes) for (let n = Math.floor(s0 / perfil.volta) - 1; n <= Math.floor(s1 / perfil.volta) + 1; n++) {
+        for (let dd = -16; dd <= 16; dd += Math.abs(dd) < 8 ? 0.5 : 1) { const x = n * perfil.volta + b.s + dd; if (x > s0 + 0.2 && x < s1 - 0.2) ss.push(x); }
+      }
+      ss.sort((a, b) => a - b);
+      filas = ss.filter((x, i) => i === 0 || x - ss[i - 1] > 0.3).map((x) => { const p = pt(x); return { s: x, p, dx: Math.cos(p.rumo), dz: Math.sin(p.rumo), yE: p.y }; });
+    }
+    const nl = filas.length;
+    const pos = new Float32Array(nl * nc * 3), cor = new Float32Array(nl * nc * 3), uv = new Float32Array(nl * nc * 2), esp = new Float32Array(nl * nc);
+    for (let i = 0; i < nl; i++) {
+      const { s, p, dx, dz } = filas[i];
       const lim = rl ? limiteLateral(s) : null;
       for (let j = 0; j < nc; j++) {
         let lat = LATS[j];
@@ -489,16 +510,9 @@ function criarMundo(canvas, opcoes) {
         uv[(i * nc + j) * 2] = wx / 14; uv[(i * nc + j) * 2 + 1] = wz / 14;
       }
       // faixa de rodagem (7,2 m), lancil pintado com a cor da inclinação e passeio
-      if (tri) {
-        // trilho de terra com 3 m: terra batida ao meio (onde passam as rodas), folhas e musgo nas bordas
-        [-1.5, -0.55, 0.55, 1.5].forEach((lat) => { const y = p.y + 0.03 + Math.sin(s * 0.9 + lat * 3) * 0.015; posE.push(p.x + dx * lat, y, p.z + dz * lat); uvE.push(lat / 2.2, s / 2.2); const m = Math.abs(lat) < 1 ? 1 : 0; corE.push(1 - 0.18 * m, 1 - 0.32 * m, 1 - 0.45 * m); });
-      } else [-3.6, 3.6].forEach((lat, j) => { posE.push(p.x + dx * lat, p.y + 0.04, p.z + dz * lat); uvE.push(j, s / 14); });
+      if (tri) { /* o caminho do BTT faz-se à parte, com mais detalhe (ver mais abaixo) */ } else [-3.6, 3.6].forEach((lat, j) => { posE.push(p.x + dx * lat, p.y + 0.04, p.z + dz * lat); uvE.push(j, s / 14); });
       _cor.set(C.corInclinacao(C.inclinacaoEm(perfil, s)));
-      if (tri) {
-        [-1.5, -1.5, 1.5, 1.5].forEach((lat) => { posL.push(p.x + dx * lat, p.y, p.z + dz * lat); corL.push(0, 0, 0); });
-        // borda de folhas até ao terreno, que começa a 2,5 m (fica à mesma altura, para não haver fendas)
-        [-2.5, -1.5, 1.5, 2.5].forEach((lat) => { const wx = p.x + dx * lat, wz = p.z + dz * lat; posP.push(wx, Math.abs(lat) > 2 ? alturaTerreno(s, lat, wx, wz, p.y) + 0.01 : p.y + 0.025, wz); uvP.push(lat / 2.2, s / 2.2); });
-      } else if (cdd) {
+      if (tri) { /* idem */ } else if (cdd) {
         // cidade: lancil com a cor da inclinação e passeio de calçada até às fachadas
         const fr = (cdd.frente || 7.5) + 0.25;
         [-3.76, -3.6, 3.6, 3.76].forEach((lat) => { posL.push(p.x + dx * lat, p.y + (Math.abs(lat) > 3.7 ? 0.15 : 0.03), p.z + dz * lat); corL.push(_cor.r * 0.7, _cor.g * 0.7, _cor.b * 0.7); });
@@ -513,20 +527,21 @@ function criarMundo(canvas, opcoes) {
         [-5.9, -3.84, 3.84, 5.9].forEach((lat) => { posP.push(p.x + dx * lat, p.y + 0.13, p.z + dz * lat); uvP.push(lat / 2.6, s / 2.6); });
       }
     }
-    for (let i = 0; i < linhas; i++) {
-      const altReal = centros[i].p.alt;
+    for (let i = 0; i < nl; i++) {
+      const altReal = filas[i].p.alt;
       for (let j = 0; j < nc; j++) {
         const o = (i * nc + j) * 3;
         const o2 = (i * nc + Math.min(nc - 1, j + 1)) * 3, o1 = (i * nc + Math.max(0, j - 1)) * 3;
         const dl = Math.hypot(pos[o2] - pos[o1], pos[o2 + 2] - pos[o1 + 2]) || 1;
         const inc = Math.abs(pos[o2 + 1] - pos[o1 + 1]) / dl;
-        const c = corTerreno(pos[o + 1], inc, pos[o], pos[o + 2], Math.abs(LATS[j]), altReal + (pos[o + 1] - centros[i].yE));
+        const c = corTerreno(pos[o + 1], inc, pos[o], pos[o + 2], Math.abs(LATS[j]), altReal + (pos[o + 1] - filas[i].yE));
         cor[o] = c.r; cor[o + 1] = c.g; cor[o + 2] = c.b; esp[i * nc + j] = espT;
       }
     }
     const idx = [];
-    for (let i = 0; i < linhas - 1; i++) for (let j = 0; j < nc - 1; j++) {
-      if (LATS[j] < 0 && LATS[j + 1] > 0) continue;
+    for (let i = 0; i < nl - 1; i++) for (let j = 0; j < nc - 1; j++) {
+      // (no trilho o terreno passa também por baixo do caminho: nas pontes vê-se o leito da ribeira)
+      if (LATS[j] < 0 && LATS[j + 1] > 0 && !tri) continue;
       const a = i * nc + j, b = a + 1, c = a + nc, d = c + 1;
       idx.push(a, b, c, b, d, c);
     }
@@ -554,10 +569,47 @@ function criarMundo(canvas, opcoes) {
       g.add(m);
       return m;
     }
-    if (tri) fita(posE, 4, [0, 1, 2], real.matTrilho, { uv: uvE, color: corE });
+    // caminho do BTT, de 2 em 2 m: a largura e o piso mudam ao longo do percurso (singletrack, estradão, gravilha,
+    // laje de xisto, raízes, tábuas das pontes); dos lados, uma borda de folhas até ao terreno, que começa a 2,5 m
+    function caminhoBTT() {
+      const ss = [];
+      for (let x = s0; x < s1 - 0.5; x += 2) ss.push(x);
+      ss.push(s1);
+      for (const b of perfil.pontes || []) for (let n = Math.floor(s0 / perfil.volta) - 1; n <= Math.floor(s1 / perfil.volta) + 1; n++) for (const x of [n * perfil.volta + b.s - b.meia, n * perfil.volta + b.s + b.meia]) if (x > s0 + 0.1 && x < s1 - 0.1) ss.push(x);
+      ss.sort((a, b) => a - b);
+      const lin = ss.filter((x, i) => i === 0 || x - ss[i - 1] > 0.15);
+      const P = [], U = [], CC = [], B = [], UB = [];
+      for (const x of lin) {
+        const p = pt(x), dx = Math.cos(p.rumo), dz = Math.sin(p.rumo), w = C.larguraEm(perfil, x), ponte = C.pisoEm(perfil, x) === 'ponte';
+        [-w, -0.37 * w, 0.37 * w, w].forEach((lat) => {
+          const y = p.y + 0.04 + (ponte ? 0 : Math.sin(x * 0.9 + lat * 3) * 0.012);
+          P.push(p.x + dx * lat, y, p.z + dz * lat); U.push(lat / 2.2, x / 2.2);
+          const m = Math.abs(lat) < w * 0.5 ? 1 : 0; CC.push(1 - 0.18 * m, 1 - 0.32 * m, 1 - 0.45 * m);
+        });
+        [-2.5, -w + 0.05, w - 0.05, 2.5].forEach((lat) => { const wx = p.x + dx * lat, wz = p.z + dz * lat; B.push(wx, Math.abs(lat) > 2.4 ? alturaTerreno(x, lat, wx, wz, p.y) + 0.01 : p.y + 0.02, wz); UB.push(lat / 2.2, x / 2.2); });
+      }
+      const porPiso = new Map(), ib = [];
+      for (let i = 0; i < lin.length - 1; i++) {
+        const pz = C.pisoEm(perfil, (lin[i] + lin[i + 1]) / 2) || 'single';
+        if (!porPiso.has(pz)) porPiso.set(pz, []);
+        const l = porPiso.get(pz);
+        for (const c0 of [0, 1, 2]) { const a = i * 4 + c0; l.push(a, a + 1, a + 4, a + 1, a + 5, a + 4); }
+        if (pz !== 'ponte') for (const c0 of [0, 2]) { const a = i * 4 + c0; ib.push(a, a + 1, a + 4, a + 1, a + 5, a + 4); }
+      }
+      const ge = new THREE.BufferGeometry(), mats = [], ix = [];
+      ge.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); ge.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); ge.setAttribute('color', new THREE.Float32BufferAttribute(CC, 3));
+      for (const [pz, l] of porPiso) { ge.addGroup(ix.length, l.length, mats.length); mats.push(real.matPisos[pz] || real.matTrilho); ix.push(...l); }
+      ge.setIndex(ix); ge.computeVertexNormals();
+      const m = new THREE.Mesh(ge, mats); m.receiveShadow = !leve; g.add(m);
+      const gb = new THREE.BufferGeometry();
+      gb.setAttribute('position', new THREE.Float32BufferAttribute(B, 3)); gb.setAttribute('uv', new THREE.Float32BufferAttribute(UB, 2));
+      gb.setIndex(ib); gb.computeVertexNormals();
+      const mb = new THREE.Mesh(gb, real.matFolhada); mb.receiveShadow = !leve; g.add(mb);
+    }
+    if (tri) caminhoBTT();
     else fita(posE, 2, [0], cdd && cdd.estrada === 'paralelo' ? cid.matParalelo : rl ? real.matEstrada : matEstrada, { uv: uvE });
     if (!tri) fita(posL, 4, [0, 2], matLancil, { color: corL });
-    fita(posP, 4, [0, 2], tri ? real.matFolhada : cdd ? cid.matPasseio : rl ? real.matBerma : matPasseio, rl ? { uv: uvP } : null);
+    if (!tri) fita(posP, 4, [0, 2], cdd ? cid.matPasseio : rl ? real.matBerma : matPasseio, rl ? { uv: uvP } : null);
     if (rl && !cdd && !tri) fita(posT, 4, [0, 2], real.matTerreno, { color: corT });
 
     // ---------- vegetação, casas e objetos ----------
@@ -631,6 +683,7 @@ function criarMundo(canvas, opcoes) {
         // os cedros têm ramos até ao chão: perto da estrada entravam pela câmara dentro
         if (nome.startsWith('r_cedro') && Math.abs(lat) < 13) continue;
         if (tri && Math.abs(lat) < 6 && !nome.startsWith('r_folhosa') && !nome.startsWith('r_sobreiro')) continue; // junto ao trilho só árvores de tronco limpo
+        if (tri && Math.abs(lat) < (lat * ladoFalesia(s) < 0 ? 90 : 8) && C.pesoPisoEm(perfil, s, 'falesia') > 0.15) continue; // a falésia fica à vista
         const esc = 0.75 + rnd() * 0.6, br = 0.72 + rnd() * 0.38;
         _cor.setRGB(br * (0.92 + rnd() * 0.16), br, br * (0.82 + rnd() * 0.2));
         por(nome, null, q.wx, q.h - 0.1, q.wz, rnd() * 6.28, esc, _cor.getHex(), esc * (0.9 + rnd() * 0.25), Math.abs(lat) < 75 ? 'lod' : 'longe');
@@ -650,6 +703,7 @@ function criarMundo(canvas, opcoes) {
         const nome = escolherPeso(al.modelos, h2(s, lado * 11));
         const lat = lado * (al.lat[0] + (nome === 'r_sequoia' ? 1.8 : nome === 'r_cedro' ? 3.2 : 0) + h2(s, lado * 13) * (al.lat[1] - al.lat[0]));
         const sj = Math.max(s0, Math.min(s1 - 0.5, s + (h2(s, lado * 17) - 0.5) * al.passo * 0.7));
+        if (tri && C.pesoPisoEm(perfil, sj, 'falesia') > 0.15) continue; // junto à falésia não há árvores coladas ao caminho
         const q = chao(sj, lat);
         if (debaixoDeAgua(q) || naAldeia(sj, q.alt) || (tema.limiteArvores && q.alt > tema.limiteArvores - 150)) continue;
         const esc = al.esc[0] + h2(s, lado * 19) * (al.esc[1] - al.esc[0]), br = 0.78 + h2(s, lado * 23) * 0.3;
@@ -698,6 +752,7 @@ function criarMundo(canvas, opcoes) {
         const lat = (rnd() < 0.5 ? -1 : 1) * ((tri ? 2.2 : tr ? 6.15 : 6.9) + Math.pow(rnd(), tr ? 1.7 : 2) * (espalha || (nome === 'rocha' ? 30 : 16)));
         const q = chao(s, lat);
         if (debaixoDeAgua(q)) continue;
+        if (tri && lat * ladoFalesia(s) < 0 && Math.abs(lat) < 14 && C.pesoPisoEm(perfil, s, 'falesia') > 0.3) continue;
         let esc = 0.7 + rnd() * 0.7;
         if (tr) {
           const br = 0.7 + rnd() * 0.4;
@@ -714,6 +769,48 @@ function criarMundo(canvas, opcoes) {
         else if (nome === 'tufo') { _cor.copy(cores.erva[2]).lerp(cores.erva[0], rnd()).multiplyScalar(1.5); esc *= 1.2; }
         else _cor.setHSL(0, 0, 0.8 + rnd() * 0.3);
         por(nome, null, q.wx, q.h - 0.05, q.wz, rnd() * 6.28, esc, _cor.getHex(), esc, true);
+      }
+    }
+    // BTT: pedras e lajes de xisto nos troços técnicos, raízes a atravessar o caminho, rochas na borda da falésia
+    if (tri) {
+      for (let s = Math.ceil(s0 / 1.5) * 1.5; s < s1; s += 1.5) {
+        const pz = C.pisoEm(perfil, s);
+        if (pz === 'ponte' || pz === 'single') continue;
+        const p = pt(s), dx = Math.cos(p.rumo), dz = Math.sin(p.rumo), w = C.larguraEm(perfil, s);
+        const em = (lat, sv) => { const q = pt(sv); return [q.x + Math.cos(q.rumo) * lat, q.y, q.z + Math.sin(q.rumo) * lat]; };
+        const r1 = h2(s * 1.31, 3), r2 = h2(s * 0.77, 5), r3 = h2(s * 2.13, 7);
+        if (pz === 'raizes') {
+          if (r1 < 0.75) {
+            const lat = (r2 - 0.5) * 0.6, sv = s + (r3 - 0.5);
+            const [x, y, z] = em(lat, sv);
+            const esc = 0.55 + r3 * 0.35;
+            por('r_raiz' + Math.floor(r2 * 2.99), null, x, y + 0.01, z, -p.rumo + (r1 - 0.3) * 1.3, esc, _cor.setRGB(0.75 + r2 * 0.3, 0.7 + r2 * 0.25, 0.62 + r2 * 0.2).getHex(), esc, true);
+          }
+          continue;
+        }
+        if (pz === 'pedra' || pz === 'falesia') {
+          // lajes soltas no caminho (pequenas ao meio, onde passam as rodas) e pedras maiores nas bordas
+          for (let k = 0; k < 3; k++) {
+            const a = h2(s * 3.7 + k, 11), b = h2(s * 1.9 + k, 13), c = h2(s * 5.3 + k, 17);
+            const lat = (a * 2 - 1) * (w + 0.2), sv = s + (b - 0.5) * 1.4;
+            const meio = Math.abs(lat) < w * 0.55;
+            const esc = meio ? 0.12 + c * 0.13 : 0.18 + c * 0.3;
+            const [x, y, z] = em(lat, sv);
+            const br = 0.62 + b * 0.35;
+            por(c < 0.75 ? 'r_laje' : 'r_rocha', null, x, y + 0.04 - esc * 0.12, z, a * 6.28, esc, _cor.setRGB(br, br * 0.98, br * 0.94).getHex(), esc * (0.7 + b * 0.5), true);
+          }
+          if (r1 < 0.35) { const lado = r2 < 0.5 ? -1 : 1, lat = lado * (w + 0.5 + r3 * 0.6), [x, y, z] = em(lat, s); const esc = 0.35 + r3 * 0.45; por('r_rocha', null, x, y - 0.08, z, r1 * 30, esc, _cor.setRGB(0.8, 0.79, 0.76).getHex(), esc * 0.8, true); }
+          if (pz === 'falesia') {
+            const lf = ladoFalesia(s);
+            // borda da falésia: rochas soltas, com intervalos
+            if (r2 < 0.45) { const lat = -lf * (2.55 + r3 * 0.5), [x, , z] = em(lat, s), q = chao(s, lat), esc = 0.35 + r1 * 0.6; por('r_rocha', null, x, Math.max(q.h, p.y - 0.3) - 0.1, z, r3 * 20, esc, _cor.setRGB(0.78, 0.77, 0.74).getHex(), esc * (0.6 + r2), true); }
+            // parede de rocha do lado de cima
+            if (r3 < 0.5) { const lat = lf * (3.2 + r1 * 1.8), [x, , z] = em(lat, s), q = chao(s, lat), esc = 0.8 + r2 * 1.4; por('r_rocha', null, x, q.h - esc * 0.25, z, r1 * 20, esc, _cor.setRGB(0.72, 0.7, 0.68).getHex(), esc * (0.9 + r3), true); }
+          }
+          continue;
+        }
+        if (pz === 'gravilha' && r1 < 0.25) { const lat = (r2 * 2 - 1) * (w + 0.4), [x, y, z] = em(lat, s), esc = 0.12 + r3 * 0.15; por('r_rocha', null, x, y + 0.02 - esc * 0.1, z, r1 * 30, esc, _cor.setRGB(0.85, 0.83, 0.8).getHex(), esc * 0.7, true); }
+        if (pz === 'estradao' && r1 < 0.12) { const lado = r2 < 0.5 ? -1 : 1, lat = lado * (w + 0.15 + r3 * 0.3), [x, y, z] = em(lat, s), esc = 0.25 + r3 * 0.4; por('r_rocha', null, x, y - 0.06, z, r1 * 30, esc, _cor.setRGB(0.8, 0.76, 0.7).getHex(), esc * 0.7, true); }
       }
     }
     // vinhas em socalcos
@@ -1147,6 +1244,7 @@ function criarMundo(canvas, opcoes) {
     aguas = AGUA.preparar(p, { pt, base: alturaBase, limite: limiteLateral, semente });
     if (aguas.length) {
       if (!matsAgua) matsAgua = AGUA.materiais(leve, null);
+      matsAgua.madeira = usarReal() && real ? real.matMadeiraPonte : null;
       matsAgua.pedra = usarReal() && real && real.modelos.r_muro ? real.modelos.r_muro.partes[0].mat : (matsAgua.pedraSimples || (matsAgua.pedraSimples = new THREE.MeshLambertMaterial({ color: 0x8d877a })));
       materiaisAgua.push(matsAgua.rio);
     }
@@ -1292,7 +1390,9 @@ function criarMundo(canvas, opcoes) {
     camara.position.y += Math.sin(tempo * 31) * 0.012 * vk;
     if (tema.trilho && modoMundo === 'bici') {
       // piso de terra: a imagem treme com as pedras e as raízes, mais quanto mais depressa (e muito mais na vista do guiador)
-      const vt = Math.min(1, vel / 7) * (modo === 'guiador' ? 2.2 : 1);
+      const tAlvo = perfil.pisos ? C.PISOS[C.pisoEm(perfil, d) || 'single'].tremor : 1;
+      tremorPiso += (tAlvo - tremorPiso) * Math.min(1, dt * 4);
+      const vt = Math.min(1, vel / 7) * (modo === 'guiador' ? 2.2 : 1) * tremorPiso;
       camara.position.y += (Math.sin(tempo * 23.1) * 0.6 + Math.sin(tempo * 41.7 + 1) * 0.4) * 0.022 * vt;
       camara.position.x += Math.sin(tempo * 17.3 + 2) * 0.012 * vt; camara.position.z += Math.sin(tempo * 19.9) * 0.012 * vt;
     }

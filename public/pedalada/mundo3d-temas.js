@@ -150,18 +150,18 @@ export const TEMAS = {
       sol: [0xffdcae, 5.2], solEl: 0.54, amb: [0xb6cbe8, 0x4c5a34, 1.5], nev: [0xc3cfd6, 140, 2600], exp: 1.0, ceu: 1.0, longe: 0x3c5648, sat: 1.16, contraste: 1.08,
     },
   },
-  // trilho de BTT no bosque (Monsanto): caminho de terra estreito, árvores coladas ao trilho, sem casas, muros nem balizas
+  // trilho de BTT na Serra da Lousã: caminho de terra estreito, árvores coladas ao trilho, sem casas, muros nem balizas
   monsanto: {
     trilho: true,
     ceu: [0x2a7fc8, 0x9fd8e8, 0xfff2c8], sol: { az: 1.1, el: 0.5, cor: 0xffe8b0, forca: 3.4 }, amb: [0xc8e8d8, 0x3a5a2a, 1.0], nev: [0xbcd8c4, 90, 1500], exp: 1.0,
-    erva: [0x4f7a32, 0x3f6a2a, 0x6f9a42], rocha: 0x6a6658, berma: 0x6a5a40, amp: 45,
+    erva: [0x4f7a32, 0x3f6a2a, 0x6f9a42], rocha: 0x6a6658, berma: 0x6a5a40, amp: 65,
     arvores: [['pinheiro', 3], ['folhosa', 3], ['manso', 2], ['sobreiro', 1.5]], dens: 260, bosque: 0.6, junto: 3.2, alturaArv: 1.2,
     bermas: [['arbusto', 50], ['rocha', 20], ['tufo', 40]], flores: [0xffffff, 0xffe14a], coresFlor: [0xffffff, 0xffe14a],
     soltos: [['rocha', 18, 3, 60, 1.6]],
     longe: { cor: 0x4a6a48, alt: 0.6 }, part: { cor: 0xfff0b0, tam: 90, queda: 0.1, n: 1.2 }, nuvens: { cor: 0xffffff, n: 12 }, bloom: 0.55,
     real: {
-      arvores: [['r_pinheiro', 4], ['r_folhosa', 3], ['r_manso', 2], ['r_sobreiro', 2]], dens: 600,
-      aleia: { modelos: [['r_folhosa', 3], ['r_sobreiro', 2], ['r_pinheiro', 1]], passo: 7, lat: [3.4, 6.5], limiar: -0.4, esc: [1.0, 1.5] },
+      arvores: [['r_pinheiro', 4], ['r_folhosa', 4], ['r_cedro', 1.2]], dens: 600,
+      aleia: { modelos: [['r_folhosa', 3], ['r_pinheiro', 1.5]], passo: 7, lat: [3.4, 6.5], limiar: -0.4, esc: [1.0, 1.5] },
       bermas: [['r_feto', 420, 12], ['r_erva', 700, 9], ['r_ervabaixa', 900, 7], ['r_arbusto', 140, 14], ['r_rocha', 40, 14]], ervaTom: [1.0, 1.05, 0.75],
       sol: [0xffdcae, 5.0], solEl: 0.6, amb: [0xb6cbe8, 0x4c5a34, 1.45], nev: [0xc3cfd6, 120, 2200], exp: 1.0, ceu: 1.0, longe: 0x3c5648, sat: 1.12, contraste: 1.08,
     },

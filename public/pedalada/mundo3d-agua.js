@@ -19,14 +19,19 @@ export function preparar(perfil, dep) {
     const LU = Math.min(170, (fl > 0 ? lim[0] : lim[1]) - 12), LD = Math.min(190, (fl > 0 ? lim[1] : lim[0]) - 12);
     if (LU < 30 || LD < 30) continue;
     const cascata = !!a.cascata && LU > 70;
-    const y0 = p.y - 3.6;
+    // BTT: riachos e ribeiras de serra, estreitos e pouco fundos, com uma ponte de madeira para o trilho
+    const ponte = perfil.pontes && perfil.pontes.find((b) => b.s === s);
+    const btt = !!ponte, meiaA = a.ribeira ? 1.6 : 0.6, prof = a.ribeira ? 1.3 : 0.8;
+    const y0 = p.y - (btt ? prof : 3.6);
     const hb = (lp) => { const lat = lp * fl; return dep.base(s, lat, p.x + lx * lat, p.z + lz * lat, p.y); };
     const nU = Math.ceil(LU / PASSO), nD = Math.ceil(LD / PASSO);
     const niv = new Float32Array(nU + nD + 1);
     niv[nU] = y0;
-    for (let i = 1; i <= nD; i++) { const lp = i * PASSO; niv[nU + i] = lp <= 8 ? y0 : Math.min(niv[nU + i - 1] - 0.03 * PASSO, hb(lp) - 1.0); }
-    for (let i = 1; i <= nU; i++) { const lp = -i * PASSO; niv[nU - i] = lp >= -8 ? y0 : niv[nU - i + 1] + Math.max(0.06, Math.min(0.4, hb(lp) - 1.0 - niv[nU - i + 1])); }
-    const f = { s, fl, cascata, LU, LD, nU, niv, x: p.x, y: p.y, z: p.z, lx, lz, tx: -lz, tz: lx, y0 };
+    const plano = btt ? 4 : 8; // no BTT a água só fica à mesma altura por baixo da ponte
+    for (let i = 1; i <= nD; i++) { const lp = i * PASSO; niv[nU + i] = lp <= plano ? y0 : Math.min(niv[nU + i - 1] - 0.03 * PASSO, hb(lp) - (btt ? 0.6 : 1.0)); }
+    // (os ribeiros de serra descem a pique: no BTT a água sobe com a encosta, senão corria num rego fundo que não se via)
+    for (let i = 1; i <= nU; i++) { const lp = -i * PASSO; niv[nU - i] = lp >= -plano ? y0 : niv[nU - i + 1] + Math.max(0.06, Math.min(btt ? 1.6 : 0.4, hb(lp) - (btt ? 0.6 : 1.0) - niv[nU - i + 1])); }
+    const f = { s, fl, cascata, LU, LD, nU, niv, x: p.x, y: p.y, z: p.z, lx, lz, tx: -lz, tz: lx, y0, btt, meiaA, ponte: ponte ? ponte.meia : 0, grande: !!a.ribeira };
     f.nivel = (lp) => {
       const q = Math.max(0, Math.min(niv.length - 1.001, lp / PASSO + nU)), i = Math.floor(q);
       return niv[i] + (niv[i + 1] - niv[i]) * (q - i) + (cascata ? ALT_QUEDA * suave(Q0, Q1, -lp) : 0);
@@ -48,6 +53,9 @@ export function ajustar(lista, volta, h, s, lat) {
     const poco = f.cascata && lp > -Q0 - 0.5 && lp < -8.5 ? 10 : 0;
     const dd = Math.max(0, d - poco);
     const fim = suave(f.LD, f.LD + 25, lp) + suave(f.LU, f.LU + 25, -lp);
+    // (o leito fica 1 m abaixo da água, como nas outras ribeiras: entre as colunas do terreno, que ao longe estão
+    // espaçadas, a água ficava tapada. Por baixo de água a margem é a pique; acima, suave, para a água se ver de longe)
+    if (f.btt) { const d1 = f.meiaA + 0.625; h = Math.min(h, f.nivel(lp) + (d < d1 ? -1.0 + 1.6 * Math.max(0, d - f.meiaA) : 0.35 * (d - d1)) + fim * 40); continue; }
     h = Math.min(h, f.nivel(lp) - 1.2 + 0.27 * Math.min(dd, 10) + Math.max(0, dd - 10) * 0.45 + fim * 40);
   }
   return h;
@@ -60,6 +68,7 @@ export function dentro(lista, x, z) {
   for (const f of lista) {
     const [lp, t] = local(f, x, z);
     if (lp < -f.LU - 5 || lp > f.LD + 5) continue;
+    if (f.btt) { if (Math.abs(t) < f.meiaA + 4 || (Math.abs(lp) < 3 && Math.abs(t) < f.ponte + 1)) return true; continue; }
     if (Math.abs(t) < (f.cascata && lp < -6 && lp > -Q1 - 6 ? 17 : Math.abs(lp) < 12 ? 16 : 7.5)) return true;
   }
   return false;
@@ -67,14 +76,15 @@ export function dentro(lista, x, z) {
 
 // quanto se ouve de ribeira e de cascata em (x, z): 0 a 1
 export function somPerto(lista, x, z) {
-  let ribeiro = 0, cascata = 0;
+  let ribeiro = 0, cascata = 0, grande = 0;
   for (const f of lista) {
     const [lp, t] = local(f, x, z);
     const dr = Math.hypot(t, lp - Math.max(-f.LU, Math.min(f.LD, lp)));
-    ribeiro = Math.max(ribeiro, Math.pow(Math.max(0, 1 - dr / 48), 1.6));
+    const r = Math.pow(Math.max(0, 1 - dr / (f.btt && !f.grande ? 36 : 48)), 1.6);
+    if (r > ribeiro) { ribeiro = r; grande = f.btt && !f.grande ? 0 : 1; }
     if (f.cascata) cascata = Math.max(cascata, Math.pow(Math.max(0, 1 - Math.hypot(t, lp + 26) / 120), 2));
   }
-  return { ribeiro, cascata };
+  return { ribeiro, cascata, grande };
 }
 
 export function materiais(leve, matPedra) {
@@ -119,7 +129,7 @@ export function construir(lista, mats, ctx) {
       // largura que cabe no leito (por dentro das curvas as faixas do terreno apertam)
       const pa = pt(sr - 10), pb = pt(sr + 10);
       const aperto = (lp) => { const lat = lp * f.fl; const d = (q) => Math.hypot(q.x + Math.cos(q.rumo) * lat - (f.x + f.lx * lat), q.z + Math.sin(q.rumo) * lat - (f.z + f.lz * lat)) / 10; return Math.max(0.3, Math.min(1, d(pa), d(pb))); };
-      const meia = (lp) => (f.cascata && lp > -Q0 && lp < -9 ? 11.5 * suave(-8, -13, lp) * (1 - 0.35 * suave(-17, -Q0, lp)) + 3.8 : 3.8) * aperto(lp) * (1 - 0.6 * (suave(f.LD - 30, f.LD, lp) + suave(f.LU - 30, f.LU, -lp)));
+      const meia = f.btt ? (lp) => (f.meiaA + 0.65) * aperto(lp) * (1 - 0.6 * (suave(f.LD - 30, f.LD, lp) + suave(f.LU - 30, f.LU, -lp))) : (lp) => (f.cascata && lp > -Q0 && lp < -9 ? 11.5 * suave(-8, -13, lp) * (1 - 0.35 * suave(-17, -Q0, lp)) + 3.8 : 3.8) * aperto(lp) * (1 - 0.6 * (suave(f.LD - 30, f.LD, lp) + suave(f.LU - 30, f.LU, -lp)));
       let ant = null;
       for (let lp = -f.LU; lp <= f.LD + 0.01; lp = Math.round((lp + (lp > -Q1 - 0.6 && lp < -Q0 + 0.2 ? 0.5 : lp > -Q1 - 4 && lp < -6 ? 1.5 : PASSO)) * 100) / 100) {
         const naQ = f.cascata && lp >= -Q1 - 0.01 && lp <= -Q0 + 0.01;
@@ -132,9 +142,10 @@ export function construir(lista, mats, ctx) {
         }
         ant = at;
       }
+      if (f.btt) pontePedonal(f, sr, pt, mats, grupo);
       // ponte: muros de face com arco, abóbada escura por baixo e guardas de pedra
       const ya = f.y0, arco = (t) => (Math.abs(t) < 3.9 ? ya + 2.5 * Math.sqrt(1 - (t / 3.9) * (t / 3.9)) : null);
-      for (const lado of [-1, 1]) {
+      for (const lado of f.btt ? [] : [-1, 1]) {
         let pAnt = null;
         for (let t = -22; t <= 22.01; t += Math.abs(t) < 4.4 ? 0.65 : 2) {
           const q = pt(sr + t), lx = Math.cos(q.rumo), lz = Math.sin(q.rumo);
@@ -169,4 +180,45 @@ export function construir(lista, mats, ctx) {
     }
   }
   return grupo;
+}
+
+// ponte de madeira do trilho de BTT: o tabuleiro de tábuas é o próprio caminho (feito no mundo 3D); aqui ficam as vigas,
+// as testeiras, os prumos e os corrimãos dos dois lados, e as estacas que descem até ao leito
+function pontePedonal(f, sr, pt, mats, grupo) {
+  const T = new Tiras(), L = f.ponte, w = 0.9;
+  const em = (t, lat, dy) => { const q = pt(sr + t); return [q.x + Math.cos(q.rumo) * lat, q.y + dy, q.z + Math.sin(q.rumo) * lat]; };
+  // barrote ao longo da ponte (secção retangular): lat ± b, dy0..dy1
+  const barrote = (lat, b, dy0, dy1, t0, t1) => {
+    for (let t = t0; t < t1 - 0.01; t += 0.5) {
+      const u = Math.min(t1, t + 0.5), uv = [t / 1.1, 0, u / 1.1, (dy1 - dy0) / 1.1 + 0.05];
+      T.quad(em(t, lat - b, dy0), em(u, lat - b, dy0), em(t, lat - b, dy1), em(u, lat - b, dy1), uv);
+      T.quad(em(u, lat + b, dy0), em(t, lat + b, dy0), em(u, lat + b, dy1), em(t, lat + b, dy1), uv);
+      T.quad(em(t, lat - b, dy1), em(u, lat - b, dy1), em(t, lat + b, dy1), em(u, lat + b, dy1), [t / 1.1, 0, u / 1.1, 0.08]);
+      T.quad(em(t, lat + b, dy0), em(u, lat + b, dy0), em(t, lat - b, dy0), em(u, lat - b, dy0), [t / 1.1, 0, u / 1.1, 0.08]);
+    }
+  };
+  // prumo ou estaca vertical
+  const prumo = (t, lat, a, dy0, dy1) => {
+    const c = [[-a, -a], [a, -a], [a, a], [-a, a]];
+    for (let k = 0; k < 4; k++) {
+      const p0 = c[k], p1 = c[(k + 1) % 4];
+      T.quad(em(t + p0[0], lat + p0[1], dy0), em(t + p1[0], lat + p1[1], dy0), em(t + p0[0], lat + p0[1], dy1), em(t + p1[0], lat + p1[1], dy1), [0, 0, 0.12, (dy1 - dy0) / 1.1]);
+    }
+    T.quad(em(t - a, lat - a, dy1), em(t + a, lat - a, dy1), em(t - a, lat + a, dy1), em(t + a, lat + a, dy1), [0, 0, 0.1, 0.1]);
+  };
+  for (const lado of [-1, 1]) {
+    barrote(lado * (w + 0.02), 0.025, -0.24, 0.05, -L, L); // testeira do tabuleiro
+    barrote(lado * 0.55, 0.07, -0.42, -0.02, -L - 0.4, L + 0.4); // viga
+    const n = Math.max(2, Math.round((2 * L) / 1.3));
+    for (let k = 0; k <= n; k++) prumo(-L + 0.1 + (k * (2 * L - 0.2)) / n, lado * (w + 0.08), 0.045, -0.24, 1.02);
+    barrote(lado * (w + 0.08), 0.05, 0.96, 1.06, -L + 0.05, L - 0.05); // corrimão
+    barrote(lado * (w + 0.1), 0.025, 0.46, 0.54, -L + 0.05, L - 0.05); // travessa a meio
+    // estacas até ao leito (nas pontas e, nas ribeiras, também a meio)
+    for (const t of f.grande ? [-L + 0.5, 0, L - 0.5] : [-L + 0.5, L - 0.5]) {
+      const q = pt(sr + t);
+      prumo(t, lado * 0.55, 0.08, f.y0 - q.y - 0.6, -0.4);
+    }
+  }
+  const m = T.malha(mats.madeira || mats.pedra, true);
+  if (m) grupo.add(m);
 }

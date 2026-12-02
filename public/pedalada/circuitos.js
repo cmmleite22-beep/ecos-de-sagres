@@ -57,10 +57,13 @@
       trocos: [[1, 2.5], [1, 7], [0.5, -2], [0.6, 9], [0.8, 4], [0.4, -4], [0.7, 10], [0.6, 5], [1, -6], [0.4, 6], [0.8, -8], [0.5, 3], [1, -5], [0.8, -1.5], [0.5, 1]],
     },
     {
-      id: 'monsanto', km: 14, voltas: 2, nome: 'Trilhos de Monsanto', local: 'Lisboa · BTT', dificuldade: 3, btt: true,
-      descricao: '2 voltas por trilhos de terra no bosque, com rampas curtas e duras e descidas técnicas.',
-      cenario: 'monsanto', alturaInicial: 120, curvas: 3,
-      trocos: [[0.5, 1.5], [0.35, 9], [0.25, -5], [0.3, 14], [0.4, -8], [0.3, 3], [0.25, 16], [0.45, -10], [0.35, 2.5], [0.3, 12], [0.35, -6], [0.25, 8], [0.5, -7], [0.4, -1]],
+      id: 'monsanto', km: 14, voltas: 2, nome: 'Trilhos da Serra da Lousã', local: 'Lousã · BTT', dificuldade: 3, btt: true,
+      descricao: '2 voltas na serra: singletracks e estradões, pedra, raízes e gravilha, pontes de madeira sobre ribeiras e um troço junto à falésia.',
+      cenario: 'monsanto', alturaInicial: 420, curvas: 3,
+      // no BTT cada troço tem também o piso (ver PISOS); as pontes de madeira ficam onde passam as ribeiras
+      // (o 4.º elemento põe uma ribeira a meio do troço, com a ponte de madeira)
+      trocos: [[0.45, 1, 'estradao'], [0.35, -7, 'single'], [0.2, -1, 'single', 'riacho'], [0.3, 9, 'raizes'], [0.45, 7, 'estradao'], [0.3, 11, 'gravilha'], [0.3, 2, 'pedra'],
+        [0.45, 1, 'falesia'], [0.45, -9, 'single'], [0.25, -1, 'single', 'ribeira'], [0.25, 12, 'raizes'], [0.3, 14, 'single'], [0.35, -10, 'pedra'], [0.5, -6, 'gravilha'], [0.5, -5, 'estradao']],
     },
     {
       id: 'ribeira', km: 15, voltas: 3, nome: 'Ribeira do Porto', local: 'Porto', dificuldade: 2,
@@ -140,12 +143,12 @@
   // Todos os circuitos são anéis fechados: uma volta acaba à altura e no sítio onde começou,
   // e pode-se continuar a dar voltas. «km» é a distância total e «voltas» as voltas previstas.
   function trocosVolta(c) {
-    var tr = c.trocos.map(function (t) { return [t[0], t[1]]; });
+    var tr = c.trocos.map(function (t) { return [t[0], t[1], t[2], t[3]]; });
     if (!c.livre) {
       var desnivel = tr.reduce(function (a, t) { return a + t[0] * 10 * t[1]; }, 0);
       if (Math.abs(desnivel) > 1) {
         var comp = Math.max(0.6, Math.abs(desnivel) / 55);
-        tr.push([comp, -desnivel / (comp * 10)]);
+        tr.push([comp, -desnivel / (comp * 10), tr[tr.length - 1][2]]);
       }
     }
     if (c.km) {
@@ -157,11 +160,13 @@
   }
 
   function construir(c) {
-    var inclin = [];
+    var inclin = [], pisos = c.btt ? [] : null, ribeiras = [];
     trocosVolta(c).forEach(function (t) {
       var n = Math.max(1, Math.round((t[0] * 1000) / PASSO));
-      for (var i = 0; i < n; i++) inclin.push(t[1]);
+      if (t[3]) ribeiras.push({ i: inclin.length + n / 2, tipo: t[3] });
+      for (var i = 0; i < n; i++) { inclin.push(t[1]); if (pisos) pisos.push(t[2] || 'single'); }
     });
+    if (ribeiras.length) c.aguas = ribeiras.map(function (r) { var a = { f: r.i / inclin.length }; a[r.tipo] = true; return a; });
     var n = inclin.length;
     var circular = !c.livre;
     // média móvel de ~120 m (a dar a volta ao anel) para as transições não serem degraus
@@ -189,7 +194,11 @@
     alt.forEach(function (a) { altMax = Math.max(altMax, a); altMin = Math.min(altMin, a); });
     var volta = n * PASSO;
     var voltas = c.livre ? 1 : (c.voltas || 1);
+    // pontes de madeira do BTT: no sítio de cada ribeira (o mesmo que o mundo 3D usa), com o comprimento que o leito pede
+    var pontes = pisos ? (c.aguas || []).map(function (a) { return { s: Math.round((a.f * volta) / 10) * 10, meia: a.ribeira ? 6.2 : 3.6 }; }) : null;
     return {
+      pisos: pisos,
+      pontes: pontes,
       info: c,
       circular: circular,
       volta: volta,
@@ -204,6 +213,41 @@
       altMax: altMax,
       altMin: altMin,
     };
+  }
+
+  // pisos do BTT: meia largura do caminho (m), resistência ao rolamento, velocidade máxima (m/s) e quanto a imagem treme
+  var PISOS = {
+    single: { meia: 0.65, crr: 0.011, vmax: 10, tremor: 0.8 },
+    estradao: { meia: 2.1, crr: 0.008, vmax: 14, tremor: 0.45 },
+    gravilha: { meia: 1.5, crr: 0.015, vmax: 11, tremor: 0.95 },
+    pedra: { meia: 1.1, crr: 0.018, vmax: 6.5, tremor: 1.9 },
+    raizes: { meia: 0.8, crr: 0.016, vmax: 7.5, tremor: 1.5 },
+    falesia: { meia: 0.9, crr: 0.017, vmax: 6.5, tremor: 1.4 },
+    ponte: { meia: 0.9, crr: 0.006, vmax: 8, tremor: 0.6 },
+  };
+  function pisoEm(p, metros, semPontes) {
+    if (!p.pisos) return null;
+    var m = naVolta(p, metros);
+    if (!semPontes) for (var k = 0; k < p.pontes.length; k++) {
+      var d = Math.abs(m - p.pontes[k].s); d = Math.min(d, p.volta - d);
+      if (d < p.pontes[k].meia) return 'ponte';
+    }
+    var i = Math.max(0, Math.min(p.pisos.length - 1, Math.floor(m / p.passo)));
+    return p.pisos[i];
+  }
+  // meia largura do caminho, a mudar aos poucos de um piso para o outro (nas pontes é a da ponte)
+  function larguraEm(p, metros) {
+    if (pisoEm(p, metros) === 'ponte') return PISOS.ponte.meia;
+    var s = 0;
+    for (var k = -2; k <= 2; k++) s += PISOS[pisoEm(p, metros + k * 4, true)].meia;
+    return s / 5;
+  }
+  // 0 a 1: quanto se está num troço de um piso (sobe e desce em ~30 m), para o terreno mudar sem degraus
+  function pesoPisoEm(p, metros, tipo) {
+    if (!p.pisos) return 0;
+    var s = 0;
+    for (var k = -3; k <= 3; k++) s += pisoEm(p, metros + k * 10, true) === tipo ? 1 : 0;
+    return s / 7;
   }
 
   function naVolta(p, metros) {
@@ -386,7 +430,7 @@
     // travões: curva (aceleração lateral até ~3,5 m/s²) e limite de 70 km/h
     var r = Math.abs(e.curvatura || 0) > 1e-5 ? 1 / Math.abs(e.curvatura) : 1e9;
     // no trilho de terra trava-se mais cedo: até ~40 km/h e menos nas curvas
-    var vMax = this.crr ? Math.min(11, Math.sqrt(2.2 * r)) : Math.min(19.5, Math.sqrt(3.5 * r));
+    var vMax = this.crr ? Math.min(this.vmaxPiso || 11, Math.sqrt(2.2 * r)) : Math.min(19.5, Math.sqrt(3.5 * r));
     var fTravao = 0;
     this.travar = 0;
     if (this.v > vMax) { fTravao = Math.min(m * 4, (this.v - vMax) * m * 1.5 + Math.max(0, -fGrav)); this.travar = 1; }
@@ -430,6 +474,10 @@
     trajeto: trajeto,
     pontoEm: pontoEm,
     Fisica: Fisica,
+    PISOS: PISOS,
+    pisoEm: pisoEm,
+    larguraEm: larguraEm,
+    pesoPisoEm: pesoPisoEm,
     RELACOES: RELACOES,
     lista: LISTA,
     livre: LIVRE,
