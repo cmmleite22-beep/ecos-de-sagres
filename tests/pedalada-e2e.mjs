@@ -235,6 +235,8 @@ await pg.click('#bt-demo');
 await pg.waitForFunction(() => window.Pedalada.estado.bicicleta && window.Pedalada.estado.bicicleta.modo === 'inclinacao');
 await pg.evaluate(() => window.Pedalada.comecar('intervalos'));
 await pg.waitForFunction(() => window.Pedalada.estado.volta && window.Pedalada.estado.volta.velocidade > 2, null, { timeout: 60000 });
+// (o painel só se atualiza na imagem seguinte: espera pelo ritmo em vez de o ler logo)
+await pg.waitForFunction(() => /^\d+:\d\d$/.test(document.querySelector('#m-pot').textContent), null, { timeout: 15000 }).catch(() => {});
 assert.match(await pg.textContent('#m-pot'), /^\d+:\d\d$/, 'mostra o ritmo em min/km');
 await pg.waitForFunction(() => window.Pedalada.estado.volta.completo, null, { timeout: 120000 });
 const reg = await pg.evaluate(() => window.Pedalada.estado.demo.registo);
