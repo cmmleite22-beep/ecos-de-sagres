@@ -57,6 +57,12 @@
       trocos: [[1, 2.5], [1, 7], [0.5, -2], [0.6, 9], [0.8, 4], [0.4, -4], [0.7, 10], [0.6, 5], [1, -6], [0.4, 6], [0.8, -8], [0.5, 3], [1, -5], [0.8, -1.5], [0.5, 1]],
     },
     {
+      id: 'monsanto', km: 14, voltas: 2, nome: 'Trilhos de Monsanto', local: 'Lisboa · BTT', dificuldade: 3, btt: true,
+      descricao: '2 voltas por trilhos de terra no bosque, com rampas curtas e duras e descidas técnicas.',
+      cenario: 'monsanto', alturaInicial: 120, curvas: 3,
+      trocos: [[0.5, 1.5], [0.35, 9], [0.25, -5], [0.3, 14], [0.4, -8], [0.3, 3], [0.25, 16], [0.45, -10], [0.35, 2.5], [0.3, 12], [0.35, -6], [0.25, 8], [0.5, -7], [0.4, -1]],
+    },
+    {
       id: 'ribeira', km: 15, voltas: 3, nome: 'Ribeira do Porto', local: 'Porto', dificuldade: 2,
       descricao: 'Pelo cais da Ribeira, por baixo da ponte de ferro, e depois a subir pelas ruas de azulejo até à Sé.',
       cenario: 'porto', alturaInicial: 8, nivelAgua: 2, marEsquerda: 0.34, curvas: 1.3,
@@ -159,7 +165,7 @@
     var n = inclin.length;
     var circular = !c.livre;
     // média móvel de ~120 m (a dar a volta ao anel) para as transições não serem degraus
-    var meio = 6;
+    var meio = c.btt ? 3 : 6; // no BTT as rampas são curtas: a média é de ~60 m
     var suave = inclin.map(function (_, i) {
       var s = 0, k = 0;
       for (var j = i - meio; j <= i + meio; j++) {
@@ -222,10 +228,10 @@
 
   // Velocidade de equilíbrio (m/s) para uma potência numa inclinação:
   // P = v·(m·g·(Crr·cosθ + sinθ)) + ½·ρ·CdA·v³
-  function velocidadeDaPotencia(potencia, inclinacao, massa) {
+  function velocidadeDaPotencia(potencia, inclinacao, massa, crr) {
     var m = massa || 85;
     var th = Math.atan(inclinacao / 100);
-    var b = m * 9.81 * (0.004 * Math.cos(th) + Math.sin(th));
+    var b = m * 9.81 * ((crr || 0.004) * Math.cos(th) + Math.sin(th));
     var a = 0.5 * 1.2 * 0.4;
     var P = Math.max(0, potencia || 0);
     var lo = 0, hi = 30;
@@ -351,7 +357,8 @@
   function Fisica(opcoes) {
     opcoes = opcoes || {};
     this.massaCiclista = opcoes.massa || 75;
-    this.massaBicicleta = 8.5;
+    this.massaBicicleta = opcoes.crr ? 12.5 : 8.5; // bicicleta de BTT, mais pesada
+    this.crr = opcoes.crr || 0;
     this.v = 0;
     this.travar = 0;
     this.dePe = false;
@@ -372,13 +379,14 @@
     var CdA = this.dePe ? 0.46 : this.encolhido ? 0.27 : 0.36;
     var fPedais = P > 0 ? Math.min(P / Math.max(this.v, 1.2), 700) : 0;
     var fGrav = m * 9.81 * Math.sin(th);
-    var fRol = m * 9.81 * 0.0042 * Math.cos(th) * (this.v > 0.01 ? 1 : 0);
+    var fRol = m * 9.81 * (this.crr || 0.0042) * Math.cos(th) * (this.v > 0.01 ? 1 : 0); // terra de trilho: ~0,012
     var vento = e.vento || 0;
     var vAr = this.v + vento;
     var fAr = 0.5 * rho * CdA * vAr * Math.abs(vAr);
     // travões: curva (aceleração lateral até ~3,5 m/s²) e limite de 70 km/h
     var r = Math.abs(e.curvatura || 0) > 1e-5 ? 1 / Math.abs(e.curvatura) : 1e9;
-    var vMax = Math.min(19.5, Math.sqrt(3.5 * r));
+    // no trilho de terra trava-se mais cedo: até ~40 km/h e menos nas curvas
+    var vMax = this.crr ? Math.min(11, Math.sqrt(2.2 * r)) : Math.min(19.5, Math.sqrt(3.5 * r));
     var fTravao = 0;
     this.travar = 0;
     if (this.v > vMax) { fTravao = Math.min(m * 4, (this.v - vMax) * m * 1.5 + Math.max(0, -fGrav)); this.travar = 1; }

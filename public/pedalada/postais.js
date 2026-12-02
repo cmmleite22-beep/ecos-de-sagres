@@ -132,7 +132,7 @@
         + '<g fill="#ffb08a" opacity=".35"><ellipse cx="200" cy="86" rx="70" ry="6"/><ellipse cx="90" cy="100" rx="60" ry="5"/></g>';
     },
   };
-  CENAS.mar = CENAS.marginal; CENAS.falesia = CENAS.vicentina; CENAS.acores = CENAS.setecidades; CENAS.floresta = CENAS.sintra; CENAS.serra = CENAS.estrela;
+  CENAS.mar = CENAS.marginal; CENAS.falesia = CENAS.vicentina; CENAS.acores = CENAS.setecidades; CENAS.floresta = CENAS.sintra; CENAS.monsanto = CENAS.sintra; CENAS.serra = CENAS.estrela;
   P.Postais = {
     svg: function (cenario) {
       var f = CENAS[cenario] || CENAS.campo;

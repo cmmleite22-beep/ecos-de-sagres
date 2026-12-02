@@ -21,6 +21,8 @@ const NUMEROS = [1, 10, 11, 18, 80, 81, 88, 101, 108, 110, 111, 118, 181, 188];
 // árvores antigas que têm par nos gráficos novos (alamedas e árvores soltas)
 const NOVAS = { cipreste: 'r_cipreste', palmeira: 'r_palmeira', manso: 'r_manso', oliveira: 'r_oliveira', flor: 'r_flor', folhosa: 'r_folhosa', pinheiro: 'r_pinheiro' };
 const LATS_REAL = [-900].concat(LATS_BASE, [900]);
+// trilho de BTT: o terreno chega até 2,5 m do eixo (o caminho tem 3 m e uma borda de folhas)
+const LATS_TRILHO = LATS_REAL.flatMap((l) => (l === -5.9 ? [-4.2, -2.5] : l === 5.9 ? [2.5, 4.2] : [l]));
 const CAMARAS = ['seguir', 'longe', 'perto', 'guiador', 'lado', 'drone', 'frente'];
 const NOMES_CAMARAS = { seguir: 'Atrás', longe: 'Atrás, de longe', perto: 'Rente à estrada', guiador: 'Guiador', lado: 'De lado', drone: 'Aérea', frente: 'De frente' };
 
@@ -151,7 +153,7 @@ function criarMundo(canvas, opcoes) {
   function definirCiclista(o) {
     o = o || {};
     cena.remove(ciclista.grupo);
-    ciclista = criarCiclista({ sombras: !leve, rico: !leve, simples: leve, tipo: o.tipo, cores: { camisola: o.camisola, pele: o.pele, cabelo: o.cabelo, quadro: o.quadro } });
+    ciclista = criarCiclista({ sombras: !leve, rico: !leve, simples: leve, btt: !!tema.trilho, tipo: o.tipo, cores: { camisola: o.camisola, pele: o.pele, cabelo: o.cabelo, quadro: o.quadro } });
     assentar(ciclista);
     ciclista.grupo.add(rasto.grupo);
     cena.add(ciclista.grupo);
@@ -182,10 +184,14 @@ function criarMundo(canvas, opcoes) {
   const escolher = (l) => l[Math.floor(rBot() * l.length)];
   const bots = [];
   const nCic = leve ? 3 : 6, nPeoes = leve ? 6 : 14;
+  const ciclistaBot = (i, btt) => criarCiclista({ sombras: !leve, simples: leve, btt, numero: NUMEROS[(i * 5 + 3) % NUMEROS.length], cores: { camisola: CORES_CAMISOLAS[(i * 7 + 2) % CORES_CAMISOLAS.length], camisola2: CORES_CAMISOLAS[(i * 3 + 5) % CORES_CAMISOLAS.length], quadro: CORES_CAMISOLAS[(i * 5 + 1) % CORES_CAMISOLAS.length], pele: CORES_PELE[i % CORES_PELE.length], capacete: CORES_CAMISOLAS[(i * 11 + 4) % CORES_CAMISOLAS.length], acento: CORES_CAMISOLAS[(i * 13 + 3) % CORES_CAMISOLAS.length] } });
   for (let i = 0; i < nCic; i++) {
-    const m = criarCiclista({ sombras: !leve, simples: leve, numero: NUMEROS[(i * 5 + 3) % NUMEROS.length], cores: { camisola: escolher(CORES_CAMISOLAS), camisola2: escolher(CORES_CAMISOLAS), quadro: escolher(CORES_CAMISOLAS), pele: escolher(CORES_PELE), capacete: escolher(CORES_CAMISOLAS), acento: escolher(CORES_CAMISOLAS) } });
+    const m = ciclistaBot(i, false);
     cena.add(m.grupo);
-    bots.push({ tipo: 'bici', m, sentido: i % 3 === 2 ? -1 : 1, potencia: 120 + rBot() * 160, s: 0, v: 6, pedal: rBot() * 6, roda: 0, lat: 0, ativo: false });
+    bots.push({ tipo: 'bici', i, m, sentido: i % 3 === 2 ? -1 : 1, potencia: 120 + rBot() * 160, s: 0, v: 6, pedal: rBot() * 6, roda: 0, lat: 0, ativo: false });
+  }
+  function trocarBicisBots() {
+    for (const b of bots) if (b.tipo === 'bici') { cena.remove(b.m.grupo); b.m = ciclistaBot(b.i, !!tema.trilho); cena.add(b.m.grupo); }
   }
   for (let i = 0; i < nPeoes; i++) {
     const correr = i % 2 === 1;
@@ -239,24 +245,27 @@ function criarMundo(canvas, opcoes) {
       b.ativo = true;
       return;
     }
+    if (tema.trilho && b.tipo !== 'bici') { b.ativo = false; b.m.grupo.visible = false; return; } // no trilho não há peões
     const frente = inicio ? 30 + rBot() * 700 : 450 + rBot() * 300;
     b.s = b.tipo === 'bici' && b.sentido === 1 && b.potencia > 230 && !inicio ? d - 120 - rBot() * 60 : d + frente;
-    if (b.tipo === 'bici') b.lat = b.sentido === 1 ? 1.6 : -1.7;
+    if (b.tipo === 'bici') b.lat = tema.trilho ? (b.sentido === 1 ? 0.3 : -0.85) : b.sentido === 1 ? 1.6 : -1.7;
     else b.lat = (rBot() < 0.7 ? 1 : -1) * (4.6 + rBot() * 0.8);
     b.ativo = true;
   }
   function atualizarBots(d, dt) {
     for (const b of bots) {
       if (!b.ativo) colocarBot(b, d, true);
+      if (!b.ativo) continue;
+      b.m.grupo.visible = true;
       if (b.tipo === 'bici') {
         const g = C.inclinacaoEm(perfil, b.s) * b.sentido;
-        const alvo = C.velocidadeDaPotencia(b.potencia, g, 82);
+        const alvo = C.velocidadeDaPotencia(b.potencia, g, 82, tema.trilho ? 0.012 : 0);
         b.v += (alvo - b.v) * Math.min(1, dt * 0.5);
         b.s += b.v * b.sentido * dt;
         b.pedal += (b.v > 1 ? 75 + b.potencia / 10 : 0) / 60 * Math.PI * 2 * dt;
         b.roda += (b.v / 0.335) * dt;
         const perto = b.sentido === 1 && Math.abs(b.s - d) < 6;
-        b.latAlvo = modoMundo !== 'bici' ? (b.sentido === 1 ? 0.4 : -1.9) : b.sentido === 1 ? (perto ? 0.1 : 1.6) : -1.7;
+        b.latAlvo = modoMundo !== 'bici' ? (b.sentido === 1 ? 0.4 : -1.9) : tema.trilho ? (b.sentido === 1 ? (perto ? 0.95 : 0.3) : -0.85) : b.sentido === 1 ? (perto ? 0.1 : 1.6) : -1.7;
         b.lat += (b.latAlvo - b.lat) * Math.min(1, dt * 1.5);
       } else {
         b.s += b.v * b.sentido * dt;
@@ -291,7 +300,7 @@ function criarMundo(canvas, opcoes) {
     for (let i = 0; i < 3; i++) {
       const cor = CORES_EQUIPA[i];
       const m = modoMundo === 'bici'
-        ? criarCiclista({ sombras: !leve, simples: leve, numero: NUMEROS[(i * 3 + 1) % NUMEROS.length], cores: { camisola: cor, camisola2: '#ffffff', quadro: cor, pele: CORES_PELE[(i * 2 + 1) % CORES_PELE.length], capacete: cor } })
+        ? criarCiclista({ sombras: !leve, simples: leve, btt: !!tema.trilho, numero: NUMEROS[(i * 3 + 1) % NUMEROS.length], cores: { camisola: cor, camisola2: '#ffffff', quadro: cor, pele: CORES_PELE[(i * 2 + 1) % CORES_PELE.length], capacete: cor } })
         : criarPeao({ camisola: cor, calcas: 0x1b1b1b, pele: CORES_PELE[(i * 2 + 1) % CORES_PELE.length], cabelo: [0x2b1b10, 0x5a3a20, 0x111111][i], correr: modoMundo === 'corrida', sombras: !leve, variante: i * 7 + 2 });
       cena.add(m.grupo);
       equipa.push({ m, pedal: i * 2.1, roda: 0, fase: i * 1.7 });
@@ -303,13 +312,14 @@ function criarMundo(canvas, opcoes) {
     const v = Math.max(0, eq.v || 0), base = d + (eq.gap || 0);
     // posições na formação: [à frente do último, lateral]
     // lado a lado, ligeiramente desencontrados (como um grupo a sério, e não em fila)
-    const forma = modoMundo === 'bici' ? [[0, 0.45], [1.3, 1.7], [0.5, 2.95]]
+    // no trilho estreito vão em fila, uns atrás dos outros
+    const forma = modoMundo === 'bici' && tema.trilho ? [[0, 0], [2.6, 0.12], [5.2, -0.1]] : modoMundo === 'bici' ? [[0, 0.45], [1.3, 1.7], [0.5, 2.95]]
       : modoMundo === 'corrida' ? [[0, 0.35], [0.9, 1.6], [0.3, 2.85]] : [[0, 3.95], [1.1, 4.6], [0.4, 5.2]];
     equipa.forEach((m, i) => {
       const s = base + forma[i][0] + Math.sin(tempo * 0.25 + i * 2) * 0.2;
       let lat = forma[i][1] + Math.sin(tempo * 0.3 + i) * 0.12;
       // ao passar por quem joga (a chegar ou a ficar para trás) desviam-se para o lado
-      const latJ = modoMundo === 'caminhada' ? 4.45 : 1.6, dl = lat - latJ, perto = 1 - suave(1.5, 3.5, Math.abs(s - d));
+      const latJ = modoMundo === 'caminhada' ? 4.45 : tema.trilho ? 0 : 1.6, dl = lat - latJ, perto = 1 - suave(1.5, 3.5, Math.abs(s - d));
       if (perto > 0 && Math.abs(dl) < 1) lat = latJ + (dl >= 0 ? 1 : -1) * (Math.abs(dl) + (1 - Math.abs(dl)) * perto);
       const c = pt(s), f = pt(s + 1.2), t = pt(s - 1.2);
       const x = c.x + Math.cos(c.rumo) * lat, z = c.z + Math.sin(c.rumo) * lat, yaw = Math.PI / 2 - c.rumo;
@@ -376,8 +386,9 @@ function criarMundo(canvas, opcoes) {
   }
   function alturaBase(s, lat, wx, wz, yE) {
     const a = Math.abs(lat);
-    const t = suave(7, 120, a);
-    let h = yE - 0.05 - 0.35 * suave(6, 8.5, a) * (1 - suave(9, 18, a));
+    // no trilho de BTT o terreno começa logo a seguir ao caminho (a estrada precisa de 7 m planos para cada lado)
+    const t = tema.trilho ? suave(2.6, 70, a) : suave(7, 120, a);
+    let h = yE - 0.05 - (tema.trilho ? 0.12 * suave(1.6, 2.6, a) : 0.35 * suave(6, 8.5, a) * (1 - suave(9, 18, a)));
     let n = fbm(wx * 0.0032 + 13 + semente, wz * 0.0032 + 7);
     if (tema.rugoso) { const cr = 1 - Math.abs(fbm(wx * 0.0021 + 31, wz * 0.0021 + 17)) * 2; n = n * (1 - tema.rugoso * 0.6) + cr * tema.rugoso * 0.75; }
     const n2 = fbm(wx * 0.015, wz * 0.015);
@@ -423,7 +434,7 @@ function criarMundo(canvas, opcoes) {
         corTmp.lerp(corAux, pc); espT = pc * 0.8;
       }
     }
-    if (a < 9) corTmp.lerp(cores.berma, 0.55 * (1 - suave(6, 9, a)));
+    if (tema.trilho) { if (a < 3.5) corTmp.lerp(cores.berma, 0.5 * (1 - suave(2.4, 3.5, a))); } else if (a < 9) corTmp.lerp(cores.berma, 0.55 * (1 - suave(6, 9, a)));
     if (inclin > 0.5) corTmp.lerp(cores.rocha, Math.min(1, (inclin - 0.5) * 2.2));
     if (tema.neve && altReal > tema.neve) { const pn = Math.min(1, (altReal - tema.neve) / 110); corTmp.lerp(cores.neve, pn); espT = Math.max(espT * (1 - pn), pn); }
     if (tema.socalcos && a > 14) {
@@ -453,11 +464,12 @@ function criarMundo(canvas, opcoes) {
     const linhas = Math.round((s1 - s0) / passo) + 1;
     // cidade: o anel é pequeno e do lado de dentro o terreno fica estreito, para não tapar as ruas do outro lado da volta
     const ladoFora = perfil.info.marDireita ? 1 : -1;
-    const LATS = cidadeDoTema() ? LATS_REAL.filter((l) => l * ladoFora > 0 || Math.abs(l) <= 205) : usarReal() ? LATS_REAL : LATS_BASE;
+    const LATS = cidadeDoTema() ? LATS_REAL.filter((l) => l * ladoFora > 0 || Math.abs(l) <= 205) : usarReal() ? (tema.trilho ? LATS_TRILHO : LATS_REAL) : LATS_BASE;
     const nc = LATS.length;
     const pos = new Float32Array(linhas * nc * 3), cor = new Float32Array(linhas * nc * 3), uv = new Float32Array(linhas * nc * 2), esp = new Float32Array(linhas * nc);
-    const posE = [], uvE = [], posP = [], uvP = [], posL = [], corL = [], posT = [], corT = [];
+    const posE = [], uvE = [], corE = [], posP = [], uvP = [], posL = [], corL = [], posT = [], corT = [];
     const rl = usarReal(), cdd = cidadeDoTema();
+    const tri = !!(tema.trilho && rl);
     const centros = [];
     for (let i = 0; i < linhas; i++) {
       const s = Math.min(s0 + i * passo, s1);
@@ -477,9 +489,16 @@ function criarMundo(canvas, opcoes) {
         uv[(i * nc + j) * 2] = wx / 14; uv[(i * nc + j) * 2 + 1] = wz / 14;
       }
       // faixa de rodagem (7,2 m), lancil pintado com a cor da inclinação e passeio
-      [-3.6, 3.6].forEach((lat, j) => { posE.push(p.x + dx * lat, p.y + 0.04, p.z + dz * lat); uvE.push(j, s / 14); });
+      if (tri) {
+        // trilho de terra com 3 m: terra batida ao meio (onde passam as rodas), folhas e musgo nas bordas
+        [-1.5, -0.55, 0.55, 1.5].forEach((lat) => { const y = p.y + 0.03 + Math.sin(s * 0.9 + lat * 3) * 0.015; posE.push(p.x + dx * lat, y, p.z + dz * lat); uvE.push(lat / 2.2, s / 2.2); const m = Math.abs(lat) < 1 ? 1 : 0; corE.push(1 - 0.18 * m, 1 - 0.32 * m, 1 - 0.45 * m); });
+      } else [-3.6, 3.6].forEach((lat, j) => { posE.push(p.x + dx * lat, p.y + 0.04, p.z + dz * lat); uvE.push(j, s / 14); });
       _cor.set(C.corInclinacao(C.inclinacaoEm(perfil, s)));
-      if (cdd) {
+      if (tri) {
+        [-1.5, -1.5, 1.5, 1.5].forEach((lat) => { posL.push(p.x + dx * lat, p.y, p.z + dz * lat); corL.push(0, 0, 0); });
+        // borda de folhas até ao terreno, que começa a 2,5 m (fica à mesma altura, para não haver fendas)
+        [-2.5, -1.5, 1.5, 2.5].forEach((lat) => { const wx = p.x + dx * lat, wz = p.z + dz * lat; posP.push(wx, Math.abs(lat) > 2 ? alturaTerreno(s, lat, wx, wz, p.y) + 0.01 : p.y + 0.025, wz); uvP.push(lat / 2.2, s / 2.2); });
+      } else if (cdd) {
         // cidade: lancil com a cor da inclinação e passeio de calçada até às fachadas
         const fr = (cdd.frente || 7.5) + 0.25;
         [-3.76, -3.6, 3.6, 3.76].forEach((lat) => { posL.push(p.x + dx * lat, p.y + (Math.abs(lat) > 3.7 ? 0.15 : 0.03), p.z + dz * lat); corL.push(_cor.r * 0.7, _cor.g * 0.7, _cor.b * 0.7); });
@@ -535,10 +554,11 @@ function criarMundo(canvas, opcoes) {
       g.add(m);
       return m;
     }
-    fita(posE, 2, [0], cdd && cdd.estrada === 'paralelo' ? cid.matParalelo : rl ? real.matEstrada : matEstrada, { uv: uvE });
-    fita(posL, 4, [0, 2], matLancil, { color: corL });
-    fita(posP, 4, [0, 2], cdd ? cid.matPasseio : rl ? real.matBerma : matPasseio, rl ? { uv: uvP } : null);
-    if (rl && !cdd) fita(posT, 4, [0, 2], real.matTerreno, { color: corT });
+    if (tri) fita(posE, 4, [0, 1, 2], real.matTrilho, { uv: uvE, color: corE });
+    else fita(posE, 2, [0], cdd && cdd.estrada === 'paralelo' ? cid.matParalelo : rl ? real.matEstrada : matEstrada, { uv: uvE });
+    if (!tri) fita(posL, 4, [0, 2], matLancil, { color: corL });
+    fita(posP, 4, [0, 2], tri ? real.matFolhada : cdd ? cid.matPasseio : rl ? real.matBerma : matPasseio, rl ? { uv: uvP } : null);
+    if (rl && !cdd && !tri) fita(posT, 4, [0, 2], real.matTerreno, { color: corT });
 
     // ---------- vegetação, casas e objetos ----------
     const rnd = aleatorio(semente * 7919 + k * 104729);
@@ -598,7 +618,7 @@ function criarMundo(canvas, opcoes) {
     for (let i = 0; i < nArv; i++) {
       const s = s0 + rnd() * (s1 - s0);
       const lado = rnd() < 0.5 ? -1 : 1;
-      const lat = lado * ((tr ? 7.4 : 10.5) + Math.pow(rnd(), tema.junto || 1.5) * 300);
+      const lat = lado * ((tri ? 3.2 : tr ? 7.4 : 10.5) + Math.pow(rnd(), tema.junto || 1.5) * 300);
       const q = chao(s, lat);
       const fb = fbm(q.wx * 0.0052 + semente, q.wz * 0.0052 + 3);
       if (rnd() > 0.5 + fb * tema.bosque * 1.6) continue;
@@ -610,6 +630,7 @@ function criarMundo(canvas, opcoes) {
         const nome = escolherPeso(tr.arvores, rnd()) + (rnd() < 0.5 ? 0 : 1);
         // os cedros têm ramos até ao chão: perto da estrada entravam pela câmara dentro
         if (nome.startsWith('r_cedro') && Math.abs(lat) < 13) continue;
+        if (tri && Math.abs(lat) < 6 && !nome.startsWith('r_folhosa') && !nome.startsWith('r_sobreiro')) continue; // junto ao trilho só árvores de tronco limpo
         const esc = 0.75 + rnd() * 0.6, br = 0.72 + rnd() * 0.38;
         _cor.setRGB(br * (0.92 + rnd() * 0.16), br, br * (0.82 + rnd() * 0.2));
         por(nome, null, q.wx, q.h - 0.1, q.wz, rnd() * 6.28, esc, _cor.getHex(), esc * (0.9 + rnd() * 0.25), Math.abs(lat) < 75 ? 'lod' : 'longe');
@@ -674,7 +695,7 @@ function criarMundo(canvas, opcoes) {
       const n = Math.round(n0 * comp * fq);
       for (let i = 0; i < n; i++) {
         const s = s0 + rnd() * (s1 - s0);
-        const lat = (rnd() < 0.5 ? -1 : 1) * ((tr ? 6.15 : 6.9) + Math.pow(rnd(), tr ? 1.7 : 2) * (espalha || (nome === 'rocha' ? 30 : 16)));
+        const lat = (rnd() < 0.5 ? -1 : 1) * ((tri ? 2.2 : tr ? 6.15 : 6.9) + Math.pow(rnd(), tr ? 1.7 : 2) * (espalha || (nome === 'rocha' ? 30 : 16)));
         const q = chao(s, lat);
         if (debaixoDeAgua(q)) continue;
         let esc = 0.7 + rnd() * 0.7;
@@ -718,6 +739,52 @@ function criarMundo(canvas, opcoes) {
         por('vinha', null, q.wx, q.h, q.wz, rumoObj(q.c), 1.3, _cor.getHex(), 1.3);
       }
     }
+    // casa de aldeia dos gráficos novos: estilo da região, uma de quatro variantes, cor da casa e o que a rodeia
+    // (muro de pedra ou sebe à frente com a entrada aberta, árvore no quintal, arbustos ou hortênsias junto à fachada)
+    const CORES_MADEIRA = [0x6b4a2e, 0x456b3f, 0x7a3a2a, 0x2f4f6f], CORES_ACORES = [0x3f8a4a, 0xb8322a, 0x2a62b8, 0x2f2f33, 0xd9b23a];
+    function casaComEnvolvente(s, lado, v, grande, lat, q, ry) {
+      const ad = tema.aldeia, estilos = ad.estilos || ['terrea'];
+      const t = grande ? 'dois' : estilos[Math.floor(h2(s * 1.7, lado * 11) * estilos.length)];
+      const k = Math.floor(h2(s * 2.3, lado * 13) * 4), nome = 'r_casa_' + t + k, mod = real.modelos[nome];
+      if (!mod) return;
+      const larg = mod.larg || 8, latC = lat + lado * (larg > 14 ? 4 : 0), qc = latC === lat ? q : chao(s, latC);
+      if (Math.abs(qc.h - q.h) > 3) return;
+      const cor = grande ? 0xd8d2c4 : t === 'xisto' ? CORES_MADEIRA[Math.floor(h2(s, lado * 19) * 4)] : t === 'acores' ? CORES_ACORES[Math.floor(h2(s, lado * 19) * 5)] : v.barra || 0x2a62b8;
+      if (!por(nome, null, qc.wx, qc.h - 0.3, qc.wz, ry, grande ? 1.1 : 1 + h2(s, 3) * 0.12, cor)) return;
+      const e = h2(s * 3.1, lado * 17), meio = larg / 2 + 1.5, latF = latC - lado * 6.2;
+      // muro de pedra ou sebe entre a casa e a estrada, com uma abertura à frente da porta
+      if (e < (ad.muro ?? 0.45)) {
+        for (let off = -meio + 3; off <= meio - 2.9; off += 6) {
+          if (Math.abs(off) < 2.5) continue;
+          const qm = chao(s + off, latF), cm = centroEm(s + off);
+          if (Math.abs(qm.h - qc.h) > 2) continue;
+          if (por('r_muro', null, qm.wx, qm.h - 0.05, qm.wz, rumoObj(cm) + (lado < 0 ? Math.PI : 0), 1, 0xffffff, 1, true)) lotes.get('r_muro||p').itens.at(-1).push(0);
+        }
+      } else if (e < 0.75) {
+        for (let off = -meio; off <= meio; off += 1.6) {
+          if (Math.abs(off) < 1.6) continue;
+          const qm = chao(s + off, latF);
+          _cor.setRGB(0.36, 0.56, 0.3);
+          por('r_arbusto', null, qm.wx, qm.h - 0.05, qm.wz, h2(off, s) * 6.28, 0.75, _cor.getHex(), 0.65 + h2(s, off) * 0.2, true);
+        }
+      }
+      // árvore do quintal, de um dos lados da casa
+      const tr2 = tema.real && tema.real.arvores;
+      if (tr2 && h2(s, lado * 23) < 0.7) {
+        const ls = h2(s, lado * 29) < 0.5 ? -1 : 1, qa = chao(s + ls * (larg / 2 + 3.5), latC + lado * (1 + h2(s, 31) * 3));
+        const na = escolherPeso(tr2, h2(s, lado * 37)) + (h2(s, 41) < 0.5 ? 0 : 1);
+        if (!na.startsWith('r_cedro') && !na.startsWith('r_sequoia')) { const esc = 0.7 + h2(s, 43) * 0.4; por(na, null, qa.wx, qa.h - 0.1, qa.wz, h2(s, 47) * 6.28, esc, 0xd8e0c8, esc, 'lod'); }
+      }
+      // arbustos ou hortênsias encostados à fachada
+      const nArb = Math.floor(h2(s, lado * 53) * 3);
+      for (let i = 0; i < nArb; i++) {
+        const off = (h2(s, i * 7 + lado) - 0.5) * (larg - 2);
+        if (Math.abs(off) < 1.4) continue;
+        const qb = chao(s + off, latC - lado * 4.1);
+        if (ad.flores) { _cor.set(ad.flores[Math.floor(h2(s, i * 11) * ad.flores.length)]); por('r_hortensia', null, qb.wx, qb.h - 0.05, qb.wz, h2(s, i) * 6.28, 0.6, _cor.getHex(), 0.6, true); }
+        else { _cor.setRGB(0.4, 0.6, 0.32); por('r_arbusto', null, qb.wx, qb.h - 0.05, qb.wz, h2(s, i) * 6.28, 0.6, _cor.getHex(), 0.55, true); }
+      }
+    }
     // aldeias: casas viradas para a estrada e candeeiros
     if (tema.aldeia && !cdd) {
       const ad = tema.aldeia;
@@ -732,8 +799,8 @@ function criarMundo(canvas, opcoes) {
             const q = chao(s, lat);
             if (debaixoDeAgua(q) || Math.abs(q.h - c.yE) > 5) continue;
             const ry = Math.atan2(-lado * c.dx, -lado * c.dz);
-            const vv = Object.assign({}, v); delete vv.m;
-            if (rl && real.modelos.r_casa0) { por('r_casa' + (grande || h2(s, lado * 3) < 0.4 ? 1 : 0), null, q.wx, q.h - 0.3, q.wz, ry, grande ? 1.15 : 1.05 + h2(s, 3) * 0.2, grande ? 0xd8d2c4 : v.barra || 0x2a62b8); continue; }
+            const vv = Object.assign({}, v); delete vv.m; delete vv.t;
+            if (rl && real.modelos.r_casa0) { casaComEnvolvente(s, lado, v, grande, lat, q, ry); continue; }
             por(v.m || 'casa', vv, q.wx, q.h - 0.3, q.wz, ry, grande ? 1 : 1.05 + h2(s, 3) * 0.2, 0xffffff);
           }
         }
@@ -822,8 +889,8 @@ function criarMundo(canvas, opcoes) {
       fazer(md.geo, planta ? matFolha : matObj, qualidade === 2 && !pequeno && l.nome !== 'vinha');
       if (md.luz) fazer(md.luz, matLuz, false);
     });
-    // olhos-de-gato no eixo da estrada (brilham com o sol baixo)
-    if (!leve) {
+    // olhos-de-gato no eixo da estrada (brilham com o sol baixo); no trilho de terra não há balizas, olhos-de-gato nem marcos
+    if (!leve && !tri) {
       const olhos = [];
       for (let s = Math.ceil(s0 / 12) * 12; s < s1; s += 12) olhos.push(s);
       const im = new THREE.InstancedMesh(geoOlho, matOlho, olhos.length * 2);
@@ -837,7 +904,7 @@ function criarMundo(canvas, opcoes) {
       perto.add(im);
     }
     // balizas brancas com refletor de 8 em 8 metros, dos dois lados: ao passarem depressa dão a noção da velocidade
-    {
+    if (!tri) {
       const bal = [];
       for (let s = Math.ceil(s0 / 8) * 8; s < s1; s += 8) bal.push(s);
       const im = new THREE.InstancedMesh(geoBaliza, matPoste, bal.length * 2), im2 = new THREE.InstancedMesh(geoBaliza, matOlho, bal.length * 2);
@@ -855,7 +922,7 @@ function criarMundo(canvas, opcoes) {
     }
     // marcos de quilómetro
     for (let m = Math.ceil(s0 / 1000) * 1000; m < s1; m += 1000) {
-      if (m === 0) continue;
+      if (m === 0 || tri) continue;
       const c = pt(m);
       const poste = new THREE.Mesh(geoPoste, matPoste);
       poste.position.set(c.x + Math.cos(c.rumo) * 6.4, c.y + 0.1, c.z + Math.sin(c.rumo) * 6.4);
@@ -873,7 +940,8 @@ function criarMundo(canvas, opcoes) {
       if (!(Math.abs(media) >= 2.5 && Math.abs(antes) < 2 && Math.abs(C.inclinacaoEm(perfil, s + 30)) >= 2)) continue;
       const c = pt(s);
       const placa = new THREE.Mesh(geoPlaca, new THREE.MeshBasicMaterial({ map: FX.texturaPlaca((mx > 0 ? '+' : '−') + Math.round(Math.abs(mx)) + '%', C.corInclinacao(mx)), side: THREE.DoubleSide }));
-      placa.position.set(c.x + Math.cos(c.rumo) * 6.6, c.y + 2.6, c.z + Math.sin(c.rumo) * 6.6);
+      const lp = tri ? 2.9 : 6.6;
+      placa.position.set(c.x + Math.cos(c.rumo) * lp, c.y + 2.6, c.z + Math.sin(c.rumo) * lp);
       placa.rotation.y = -c.rumo;
       const pe = new THREE.Mesh(geoPoste, matPoste); pe.scale.set(0.5, 1.75, 0.6); pe.position.set(0, -2.6, -0.05);
       placa.add(pe);
@@ -998,6 +1066,8 @@ function criarMundo(canvas, opcoes) {
     if (!p.trajeto) C.trajeto(p);
     semente = p.semente = p.semente || (Array.from(p.info.id || 'x').reduce((a, ch) => a + ch.charCodeAt(0), 0) % 97) + 1;
     tema = TEMAS[p.info.cenario] || TEMAS.campo;
+    // trilho de BTT: bicicletas de BTT para quem joga, para a equipa e para os outros ciclistas
+    if (!!tema.trilho !== !!ciclista.btt) { definirCiclista(cfgCic); trocarBicisBots(); if (equipa.length) criarEquipa(); }
     alt0 = p.altitudes[0];
     versao = p.versao || 0;
     // ponto mais alto da volta (para o monumento do cume)
@@ -1170,7 +1240,8 @@ function criarMundo(canvas, opcoes) {
     const lateral = (e.fisica && e.fisica.inclinacaoLateral) || 0;
     const lx = Math.cos(p.rumo), lz = Math.sin(p.rumo), fx = Math.sin(p.rumo), fz = -Math.cos(p.rumo);
     // a caminhar vai-se pelo passeio; de bicicleta e a correr, pela estrada
-    const latJ = modoMundo === 'caminhada' ? 4.45 : 1.6, dl = latJ - 1.6;
+    // no trilho de BTT vai-se pelo meio do caminho
+    const latJ = modoMundo === 'caminhada' ? 4.45 : tema.trilho ? 0 : 1.6, dl = latJ - 1.6;
     const cx = p.x + lx * latJ, cz = p.z + lz * latJ;
     ciclista.grupo.position.set(cx, p.y + 0.05, cz);
     ciclista.grupo.rotation.set(lateral, Math.PI / 2 - p.rumo, pitch, 'YZX');
@@ -1202,14 +1273,14 @@ function criarMundo(canvas, opcoes) {
     else if (modo === 'guiador') {
       if (modoMundo === 'bici') { // olhos do ciclista, a olhar um pouco para baixo para se ver o guiador
         alvoPos.set(cx, p.y + 1.5, cz);
-        const pg = pt(d + 14); alvoOlhar.set(pg.x + Math.cos(pg.rumo) * 1.6, p.y + (pg.y - p.y) - 1.5, pg.z + Math.sin(pg.rumo) * 1.6);
+        const pg = pt(d + 14); alvoOlhar.set(pg.x + Math.cos(pg.rumo) * latJ, p.y + (pg.y - p.y) - 1.5, pg.z + Math.sin(pg.rumo) * latJ);
       } else {
         alvoPos.set(cx + fx * 0.32, p.y + 1.56, cz + fz * 0.32);
         const pa = pt(d + 22); alvoOlhar.set(pa.x + Math.cos(pa.rumo) * latJ, pa.y + 1.0, pa.z + Math.sin(pa.rumo) * latJ);
       }
       suavidade = 14; fov = 70;
-    } else if (modo === 'lado') { alvoPos.set(cx - lx * 6.2 + fx * 2.2, p.y + 1.35, cz - lz * 6.2 + fz * 2.2); alvoOlhar.set(cx + fx * 0.8, p.y + 0.95, cz + fz * 0.8); suavidade = 6; fov = 48; }
-    else if (modo === 'drone') { atras(19, 12, 0.5); adiante(14, 0.5, 1.5); fov = 50; }
+    } else if (modo === 'lado') { const ld = tema.trilho ? 3.2 : 6.2; alvoPos.set(cx - lx * ld + fx * 2.2, p.y + 1.35, cz - lz * ld + fz * 2.2); alvoOlhar.set(cx + fx * 0.8, p.y + 0.95, cz + fz * 0.8); suavidade = 6; fov = 48; }
+    else if (modo === 'drone') { if (tema.trilho) { atras(7, 4.2, 1.6); adiante(10, 0.3, 1.6); } else { atras(19, 12, 0.5); adiante(14, 0.5, 1.5); } fov = 50; } // no bosque o drone voa por baixo das copas
     else { const pa = pt(d + 7.5); alvoPos.set(pa.x + Math.cos(pa.rumo) * (0.4 + dl), pa.y + 1.5, pa.z + Math.sin(pa.rumo) * (0.4 + dl)); alvoOlhar.set(cx, p.y + 1.0, cz); suavidade = 6; fov = 46; }
     const f = primeiro || camPos.distanceToSquared(alvoPos) > 3600 ? 1 : 1 - Math.exp(-dt * suavidade);
     camPos.lerp(alvoPos, f); camAlvo.lerp(alvoOlhar, f);
@@ -1219,6 +1290,12 @@ function criarMundo(canvas, opcoes) {
     // tremor leve a alta velocidade e campo de visão a abrir: dá a sensação de velocidade
     const vk = Math.max(0, Math.min(1, (vel - 6) / 12));
     camara.position.y += Math.sin(tempo * 31) * 0.012 * vk;
+    if (tema.trilho && modoMundo === 'bici') {
+      // piso de terra: a imagem treme com as pedras e as raízes, mais quanto mais depressa (e muito mais na vista do guiador)
+      const vt = Math.min(1, vel / 7) * (modo === 'guiador' ? 2.2 : 1);
+      camara.position.y += (Math.sin(tempo * 23.1) * 0.6 + Math.sin(tempo * 41.7 + 1) * 0.4) * 0.022 * vt;
+      camara.position.x += Math.sin(tempo * 17.3 + 2) * 0.012 * vt; camara.position.z += Math.sin(tempo * 19.9) * 0.012 * vt;
+    }
     camara.lookAt(camAlvo);
     const retrato = tamanho.w && tamanho.h ? tamanho.w < tamanho.h : camara.aspect < 1;
     // vista do guiador com o ecrã deitado: a imagem larga apanhava as mangas, que ficam junto aos olhos e apareciam

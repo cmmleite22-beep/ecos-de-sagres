@@ -809,7 +809,7 @@ function texturaCamisola(cor, cor2, acento, numero) {
 // ---------- ciclista ----------
 export function criarCiclista(opc) {
   opc = opc || {};
-  const sombras = !!opc.sombras, cores = opc.cores || {}, rico = !!opc.rico;
+  const sombras = !!opc.sombras, cores = opc.cores || {}, rico = !!opc.rico, BT = !!opc.btt;
   const tipo = opc.tipo || 'homem', mulher = tipo === 'mulher', menina = tipo === 'menina', crianca = menina || tipo === 'menino' || tipo === 'crianca';
   // proporções: largura dos ombros e das ancas, grossura dos membros, tamanho da cabeça e altura
   const K = mulher ? { omb: 0.87, anca: 1.06, membro: 0.9, cab: 0.97, esc: 0.95 } : menina ? { omb: 0.8, anca: 0.92, membro: 0.8, cab: 1.2, esc: 0.73 } : crianca ? { omb: 0.86, anca: 0.88, membro: 0.86, cab: 1.2, esc: 0.75 } : { omb: 1, anca: 1, membro: 1, cab: 1, esc: 1 };
@@ -877,8 +877,10 @@ export function criarCiclista(opc) {
   [eixoTras, eixoFrente].forEach((e, qual) => {
     const roda = new THREE.Group();
     roda.position.copy(e);
-    const pneu = new THREE.Mesh(new THREE.TorusGeometry(R - 0.0125, 0.0125, 8, nR), M.pneu);
+    // BTT: pneu largo com cardas (um segundo anel facetado por cima do pneu dá o relevo das cardas)
+    const pneu = new THREE.Mesh(BT ? new THREE.TorusGeometry(R - 0.03, 0.03, 10, nR) : new THREE.TorusGeometry(R - 0.0125, 0.0125, 8, nR), M.pneu);
     pneu.castShadow = sombras;
+    if (BT) roda.add(new THREE.Mesh(new THREE.TorusGeometry(R - 0.03, 0.032, 4, opc.simples ? 24 : 44), M.pneu));
     const aroG = new THREE.LatheGeometry([[R - 0.062, 0], [R - 0.05, 0.0085], [R - 0.024, 0.0105], [R - 0.021, 0], [R - 0.024, -0.0105], [R - 0.05, -0.0085], [R - 0.062, 0]].map((q) => new THREE.Vector2(q[0], q[1])), nR);
     aroG.rotateX(Math.PI / 2);
     const aro = new THREE.Mesh(aroG, M.carbono); aro.castShadow = sombras;
@@ -926,6 +928,18 @@ export function criarCiclista(opc) {
   [-1, 1].forEach((k) => tubo(bici, v(-0.27, 0.884, k * 0.02), v(-0.1, 0.884, k * 0.017), 0.0032, M.metal));
   bola(bici, v(-0.262, 0.905), 0.07, M.selim, 1.02, 0.25, 0.98); bola(bici, v(-0.17, 0.903), 0.07, M.selim, 1.05, 0.21, 0.52); bola(bici, v(-0.085, 0.899), 0.045, M.selim, 1.15, 0.26, 0.42);
   bola(bici, v(-0.325, 0.83), 0.013, M.luzTras, 0.8, 1.6, 1.2); tubo(bici, v(-0.3, 0.84), v(-0.2, 0.845), 0.005, M.preto); // luz traseira
+  if (BT) {
+    // avanço curto e guiador direito e largo de BTT, com punhos, manetes de travão e amortecedor na forqueta
+    const av = v(0.47, 0.885);
+    tubo(bici, topoDir, v(0.43, 0.88), 0.017, M.carbono); tubo(bici, v(0.43, 0.88), av, 0.016, M.carbono); no(av, 0.021, M.carbono);
+    tubo(bici, v(av.x, av.y + 0.01, -0.36), v(av.x, av.y + 0.01, 0.36), 0.0115, M.carbono);
+    [-1, 1].forEach((k) => {
+      tubo(bici, v(av.x, av.y + 0.01, k * 0.27), v(av.x, av.y + 0.01, k * 0.37), 0.017, M.preto); // punho
+      tubo(bici, v(av.x + 0.005, av.y + 0.012, k * 0.22), v(av.x + 0.085, av.y - 0.005, k * 0.27), 0.005, M.metal); // manete
+      bola(bici, v(av.x, av.y + 0.012, k * 0.22), 0.015, M.preto, 1.2, 1, 1);
+      tubo(bici, v(fundoDir.x + 0.01, fundoDir.y - 0.02, k * 0.05), v(0.5, 0.56, k * 0.054), 0.02, M.preto); // bainhas do amortecedor
+    });
+  } else {
   // avanço e guiador de estrada: barra, curvas, manetes
   const avanco = v(0.505, 0.862);
   tubo(bici, topoDir, v(0.41, 0.865), 0.0165, M.carbono);
@@ -940,6 +954,7 @@ export function criarCiclista(opc) {
     bola(bici, v(0.598, 0.868, z), 0.021, M.preto, 1.7, 1.0, 0.85); bola(bici, v(0.627, 0.893, z), 0.017, M.preto, 0.95, 1.5, 0.8);
     tubo(bici, v(0.632, 0.872, z), v(0.642, 0.79, z), 0.006, M.carbono); bola(bici, v(0.642, 0.79, z), 0.006, M.carbono);
   });
+  }
   // bidões nos suportes
   [[v(0.1, 0.39), v(0.185, 0.495), M.camisola2], [v(-0.05, 0.4), v(-0.085, 0.53), M.carbono]].forEach(([a, b, m], i) => {
     tubo(bici, a, b, 0.034, i ? M.garrafa : m);
@@ -1006,11 +1021,11 @@ export function criarCiclista(opc) {
     rodas.forEach((r) => { r.rotation.z = -(e.angRoda || 0); });
     balanco += ((e.dePe ? 1 : 0) - balanco) * Math.min(1, dt * 3);
     encolha += ((e.encolhido ? 1 : 0) - encolha) * Math.min(1, dt * 3);
-    aero += (Math.max(0, Math.min(1, e.aero || 0)) - aero) * Math.min(1, dt * 2);
+    aero += ((BT ? 0 : Math.max(0, Math.min(1, e.aero || 0))) - aero) * Math.min(1, dt * 2);
     apoio += ((e.parado ? 1 : 0) - apoio) * Math.min(1, dt * 4);
     // quanto mais depressa, mais baixo vai o tronco; a descer sem pedalar fica deitado, com as mãos em baixo no guiador
     const b = balanco, en = Math.max(encolha, aero) * (1 - balanco), ap = apoio * apoio * (3 - 2 * apoio);
-    const baixo = Math.max(0, Math.min(1, (en - 0.45) / 0.4)); // mãos nas curvas de baixo
+    const baixo = BT ? 0 : Math.max(0, Math.min(1, (en - 0.45) / 0.4)); // mãos nas curvas de baixo
     // parado, a bicicleta inclina-se um pouco para o lado do pé que vai ao chão
     bici.rotation.x = Math.sin(pedal) * 0.11 * b + 0.085 * ap;
     if (fp) fp.rotation.x = bici.rotation.x * 0.6;
@@ -1021,6 +1036,7 @@ export function criarCiclista(opc) {
     const anca = v(-0.2 + 0.24 * b - 0.025 * en + 0.05 * ap, 0.945 + 0.17 * b - 0.012 * en - 0.015 * ap, Math.sin(pedal) * 0.05 * b + 0.085 * ap);
     const ombro = v(0.235 + 0.17 * b + 0.115 * en - 0.03 * ap, 1.33 + 0.07 * b - 0.225 * en + 0.035 * ap, Math.sin(pedal) * 0.03 * b + 0.11 * ap);
     ombro.y += Math.sin(pedal * 2) * 0.005;
+    if (BT) { ombro.x -= 0.04; ombro.y += 0.05; } // no BTT vai-se mais direito
     // coluna: bacia, lombar e peito ao longo de umas costas arqueadas
     const dir = new THREE.Vector3().subVectors(ombro, anca).normalize(), perp = v(-dir.y, dir.x, 0);
     const base = anca.clone().addScaledVector(dir, -0.07), nuca = ombro.clone().addScaledVector(dir, 0.06);
@@ -1054,14 +1070,14 @@ export function criarCiclista(opc) {
       pose('pe' + lado, torn, v(torn.x + Math.cos(ip) * 0.2, torn.y + Math.sin(ip) * 0.2, torn.z), noChao > 0.5 ? null : zInc, true);
     });
     [['E', 1], ['D', -1]].forEach(([lado, k]) => {
-      const z = k * 0.2;
-      // mãos nas manetes; em posição baixa descem para as curvas do guiador
-      const mao = comBici(v(0.578 - 0.03 * baixo, 0.9 - 0.135 * baixo, z));
+      const z = k * (BT ? 0.31 : 0.2);
+      // mãos nas manetes; em posição baixa descem para as curvas do guiador (no BTT, nos punhos do guiador direito)
+      const mao = comBici(BT ? v(0.48, 0.92, z) : v(0.578 - 0.03 * baixo, 0.9 - 0.135 * baixo, z));
       const dm = v(0.72 - 0.35 * baixo, -0.69 - 0.2 * baixo, 0).normalize();
       const pulso = mao.clone().addScaledVector(dm, -0.045);
       const sh = l2.clone().lerp(nuca, 0.7).addScaledVector(perp, -0.012); sh.z += k * 0.168 * K.omb;
       const cot = ik(sh, pulso, 0.3, 0.29, false);
-      cot.z = k * (0.2 + 0.035 - 0.05 * en) + (mao.z - z) * 0.5;
+      cot.z = k * ((BT ? 0.32 : 0.2) + 0.035 - 0.05 * en) + (mao.z - z) * 0.5;
       pose('braco' + lado, sh, cot);
       pose('ante' + lado, cot, pulso);
       pose('mao' + lado, pulso, pulso.clone().addScaledVector(dm, 0.1), null, true);
@@ -1169,7 +1185,7 @@ export function criarCiclista(opc) {
     if (fp) fp.visible = sim;
     bici.visible = !sim; // a bicicleta verdadeira dá lugar à que se vê do selim
   }
-  return { grupo, animar, primeiraPessoa, olhos };
+  return { grupo, animar, primeiraPessoa, olhos, btt: BT };
 }
 
 // ---------- peões (a caminhar ou a correr no passeio) ----------
