@@ -789,6 +789,9 @@ export async function carregar(renderer, opc) {
   // berma de gravilha: o mesmo grão do asfalto, mais claro e com pó
   tex.gravilha = tex.asfalto.clone(); tex.gravilha.repeat.set(1.7, 1.7); tex.gravilha.needsUpdate = true;
   const matBerma = std({ map: tex.gravilha, color: 0xe6d6ba, roughness: 1, metalness: 0, envMapIntensity: 0.2 });
+  // trilho de BTT: o chão do bosque (folhas, agulhas, musgo); as cores dos vértices escurecem e tiram o verde ao meio, onde a terra está batida
+  const matTrilho = std({ map: tex.folhada, vertexColors: true, color: 0xc8b8a0, roughness: 1, metalness: 0, envMapIntensity: 0.15 });
+  const matFolhada = std({ map: tex.folhada, color: 0xe8e0c8, roughness: 1, metalness: 0, envMapIntensity: 0.15 });
   const matTroncos = {
     casca: std({ map: tex.casca, normalMap: tex.cascaN, roughness: 0.95, metalness: 0, envMapIntensity: 0.2 }),
     cascaPinho: std({ map: tex.cascaPinho, normalMap: tex.cascaPinhoN, roughness: 0.95, metalness: 0, envMapIntensity: 0.2 }),
@@ -861,7 +864,7 @@ export async function carregar(renderer, opc) {
   Object.keys(modelos).forEach((k) => { const t = tons[k.replace(/\d$/, '')]; if (t) modelos[k].tom = new THREE.Color().setRGB(t[0], t[1], t[2]); });
   const ceu = criarCeu(tex.ceu);
   return {
-    tex, tempo, ref, matEstrada, matTerreno, matBerma, modelos, ceu, solCeu: SOL_CEU,
+    tex, tempo, ref, matEstrada, matTerreno, matBerma, matTrilho, matFolhada, modelos, ceu, solCeu: SOL_CEU,
     variantes: (nome) => (modelos[nome + '0'] ? 2 : 0),
   };
 }

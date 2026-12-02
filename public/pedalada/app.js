@@ -224,7 +224,7 @@
   var CEUS = {
     alentejo: ['#2f6fd8', '#ffb469', '#ffe0a0'], marginal: ['#3a4fc8', '#ff8a6a', '#ffd08a'], vicentina: ['#1f63d6', '#7fc4ff', '#ffe6b0'],
     setecidades: ['#1c6fe0', '#6ec0ff', '#d9f4ff'], faial: ['#1257cf', '#58b4ff', '#fff0c2'], campo: ['#1e73e6', '#74c6ff', '#e8f7c8'],
-    douro: ['#2a66cc', '#ffb070', '#ffe2b0'], sintra: ['#2a7fc8', '#9fe0d8', '#fff2c0'], estrela: ['#1450c8', '#6aa8ff', '#ffd8b0'], madeira: ['#2a3fb8', '#ff7a8a', '#ffc070'],
+    douro: ['#2a66cc', '#ffb070', '#ffe2b0'], sintra: ['#2a7fc8', '#9fe0d8', '#fff2c0'], monsanto: ['#2a7fc8', '#9fd8e8', '#fff2c8'], estrela: ['#1450c8', '#6aa8ff', '#ffd8b0'], madeira: ['#2a3fb8', '#ff7a8a', '#ffc070'],
     porto: ['#2a66cc', '#8fc4f0', '#ffe9c0'], lisboa: ['#2f78d8', '#9fd0ff', '#fff0c8'],
   };
   function desenharLista() {
@@ -466,7 +466,7 @@
       C.trajeto(p);
       estado.perfil = p;
       estado.equipa = null; if ($('bt-equipa')) mostrarEquipa();
-      estado.volta = { distancia: 0, tempo: 0, subida: 0, energia: 0, velocidade: 0, angPedal: 0, pausada: false, terminada: false, inclinLivre: 0, relogio: 0, potencia: 0, fisica: new C.Fisica({ massa: cfg.peso }), voltas: [], acVolta: novoAcumulador(0), acTotal: novoAcumulador(0), amostras: [], amT: 0, amE: 0,
+      estado.volta = { distancia: 0, tempo: 0, subida: 0, energia: 0, velocidade: 0, angPedal: 0, pausada: false, terminada: false, inclinLivre: 0, relogio: 0, potencia: 0, fisica: new C.Fisica({ massa: cfg.peso, crr: c.btt ? 0.012 : 0 }), voltas: [], acVolta: novoAcumulador(0), acTotal: novoAcumulador(0), amostras: [], amT: 0, amE: 0,
         corrida: corrida(), caminhada: caminhada(), meta: c.livre ? Infinity : corrida() ? (metaAtual() ? metaAtual() * 1000 : Infinity) : metaBiciDe(p), velManual: lerGuardado(caminhada() ? 'velManualCam' : 'velManual', caminhada() ? 5 : 8) };
       rotulosPainel(estado.volta);
       $('aviso-volta').classList.add('oculto');
@@ -639,7 +639,7 @@
     var vj = v.velocidade || 0, gap = e.s - v.distancia, alvo;
     if (e.bici) { if (vj > 0.5 && v.potencia > 0) e.ref += (v.potencia - e.ref) * Math.min(1, dt / 40); }
     else if (vj > 0.3) e.ref += (vj - e.ref) * Math.min(1, dt / 40);
-    var ritmo = e.bici ? C.velocidadeDaPotencia(e.ref * (1 + e.inc), C.inclinacaoEm(p, e.s), 82) : e.ref * (1 + e.inc);
+    var ritmo = e.bici ? C.velocidadeDaPotencia(e.ref * (1 + e.inc), C.inclinacaoEm(p, e.s), 82, p.info.btt ? 0.012 : 0) : e.ref * (1 + e.inc);
     if (e.saida) {
       // a ir embora: deixam-te seguir e ficam para trás; ao longe desaparecem
       alvo = Math.max(0, Math.min(vj * 0.55, ritmo * 0.55));
