@@ -105,11 +105,11 @@ await pg.waitForFunction(() => window.Pedalada.estado.bicicleta && window.Pedala
 await pg.click('.circuito[data-id="intervalos"]');
 await pg.waitForFunction(() => window.Pedalada.estado.volta.inclinacao > 6, null, { timeout: 60000 });
 // os comandos de simulação são espaçados: espera que a bicicleta apanhe a subida (perfis novos sobem de 4 para 7 % de seguida)
-await pg.waitForFunction(() => { const P = window.Pedalada; return P.estado.volta.inclinacao > 6 && Math.abs(P.estado.demo.inclinacao - P.estado.volta.inclinacao * 0.5) < 0.6; }, null, { timeout: 30000 }).catch(() => {});
-let r = await pg.evaluate(() => {
-  const P = window.Pedalada, v = P.estado.volta;
-  return { inc: v.inclinacao, simInc: P.estado.demo.inclinacao, registo: P.estado.demo.registo, vel: v.velocidade * 3.6 };
-});
+// (a leitura é feita no mesmo instante em que a condição se verifica: numa máquina lenta a rampa acabava entre a espera e a leitura;
+// se uma rampa acabar antes de a bicicleta a apanhar, serve a seguinte — o circuito tem quatro)
+const amostra = () => { const P = window.Pedalada, v = P.estado.volta; return { inc: v.inclinacao, simInc: P.estado.demo.inclinacao, registo: P.estado.demo.registo.slice(), vel: v.velocidade * 3.6 }; };
+let r = await pg.waitForFunction(() => { const P = window.Pedalada, v = P.estado.volta; return v.inclinacao > 6 && Math.abs(P.estado.demo.inclinacao - v.inclinacao * 0.5) < 0.6 && { inc: v.inclinacao, simInc: P.estado.demo.inclinacao, registo: P.estado.demo.registo.slice(), vel: v.velocidade * 3.6 }; }, null, { timeout: 120000 })
+  .then((h) => h.jsonValue()).catch(() => pg.evaluate(amostra));
 console.log(`  a ${r.inc.toFixed(1)} %: bicicleta recebeu ${r.simInc} %, velocidade ${r.vel.toFixed(1)} km/h, ${r.registo.length} comandos`);
 assert.equal(r.registo[0], '00'); assert.equal(r.registo[1], '07');
 assert.ok(r.registo.some((x) => x.startsWith('11')), 'enviou simulação');
