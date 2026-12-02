@@ -550,6 +550,58 @@ function rochedo(semente) {
   g.userData.partilhada = true;
   return g;
 }
+// raiz com ~3,4 m ao longo de x, ondulada e a afinar para as pontas, com um ramo; o eixo fica à altura 0 (meio enterrada)
+function raiz(semente) {
+  const r = aleatorio(semente);
+  const tubo = (pts, r0, r1) => {
+    const curva = new THREE.CatmullRomCurve3(pts);
+    const g = new THREE.TubeGeometry(curva, 18, 1, 6, false);
+    const p = g.attributes.position, n = g.attributes.normal;
+    // afina ao longo do comprimento (a TubeGeometry faz anéis de 7 vértices por segmento)
+    for (let i = 0; i < p.count; i++) {
+      const anel = Math.floor(i / 7) / 18, c = curva.getPointAt(Math.min(1, anel));
+      const rr = r0 + (r1 - r0) * anel;
+      p.setXYZ(i, c.x + n.getX(i) * rr, c.y + n.getY(i) * rr, c.z + n.getZ(i) * rr);
+    }
+    g.computeVertexNormals();
+    return g;
+  };
+  const pts = [];
+  for (let k = 0; k <= 6; k++) pts.push(new THREE.Vector3(-1.7 + k * 0.57, Math.sin(k * 1.3 + r() * 3) * 0.035, (r() - 0.5) * 0.35));
+  const g1 = tubo(pts, 0.12, 0.04);
+  const b = pts[2 + Math.floor(r() * 3)];
+  const g2 = tubo([b, new THREE.Vector3(b.x + 0.35, 0, b.z + 0.3 + r() * 0.2), new THREE.Vector3(b.x + 0.7 + r() * 0.4, -0.01, b.z + 0.75)], 0.07, 0.025);
+  const g = juntarGeos([g1, g2]);
+  const uv = g.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 4, uv.getY(i));
+  g.userData.partilhada = true;
+  return g;
+}
+// laje de xisto: pedra chata e angulosa
+function laje(semente) {
+  const r = aleatorio(semente);
+  const g = new THREE.DodecahedronGeometry(1, 0);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) * (1.1 + r() * 0.15), Math.max(-0.2, p.getY(i) * 0.32), p.getZ(i) * (0.8 + r() * 0.15));
+  g.computeVertexNormals();
+  g.userData.partilhada = true;
+  return g;
+}
+function juntarGeos(lista) {
+  let np = 0, ni = 0;
+  for (const g of lista) { np += g.attributes.position.count; ni += g.index.count; }
+  const P = new Float32Array(np * 3), N = new Float32Array(np * 3), U = new Float32Array(np * 2), I = [];
+  let o = 0;
+  for (const g of lista) {
+    P.set(g.attributes.position.array, o * 3); N.set(g.attributes.normal.array, o * 3); U.set(g.attributes.uv.array, o * 2);
+    for (let i = 0; i < g.index.count; i++) I.push(g.index.array[i] + o);
+    o += g.attributes.position.count;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2));
+  g.setIndex(I);
+  return g;
+}
 function trocoMuro() {
   // troço de muro de pedra com 6 m, com capeamento; as UV seguem as medidas para a pedra não esticar
   const g = new THREE.BoxGeometry(6.04, 0.95, 0.5, 6, 1, 1);
@@ -775,6 +827,7 @@ export async function carregar(renderer, opc) {
     asfalto: ['asfalto.jpg', 1], asfaltoN: ['asfalto_n.jpg', 0], erva: ['erva.jpg', 1], ervaN: ['erva_n.jpg', 0], folhada: ['folhada.jpg', 1], rocha: ['rocha.jpg', 1],
     muro: ['muro.jpg', 1], muroN: ['muro_n.jpg', 0], casca: ['casca.jpg', 1], cascaN: ['casca_n.jpg', 0], cascaPinho: ['casca_pinho.jpg', 1], cascaPinhoN: ['casca_pinho_n.jpg', 0],
     macro: ['macro.jpg', 1], telha: ['telha.jpg', 1], telhaN: ['telha_n.jpg', 0], copas: ['copas.webp', 1], rasteiras: ['rasteiras.webp', 1], ceu: [leve ? 'ceu_leve.jpg' : 'ceu.jpg', 1],
+    terra: ['terra.jpg', 1], gravilhaSolta: ['gravilha.jpg', 1], tabuas: ['tabuas.jpg', 1], rochaN: ['rocha_n.jpg', 0],
   };
   const chaves = Object.keys(nomes);
   const lista = await Promise.all(chaves.map((k) => carregarTextura(nomes[k][0], { cor: !!nomes[k][1], aniso })));
@@ -792,6 +845,20 @@ export async function carregar(renderer, opc) {
   // trilho de BTT: o chão do bosque (folhas, agulhas, musgo); as cores dos vértices escurecem e tiram o verde ao meio, onde a terra está batida
   const matTrilho = std({ map: tex.folhada, vertexColors: true, color: 0xc8b8a0, roughness: 1, metalness: 0, envMapIntensity: 0.15 });
   const matFolhada = std({ map: tex.folhada, color: 0xe8e0c8, roughness: 1, metalness: 0, envMapIntensity: 0.15 });
+  // pisos do BTT: estradão de terra batida, gravilha solta, laje de xisto (pedra e falésia) e tábuas das pontes;
+  // ficam um pouco à frente do terreno de baixo (polygonOffset) para não tremerem ao longe
+  const frente = (m) => { m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -2; return m; };
+  const matPisos = {
+    single: frente(matTrilho.clone()),
+    raizes: frente(std({ map: tex.folhada, vertexColors: true, color: 0xb8a890, roughness: 1, metalness: 0, envMapIntensity: 0.15 })),
+    estradao: frente(std({ map: tex.terra, color: 0xffffff, roughness: 1, metalness: 0, envMapIntensity: 0.15 })),
+    gravilha: frente(std({ map: tex.gravilhaSolta, color: 0xf0ece6, roughness: 1, metalness: 0, envMapIntensity: 0.2 })),
+    pedra: frente(std({ map: tex.rocha, normalMap: tex.rochaN, color: 0xe2dcd2, roughness: 0.95, metalness: 0, envMapIntensity: 0.2 })),
+    ponte: frente(std({ map: tex.tabuas, color: 0xffffff, roughness: 0.85, metalness: 0, envMapIntensity: 0.2 })),
+  };
+  matPisos.falesia = matPisos.pedra;
+  tex.terra.repeat.set(1.3, 1.3); tex.gravilhaSolta.repeat.set(1.6, 1.6);
+  const matMadeiraPonte = std({ map: tex.tabuas, color: 0xd8ccbc, roughness: 0.85, metalness: 0, envMapIntensity: 0.2, side: THREE.DoubleSide });
   const matTroncos = {
     casca: std({ map: tex.casca, normalMap: tex.cascaN, roughness: 0.95, metalness: 0, envMapIntensity: 0.2 }),
     cascaPinho: std({ map: tex.cascaPinho, normalMap: tex.cascaPinhoN, roughness: 0.95, metalness: 0, envMapIntensity: 0.2 }),
@@ -856,6 +923,10 @@ export async function carregar(renderer, opc) {
   modelos.r_casa0 = modelos.r_casa_terrea0; modelos.r_casa1 = modelos.r_casa_terrea1;
   modelos.r_vinha = { partes: [{ geo: bardoVinha(11), mat: matCopa, cor: true }] };
   modelos.r_muro = { partes: [{ geo: trocoMuro(), mat: matMuro, cor: false, sombra: true, recebe: true }] };
+  // raízes que atravessam o trilho (meio enterradas) e lajes de xisto soltas
+  const matRaiz = std({ map: tex.casca, normalMap: tex.cascaN, color: 0xd8c4a8, roughness: 0.9, metalness: 0, envMapIntensity: 0.2 });
+  for (let v = 0; v < 3; v++) modelos['r_raiz' + v] = { partes: [{ geo: raiz(41 + v * 13), mat: matRaiz, cor: true, sombra: true, recebe: true }] };
+  modelos.r_laje = { partes: [{ geo: laje(5), mat: matRocha, cor: true, sombra: true, recebe: true }] };
 
   // espécies que só mudam no tom: a oliveira é um sobreiro prateado, a árvore de outono uma folhosa dourada
   for (let v = 0; v < 2; v++) { modelos['r_oliveira' + v] = Object.assign({}, modelos['r_sobreiro' + v]); modelos['r_outono' + v] = Object.assign({}, modelos['r_folhosa' + v]); modelos['r_flor' + v] = Object.assign({}, modelos['r_folhosa' + v]); }
@@ -864,7 +935,7 @@ export async function carregar(renderer, opc) {
   Object.keys(modelos).forEach((k) => { const t = tons[k.replace(/\d$/, '')]; if (t) modelos[k].tom = new THREE.Color().setRGB(t[0], t[1], t[2]); });
   const ceu = criarCeu(tex.ceu);
   return {
-    tex, tempo, ref, matEstrada, matTerreno, matBerma, matTrilho, matFolhada, modelos, ceu, solCeu: SOL_CEU,
+    tex, tempo, ref, matEstrada, matTerreno, matBerma, matTrilho, matFolhada, matPisos, matMadeiraPonte, modelos, ceu, solCeu: SOL_CEU,
     variantes: (nome) => (modelos[nome + '0'] ? 2 : 0),
   };
 }

@@ -1099,36 +1099,66 @@ export function criarCiclista(opc) {
     bola(fp, v(X - 0.13, H - 0.006), 0.021, M.carbono, 1, 0.55, 1);
     bola(fp, v(X - 0.13, H + 0.006), 0.009, M.metal, 1, 0.5, 1);
     bola(fp, v(X + 0.004, H), 0.024, M.carbono, 0.8, 1, 1.5);
-    // barra: carbono ao centro, fita dos lados
-    tubo(fp, v(X, H, -0.07), v(X, H, 0.07), 0.0135, M.carbono);
+    // barra: carbono ao centro, fita dos lados (estrada) ou guiador direito e largo com punhos (BTT)
+    if (BT) tubo(fp, v(X, H + 0.012, -0.27), v(X, H + 0.012, 0.27), 0.0115, M.carbono);
+    else tubo(fp, v(X, H, -0.07), v(X, H, 0.07), 0.0135, M.carbono);
+    const punho = mat(0x2a2b30, { roughness: 0.95 }), dourado = mat(0xd9a640, { roughness: 0.35, metalness: 0.6 });
     [-1, 1].forEach((k) => {
-      tubo(fp, v(X, H, k * 0.065), v(X, H, k * (L - 0.012)), 0.0165, fita);
-      tubo(fp, v(X, H, k * 0.064), v(X, H, k * 0.07), 0.0175, M.acento); // remate da fita
-      const z = k * L;
-      // curva para a frente até à manete e depois a descer (as «drops»)
-      arc([v(X, H, k * (L - 0.012)), v(X + 0.035, H - 0.002, z), v(X + 0.08, H - 0.008, z), v(X + 0.108, H - 0.035, z), v(X + 0.112, H - 0.08, z), v(X + 0.09, H - 0.125, z), v(X + 0.04, H - 0.15, z), v(X - 0.02, H - 0.155, z)], 0.0165, fita);
-      bola(fp, v(X - 0.024, H - 0.155, z), 0.0175, M.acento, 0.5, 1, 1);
-      // manete: corpo de borracha, bico e alavanca do travão
-      bola(fp, v(X + 0.092, H + 0.004, z), 0.026, borracha, 1.9, 1.05, 0.92);
-      bola(fp, v(X + 0.135, H + 0.03, z), 0.021, borracha, 1, 1.45, 0.85);
-      arc([v(X + 0.138, H + 0.005, z), v(X + 0.158, H - 0.05, z), v(X + 0.15, H - 0.12, z)], 0.0075, M.carbono);
-      tubo(fp, v(X + 0.142, H - 0.01, z + k * 0.004), v(X + 0.15, H - 0.085, z + k * 0.004), 0.0045, M.metal);
-      // mão com luva de dedos curtos pousada na manete
-      const mao = v(X + 0.07, H + 0.03, z + k * 0.004);
-      bola(fp, mao, 0.041, luva, 1.25, 0.62, 1.02);
-      bola(fp, v(mao.x - 0.012, mao.y + 0.012, mao.z), 0.02, M.acento, 1.1, 0.35, 1.3); // velcro da luva
-      for (let d = 0; d < 4; d++) { // dedos à volta da manete
-        const dz = z + k * (0.03 - d * 0.02);
-        tubo(fp, v(mao.x + 0.035, mao.y - 0.002, dz), v(mao.x + 0.072, mao.y - 0.03, dz), 0.0095, luva);
-        tubo(fp, v(mao.x + 0.072, mao.y - 0.03, dz), v(mao.x + 0.068, mao.y - 0.06, dz), 0.0088, M.pele);
-        bola(fp, v(mao.x + 0.072, mao.y - 0.03, dz), 0.0098, M.pele);
+      let z, mao;
+      if (BT) {
+        // guiador de BTT: barra direita com ligeiro recuo, punhos de borracha com anéis de aperto, manete de travão de um dedo
+        z = k * 0.3;
+        tubo(fp, v(X, H + 0.012, k * 0.26), v(X - 0.012, H + 0.016, k * 0.345), 0.0115, M.carbono);
+        tubo(fp, v(X - 0.004, H + 0.013, k * 0.245), v(X - 0.013, H + 0.016, k * 0.35), 0.0175, punho);
+        bola(fp, v(X - 0.003, H + 0.013, k * 0.242), 0.019, M.metal, 1, 1, 0.45); bola(fp, v(X - 0.013, H + 0.016, k * 0.353), 0.018, M.metal, 1, 1, 0.45);
+        // corpo do travão hidráulico com depósito, e a alavanca a sair para fora, por cima dos dedos
+        bola(fp, v(X + 0.01, H + 0.03, k * 0.215), 0.02, borracha, 1.2, 0.9, 1.3);
+        arc([v(X + 0.02, H + 0.028, k * 0.22), v(X + 0.075, H + 0.024, k * 0.255), v(X + 0.085, H + 0.018, k * 0.30)], 0.0065, M.metal);
+        tubo(fp, v(X + 0.005, H + 0.02, k * 0.215), v(X - 0.06, H - 0.12, k * 0.12), 0.0035, borracha); // tubo do travão
+        if (k > 0) { bola(fp, v(X - 0.02, H - 0.012, 0.195), 0.02, borracha, 1.3, 0.9, 1.2); tubo(fp, v(X - 0.02, H - 0.02, 0.21), v(X - 0.05, H - 0.04, 0.23), 0.007, M.metal); } // mudanças
+        else { bola(fp, v(X - 0.018, H - 0.006, -0.19), 0.012, borracha, 1.4, 0.8, 1); } // comando do espigão telescópico
+        // mão a agarrar o punho: o indicador fica pousado na manete
+        mao = v(X - 0.008, H + 0.04, z);
+        bola(fp, mao, 0.042, luva, 1.15, 0.65, 1.1);
+        bola(fp, v(mao.x - 0.012, mao.y + 0.013, mao.z), 0.02, M.acento, 1.1, 0.35, 1.3);
+        for (let d = 0; d < 4; d++) {
+          const dz = z + k * (-0.018 + d * 0.019);
+          if (d === 0) { tubo(fp, v(mao.x + 0.03, mao.y + 0.002, dz), v(mao.x + 0.085, mao.y - 0.012, dz + k * 0.004), 0.0092, luva); bola(fp, v(mao.x + 0.085, mao.y - 0.012, dz + k * 0.004), 0.0095, M.pele); continue; }
+          tubo(fp, v(mao.x + 0.03, mao.y - 0.004, dz), v(mao.x + 0.04, mao.y - 0.045, dz), 0.0095, luva);
+          tubo(fp, v(mao.x + 0.04, mao.y - 0.045, dz), v(mao.x + 0.005, mao.y - 0.062, dz), 0.0088, M.pele);
+          bola(fp, v(mao.x + 0.04, mao.y - 0.045, dz), 0.0098, M.pele);
+        }
+        tubo(fp, v(mao.x + 0.005, mao.y - 0.012, z - k * 0.038), v(mao.x + 0.012, mao.y - 0.05, z - k * 0.03), 0.0115, M.pele); // polegar por baixo do punho
+        bola(fp, v(mao.x + 0.012, mao.y - 0.05, z - k * 0.03), 0.0118, M.pele);
+      } else {
+        tubo(fp, v(X, H, k * 0.065), v(X, H, k * (L - 0.012)), 0.0165, fita);
+        tubo(fp, v(X, H, k * 0.064), v(X, H, k * 0.07), 0.0175, M.acento); // remate da fita
+        z = k * L;
+        // curva para a frente até à manete e depois a descer (as «drops»)
+        arc([v(X, H, k * (L - 0.012)), v(X + 0.035, H - 0.002, z), v(X + 0.08, H - 0.008, z), v(X + 0.108, H - 0.035, z), v(X + 0.112, H - 0.08, z), v(X + 0.09, H - 0.125, z), v(X + 0.04, H - 0.15, z), v(X - 0.02, H - 0.155, z)], 0.0165, fita);
+        bola(fp, v(X - 0.024, H - 0.155, z), 0.0175, M.acento, 0.5, 1, 1);
+        // manete: corpo de borracha, bico e alavanca do travão
+        bola(fp, v(X + 0.092, H + 0.004, z), 0.026, borracha, 1.9, 1.05, 0.92);
+        bola(fp, v(X + 0.135, H + 0.03, z), 0.021, borracha, 1, 1.45, 0.85);
+        arc([v(X + 0.138, H + 0.005, z), v(X + 0.158, H - 0.05, z), v(X + 0.15, H - 0.12, z)], 0.0075, M.carbono);
+        tubo(fp, v(X + 0.142, H - 0.01, z + k * 0.004), v(X + 0.15, H - 0.085, z + k * 0.004), 0.0045, M.metal);
+        // mão com luva de dedos curtos pousada na manete
+        mao = v(X + 0.07, H + 0.03, z + k * 0.004);
+        bola(fp, mao, 0.041, luva, 1.25, 0.62, 1.02);
+        bola(fp, v(mao.x - 0.012, mao.y + 0.012, mao.z), 0.02, M.acento, 1.1, 0.35, 1.3); // velcro da luva
+        for (let d = 0; d < 4; d++) { // dedos à volta da manete
+          const dz = z + k * (0.03 - d * 0.02);
+          tubo(fp, v(mao.x + 0.035, mao.y - 0.002, dz), v(mao.x + 0.072, mao.y - 0.03, dz), 0.0095, luva);
+          tubo(fp, v(mao.x + 0.072, mao.y - 0.03, dz), v(mao.x + 0.068, mao.y - 0.06, dz), 0.0088, M.pele);
+          bola(fp, v(mao.x + 0.072, mao.y - 0.03, dz), 0.0098, M.pele);
+        }
+        tubo(fp, v(mao.x + 0.01, mao.y - 0.004, z - k * 0.036), v(mao.x + 0.06, mao.y - 0.012, z - k * 0.03), 0.0115, M.pele); // polegar
+        bola(fp, v(mao.x + 0.06, mao.y - 0.012, z - k * 0.03), 0.0118, M.pele);
       }
-      tubo(fp, v(mao.x + 0.01, mao.y - 0.004, z - k * 0.036), v(mao.x + 0.06, mao.y - 0.012, z - k * 0.03), 0.0115, M.pele); // polegar
-      bola(fp, v(mao.x + 0.06, mao.y - 0.012, z - k * 0.03), 0.0118, M.pele);
       // braço com forma (pulso fino, músculo do antebraço, cotovelo, braço e manga com bainha);
       // sobe até ao ombro, que fica atrás dos olhos e por isso fora da imagem
       const pulso = v(mao.x - 0.05, mao.y + 0.012, z + k * 0.006);
-      const cotovelo = v(X - 0.33, H + 0.03, z + k * 0.075), ombro = v(X - 0.9, H + 0.17, k * 0.2); // o ombro fica uns 20 cm abaixo dos olhos: os braços entram por baixo da imagem
+      const cotovelo = v(X - 0.33, H + 0.03, z + k * (BT ? 0.0 : 0.075)), ombro = BT ? v(X - 0.9, H + 0.05, k * 0.23) : v(X - 0.9, H + 0.17, k * 0.2); // o ombro fica uns 20 cm abaixo dos olhos: os braços entram por baixo da imagem
       const km = K.membro;
       // perfil: pares [posição ao longo do membro 0..1, raio]
       const membro = (p0, p1, perfil, material, achatar) => {
@@ -1168,10 +1198,20 @@ export function criarCiclista(opc) {
     tubo(fp, v(X - 0.118, H - 0.085), v(X - 0.8, H - 0.17), 0.021, M.quadro); // tubo de cima
     tubo(fp, v(X - 0.085, H - 0.27), v(X - 0.62, 0.3), 0.027, M.quadro); // tubo de baixo
     [-1, 1].forEach((k) => {
+      if (BT) {
+        // suspensão: coroa, bainhas douradas e botas pretas até ao eixo, a passar por fora do pneu largo
+        tubo(fp, v(fundoDir.x, fundoDir.y, k * 0.02), v(fundoDir.x + 0.01, fundoDir.y - 0.03, k * 0.075), 0.02, borracha);
+        tubo(fp, v(fundoDir.x + 0.01, fundoDir.y - 0.03, k * 0.075), v(fundoDir.x + 0.05, fundoDir.y - 0.2, k * 0.075), 0.017, dourado);
+        tubo(fp, v(fundoDir.x + 0.045, fundoDir.y - 0.18, k * 0.075), v(eixo.x, eixo.y, k * 0.075), 0.022, borracha);
+        if (k > 0) bola(fp, v(fundoDir.x - 0.005, fundoDir.y + 0.01, 0.075), 0.016, M.metal, 1, 1.4, 1); // regulação
+        return;
+      }
       tubo(fp, v(fundoDir.x, fundoDir.y, k * 0.02), v(fundoDir.x + 0.03, fundoDir.y - 0.07, k * 0.055), 0.014, M.carbono);
       tubo(fp, v(fundoDir.x + 0.03, fundoDir.y - 0.07, k * 0.055), v(eixo.x, eixo.y, k * 0.055), 0.012, M.carbono);
     });
-    const pneu = new THREE.Mesh(new THREE.TorusGeometry(R - 0.014, 0.0145, 10, 48), M.preto); pneu.position.copy(eixo); fp.add(pneu);
+    if (BT) bola(fp, v(fundoDir.x + 0.005, fundoDir.y - 0.02, 0), 0.03, borracha, 1.1, 0.7, 2.8); // coroa da suspensão
+    const pneu = new THREE.Mesh(BT ? new THREE.TorusGeometry(R - 0.032, 0.032, 10, 48) : new THREE.TorusGeometry(R - 0.014, 0.0145, 10, 48), M.preto); pneu.position.copy(eixo); fp.add(pneu);
+    if (BT) { const cardas = new THREE.Mesh(new THREE.TorusGeometry(R - 0.032, 0.035, 4, 40), M.preto); cardas.position.copy(eixo); fp.add(cardas); }
     const aro = new THREE.Mesh(new THREE.TorusGeometry(R - 0.04, 0.012, 8, 48), M.carbono); aro.position.copy(eixo); fp.add(aro);
     rodaFp = new THREE.Group(); rodaFp.position.copy(eixo); fp.add(rodaFp);
     for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; tubo(rodaFp, v(0, 0), v(Math.cos(a) * (R - 0.045), Math.sin(a) * (R - 0.045)), 0.0018, M.metal); }
