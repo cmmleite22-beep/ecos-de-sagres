@@ -23,6 +23,8 @@ const NOVAS = { cipreste: 'r_cipreste', palmeira: 'r_palmeira', manso: 'r_manso'
 const LATS_REAL = [-900].concat(LATS_BASE, [900]);
 // trilho de BTT: o terreno chega até 2,5 m do eixo (o caminho tem 3 m e uma borda de folhas)
 // (mais colunas junto ao caminho para a falésia cair a pique e a parede de rocha subir logo a seguir à borda)
+// secção da levada, de dentro (lado do caminho) para fora: [distância à borda do caminho, altura] em metros
+const PERFIL_LEVADA = [[0.02, 0], [0.02, 0.12], [0.14, 0.12], [0.14, -0.18], [0.62, -0.18], [0.62, 0.2], [0.76, 0.2], [0.76, -0.25]];
 const LATS_TRILHO = LATS_REAL.flatMap((l) => (l === -5.9 ? [-6.5, -4.2, -3, -2.5] : l === 5.9 ? [2.5, 3, 4.2, 6.5] : [l]));
 const CAMARAS = ['seguir', 'longe', 'perto', 'guiador', 'lado', 'drone', 'frente'];
 const NOMES_CAMARAS = { seguir: 'Atrás', longe: 'Atrás, de longe', perto: 'Rente à estrada', guiador: 'Guiador', lado: 'De lado', drone: 'Aérea', frente: 'De frente' };
@@ -384,7 +386,7 @@ function criarMundo(canvas, opcoes) {
     const rel = (((sm - a) % perfil.volta) + perfil.volta) % perfil.volta;
     return rel < comp + 120 || rel > perfil.volta - 120;
   }
-  let aguas = [], matsAgua = null, tremorPiso = 1, matsLevada = null;
+  let aguas = [], matsAgua = null, tremorPiso = 1;
   function alturaTerreno(s, lat, wx, wz, yE) {
     const h = alturaBase(s, lat, wx, wz, yE);
     return aguas.length ? AGUA.ajustar(aguas, perfil.volta, h, s, lat) : h;
@@ -581,6 +583,34 @@ function criarMundo(canvas, opcoes) {
     }
     // caminho do BTT, de 2 em 2 m: a largura e o piso mudam ao longo do percurso (singletrack, estradão, gravilha,
     // laje de xisto, raízes, tábuas das pontes); dos lados, uma borda de folhas até ao terreno, que começa a 2,5 m
+    // troços de pedra: a rocha-mãe aflora no caminho em placas e degraus (relevo a sério, não só desenhado na textura);
+    // mais baixa ao meio, onde as rodas passam, e a afundar nas bordas e nas pontas do troço
+    function rochaDoTrilho() {
+      const passoR = leve ? 0.5 : 0.25, nc = leve ? 8 : 14, P2 = [], U2 = [], I2 = [];
+      let linhas = 0, dentro = false;
+      const fecha = () => { dentro = false; };
+      for (let x = Math.ceil(s0 / passoR) * passoR; x <= s1 + 1e-6; x += passoR) {
+        const pz = C.pisoEm(perfil, x);
+        const peso = pz === 'pedra' || pz === 'falesia' ? Math.max(C.pesoPisoEm(perfil, x, 'pedra'), C.pesoPisoEm(perfil, x, 'falesia')) : 0;
+        if (peso <= 0) { fecha(); continue; }
+        const p = pt(x), dx = Math.cos(p.rumo), dz = Math.sin(p.rumo), w = C.larguraEm(perfil, x);
+        for (let j = 0; j <= nc; j++) {
+          const lat = -w + (2 * w * j) / nc, a = Math.abs(lat), wx = p.x + dx * lat, wz = p.z + dz * lat;
+          const q = (fbm(wx * 0.9 + 31, wz * 0.9 + 7) * 0.5 + 0.5) * 4.2, fl = Math.floor(q);
+          let h = (fl + suave(0.78, 1, q - fl)) * 0.032 + fbm(wx * 5.3, wz * 5.3) * 0.012;
+          h *= (0.4 + 0.6 * suave(0.12 * w, 0.65 * w, a)) * Math.min(1, peso * 1.6);
+          h -= 0.06 * suave(0.82 * w, w, a);
+          P2.push(wx, p.y + 0.05 + h, wz); U2.push(lat / 2.2, x / 2.2);
+        }
+        if (dentro) { const b = (linhas - 1) * (nc + 1), c = linhas * (nc + 1); for (let j = 0; j < nc; j++) I2.push(b + j, b + j + 1, c + j, b + j + 1, c + j + 1, c + j); }
+        linhas++; dentro = true;
+      }
+      if (!I2.length) return;
+      const gr = new THREE.BufferGeometry();
+      gr.setAttribute('position', new THREE.Float32BufferAttribute(P2, 3)); gr.setAttribute('uv', new THREE.Float32BufferAttribute(U2, 2));
+      gr.setIndex(I2); gr.computeVertexNormals();
+      const mr = new THREE.Mesh(gr, real.matPisos.pedra); mr.receiveShadow = !leve; mr.castShadow = !leve; g.add(mr);
+    }
     function caminhoBTT() {
       const ss = [];
       for (let x = s0; x < s1 - 0.5; x += 2) ss.push(x);
@@ -591,7 +621,7 @@ function criarMundo(canvas, opcoes) {
       // cada cenário pode tingir os pisos (terra vermelha no Alentejo, calcário claro na Arrábida, terra escura na Madeira)
       const tintas = (tema.real && tema.real.pisos) || {};
       for (const k in real.matPisos) { const m = real.matPisos[k], t = tintas[k]; m.color.copy(m.userData.base); if (t) m.color.multiply(_cor.setRGB(t[0], t[1], t[2])); }
-      const P = [], U = [], CC = [], B = [], UB = [], LV = [], LA = [];
+      const P = [], U = [], CC = [], B = [], UB = [], LV = [], LA = [], UV = [], UA = [];
       for (const x of lin) {
         const p = pt(x), dx = Math.cos(p.rumo), dz = Math.sin(p.rumo), w = C.larguraEm(perfil, x), ponte = C.pisoEm(perfil, x) === 'ponte';
         [-w, -0.37 * w, 0.37 * w, w].forEach((lat) => {
@@ -602,10 +632,14 @@ function criarMundo(canvas, opcoes) {
         [-2.5, -w + 0.05, w - 0.05, 2.5].forEach((lat) => { const wx = p.x + dx * lat, wz = p.z + dz * lat; B.push(wx, Math.abs(lat) > 2.4 ? alturaTerreno(x, lat, wx, wz, p.y) + 0.01 : p.y + 0.02, wz); UB.push(lat / 2.2, x / 2.2); });
         // levada: canal de cimento do lado de cima da vereda, com a água a correr (perfil da secção, de dentro para fora)
         const lf = ladoFalesia(x);
-        [[0.02, 0], [0.02, 0.22], [0.17, 0.22], [0.17, -0.15], [0.63, -0.15], [0.63, 0.3], [0.75, 0.3], [0.75, -0.25]].forEach(([l, dy]) => { const lat = lf * (w + l); LV.push(p.x + dx * lat, p.y + 0.04 + dy, p.z + dz * lat); });
-        [0.17, 0.63].forEach((l) => { const lat = lf * (w + l); LA.push(p.x + dx * lat, p.y + 0.12, p.z + dz * lat); });
+        let uAc = 0, ant = null;
+        PERFIL_LEVADA.forEach(([l, dy]) => {
+          const lat = lf * (w + l); LV.push(p.x + dx * lat, p.y + 0.04 + dy, p.z + dz * lat);
+          if (ant) uAc += Math.hypot(l - ant[0], dy - ant[1]); ant = [l, dy]; UV.push(uAc / 1.2, x / 1.2);
+        });
+        [0.14, 0.62].forEach((l, k) => { const lat = lf * (w + l); LA.push(p.x + dx * lat, p.y + 0.1, p.z + dz * lat); UA.push(k, x); });
       }
-      const porPiso = new Map(), ib = [], il = [], ia = [];
+      const porPiso = new Map(), ib = [], il = [], ileito = [], itopo = [], ia = [];
       for (let i = 0; i < lin.length - 1; i++) {
         const pz = C.pisoEm(perfil, (lin[i] + lin[i + 1]) / 2) || 'single';
         if (!porPiso.has(pz)) porPiso.set(pz, []);
@@ -615,7 +649,7 @@ function criarMundo(canvas, opcoes) {
         const ladoCanal = pz === 'levada' ? (ladoFalesia(lin[i]) > 0 ? 2 : 0) : -1;
         if (pz !== 'ponte') for (const c0 of [0, 2]) { if (c0 === ladoCanal) continue; const a = i * 4 + c0; ib.push(a, a + 1, a + 4, a + 1, a + 5, a + 4); }
         if (pz === 'levada') {
-          for (let k = 0; k < 7; k++) { const a = i * 8 + k; il.push(a, a + 1, a + 8, a + 1, a + 9, a + 8); }
+          for (let k = 0; k < 7; k++) { const a = i * 8 + k; (k === 3 ? ileito : k === 1 || k === 5 ? itopo : il).push(a, a + 1, a + 8, a + 1, a + 9, a + 8); }
           const a = i * 2; ia.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
         }
       }
@@ -624,16 +658,18 @@ function criarMundo(canvas, opcoes) {
       for (const [pz, l] of porPiso) { ge.addGroup(ix.length, l.length, mats.length); mats.push(real.matPisos[pz] || real.matTrilho); ix.push(...l); }
       ge.setIndex(ix); ge.computeVertexNormals();
       const m = new THREE.Mesh(ge, mats); m.receiveShadow = !leve; g.add(m);
+      rochaDoTrilho();
       const gb = new THREE.BufferGeometry();
       gb.setAttribute('position', new THREE.Float32BufferAttribute(B, 3)); gb.setAttribute('uv', new THREE.Float32BufferAttribute(UB, 2));
       gb.setIndex(ib); gb.computeVertexNormals();
       const mb = new THREE.Mesh(gb, real.matFolhada); mb.receiveShadow = !leve; g.add(mb);
       if (il.length) {
-        if (!matsLevada) matsLevada = { cimento: new THREE.MeshStandardMaterial({ color: 0xa9a59b, roughness: 0.95, metalness: 0, side: THREE.DoubleSide }), agua: new THREE.MeshStandardMaterial({ color: 0x5d8a86, roughness: 0.12, metalness: 0.25, transparent: true, opacity: 0.86, side: THREE.DoubleSide }) };
-        const gl = new THREE.BufferGeometry(); gl.setAttribute('position', new THREE.Float32BufferAttribute(LV, 3)); gl.setIndex(il); gl.computeVertexNormals();
-        const ml = new THREE.Mesh(gl, matsLevada.cimento); ml.castShadow = ml.receiveShadow = !leve; g.add(ml);
-        const ga = new THREE.BufferGeometry(); ga.setAttribute('position', new THREE.Float32BufferAttribute(LA, 3)); ga.setIndex(ia); ga.computeVertexNormals();
-        const ma = new THREE.Mesh(ga, matsLevada.agua); ma.renderOrder = 2; g.add(ma);
+        // muros de pedra com o topo de cimento, fundo de pedra com musgo e água corrente (texturas de ondulação do three.js)
+        const gl = new THREE.BufferGeometry(); gl.setAttribute('position', new THREE.Float32BufferAttribute(LV, 3)); gl.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2));
+        gl.setIndex(il.concat(ileito, itopo)); gl.addGroup(0, il.length, 0); gl.addGroup(il.length, ileito.length, 1); gl.addGroup(il.length + ileito.length, itopo.length, 2); gl.computeVertexNormals();
+        const ml = new THREE.Mesh(gl, [real.matCanal, real.matLeito, real.matCanalTopo]); ml.castShadow = ml.receiveShadow = !leve; g.add(ml);
+        const ga = new THREE.BufferGeometry(); ga.setAttribute('position', new THREE.Float32BufferAttribute(LA, 3)); ga.setAttribute('uv', new THREE.Float32BufferAttribute(UA, 2)); ga.setIndex(ia); ga.computeVertexNormals();
+        const ma = new THREE.Mesh(ga, real.matAguaLevada); ma.renderOrder = 2; g.add(ma);
       }
     }
     if (tri) caminhoBTT();
@@ -1280,6 +1316,8 @@ function criarMundo(canvas, opcoes) {
       lagos.add(m);
       return { x, z, raio: l.raio, nivel };
     });
+    // água corrente das levadas (anima com as outras águas)
+    if (usarReal() && real.matAguaLevada && p.pisos && p.pisos.indexOf('levada') >= 0) materiaisAgua.push(real.matAguaLevada);
     // ribeiras e cascatas do percurso
     aguas = [];
     aguas = AGUA.preparar(p, { pt, base: alturaBase, limite: limiteLateral, semente });

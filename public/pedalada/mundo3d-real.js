@@ -605,6 +605,55 @@ function pedraForma(semente, o) {
 }
 const ROCHA = { sx: [0.9, 1.5], sy: [0.55, 0.95], sz: [0.75, 1.15], cortes: 5, inclinacao: 2.4, rugas: 0.32, chao: -0.4 };
 const LAJE = { sx: [0.9, 1.4], sy: [0.2, 0.34], sz: [0.6, 1.0], cortes: 6, inclinacao: 0.5, topo: 0.55, rugas: 0.22, chao: -0.5 };
+// água corrente num canal estreito (a levada): duas texturas de ondulação do three.js (as do exemplo Water2) a correr
+// ao longo do canal a velocidades diferentes; é transparente ao meio, onde se vê o fundo, e espelha o céu e a mata
+// nas margens e de lado (Fresnel); espuma fina junto às paredes e brilhos do sol. uv.x vai de margem a margem, uv.y em metros.
+function aguaCorrente(n1, n2, leve) {
+  const m = new THREE.ShaderMaterial({
+    transparent: true, fog: false, depthWrite: false,
+    uniforms: {
+      tempo: { value: 0 }, n1: { value: n1 }, n2: { value: n2 }, ceu: { value: new THREE.Color() }, corSol: { value: new THREE.Color() }, dirSol: { value: new THREE.Vector3() },
+      nevCor: { value: new THREE.Color() }, nevPerto: { value: 100 }, nevLonge: { value: 2000 }, centro: { value: new THREE.Vector3() },
+      funda: { value: new THREE.Color(0x2f5a48) }, mata: { value: new THREE.Color(0x3c4a38) },
+    },
+    vertexShader: 'varying vec3 vMundo; varying vec2 vUvA; void main(){ vUvA = uv; vec4 w = modelMatrix * vec4(position,1.0); vMundo = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: `
+      uniform float tempo; uniform sampler2D n1; uniform sampler2D n2; uniform vec3 ceu; uniform vec3 corSol; uniform vec3 dirSol;
+      uniform vec3 nevCor; uniform float nevLonge; uniform vec3 funda; uniform vec3 mata;
+      varying vec3 vMundo; varying vec2 vUvA;
+      void main(){
+        float largura = 0.46;
+        vec2 p = vec2(vUvA.x * largura, vUvA.y);
+        // a corrente: ~0,9 m/s, com uma segunda camada mais lenta e de lado para não se ver a textura a deslizar
+        vec3 a = texture2D(n1, p * vec2(1.1, 0.55) + vec2(0.0, -tempo * 0.5)).rgb * 2.0 - 1.0;
+        vec3 b = texture2D(n2, p * vec2(1.7, 0.9) + vec2(tempo * 0.03, -tempo * 0.8)).rgb * 2.0 - 1.0;
+        ${leve ? '' : 'vec3 c = texture2D(n1, p * vec2(3.1, 1.6) + vec2(-tempo * 0.05, -tempo * 1.25)).rgb * 2.0 - 1.0; b = b * 0.65 + c * 0.35;'}
+        vec2 inc = (a.xy * 0.5 + b.xy * 0.5) * 0.9;
+        vec3 n = normalize(vec3(inc.x, 1.0, inc.y));
+        vec3 ver = normalize(cameraPosition - vMundo);
+        float fres = 0.03 + 0.97 * pow(1.0 - max(dot(ver, n), 0.0), 5.0);
+        vec3 refl = reflect(-ver, n);
+        // reflexo: a mata escura dos lados e algum céu por cima
+        vec3 r = mix(mata, mix(nevCor, ceu, 0.5) * 1.1, smoothstep(0.3, 0.9, refl.y));
+        float margem = min(vUvA.x, 1.0 - vUvA.x) * 2.0;
+        // ao meio a água é límpida (vê-se o fundo); junto às paredes fica mais escura
+        vec3 base = funda * (0.75 + 0.5 * margem);
+        vec3 cor = mix(base, r, clamp(fres, 0.0, 0.9));
+        float s = max(dot(refl, dirSol), 0.0);
+        cor += corSol * (pow(s, 90.0) * 0.6 + pow(s, 700.0) * 5.0);
+        // espuma: um debrum fino junto às paredes e fios que descem com a água
+        float fio = smoothstep(0.55, 0.9, a.x * 0.5 + b.y * 0.5 + 0.5);
+        float esp = smoothstep(0.22, 0.0, margem) * (0.45 + 0.55 * fio) + fio * 0.12;
+        cor = mix(cor, vec3(0.86, 0.9, 0.88), clamp(esp, 0.0, 0.75));
+        float alfa = clamp(0.1 + fres * 0.75 + esp * 0.5 + (1.0 - margem) * 0.2, 0.0, 0.95);
+        float dc = length(cameraPosition - vMundo);
+        cor = mix(cor, nevCor, smoothstep(nevLonge * 0.08, nevLonge * 0.6, dc) * 0.85);
+        gl_FragColor = vec4(cor, alfa);
+      }`,
+  });
+  m.userData.fixo = true;
+  return m;
+}
 function juntarGeos(lista) {
   let np = 0, ni = 0;
   for (const g of lista) { np += g.attributes.position.count; ni += g.index.count; }
@@ -845,7 +894,7 @@ export async function carregar(renderer, opc) {
     asfalto: ['asfalto.jpg', 1], asfaltoN: ['asfalto_n.jpg', 0], erva: ['erva.jpg', 1], ervaN: ['erva_n.jpg', 0], folhada: ['folhada.jpg', 1], rocha: ['rocha.jpg', 1],
     muro: ['muro.jpg', 1], muroN: ['muro_n.jpg', 0], casca: ['casca.jpg', 1], cascaN: ['casca_n.jpg', 0], cascaPinho: ['casca_pinho.jpg', 1], cascaPinhoN: ['casca_pinho_n.jpg', 0],
     macro: ['macro.jpg', 1], telha: ['telha.jpg', 1], telhaN: ['telha_n.jpg', 0], copas: ['copas.webp', 1], rasteiras: ['rasteiras.webp', 1], ceu: [leve ? 'ceu_leve.jpg' : 'ceu.jpg', 1],
-    terra: ['terra.jpg', 1], gravilhaSolta: ['gravilha.jpg', 1], tabuas: ['tabuas.jpg', 1], rochaN: ['rocha_n.jpg', 0], lajeado: ['lajeado.jpg', 1],
+    terra: ['terra.jpg', 1], gravilhaSolta: ['gravilha.jpg', 1], tabuas: ['tabuas.jpg', 1], rochaN: ['rocha_n.jpg', 0], lajeado: ['lajeado.jpg', 1], aguaN1: ['agua_n1.jpg', 0], aguaN2: ['agua_n2.jpg', 0],
   };
   const chaves = Object.keys(nomes);
   const lista = await Promise.all(chaves.map((k) => carregarTextura(nomes[k][0], { cor: !!nomes[k][1], aniso })));
@@ -862,6 +911,11 @@ export async function carregar(renderer, opc) {
   const matBerma = std({ map: tex.gravilha, color: 0xe6d6ba, roughness: 1, metalness: 0, envMapIntensity: 0.2 });
   // trilho de BTT: o chão do bosque (folhas, agulhas, musgo); as cores dos vértices escurecem e tiram o verde ao meio, onde a terra está batida
   const matTrilho = std({ map: tex.folhada, vertexColors: true, color: 0xc8b8a0, roughness: 1, metalness: 0, envMapIntensity: 0.15 });
+  // levada (Madeira): muros de pedra com o topo de cimento gasto, fundo de pedra com musgo e água corrente
+  const matCanal = std({ map: tex.muro, normalMap: tex.muroN, color: 0xf4f2e8, roughness: 0.95, metalness: 0, envMapIntensity: 0.2, side: THREE.DoubleSide });
+  const matCanalTopo = std({ map: tex.asfalto, normalMap: tex.asfaltoN, color: 0xd6d2c2, roughness: 0.95, metalness: 0, envMapIntensity: 0.2, side: THREE.DoubleSide });
+  const matLeito = std({ map: tex.rocha, normalMap: tex.rochaN, color: 0xa8b878, roughness: 0.9, metalness: 0, envMapIntensity: 0.2 });
+  const matAguaLevada = aguaCorrente(tex.aguaN1, tex.aguaN2, leve);
   const matFolhada = std({ map: tex.folhada, color: 0xe8e0c8, roughness: 1, metalness: 0, envMapIntensity: 0.15 });
   // pisos do BTT: estradão de terra batida, gravilha solta, laje de xisto (pedra e falésia) e tábuas das pontes;
   // ficam um pouco à frente do terreno de baixo (polygonOffset) para não tremerem ao longe
@@ -959,7 +1013,7 @@ export async function carregar(renderer, opc) {
   Object.keys(modelos).forEach((k) => { const t = tons[k.replace(/\d$/, '')]; if (t) modelos[k].tom = new THREE.Color().setRGB(t[0], t[1], t[2]); });
   const ceu = criarCeu(tex.ceu);
   return {
-    tex, tempo, ref, matEstrada, matTerreno, matBerma, matTrilho, matFolhada, matPisos, matMadeiraPonte, modelos, ceu, solCeu: SOL_CEU,
+    tex, tempo, ref, matEstrada, matTerreno, matBerma, matTrilho, matFolhada, matCanal, matCanalTopo, matLeito, matAguaLevada, matPisos, matMadeiraPonte, modelos, ceu, solCeu: SOL_CEU,
     variantes: (nome) => (modelos[nome + '0'] ? 2 : 0),
   };
 }
