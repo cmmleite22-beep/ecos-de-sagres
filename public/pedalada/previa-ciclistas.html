@@ -105,6 +105,7 @@
     requestAnimationFrame(desenhar);
     addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camara.aspect = innerWidth / innerHeight; camara.updateProjectionMatrix(); });
     if (q.has('limpo')) { document.getElementById('barra').style.display = 'none'; document.getElementById('titulo').style.display = 'none'; }
+    window.__ciclistas = ciclistas;
     window.__pronto = true;
   </script>
 </body>
