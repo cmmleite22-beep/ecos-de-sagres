@@ -13,4 +13,5 @@ await cartao('c-decl-1.png', 720, 1280, '<h1>Pedalada</h1><p>Foreground service<
 await cartao('c-decl-2.png', 720, 1280, '<h1>Why it is needed</h1><p>A workout lasts 20 to 90 minutes and the phone screen is usually locked or showing another app.</p><small>Without the foreground service, Android suspends the app: the Bluetooth link to the bike drops, the resistance stops following the road, and the TV (Chromecast) stops receiving the ride.<br><br>The service starts only when a workout starts and stops when the user taps End.</small>');
 await cartao('c-promo-1.png', 1920, 1080, '<h1>Pedalada</h1><p>Turn your exercise bike or treadmill<br>into a ride through Portugal</p>');
 await cartao('c-promo-2.png', 1920, 1080, '<h1>Pedalada</h1><p>On your phone, or on your TV with Chromecast</p><small>Your first 3 workouts are free. One payment unlocks everything, no subscription.</small>');
+await cartao('c-promo-btt.png', 1920, 1080, '<h1>New</h1><p>5 mountain-bike trails<br>Lousã · Gerês · Arrábida · Montado · Madeira</p>');
 await b.close();

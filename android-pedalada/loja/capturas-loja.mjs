@@ -29,6 +29,8 @@ const CENAS = [
   ['2-guiador', 'douro', 900, 3, 'bici', { tipo: 'homem', camisola: '#1e88e5', pele: '#c98e62', cabelo: '#1a1410' }],
   ['3-corrida', 'marginal', 700, 0, 'corrida', { tipo: 'homem', camisola: '#ff8f00', pele: '#a5714a', cabelo: '#1a1410' }],
   ['4-serra', 'torre', 9000, 1, 'bici', { tipo: 'menina', camisola: '#ec407a', pele: '#f6d3b3', cabelo: '#7a4a22' }],
+  ['5-btt-geres', 'geres', 780, 0, 'bici', { tipo: 'homem', camisola: '#2e7d32', pele: '#e8b896', cabelo: '#5a3a20' }],
+  ['6-btt-levadas', 'levadas', 300, 0, 'bici', { tipo: 'mulher', camisola: '#fdd835', pele: '#c98e62', cabelo: '#1a1410' }],
 ];
 async function cena(pg, [nome, circ, m, cam, atividade, cic], ficheiro) {
   await pg.goto(base + `?qualidade=alta&atividade=${atividade}&lingua=${lingua}`);
@@ -58,6 +60,11 @@ for (const loja of Object.keys(F).filter((l) => !SO || SO.includes(l))) {
   const tel = await browser.newPage({ viewport: { width: 432, height: 768 }, deviceScaleFactor: 2.5 });
   await tel.goto(base + '?lingua=' + lingua); await tel.waitForTimeout(5000);
   await tel.screenshot({ path: join(aqui, loja, 'captura-0-circuitos.png'), timeout: 180000 });
+  // a lista com o separador de BTT escolhido
+  await tel.evaluate(() => { const t = document.querySelector('#tipo-circuitos'); t.querySelector('[data-tipo="btt"]').click(); t.scrollIntoView({ block: 'start' }); window.scrollBy(0, -60); }); await tel.waitForTimeout(2500);
+  await tel.screenshot({ path: join(aqui, loja, 'captura-7-circuitos-btt.png'), timeout: 180000 });
+  await tel.evaluate(() => { document.querySelector('#tipo-circuitos [data-tipo="estrada"]').click(); window.scrollTo(0, 0); });
+  if (process.env.SO_LISTAS) { await tel.close(); continue; }
   for (const c of CENAS) await cena(tel, c, join(aqui, loja, `captura-${c[0]}.png`));
   await tel.close();
 }
