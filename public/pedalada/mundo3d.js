@@ -164,6 +164,8 @@ function criarMundo(canvas, opcoes) {
     modoAnt = '';
     cfgCic = o;
     if (corredor) { cena.remove(corredor.grupo); corredor = null; }
+    const cr = /^(crianca|menin)/.test(o.tipo || '');
+    if (cr !== comCriancas) { comCriancas = cr; trocarBicisBots(); trocarPeoes(); }
   }
   // modo 'corrida' (passadeira): o jogador é um corredor na estrada, com outros corredores e ciclistas à volta
   let modoMundo = 'bici', corredor = null, cfgCic = {}, faseCorrida = 0;
@@ -187,23 +189,37 @@ function criarMundo(canvas, opcoes) {
   const escolher = (l) => l[Math.floor(rBot() * l.length)];
   const bots = [];
   const nCic = leve ? 3 : 6, nPeoes = leve ? 6 : 14;
-  // homens e mulheres
-  const TIPOS_BOT = ['homem', 'mulher', 'homem', 'mulher', 'homem', 'mulher'];
-  const ciclistaBot = (i, btt) => criarCiclista({ sombras: !leve, simples: leve, btt, tipo: TIPOS_BOT[i % TIPOS_BOT.length], numero: NUMEROS[(i * 5 + 3) % NUMEROS.length], cores: { camisola: CORES_CAMISOLAS[(i * 7 + 2) % CORES_CAMISOLAS.length], camisola2: CORES_CAMISOLAS[(i * 3 + 5) % CORES_CAMISOLAS.length], quadro: CORES_CAMISOLAS[(i * 5 + 1) % CORES_CAMISOLAS.length], pele: CORES_PELE[i % CORES_PELE.length], capacete: CORES_CAMISOLAS[(i * 11 + 4) % CORES_CAMISOLAS.length], acento: CORES_CAMISOLAS[(i * 13 + 3) % CORES_CAMISOLAS.length] } });
+  // homens e mulheres; só há crianças entre os outros quando quem joga escolheu um ciclista criança
+  const TIPOS_BOT = ['homem', 'mulher', 'homem', 'mulher', 'homem', 'mulher'], TIPOS_BOT_CRIANCA = ['homem', 'mulher', 'menina', 'menino', 'mulher', 'menino'];
+  let comCriancas = false;
+  const tipoBot = (i) => (comCriancas ? TIPOS_BOT_CRIANCA : TIPOS_BOT)[i % TIPOS_BOT.length];
+  const ciclistaBot = (i, btt) => criarCiclista({ sombras: !leve, simples: leve, btt, tipo: tipoBot(i), numero: NUMEROS[(i * 5 + 3) % NUMEROS.length], cores: { camisola: CORES_CAMISOLAS[(i * 7 + 2) % CORES_CAMISOLAS.length], camisola2: CORES_CAMISOLAS[(i * 3 + 5) % CORES_CAMISOLAS.length], quadro: CORES_CAMISOLAS[(i * 5 + 1) % CORES_CAMISOLAS.length], pele: CORES_PELE[i % CORES_PELE.length], capacete: CORES_CAMISOLAS[(i * 11 + 4) % CORES_CAMISOLAS.length], acento: CORES_CAMISOLAS[(i * 13 + 3) % CORES_CAMISOLAS.length] } });
   for (let i = 0; i < nCic; i++) {
     const m = ciclistaBot(i, false);
     cena.add(m.grupo);
-    bots.push({ tipo: 'bici', i, m, sentido: i % 3 === 2 ? -1 : 1, potencia: 120 + rBot() * 160, s: 0, v: 6, pedal: rBot() * 6, roda: 0, lat: 0, ativo: false });
+    const base = rBot();
+    bots.push({ tipo: 'bici', i, m, base, sentido: i % 3 === 2 ? -1 : 1, potencia: 120 + base * 160, s: 0, v: 6, pedal: rBot() * 6, roda: 0, lat: 0, ativo: false });
   }
   function trocarBicisBots() {
-    for (const b of bots) if (b.tipo === 'bici') { cena.remove(b.m.grupo); b.m = ciclistaBot(b.i, !!tema.trilho); cena.add(b.m.grupo); }
+    for (const b of bots) if (b.tipo === 'bici') {
+      cena.remove(b.m.grupo); b.m = ciclistaBot(b.i, !!tema.trilho); cena.add(b.m.grupo);
+      b.potencia = /^men/.test(tipoBot(b.i)) ? 60 + b.base * 50 : 120 + b.base * 160; // as crianças pedalam mais devagar
+    }
+  }
+  function trocarPeoes() {
+    for (const b of bots) if (b.peao) {
+      const vis = b.m.grupo.visible; cena.remove(b.m.grupo);
+      b.m = criarPeao(Object.assign({}, b.peao, { tipo: comCriancas && b.peao.correr === false && b.k % 3 === 0 ? (b.k % 2 ? 'menino' : 'menina') : undefined }));
+      b.m.grupo.scale.setScalar(b.esc); b.m.grupo.visible = vis; cena.add(b.m.grupo);
+    }
   }
   for (let i = 0; i < nPeoes; i++) {
     const correr = i % 2 === 1;
-    const m = criarPeao({ camisola: escolher(CORES_CAMISOLAS), calcas: correr ? 0x1b1b1b : escolher([0x34495e, 0x2c3e50, 0x7f8c8d, 0x5d4037, 0x1a237e]), pele: escolher(CORES_PELE), cabelo: escolher([0x2b1b10, 0x5a3a20, 0xd9b26f, 0x111111, 0x8a4b2a]), correr, sombras: !leve, variante: Math.floor(rBot() * 20) });
-    m.grupo.scale.setScalar(0.92 + rBot() * 0.16);
+    const peao = { camisola: escolher(CORES_CAMISOLAS), calcas: correr ? 0x1b1b1b : escolher([0x34495e, 0x2c3e50, 0x7f8c8d, 0x5d4037, 0x1a237e]), pele: escolher(CORES_PELE), cabelo: escolher([0x2b1b10, 0x5a3a20, 0xd9b26f, 0x111111, 0x8a4b2a]), correr, sombras: !leve, variante: Math.floor(rBot() * 20) };
+    const m = criarPeao(peao), esc = 0.92 + rBot() * 0.16;
+    m.grupo.scale.setScalar(esc);
     cena.add(m.grupo);
-    bots.push({ tipo: correr ? 'correr' : 'andar', m, sentido: rBot() < 0.5 ? 1 : -1, v: correr ? 2.6 + rBot() * 1.2 : 1.1 + rBot() * 0.5, s: 0, fase: rBot() * 6, lat: 0, ativo: false });
+    bots.push({ tipo: correr ? 'correr' : 'andar', m, peao, esc, k: i, sentido: rBot() < 0.5 ? 1 : -1, v: correr ? 2.6 + rBot() * 1.2 : 1.1 + rBot() * 0.5, s: 0, fase: rBot() * 6, lat: 0, ativo: false });
   }
 
   // gráficos novos (texturas fotográficas, árvores com folhagem): carregam em segundo plano e só entram nos temas que os pedem
@@ -271,6 +287,8 @@ function criarMundo(canvas, opcoes) {
         b.roda += (b.v / 0.335) * dt;
         const perto = b.sentido === 1 && Math.abs(b.s - d) < 6;
         b.latAlvo = modoMundo !== 'bici' ? (b.sentido === 1 ? 0.4 : -1.9) : tema.trilho ? (b.sentido === 1 ? (perto ? 0.95 : 0.3) : -0.85) : b.sentido === 1 ? (perto ? 0.1 : 1.6) : -1.7;
+        // no trilho os outros nunca saem do caminho (na levada iam para cima do canal): ficam dentro da largura do piso
+        if (tema.trilho && modoMundo === 'bici' && perfil.pisos) { const wl = Math.max(0.3, C.larguraEm(perfil, b.s) - 0.22); b.latAlvo = Math.max(-wl, Math.min(wl, b.latAlvo)); }
         b.lat += (b.latAlvo - b.lat) * Math.min(1, dt * 1.5);
       } else {
         b.s += b.v * b.sentido * dt;
