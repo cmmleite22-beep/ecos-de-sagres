@@ -122,8 +122,8 @@ assert.ok(r.registo.some((x) => x.startsWith('11')), 'enviou simulação');
 assert.ok(Math.abs(r.simInc - r.inc * 0.5) < 0.8, 'a resistência acompanha a subida (dificuldade 50 %)');
 if (capturas) await pg.screenshot({ path: join(capturas, 'telemovel-subida.png') });
 // espera que a descida chegue à bicicleta (os comandos são espaçados e o 3D sem placa gráfica é lento)
-await pg.waitForFunction(() => window.Pedalada.estado.volta.inclinacao < -1.8 && window.Pedalada.estado.demo.inclinacao < 0, null, { timeout: 90000 });
-r = await pg.evaluate(() => ({ inc: window.Pedalada.estado.volta.inclinacao, simInc: window.Pedalada.estado.demo.inclinacao }));
+// (lê no mesmo instante em que a condição se verifica: numa máquina lenta a descida acabava entre a espera e a leitura)
+r = await pg.waitForFunction(() => { const P = window.Pedalada; return P.estado.volta.inclinacao < -1.8 && P.estado.demo.inclinacao < 0 && { inc: P.estado.volta.inclinacao, simInc: P.estado.demo.inclinacao }; }, null, { timeout: 90000 }).then((h) => h.jsonValue());
 console.log(`  a descer ${r.inc.toFixed(1)} %: bicicleta recebeu ${r.simInc} %`);
 assert.ok(r.simInc < 0 && r.simInc > r.inc, 'a descer a resistência baixa (mas menos do que a estrada)');
 await pg.waitForFunction(() => window.Pedalada.estado.volta.completo, null, { timeout: 240000 });
