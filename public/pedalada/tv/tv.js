@@ -6,8 +6,10 @@
   var $ = function (id) { return document.getElementById(id); };
   var leve = /CrKey/i.test(navigator.userAgent) || new URLSearchParams(location.search).get('leve') === '1';
   var perfil = null, est = null, d = 0, angPedal = 0, mundo = null, ultimo = performance.now(), ultimaMsg = 0;
+  var semMundo = false;
   var fisica = { angRoda: 0, dePe: false, encolhido: false, inclinacaoLateral: 0 };
 
+  var tr = function (t) { return P.I18n && P.I18n.t ? P.I18n.t(t) : t; };
   function num(v, c) { return v.toFixed(c).replace('.', ','); }
   function tempoTxt(s) {
     s = Math.floor(s);
@@ -17,7 +19,8 @@
 
   var ciclista = null, ciclistaPosto = '', corrida = false, caminhada = false, meta = 0;
   function ritmoTxt(ms) { if (!(ms > 0.3)) return '–'; var seg = Math.round(1000 / ms); return Math.floor(seg / 60) + ':' + String(seg % 60).padStart(2, '0'); }
-  function rotulo(id, txt) { $(id).parentNode.querySelector('span').textContent = txt; }
+  function rotulo(id, txt) { $(id).parentNode.querySelector('span').textContent = P.I18n ? P.I18n.t(txt) : txt; }
+  function unidade(id, txt) { $(id).parentNode.querySelector('small').textContent = txt; }
   function receber(m) {
     if (typeof m === 'string') { try { m = JSON.parse(m); } catch (e) { return; } }
     if (!m || !m.t) return;
@@ -27,8 +30,8 @@
       perfil = C.construir(m.info);
       ciclista = m.ciclista || null;
       corrida = !!m.corrida; caminhada = !!m.caminhada; meta = m.meta || 0;
-      rotulo('pot', corrida ? 'min/km' : 'watts');
-      rotulo('cad', corrida ? 'média' : 'rpm');
+      rotulo('pot', corrida ? 'Ritmo' : 'Potência'); unidade('pot', corrida ? 'min/km' : 'W');
+      rotulo('cad', corrida ? 'Ritmo médio' : 'Cadência'); unidade('cad', corrida ? 'min/km' : 'rpm');
       if (m.inclinacoes) {
         for (var i = 0; i < m.inclinacoes.length && i < perfil.inclinacoes.length; i++) perfil.inclinacoes[i] = m.inclinacoes[i];
         for (i = 0; i < perfil.inclinacoes.length; i++) perfil.altitudes[i + 1] = perfil.altitudes[i] + (perfil.inclinacoes[i] / 100) * perfil.passo;
@@ -92,10 +95,15 @@
       fisica.angRoda += (v / 0.335) * dt;
       atualizarHud();
     }
+    // o mundo cria-se logo ao abrir, com o ecrã de espera à frente: as texturas e os ciclistas vão carregando
+    // enquanto se escolhe o circuito no telemóvel, e o percurso aparece mais depressa
+    if (!mundo && !semMundo && P.Mundo3D) {
+      try { mundo = P.Mundo3D.criarMundo($('cena'), { leve: leve, qualidade: new URLSearchParams(location.search).get('qualidade') || (leve ? null : 'media') }); if (perfil) mundo.definirCircuito(perfil); } catch (e) { semMundo = true; console.warn(e); }
+    }
+    // até a imagem do percurso estar pronta fica o ecrã de espera («A preparar o percurso…»), em vez do painel sobre fundo preto
+    var pronto = !perfil || !mundo || $('cena').style.opacity === '1';
+    if (document.body.classList.contains('preparar') === pronto) { document.body.classList.toggle('preparar', !pronto); if (!pronto) $('espera-texto').textContent = 'A preparar o percurso…'; }
     if (perfil) {
-      if (!mundo && P.Mundo3D) {
-        try { mundo = P.Mundo3D.criarMundo($('cena'), { leve: leve, qualidade: new URLSearchParams(location.search).get('qualidade') || (leve ? null : 'media') }); mundo.definirCircuito(perfil); } catch (e) { console.warn(e); }
-      }
       if (mundo && ciclista && mundo.definirCiclista && JSON.stringify(ciclista) !== ciclistaPosto) { ciclistaPosto = JSON.stringify(ciclista); mundo.definirCiclista(ciclista); }
       if (mundo && mundo.definirModo) mundo.definirModo(caminhada ? 'caminhada' : corrida ? 'corrida' : 'bici');
       if (mundo) mundo.atualizar({ distancia: d, angPedal: angPedal, fisica: fisica, camaraTv: true, camara: est ? est.cam || 0 : 0, painel: fracaoPainel(), equipa: est && est.eq ? { gap: est.eq[0], v: est.eq[1] } : null }, dt);
@@ -120,6 +128,11 @@
       var volta = Math.floor(d / perfil.volta) + 1;
       $('local').textContent = (volta <= perfil.voltas ? 'Volta ' + volta + ' de ' + perfil.voltas : 'Volta ' + volta + ' (extra)') + ' · ' + perfil.info.local;
     }
+    $('inc-u').textContent = tr(g > 0.5 ? 'a subir' : g < -0.5 ? 'a descer' : 'plano');
+    $('res').textContent = est.res || '–'; $('res-u').textContent = est.resU || '\u00a0';
+    // o painel segue o que se escolhe no telemóvel: completo, mínimo ou nenhum
+    document.body.classList.toggle('painel-minimo', est.pn === 1);
+    document.body.classList.toggle('painel-desligado', est.pn === 2);
     $('fc').textContent = est.fc || '–';
     $('caixa-fc').style.opacity = est.fc ? 1 : 0.4;
     var aviso = est.pausa ? 'Em pausa' : est.nivel ? 'Põe a bicicleta no nível ' + est.nivel : '';
