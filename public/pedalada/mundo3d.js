@@ -4,6 +4,9 @@
 import * as THREE from 'three';
 import { TEMAS } from './mundo3d-temas.js';
 import { h2, ruido, fbm, suave, aleatorio, modelo, ehPlanta, criarRotor, criarCiclista, criarPeao, Construtor, definirDetalhe } from './mundo3d-modelos.js';
+import { carregarCorpos } from './mundo3d-corpo-real.js';
+// ciclistas novos (em avaliação): só com ?corpos=novos; sem isso a app fica exatamente como estava
+if (new URLSearchParams(location.search).get('corpos') === 'novos') carregarCorpos().catch((e) => console.warn('Sem corpos novos:', e));
 import * as FX from './mundo3d-efeitos.js';
 import * as REAL from './mundo3d-real.js';
 import * as CIDADE from './mundo3d-cidade.js';

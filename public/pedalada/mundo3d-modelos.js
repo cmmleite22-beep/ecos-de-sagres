@@ -2,6 +2,7 @@
 // Cada modelo é uma só geometria com cores por vértice (para se desenharem centenas de uma vez).
 import * as THREE from 'three';
 import { criarCorpo, pintarTecido } from './mundo3d-corpo.js';
+import { criarCorpoReal, corposProntos } from './mundo3d-corpo-real.js';
 
 // ---------- ruído determinístico ----------
 export function h2(x, y) {
@@ -992,7 +993,12 @@ export function criarCiclista(opc) {
   // aberturas do capacete: no capacete preto de origem levam a cor da camisola, para se ler a forma
   const corVento = new THREE.Color(corCam).multiplyScalar(0.8).getHex();
   M.manga = mat(corCam, { roughness: 0.78 });
-  const fig = criarCorpo({
+  // corpo realista (malha do MakeHuman com equipamento pintado); sem os dados carregados fica o corpo antigo
+  const real = opc.corpoReal !== false && corposProntos();
+  const fig = real ? criarCorpoReal({
+    tipo: mulher ? 'mulher' : menina ? 'menina' : crianca ? 'crianca' : 'homem', simples: !!opc.simples, rico, sombras, numero: opc.numero || 8, rabo: mulher || menina,
+    cores: { pele: cores.pele || 0xe0ac8a, cabelo: corCabelo, camisola: corCam, camisola2: corCam2, acento: corAc, capacete: cores.capacete || 0x1c1e23, sapato: cores.sapato, meia: cores.meia },
+  }) : criarCorpo({
     seg: rico ? 18 : opc.simples ? 8 : 12, simples: !!opc.simples, sombras, mulher: mulher || menina, traje: 'ciclista',
     K: { omb: K.omb, anca: K.anca, membro: K.membro, cab: K.cab },
     cores: { pele: cores.pele || 0xe8b896, cabelo: corCabelo, camisola: corCam, acento: corAc, calcas: 0x111318, sapato: cores.sapato || 0xf2f2f2, meia: cores.meia || 0x17191d, capacete: cores.capacete || 0x1c1e23 },
@@ -1012,10 +1018,145 @@ export function criarCiclista(opc) {
     return new THREE.Vector3(a.x + Math.cos(base + s * ang) * l1, a.y + Math.sin(base + s * ang) * l1, a.z + (alvo.z - a.z) * (l1 / (l1 + l2)));
   }
 
+  // ---------- animação do corpo realista ----------
+  // Trabalha em metros reais do corpo (a malha leva escala 1/kb e o grupo kb, por isso a bicicleta fica à medida
+  // de quem a monta). As medidas saem dos ossos do próprio corpo: comprimento da coxa, da perna, do braço,
+  // largura dos ombros e das ancas. Pés no pedal pela parte da frente do pé, joelhos e cotovelos por IK de dois
+  // ossos com direção preferida, bacia que roda para a frente e tronco cujo ângulo se calcula para os braços
+  // chegarem às manetes com os cotovelos um pouco dobrados.
+  let kb = 1, animarReal = null;
+  if (real) {
+    const O = fig.P, V3 = (a) => new THREE.Vector3().fromArray(a);
+    const len = (n) => fig.compr[n];
+    const Lf = len('coxaE'), Lt = len('pernaE'), Lu = len('bracoE'), Lfo = len('anteE'), Lmao = len('maoE');
+    const hipE = V3(O.coxaE[0]), hipD = V3(O.coxaD[0]), hipC = hipE.clone().add(hipD).multiplyScalar(0.5);
+    const raiz0 = V3(O.bacia[0]), sp4 = V3(O.bacia[1]), sp2 = V3(O.lombar[1]), n1 = V3(O.peito[1]), hb0 = V3(O.cabeca[0]);
+    const Llomb = len('lombar'), Lpeito = len('peito'), Lpesc = len('pescoco');
+    const shE = V3(O.bracoE[0]), shD = V3(O.bracoD[0]);
+    const torn0 = V3(O.peE[0]), ponta0 = V3(O.peE[1]);
+    const peVec = ponta0.clone().sub(torn0); peVec.z = 0; // do tornozelo à ponta do pé, em descanso
+    const alturaTorn = torn0.y, bolaPe = (ponta0.x - torn0.x) * 0.66 + 0.012; // a parte da frente do pé assenta no eixo do pedal
+    const solaPedal = 0.024; // meia espessura do pedal + sola do sapato
+    const escalaCorpo = fig.meta.altura / 1.75;
+    const sobeAnca = 0.088 * escalaCorpo; // articulação da anca acima do selim
+    const zPedal = 0.111;
+    const qAux = new THREE.Quaternion(), eZ = new THREE.Vector3(0, 0, 1);
+    const rodarZ = (vec, ang) => vec.applyAxisAngle(eZ, ang);
+    // IK de dois ossos em 3D: devolve a articulação do meio, dobrada para o lado de «polo»
+    const _n = new THREE.Vector3(), _p = new THREE.Vector3();
+    function ik3(a, c, l1, l2, polo) {
+      _n.subVectors(c, a);
+      const d = Math.min(l1 + l2 - 1e-4, Math.max(Math.abs(l1 - l2) + 1e-3, _n.length()));
+      _n.normalize();
+      const x = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, l1 * l1 - x * x));
+      _p.copy(polo).addScaledVector(_n, -polo.dot(_n)).normalize();
+      return a.clone().addScaledVector(_n, x).addScaledVector(_p, h);
+    }
+    // tornozelo a partir do eixo do pedal e da inclinação do pé (positivo = biqueira para baixo)
+    function tornozelo(pedal, th) {
+      const c = Math.cos(-th), s = Math.sin(-th), x = -bolaPe, y = alturaTorn;
+      return new THREE.Vector3(pedal.x + x * c - y * s, pedal.y + solaPedal + x * s + y * c, pedal.z);
+    }
+    const inclinacaoPe = (a) => 0.22 + Math.sin(a + 0.6) * 0.2;
+    // tamanho da bicicleta: a perna fica com o joelho a ~28° no ponto mais baixo da pedalada
+    const ancaSentado = (k) => new THREE.Vector3(-0.205 * k, 0.925 * k + sobeAnca, 0);
+    function extensao(k) {
+      const H = ancaSentado(k); let m = 0;
+      for (let i = 0; i < 24; i++) {
+        const a = (i / 24) * Math.PI * 2, P = new THREE.Vector3((pedaleiro.x + Math.cos(-a) * braco) * k, (pedaleiro.y + Math.sin(-a) * braco) * k, 0);
+        m = Math.max(m, tornozelo(P, inclinacaoPe(a)).distanceTo(H));
+      }
+      return m;
+    }
+    { let lo = 0.5, hi = 1.4; for (let i = 0; i < 30; i++) { const mid = (lo + hi) / 2; if (extensao(mid) < 0.955 * (Lf + Lt)) lo = mid; else hi = mid; } kb = (lo + hi) / 2; }
+    grupo.scale.setScalar(kb);
+    fig.malha.scale.setScalar(1 / kb);
+    const B = (x, y, z) => new THREE.Vector3(x * kb, y * kb, (z || 0) * kb);
+
+    // pontos do tronco para um ângulo «a» da coluna (radianos acima da horizontal) e uma bacia rodada «fi»
+    function tronco(H, fi, a, curva) {
+      const raiz = H.clone().sub(rodarZ(hipC.clone().sub(raiz0), -fi));
+      const s4 = raiz.clone().add(rodarZ(sp4.clone().sub(raiz0), -fi));
+      const aL = a + 0.1 + curva * 0.5, aP = a - 0.06 - curva * 0.5;
+      const s2 = s4.clone().add(new THREE.Vector3(Math.cos(aL) * Llomb, Math.sin(aL) * Llomb, 0));
+      const nn = s2.clone().add(new THREE.Vector3(Math.cos(aP) * Lpeito, Math.sin(aP) * Lpeito, 0));
+      const rotP = aP - Math.PI / 2; // rotação do peito em relação à pose de pé
+      const ombro = (sh) => s2.clone().add(rodarZ(sh.clone().sub(sp2), rotP)).add(new THREE.Vector3(0.018, -0.012, 0)); // ombros um pouco à frente e em baixo
+      return { raiz, s4, s2, nn, aP, rotP, oE: ombro(shE), oD: ombro(shD) };
+    }
+
+    let balR = 0, encR = 0, apR = 0, aeR = 0;
+    const olhoRel = V3([fig.meta.olhos.centro[0], fig.meta.olhos.centro[1], 0]).sub(hb0);
+    animarReal = function (e, dt) {
+      const pedal = e.angPedal || 0;
+      pedaleira.rotation.z = -pedal;
+      rodas.forEach((r) => { r.rotation.z = -(e.angRoda || 0); });
+      balR += ((e.dePe ? 1 : 0) - balR) * Math.min(1, dt * 3);
+      encR += ((e.encolhido ? 1 : 0) - encR) * Math.min(1, dt * 3);
+      aeR += ((BT ? 0 : Math.max(0, Math.min(1, e.aero || 0))) - aeR) * Math.min(1, dt * 2);
+      apR += ((e.parado ? 1 : 0) - apR) * Math.min(1, dt * 4);
+      const b = balR, en = Math.max(encR, aeR) * (1 - b), ap = apR * apR * (3 - 2 * apR);
+      const baixo = BT ? 0 : Math.max(0, Math.min(1, (en - 0.45) / 0.4));
+      bici.rotation.x = Math.sin(pedal) * 0.11 * b + 0.085 * ap;
+      if (fp) fp.rotation.x = bici.rotation.x * 0.6;
+      const cb = Math.cos(bici.rotation.x), sb = Math.sin(bici.rotation.x);
+      const comBici = (q) => { const y = q.y * cb - q.z * sb; q.z = q.y * sb + q.z * cb; q.y = y; return q; };
+      zInc.set(0, -sb, cb);
+      // anca: sentado no selim; de pé sobe e avança para cima do pedaleiro e balança com a bicicleta
+      const H = ancaSentado(kb).lerp(B(-0.06, 0.925).add(new THREE.Vector3(0, sobeAnca + 0.15 * escalaCorpo, 0)), b);
+      H.x -= 0.012 * en; H.z = Math.sin(pedal) * 0.04 * b + 0.07 * ap;
+      comBici(H);
+      const fi = (BT ? 0.28 : 0.42) + 0.3 * en - 0.18 * b; // a bacia roda para a frente quanto mais deitado
+      // mãos: nas manetes, em baixo nas curvas quando deitado; no BTT nos punhos do guiador direito
+      const maos = [1, -1].map((k) => comBici(BT ? B(0.47, 0.9, k * 0.31) : B(0.6 - 0.04 * baixo, 0.884 - 0.148 * baixo, k * 0.2)));
+      const dm = (BT ? new THREE.Vector3(0.55, -0.35, 0) : new THREE.Vector3(0.8 - 0.4 * baixo, -0.55 - 0.25 * baixo, 0)).normalize();
+      const pulsos = maos.map((m) => m.clone().addScaledVector(dm, -Lmao * 0.42));
+      // ângulo do tronco: o que deixa os braços a ~90% do comprimento (mais dobrados quando deitado)
+      const alvo = (0.905 - 0.1 * en - 0.03 * b) * (Lu + Lfo), curva = 0.05 + 0.06 * en;
+      let lo = 0.12, hi = 1.45, T = null;
+      for (let i = 0; i < 18; i++) {
+        const mid = (lo + hi) / 2; T = tronco(H, fi, mid, curva);
+        const d = T.oE.distanceTo(new THREE.Vector3(pulsos[0].x, pulsos[0].y, T.oE.z));
+        if (d > alvo) hi = mid; else lo = mid; // mais direito = ombros mais atrás = mais longe das mãos
+      }
+      T.oE.y += Math.sin(pedal * 2) * 0.004; T.oD.y += Math.sin(pedal * 2 + Math.PI) * 0.004;
+      pose('bacia', T.raiz, T.s4); pose('lombar', T.s4, T.s2); pose('peito', T.s2, T.nn);
+      // pescoço para a frente e cabeça levantada a olhar a estrada
+      const aN = T.aP + (Math.PI / 2 - T.aP) * 0.45;
+      const hb = T.nn.clone().add(new THREE.Vector3(Math.cos(aN) * Lpesc, Math.sin(aN) * Lpesc, 0));
+      const aC = Math.PI / 2 - 0.16 + 0.1 * en - 0.06 * b;
+      pose('pescoco', T.nn, hb);
+      pose('cabeca', hb, hb.clone().add(new THREE.Vector3(Math.cos(aC), Math.sin(aC), 0).multiplyScalar(0.15)), null, true);
+      olhos.copy(hb).add(rodarZ(olhoRel.clone(), aC - Math.PI / 2)).multiplyScalar(1 / kb);
+      // pernas
+      [['E', 1, 0, hipE], ['D', -1, Math.PI, hipD]].forEach(([lado, k, fase, hip0]) => {
+        const a = pedal + fase;
+        const P = comBici(new THREE.Vector3((pedaleiro.x + Math.cos(-a) * braco) * kb, (pedaleiro.y + Math.sin(-a) * braco) * kb, k * zPedal * kb));
+        let th = inclinacaoPe(a);
+        const noChao = lado === 'E' ? ap : 0;
+        let torn = tornozelo(P, th);
+        if (noChao) { torn.lerp(new THREE.Vector3(pedaleiro.x * kb - 0.03, alturaTorn + 0.012, 0.3 * kb), noChao); th *= 1 - noChao; }
+        const quadril = H.clone().add(rodarZ(hip0.clone().sub(hipC), -fi)); quadril.z = H.z + hip0.z;
+        const joelho = ik3(quadril, torn, Lf, Lt, new THREE.Vector3(1, 0.1, k * (0.06 + 0.1 * noChao)));
+        pose('coxa' + lado, quadril, joelho);
+        pose('perna' + lado, joelho, torn);
+        const dirPe = rodarZ(peVec.clone(), -th + Math.atan2(-peVec.y, peVec.x) * 0); // o pé roda com a pedalada
+        pose('pe' + lado, torn, torn.clone().add(dirPe), noChao > 0.5 ? null : zInc, true);
+      });
+      // braços: cotovelos para fora e para baixo
+      [['E', 1, T.oE, pulsos[0]], ['D', -1, T.oD, pulsos[1]]].forEach(([lado, k, sh, pulso]) => {
+        const cot = ik3(sh, pulso, Lu, Lfo, new THREE.Vector3(-0.15, -1, k * (0.75 + 0.3 * en)));
+        const zMao = BT ? new THREE.Vector3(0, -k, 0.25 * k).normalize() : null;
+        pose('braco' + lado, sh, cot);
+        pose('ante' + lado, cot, pulso, BT ? new THREE.Vector3(0, -0.5 * k, 1).normalize() : null);
+        pose('mao' + lado, pulso, pulso.clone().addScaledVector(dm, Lmao), zMao, true);
+      });
+    };
+  }
   let balanco = 0, encolha = 0, apoio = 0, aero = 0; // apoio: 0 a pedalar, 1 parado com o pé esquerdo no chão; aero: 0 direito, 1 deitado sobre o guiador
   const olhos = new THREE.Vector3(), zInc = new THREE.Vector3();
   let fp = null, rodaFp = null; // guiador da vista na primeira pessoa (criado só quando é preciso)
-  function animar(e, dt) {
+  function animarAntigo(e, dt) {
     const pedal = e.angPedal || 0;
     pedaleira.rotation.z = -pedal;
     rodas.forEach((r) => { r.rotation.z = -(e.angRoda || 0); });
@@ -1083,6 +1224,7 @@ export function criarCiclista(opc) {
       pose('mao' + lado, pulso, pulso.clone().addScaledVector(dm, 0.1), null, true);
     });
   }
+  const animar = real ? animarReal : animarAntigo;
   animar({ angPedal: 0 }, 1);
   // na vista do guiador esconde-se a cabeça e o tronco para não taparem a câmara
   // vista do guiador: esconde o corpo e mostra um guiador de estrada visto de cima, com manetes,
