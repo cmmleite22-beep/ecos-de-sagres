@@ -366,7 +366,7 @@ def normais(P, tri):
 
 def gravar(tipo, P, UV, pos_i, tri, si, sw, meta, olho):
     # normais: soma pelas posições originais (os vértices repetidos nas costuras de uv ficam com a mesma normal)
-    N = np.zeros((NV, 3))
+    N = np.zeros((pos_i.max() + 1, 3))
     a, b, c = P[tri[:, 0]], P[tri[:, 1]], P[tri[:, 2]]
     fn = np.cross(b - a, c - a)
     for i in range(3): np.add.at(N, pos_i[tri[:, i]], fn)
@@ -384,6 +384,38 @@ def gravar(tipo, P, UV, pos_i, tri, si, sw, meta, olho):
     open(os.path.join(SAIDA, tipo + '.bin'), 'wb').write(b''.join(partes))
     json.dump(meta, open(os.path.join(SAIDA, tipo + '.json'), 'w'))
 
+def reduzir(P, UV, pos_i, tri, si, sw, alvo):
+    """Versão leve da malha (TV e bots ao longe): simplificação por quádricas com as costuras de uv fixas,
+    e cada vértice novo herda uv e pesos do vértice original mais próximo."""
+    import pyfqmr
+    from scipy.spatial import cKDTree
+    s = pyfqmr.Simplify()
+    s.setMesh(P.astype(np.float64), tri.astype(np.int32))
+    s.simplify_mesh(target_count=alvo, aggressiveness=6, preserve_border=True, verbose=False)
+    V2, F2, _ = s.getMesh()
+    arv = cKDTree(P)
+    perto = arv.query_ball_point(V2, 1e-7)
+    _, mais = arv.query(V2)
+    cand = [c if c else [int(m)] for c, m in zip(perto, mais)]
+    chave, novos, tri2 = {}, [], []
+    for f in F2:
+        # nos vértices repetidos nas costuras escolhe-se a cópia cuja uv está mais perto das outras pontas
+        ref = [UV[cand[v][0]] for v in f]
+        esc = []
+        for k, v in enumerate(f):
+            c = cand[v]
+            if len(c) > 1:
+                outros = [UV[cand[f[j]][0]] for j in range(3) if j != k and len(cand[f[j]]) == 1] or [ref[(k + 1) % 3]]
+                c = [min(c, key=lambda i: sum(np.abs(UV[i] - o).sum() for o in outros))]
+            esc.append(c[0])
+        ids = []
+        for v, o in zip(f, esc):
+            if (v, o) not in chave: chave[(v, o)] = len(novos); novos.append((v, o))
+            ids.append(chave[(v, o)])
+        tri2.append(ids)
+    novos = np.array(novos)
+    return V2[novos[:, 0]], UV[novos[:, 1]], novos[:, 0], np.array(tri2, np.uint32), si[novos[:, 1]], sw[novos[:, 1]]
+
 if __name__ == '__main__':
     import pickle
     for tipo, cfg in TIPOS.items():
@@ -392,3 +424,9 @@ if __name__ == '__main__':
         # guarda o necessário para pintar.py (regiões do equipamento)
         pickle.dump(dict(P=P, UV=UV, tri=tri, pos_i=pos_i, si=si, sw=sw, meta=meta, olhoP=olho['P'], dedos=olho['dedos']), open(os.path.join('/tmp', 'corpo-' + tipo + '.pkl'), 'wb'))
         print(tipo, 'vértices', meta['nv'], 'triângulos', meta['nt'], 'altura %.3f m' % meta['altura'])
+        P2, UV2, pi2, tri2, si2, sw2 = reduzir(P, UV, pos_i, tri, si, sw, 6000)
+        meta2 = dict(meta, nv=len(P2), nt=len(tri2))
+        gravar(tipo + '-leve', P2, UV2, pi2, tri2, si2, sw2, meta2, olho)
+        m_ = json.load(open(os.path.join(SAIDA, tipo + '.json'))); m_['leve'] = dict(nv=meta2['nv'], nt=meta2['nt'], bin=meta2['bin']); json.dump(m_, open(os.path.join(SAIDA, tipo + '.json'), 'w'))
+        os.remove(os.path.join(SAIDA, tipo + '-leve.json'))
+        print('   versão leve: vértices', len(P2), 'triângulos', len(tri2))

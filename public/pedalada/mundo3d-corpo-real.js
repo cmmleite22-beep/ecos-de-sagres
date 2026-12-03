@@ -30,26 +30,54 @@ function carregarImagem(src) {
   return new Promise((ok, falha) => { const i = new Image(); i.onload = () => ok(i); i.onerror = falha; i.src = src; });
 }
 
-export function carregarCorpos(base) {
+function geometria(bin, B, nv) {
+  const f32 = (k) => new Float32Array(bin, B[k][0], B[k][1] / 4), u8 = (k) => new Uint8Array(bin, B[k][0], B[k][1]);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(f32('pos'), 3));
+  geo.setAttribute('normal', new THREE.BufferAttribute(f32('nor'), 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(f32('uv'), 2));
+  geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(Uint16Array.from(u8('si')), 4));
+  geo.setAttribute('skinWeight', new THREE.BufferAttribute(Float32Array.from(u8('sw'), (x) => x / 255), 4));
+  geo.setIndex(new THREE.BufferAttribute(nv < 65536 ? new Uint16Array(bin, B.tri[0], B.tri[1] / 2) : new Uint32Array(bin, B.tri[0], B.tri[1] / 4), 1));
+  geo.computeBoundingSphere();
+  const og = new THREE.BufferGeometry();
+  og.setAttribute('position', new THREE.BufferAttribute(f32('olhoPos'), 3));
+  og.setAttribute('uv', new THREE.BufferAttribute(f32('olhoUv'), 2));
+  og.setIndex(new THREE.BufferAttribute(new Uint16Array(bin, B.olhoTri[0], B.olhoTri[1] / 2), 1));
+  og.computeVertexNormals();
+  return { geo, og };
+}
+let soLeve = false;
+// pele da cabeça (posição e normal em repouso), para colar as tiras do capacete; também acha orelha e queixo
+function peleCabeca(D) {
+  if (D.pele) return D.pele;
+  const g = D.geo || D.geoLeve, P = g.attributes.position.array, N = g.attributes.normal.array, cb = D.meta.cabeca;
+  const p = [], n = [];
+  let queixo = null, orelha = -1e9;
+  for (let k = 0; k < P.length; k += 3) {
+    const x = P[k], y = P[k + 1], z = P[k + 2];
+    if (y < cb.olho[1] - 0.17 || y > cb.olho[1] + 0.03 || x < cb.tras - 0.02 || x > cb.testa + 0.03 || Math.abs(z) > cb.larg + 0.02) continue;
+    p.push(x, y, z); n.push(N[k], N[k + 1], N[k + 2]);
+    // queixo: o ponto mais à frente perto do plano do meio e abaixo da boca
+    if (Math.abs(z) < 0.008 && y < cb.olho[1] - 0.07 && y > cb.olho[1] - 0.14 && (!queixo || x - 0.6 * (queixo[1] - y) > queixo[0] - 0) && N[k + 1] < 0.2) { if (!queixo || x > queixo[0] - 0.004 && y < queixo[1]) queixo = [x, y]; }
+    // orelha: o ponto mais saliente para o lado à altura dos olhos
+    if (Math.abs(y - (cb.olho[1] - 0.02)) < 0.012 && Math.abs(z) > orelha) { orelha = Math.abs(z); D._orelhaX = x; }
+  }
+  D.pele = { p: Float32Array.from(p), n: Float32Array.from(n), queixo: queixo || [cb.testa - 0.03, cb.olho[1] - 0.105], orelha: D._orelhaX != null ? D._orelhaX : (cb.testa + cb.tras) / 2 };
+  return D.pele;
+}
+// opc.soLeve: só a versão reduzida dos corpos (Chromecast e modo leve: menos de um terço dos dados)
+export function carregarCorpos(opc) {
   if (promessa) return promessa;
-  base = base || new URL('corpos/', import.meta.url).href;
+  opc = opc || {};
+  soLeve = !!opc.soLeve;
+  const base = opc.base || new URL('corpos/', import.meta.url).href;
+  const buscar = (u) => fetch(u).then((r) => { if (!r.ok) throw new Error(u + ' ' + r.status); return r; });
   promessa = Promise.all(TIPOS.map(async (t) => {
-    const [meta, bin] = await Promise.all([fetch(base + t + '.json').then((r) => r.json()), fetch(base + t + '.bin').then((r) => r.arrayBuffer())]);
-    const B = meta.bin, f32 = (k) => new Float32Array(bin, B[k][0], B[k][1] / 4), u8 = (k) => new Uint8Array(bin, B[k][0], B[k][1]);
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(f32('pos'), 3));
-    geo.setAttribute('normal', new THREE.BufferAttribute(f32('nor'), 3));
-    geo.setAttribute('uv', new THREE.BufferAttribute(f32('uv'), 2));
-    geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(Uint16Array.from(u8('si')), 4));
-    geo.setAttribute('skinWeight', new THREE.BufferAttribute(Float32Array.from(u8('sw'), (x) => x / 255), 4));
-    geo.setIndex(new THREE.BufferAttribute(meta.nv < 65536 ? new Uint16Array(bin, B.tri[0], B.tri[1] / 2) : new Uint32Array(bin, B.tri[0], B.tri[1] / 4), 1));
-    geo.computeBoundingSphere();
-    const og = new THREE.BufferGeometry();
-    og.setAttribute('position', new THREE.BufferAttribute(f32('olhoPos'), 3));
-    og.setAttribute('uv', new THREE.BufferAttribute(f32('olhoUv'), 2));
-    og.setIndex(new THREE.BufferAttribute(new Uint16Array(bin, B.olhoTri[0], B.olhoTri[1] / 2), 1));
-    og.computeVertexNormals();
-    dados[t] = { meta, geo, olhoGeo: og };
+    const [meta, leve, cheia] = await Promise.all([buscar(base + t + '.json').then((r) => r.json()), buscar(base + t + '-leve.bin').then((r) => r.arrayBuffer()),
+      soLeve ? null : buscar(base + t + '.bin').then((r) => r.arrayBuffer())]);
+    const L = geometria(leve, meta.leve.bin, meta.leve.nv), C = cheia ? geometria(cheia, meta.bin, meta.nv) : null;
+    dados[t] = { meta, geo: C ? C.geo : L.geo, geoLeve: L.geo, olhoGeo: (C || L).og };
     // máscaras do equipamento, pele, relevo e caixa do número
     await Promise.all(['mascara', 'relevo', 'pele', 'numero'].map(async (n) => { imagens[t + '-' + n] = await carregarImagem(base + t + '-' + n + '.webp'); }));
   }).concat([carregarImagem(base + 'olho.webp').then((i) => { imagens.olho = i; })]));
@@ -130,34 +158,82 @@ function texturaFixa(nome, cor) {
 
 // ---------- capacete, óculos e rabo de cavalo (à medida da cabeça de cada corpo) ----------
 // Tudo em coordenadas da figura em descanso (de pé, virada para +x); depois passa para o osso da cabeça.
-function geoCapacete(cb, corCasco, corVento, crianca) {
-  const cx = (cb.testa + cb.tras) / 2 - 0.004, cy = cb.olho[1] + 0.036, folga = 0.021;
-  const rx = (cb.testa - cb.tras) / 2 + folga, ry = cb.topo - cy + folga + 0.006, rz = cb.larg + folga + 0.004;
-  const nu = 56, nv = 22, pos = [], cor = [], idx = [];
-  const c1 = new THREE.Color(corCasco), c2 = new THREE.Color(corVento), c = new THREE.Color();
-  // aberturas: sulcos ao comprido do capacete, mais marcados em cima; a cauda alonga-se atrás
-  const sulco = (th, fi) => {
-    const lat = Math.abs(Math.sin(th)), frente = Math.cos(th);
-    const faixas = Math.pow(Math.max(0, Math.cos(fi * 7)), 3); // fi mede a volta transversal
-    const ao_comprido = Math.max(0, 1 - Math.pow(Math.abs(frente + 0.05) / 0.82, 4));
-    return faixas * ao_comprido;
-  };
+// entradas de ar do capacete, em (volta th, altura v): devolve [buraco, rebordo, nervura]
+const ENTRADAS = [[-0.28, 0.62, 0.15, 0.5], [0.28, 0.62, 0.15, 0.5], [-0.78, 0.56, 0.13, 0.34], [0.78, 0.56, 0.13, 0.34], [-1.22, 0.5, 0.1, 0.2], [1.22, 0.5, 0.1, 0.2],
+  [-0.3, -0.62, 0.13, 0.36], [0.3, -0.62, 0.13, 0.36], [-0.82, -0.5, 0.11, 0.26], [0.82, -0.5, 0.11, 0.26], [0, -0.92, 0.09, 0.14]];
+const ssC = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+function aberturasCapacete(th, v, d0, d1) {
+  const cs = Math.cos(th), sn = Math.sin(th);
+  const base = -0.07 + 0.21 * Math.max(0, cs) ** 2 + 0.05 * Math.abs(sn) ** 3 - 0.17 * Math.max(0, -cs) ** 2;
+  const el = base + (Math.PI / 2 - base) * v, ce = Math.cos(el);
+  const X = ce * cs, Y = Math.sin(el), Z = ce * sn;
+  const ta = Math.atan2(Z, Y), lb = Math.asin(Math.max(-1, Math.min(1, X)));
+  let buraco = 0, labio = 0;
+  if (v > 0.12 && v < 0.995) for (const [ak, bk, w, h] of ENTRADAS) {
+    const t = Math.max(0, 1 - Math.abs(lb - bk) / h);
+    const ww = w * (0.55 + 0.45 * Math.sqrt(t));
+    const d = Math.pow(Math.pow(Math.abs(ta - ak) / ww, 4) + Math.pow(Math.abs(lb - bk) / h, 4), 0.25);
+    buraco = Math.max(buraco, ssC(d0, d1, d));
+    labio = Math.max(labio, Math.exp(-(((d - 1.12) / 0.1) ** 2)));
+  }
+  labio *= 1 - buraco;
+  const nervura = Math.exp(-((ta / 0.05) ** 2)) * ssC(0.25, 0.6, v) * (1 - buraco);
+  return [buraco, labio, nervura];
+}
+// textura partilhada por todos os capacetes: entradas escuras de contorno nítido, rebordo claro e relevo
+let texCapacete = null;
+function texturaCapacete() {
+  if (texCapacete) return texCapacete;
+  const W = 1024, H = 384, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const cx2 = cv.getContext('2d'), img = cx2.createImageData(W, H), d = img.data;
+  const cvB = document.createElement('canvas'); cvB.width = W; cvB.height = H;
+  const cxB = cvB.getContext('2d'), imgB = cxB.createImageData(W, H), dB = imgB.data;
+  for (let y = 0; y < H; y++) {
+    const v = 1 - (y + 0.5) / H;
+    for (let x = 0; x < W; x++) {
+      const [b, l, n] = aberturasCapacete((x + 0.5) / W * Math.PI * 2, v, 1.0, 0.94);
+      // fundo da entrada: forro de esferovite escuro; à volta, um fio mais claro (rebordo da casca)
+      const k = (1 - b) * (1 + 0.1 * l) + b * 0.1, o = (y * W + x) * 4;
+      d[o] = d[o + 1] = d[o + 2] = Math.min(255, k * 232); d[o + 3] = 255;
+      const r = Math.max(0, Math.min(255, 150 - b * 140 + l * 70 + n * 50));
+      dB[o] = dB[o + 1] = dB[o + 2] = r; dB[o + 3] = 255;
+    }
+  }
+  // canto branco para as tiras e o regulador
+  cx2.putImageData(img, 0, 0); cxB.putImageData(imgB, 0, 0);
+  cx2.fillStyle = '#e8e8e8'; cx2.fillRect(W - 4, 0, 4, 4);
+  const map = new THREE.CanvasTexture(cv); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
+  const bump = new THREE.CanvasTexture(cvB); bump.anisotropy = 4;
+  texCapacete = { map, bump };
+  return texCapacete;
+}
+function geoCapacete(cb, corCasco, corAro, crianca, fino, pele) {
+  // capacete de estrada: casca de superquádrica (menos redonda, topo mais plano), cauda afilada atrás,
+  // duas filas de entradas de ar fundas (vê-se o forro escuro) com rebordos salientes, aro inferior
+  // de outra cor, regulador atrás e tiras até ao queixo
+  const cx = (cb.testa + cb.tras) / 2 - 0.004, cy = cb.olho[1] + 0.036, folga = 0.022;
+  const rx = (cb.testa - cb.tras) / 2 + folga, ry = cb.topo - cy + folga + 0.002, rz = cb.larg + folga + 0.006;
+  const nu = fino ? 168 : 84, nv = fino ? 60 : 30, pos = [], cor = [], idx = [];
+  const cCasco = new THREE.Color(corCasco), cAro = new THREE.Color(corAro), cForro = new THREE.Color(0x15171b), cPreto = new THREE.Color(0x0b0c0e), c = new THREE.Color();
+  const pw = (x, e) => Math.sign(x) * Math.pow(Math.abs(x), e);
   for (let j = 0; j <= nv; j++) {
     const v = j / nv; // 0 = rebordo, 1 = topo
     for (let i = 0; i <= nu; i++) {
       const th = (i / nu) * Math.PI * 2; // 0 = frente
       const cs = Math.cos(th), sn = Math.sin(th);
-      // rebordo inclinado: mais alto à frente (acima das sobrancelhas), mais baixo atrás (nuca)
-      const base = -0.06 + 0.2 * Math.max(0, cs) ** 2 + 0.05 * Math.abs(sn) ** 3 - 0.16 * Math.max(0, -cs) ** 2;
-      const el = base + (Math.PI / 2 - base) * v; // elevação
+      const base = -0.07 + 0.21 * Math.max(0, cs) ** 2 + 0.05 * Math.abs(sn) ** 3 - 0.17 * Math.max(0, -cs) ** 2;
+      const el = base + (Math.PI / 2 - base) * v;
       const ce = Math.cos(el), se = Math.sin(el);
-      const cauda = 1 + (crianca ? 0.05 : 0.11) * Math.max(0, -cs) ** 2 * (1 - 0.5 * v);
-      // ângulo transversal para as aberturas
-      const fi = Math.atan2(sn * ce, se);
-      const s = v > 0.3 ? sulco(th, fi) * Math.min(1, (v - 0.3) / 0.15) * (v < 0.97 ? 1 : 0) : 0;
-      const fundo = 1 - 0.045 * s;
-      pos.push(cx + rx * cauda * ce * cs * fundo, cy + ry * se * fundo, rz * ce * sn * fundo);
-      c.copy(c1).lerp(c2, Math.min(1, s * 2.2)); if (v < 0.035) c.set(0x0c0d10);
+      const [buraco, labio, nervura] = aberturasCapacete(th, v, 1.16, 0.6);
+      // cauda afilada e ligeiro "spoiler" atrás
+      const tras = Math.max(0, -cs);
+      const cauda = 1 + (crianca ? 0.05 : 0.12) * tras ** 2 * (1 - 0.55 * v) + (crianca ? 0 : 0.05) * Math.max(0, (tras - 0.75) / 0.25) ** 2 * Math.exp(-(((v - 0.22) / 0.14) ** 2));
+      const prof = 1 - 0.085 * buraco + 0.01 * labio + 0.01 * nervura;
+      const ceE = pw(ce, 0.82), seE = pw(se, 0.9), csE = pw(cs, 0.9), snE = pw(sn, 0.8);
+      pos.push(cx + rx * cauda * ceE * csE * prof, cy + ry * seE * prof, rz * ceE * snE * prof);
+      if (v < 0.03) c.copy(cPreto);
+      else if (v < 0.11) c.copy(cAro);
+      else c.copy(cCasco);
       cor.push(c.r, c.g, c.b);
     }
   }
@@ -165,11 +241,60 @@ function geoCapacete(cb, corCasco, corVento, crianca) {
   for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * fila + i, b = a + 1, d = a + fila, e = d + 1; idx.push(a, d, b, b, d, e); }
   // forro interior escuro, para o capacete ter espessura no rebordo
   const n0 = pos.length / 3;
-  for (let i = 0; i <= nu; i++) { const k = i * 3; pos.push(cx + (pos[k] - cx) * 0.9, pos[k + 1] + 0.004, pos[k + 2] * 0.9); cor.push(0.03, 0.03, 0.035); }
+  for (let i = 0; i <= nu; i++) { const k = i * 3; pos.push(cx + (pos[k] - cx) * 0.88, pos[k + 1] + 0.005, pos[k + 2] * 0.88); cor.push(cForro.r, cForro.g, cForro.b); }
   for (let i = 0; i < nu; i++) idx.push(i, i + 1, n0 + i, i + 1, n0 + i + 1, n0 + i);
+  const pp = (p, cc) => { pos.push(p[0], p[1], p[2]); cor.push(cc.r, cc.g, cc.b); return pos.length / 3 - 1; };
+  // regulador atrás, por baixo do aro
+  {
+    const x0 = cb.tras - 0.014, y0 = cb.olho[1] - 0.012, lw = crianca ? 0.022 : 0.028, lh = 0.011, fx = 0.012;
+    const q = [[x0, y0 + lh, -lw], [x0, y0 + lh, lw], [x0, y0 - lh, lw], [x0, y0 - lh, -lw]].map((p) => pp(p, cPreto));
+    const qf = [[x0 + fx, y0 + lh, -lw], [x0 + fx, y0 + lh, lw], [x0 + fx, y0 - lh, lw], [x0 + fx, y0 - lh, -lw]].map((p) => pp(p, cPreto));
+    idx.push(q[0], q[2], q[1], q[0], q[3], q[2]);
+    for (let k = 0; k < 4; k++) { const a = q[k], b2 = q[(k + 1) % 4], a2 = qf[k], b3 = qf[(k + 1) % 4]; idx.push(a, a2, b2, b2, a2, b3); }
+    // botão redondo
+    const r = 0.009, n = 12, cc = pp([x0 - 0.006, y0, 0], new THREE.Color(0x2a2d33));
+    const anel = []; for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2; anel.push(pp([x0 - 0.001, y0 + Math.cos(a) * r, Math.sin(a) * r], new THREE.Color(0x2a2d33))); }
+    for (let k = 0; k < n; k++) idx.push(cc, anel[(k + 1) % n], anel[k]);
+  }
+  // tiras: da frente e de trás do aro juntam-se por baixo da orelha e seguem até ao queixo, coladas à pele
+  if (pele) {
+    const larg = 0.0075, P0 = new THREE.Vector3(), out = new THREE.Vector3();
+    const colar = (x, y, z, folgaPele) => {
+      let m = -1, dm = 1e9; const P = pele.p;
+      for (let k = 0; k < P.length; k += 3) { const d = (P[k] - x) ** 2 + (P[k + 1] - y) ** 2 + (P[k + 2] - z) ** 2; if (d < dm) { dm = d; m = k; } }
+      const nx = pele.n[m], ny = pele.n[m + 1], nz = pele.n[m + 2], h = (x - P[m]) * nx + (y - P[m + 1]) * ny + (z - P[m + 2]) * nz;
+      return out.set(x + nx * (folgaPele - h), y + ny * (folgaPele - h), z + nz * (folgaPele - h)).clone();
+    };
+    const fita = (ctrl, folgaPele) => {
+      const curva = new THREE.CatmullRomCurve3(ctrl.map((p) => new THREE.Vector3(p[0], p[1], p[2])));
+      const vs = [], ns = [];
+      for (let k = 0; k <= 14; k++) { const q = curva.getPoint(k / 14); vs.push(k === 0 ? q : colar(q.x, q.y, q.z, folgaPele)); }
+      for (let r = 0; r < 3; r++) for (let k = 1; k < vs.length - 1; k++) vs[k].lerp(vs[k - 1].clone().add(vs[k + 1]).multiplyScalar(0.5), 0.5);
+      const ids = [];
+      vs.forEach((p, k) => {
+        const seg = vs[Math.min(k + 1, vs.length - 1)].clone().sub(vs[Math.max(k - 1, 0)]).normalize();
+        const nn = P0.set(p.x - cx, p.y - (cb.olho[1] - 0.04), p.z).normalize();
+        const w = new THREE.Vector3().crossVectors(seg, nn).normalize().multiplyScalar(larg / 2);
+        ids.push(pp([p.x + w.x, p.y + w.y, p.z + w.z], cPreto), pp([p.x - w.x, p.y - w.y, p.z - w.z], cPreto));
+      });
+      for (let k = 0; k < vs.length - 1; k++) { const a = ids[k * 2], b2 = ids[k * 2 + 1], d = ids[k * 2 + 2], e = ids[k * 2 + 3]; idx.push(a, d, b2, b2, d, e); }
+    };
+    const yo = cb.olho[1] - 0.055, xo = pele.orelha;
+    const yq = pele.queixo[1] - 0.004, xq = pele.queixo[0] - 0.022;
+    [-1, 1].forEach((s) => {
+      const zl = s * cb.larg;
+      fita([[xo + 0.034, cb.olho[1] + 0.022, s * (cb.larg + 0.01)], [xo + 0.024, cb.olho[1] - 0.02, zl], [xo + 0.004, yo, zl]], 0.004);
+      fita([[xo - 0.04, cb.olho[1] + 0.012, s * (cb.larg + 0.006)], [xo - 0.026, cb.olho[1] - 0.025, zl], [xo + 0.004, yo, zl]], 0.004);
+      fita([[xo + 0.004, yo, zl], [xo + 0.02, yo - 0.03, s * cb.larg * 0.85], [xq - 0.02, yq + 0.006, s * cb.larg * 0.5], [xq, yq, s * 0.006]], 0.005);
+    });
+  }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(cor, 3));
+  // uv: (volta, altura) da casca; as outras peças ficam num canto branco da textura
+  const uv = new Float32Array(pos.length / 3 * 2).fill(0.999);
+  for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const k = (j * fila + i) * 2; uv[k] = i / nu; uv[k + 1] = j / nv; }
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   g.setIndex(idx); g.computeVertexNormals();
   return g;
 }
@@ -225,13 +350,14 @@ export function criarCorpoReal(opc) {
   const C = Object.assign({ pele: 0xe0ac8a, cabelo: 0x3a2a1c, camisola: 0xe63946, camisola2: 0xfafafa, acento: 0xffb347, calcoes: 0x15171c, luva: 0x16171a, sapato: 0xf2f2f2, meia: 0xf4f4f4, capacete: 0x1c1e23, numero: opc.numero || 8 }, opc.cores || {});
   Object.keys(C).forEach((k) => { if (C[k] == null) delete C[k]; });
   const C2 = Object.assign({ sapato: 0xf2f2f2, meia: 0xf4f4f4 }, C);
-  const S = opc.res || (opc.simples ? 512 : opc.rico ? 2048 : 1024);
+  // textura: 1024 para quem joga, 512 para os bots e no modo leve (pinta-se ao dobro e reduz-se)
+  const S = opc.res || (opc.simples || soLeve ? 512 : opc.rico ? 1024 : 512);
   const map = texturaCor(tipo, C2, S);
   const rel = texturaFixa(tipo + '-relevo');
   const mat = opc.simples
     ? new THREE.MeshLambertMaterial({ map })
     : new THREE.MeshStandardMaterial({ map, roughness: 1, roughnessMap: rel, metalness: 0, bumpMap: rel, bumpScale: 2.2, envMapIntensity: 0.55 });
-  const malha = new THREE.SkinnedMesh(D.geo, mat);
+  const malha = new THREE.SkinnedMesh(opc.leve || soLeve ? D.geoLeve : D.geo, mat);
   malha.frustumCulled = false;
   malha.castShadow = !!opc.sombras;
   const P = D.meta.ossos, nomes = D.meta.nomes;
@@ -248,11 +374,13 @@ export function criarCorpoReal(opc) {
   // peças presas à cabeça: olhos, capacete, óculos e rabo de cavalo (a geometria passa para o espaço do osso)
   const cab = ossos.cabeca, paraOsso = new THREE.Matrix4().copy(cab.matrixWorld).invert().multiply(malha.matrixWorld);
   const naCabeca = (geo, m) => { const x = new THREE.Mesh(geo.clone().applyMatrix4(paraOsso), m); x.castShadow = !!opc.sombras; x.frustumCulled = false; cab.add(x); return x; };
-  const M = (o) => (opc.simples ? new THREE.MeshLambertMaterial({ color: o.color, vertexColors: !!o.vertexColors, map: o.map || null, side: o.side || THREE.FrontSide }) : new THREE.MeshStandardMaterial(o));
+  const M = (o) => (opc.simples ? new THREE.MeshLambertMaterial({ color: o.color != null ? o.color : 0xffffff, vertexColors: !!o.vertexColors, map: o.map || null, side: o.side || THREE.FrontSide }) : new THREE.MeshStandardMaterial(o));
   naCabeca(D.olhoGeo, M({ map: texturaFixa('olho', true), roughness: 0.12, metalness: 0, envMapIntensity: 1 }));
   const cb = D.meta.cabeca;
-  const corVento = new THREE.Color(C.capacete).multiplyScalar(0.12);
-  naCabeca(geoCapacete(cb, C.capacete, corVento, crianca), M({ vertexColors: true, roughness: 0.28, metalness: 0.05, envMapIntensity: 1.1, side: THREE.DoubleSide }));
+  const corAro = new THREE.Color(C.capacete).multiplyScalar(0.32);
+  // acabamento mate (pedido da pessoa): pouco brilho, sem reflexo metálico
+  const tc = texturaCapacete();
+  naCabeca(geoCapacete(cb, C.capacete, corAro, crianca, !!opc.rico && !soLeve, opc.simples ? null : peleCabeca(D)), M({ vertexColors: true, map: tc.map, bumpMap: tc.bump, bumpScale: 1.2, roughness: 0.62, metalness: 0, envMapIntensity: 0.55, side: THREE.DoubleSide }));
   if (opc.oculos !== false && !crianca) naCabeca(geoOculos(cb), M({ color: 0x0b0f14, roughness: 0.06, metalness: 0.85, envMapIntensity: 1.6, side: THREE.DoubleSide }));
   if (opc.rabo) naCabeca(geoRabo(cb), M({ color: new THREE.Color(C.cabelo).multiplyScalar(0.9), roughness: 0.55, metalness: 0 }));
   function pose(nome, a, b, zRef, semEsticar) {
@@ -261,5 +389,8 @@ export function criarCorpoReal(opc) {
     o.position.copy(a);
     o.scale.y = semEsticar ? 1 : len / compr[nome];
   }
-  return { malha, pose, ossos, P, compr, meta: D.meta, cores: C };
+  // detalhe: a malha reduzida tem os mesmos ossos, por isso troca-se a geometria sem mexer no esqueleto
+  let leveAgora = malha.geometry === D.geoLeve;
+  function detalhe(leve) { leve = leve || soLeve; if (leve !== leveAgora) { leveAgora = leve; malha.geometry = leve ? D.geoLeve : D.geo; } }
+  return { malha, pose, ossos, P, compr, meta: D.meta, cores: C, detalhe };
 }

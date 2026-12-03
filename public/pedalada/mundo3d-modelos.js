@@ -1367,7 +1367,7 @@ export function criarCiclista(opc) {
     if (fp) fp.visible = sim;
     bici.visible = !sim; // a bicicleta verdadeira dá lugar à que se vê do selim
   }
-  return { grupo, animar, primeiraPessoa, olhos, btt: BT };
+  return { grupo, animar, primeiraPessoa, olhos, btt: BT, detalhe: fig.detalhe || null };
 }
 
 // ---------- peões (a caminhar ou a correr no passeio) ----------
