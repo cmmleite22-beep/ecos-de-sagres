@@ -11,6 +11,7 @@
     setecidades: { passaros: 0.6, floresta: 0.4 }, faial: { mar: 0.6, passaros: 0.35, gaivotas: 0.7 }, campo: { passaros: 0.7, floresta: 0.35 },
     douro: { passaros: 0.45, cigarras: 0.2 }, sintra: { floresta: 0.7, passaros: 0.5 }, estrela: { brisa: 0.5, passaros: 0.25 }, madeira: { passaros: 0.4, floresta: 0.35, brisa: 0.3 },
     porto: { gaivotas: 0.8, brisa: 0.2 }, lisboa: { gaivotas: 0.5, passaros: 0.25, brisa: 0.2 }, monsanto: { passaros: 0.6, floresta: 0.45 },
+    geres: { passaros: 0.65, floresta: 0.5 }, arrabida: { cigarras: 0.45, passaros: 0.3, brisa: 0.3, gaivotas: 0.3 }, montado: { cigarras: 0.6, passaros: 0.45 }, levadas: { floresta: 0.6, passaros: 0.5, brisa: 0.15 },
   };
   var ctx = null, mestre = null, buffers = {}, pedidos = {}, camadas = {}, ligado = true, ativo = false, amb = {}, ultimaMud = null, proxGaivota = 0;
 
@@ -117,6 +118,30 @@
       for (t = 0; t < seg; t += 0.003 + R() * 0.01) grao(d, t, 0.08 * R(), 0.002);
       return fechar(d, 0.24);
     }
+    if (tipo === 'calcada') {
+      // calçada romana: lajes de granito gastas, cada junta (uns 70 cm) dá um baque nas duas rodas, com pedrinhas a estalar
+      d = filtrar(castanho(n, 4), 'lp', 300);
+      for (var rd = 0; rd < 2; rd++) for (t = rd * 0.21; t < seg - 0.1; t += (0.7 / 5) * (0.7 + R() * 0.6)) {
+        var ga = (0.3 + R() * 0.5) * (rd ? 0.75 : 1), alta = R() < 0.25;
+        toque(d, t, ga * (alta ? 1.6 : 1), 75 + R() * 40, 0.03, 0.4 + (alta ? 0.6 : 0));
+        toque(d, t + 0.003, ga * 0.25, 600 + R() * 400, 0.012);
+      }
+      for (t = 0; t < seg; t += 0.004 + R() * 0.012) grao(d, t, 0.06 * R(), 0.002);
+      return fechar(d, 0.22);
+    }
+    if (tipo === 'vau') {
+      // vau: a roda a cortar a água, salpicos a cair e um chapinhar irregular
+      d = filtrar(filtrar(branco(n), 'bp', 1400, 0.45), 'lp', 5000);
+      var mod = 0;
+      for (i = 0; i < n; i++) { if ((i & 255) === 0) mod = Math.max(0.3, Math.min(1.2, mod + (R() - 0.5) * 0.25)); d[i] *= 0.55 * mod; }
+      for (t = 0; t < seg - 0.05;) {
+        t += -Math.log(1 - R()) / 420;
+        var fb = Math.exp(Math.log(500) + R() * (Math.log(4000) - Math.log(500)));
+        toque(d, t, (0.05 + 0.25 * Math.pow(R(), 3)) * Math.sqrt(1200 / fb), fb, 0.002 + 0.008 * R(), 0, 0.4 + R() * 0.6);
+      }
+      for (t = 0; t < seg - 0.2; t += 0.12 + R() * 0.35) { toque(d, t, 0.2 + R() * 0.25, 110 + R() * 90, 0.04, 0.3, 0.8); grao(d, t + 0.02, 0.25, 0.05 + R() * 0.06); }
+      return fechar(d, 0.24);
+    }
     if (tipo === 'ponte') {
       // tábuas: cada tábua (18 cm) dá um toque oco nas duas rodas; por baixo, o tabuleiro a ressoar
       d = filtrar(branco(n), 'bp', 180, 3);
@@ -151,7 +176,7 @@
     for (t = 0; t < seg - 0.2; t += 0.08 + R() * 0.3) toque(d, t, 0.06 + R() * 0.1, 140 + R() * 160, 0.02 + R() * 0.03, 0, 0.6);
     return fechar(d, 0.18);
   }
-  var PISOS_SOM = { single: 0.55, raizes: 0.7, estradao: 0.5, gravilha: 0.65, pedra: 0.75, falesia: 0.75, ponte: 0.7 };
+  var PISOS_SOM = { single: 0.55, raizes: 0.7, estradao: 0.5, gravilha: 0.65, pedra: 0.75, falesia: 0.75, ponte: 0.7, calcada: 0.72, vau: 0.85 };
 
   function carregar(nome) {
     if (buffers[nome] || pedidos[nome]) return pedidos[nome] || Promise.resolve(buffers[nome]);
@@ -267,9 +292,10 @@
       cad = 0;
       alvo(camadas.pneus, 0);
       if (v > 0.6 && t > proxPasso) { proxPasso = t + 1 / Math.max(1.4, Math.min(3.2, 1.5 + v * 0.42)); passo(v); }
-    } else alvo(camadas.pneus, (e.piso ? 0.15 : 1) * (0.05 + k * 0.5 * (v > 0.3 ? 1 : 0)), 0.7 + k * 0.9, 260 + v * 85);
+    } else alvo(camadas.pneus, (e.piso ? (e.piso === 'pedra' || e.piso === 'falesia' ? 0.5 : 0.15) : 1) * (0.05 + k * 0.5 * (v > 0.3 ? 1 : 0)), 0.7 + k * 0.9, 260 + v * 85);
     // BTT: cada piso tem o seu som de rolamento; ao mudar de piso um som entra enquanto o outro sai
-    var tipoPiso = e.corrida ? null : e.piso === 'falesia' ? 'pedra' : e.piso;
+    // (na pedra e na falésia não há som próprio: o que havia soava a metal)
+    var tipoPiso = e.corrida || e.piso === 'pedra' || e.piso === 'falesia' ? null : e.piso === 'levada' ? 'single' : e.piso;
     if (tipoPiso && !camadas['piso_' + tipoPiso]) { var bp = somPiso(tipoPiso); if (bp) camada('piso_' + tipoPiso, bp, null); }
     for (var nomeC in camadas) if (nomeC.indexOf('piso_') === 0) {
       var tp = nomeC.slice(5), liga = tp === tipoPiso && v > 0.3;
@@ -291,6 +317,8 @@
     alvo(camadas.cigarras, (amb.cigarras || 0) * 0.3 * nat);
     // água: só se ouve ao pé dela (ribeira por baixo da ponte, cascata ao lado da estrada)
     var ag = e.agua || {};
+    // na vereda da levada a água corre sempre ao lado, baixinho
+    if (e.piso === 'levada' && !e.corrida) ag = { ribeiro: Math.max(ag.ribeiro || 0, 0.5), cascata: ag.cascata, grande: (ag.ribeiro || 0) > 0.5 ? ag.grande : 0 };
     // (riacho mais agudo e mais leve; ribeira mais grave e mais cheia)
     alvo(camadas.ribeiro, Math.min(1, (ag.ribeiro || 0) * (ag.grande === 0 ? 0.55 : 0.8) + (ag.cascata || 0) * 0.35), (ag.grande === 0 ? 1.15 : 0.9) - (ag.cascata || 0) * 0.12);
     if (!camadas.cascata && (ag.cascata || 0) > 0.01) { camada('cascata', ruido(3, false), 'lowpass'); if (camadas.cascata) camadas.cascata.filtro.frequency.value = 1500; }

@@ -534,22 +534,6 @@ function casaAldeia(tipo, k) {
   return { par: par.geo(), bar: bar.geo(), tel: tel.geo(), vid: vid.geo(), mad: mad.geo(), ped: ped.p.length ? ped.geo() : null };
 }
 
-function rochedo(semente) {
-  const r = aleatorio(semente);
-  const g = new THREE.IcosahedronGeometry(1, 2);
-  const p = g.attributes.position, uv = [];
-  const fases = [r() * 6, r() * 6, r() * 6];
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
-    const k = 1 + 0.22 * Math.sin(x * 2.3 + fases[0]) * Math.sin(z * 2.7 + fases[1]) + 0.12 * Math.sin(y * 4.1 + fases[2]);
-    p.setXYZ(i, x * k * 1.25, Math.max(-0.35, y * k * 0.7), z * k);
-    uv.push(Math.atan2(z, x) / 6.283 * 2 + 0.5, y * 0.6 + 0.5);
-  }
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  g.computeVertexNormals();
-  g.userData.partilhada = true;
-  return g;
-}
 // raiz com ~3,4 m ao longo de x, ondulada e a afinar para as pontas, com um ramo; o eixo fica à altura 0 (meio enterrada)
 function raiz(semente) {
   const r = aleatorio(semente);
@@ -577,16 +561,50 @@ function raiz(semente) {
   g.userData.partilhada = true;
   return g;
 }
-// laje de xisto: pedra chata e angulosa
-function laje(semente) {
-  const r = aleatorio(semente);
-  const g = new THREE.DodecahedronGeometry(1, 0);
+// pedra com forma própria: ruído 3D a desfazer a esfera, cortes planos que dão as faces partidas (como nas pedras
+// de verdade), esticada de forma diferente em cada variante; as UV seguem a face (sem riscas a dar a volta)
+function ruido3(semente) {
+  const h = (x, y, z) => { let n = (x * 374761393 + y * 668265263 + z * 2147483647 + semente * 144665) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
+  const sv = (t) => t * t * (3 - 2 * t);
+  const v = (x, y, z) => {
+    const X = Math.floor(x), Y = Math.floor(y), Z = Math.floor(z), u = sv(x - X), w = sv(y - Y), t = sv(z - Z);
+    const l = (a, b, k) => a + (b - a) * k;
+    return l(l(l(h(X, Y, Z), h(X + 1, Y, Z), u), l(h(X, Y + 1, Z), h(X + 1, Y + 1, Z), u), w), l(l(h(X, Y, Z + 1), h(X + 1, Y, Z + 1), u), l(h(X, Y + 1, Z + 1), h(X + 1, Y + 1, Z + 1), u), w), t) * 2 - 1;
+  };
+  return (x, y, z) => v(x, y, z) * 0.55 + v(x * 2.1, y * 2.1, z * 2.1) * 0.3 + v(x * 4.3, y * 4.3, z * 4.3) * 0.15;
+}
+function pedraForma(semente, o) {
+  const r = aleatorio(semente), n3 = ruido3(semente);
+  const g = new THREE.IcosahedronGeometry(1, 3);
   const p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) * (1.1 + r() * 0.15), Math.max(-0.2, p.getY(i) * 0.32), p.getZ(i) * (0.8 + r() * 0.15));
+  const sx = o.sx[0] + r() * (o.sx[1] - o.sx[0]), sy = o.sy[0] + r() * (o.sy[1] - o.sy[0]), sz = o.sz[0] + r() * (o.sz[1] - o.sz[0]);
+  const cortes = [];
+  for (let k = 0; k < o.cortes; k++) {
+    const a = r() * 6.283, e = (r() - 0.5) * o.inclinacao + (k === 0 && o.topo ? Math.PI / 2 : 0);
+    cortes.push([Math.cos(e) * Math.cos(a), Math.sin(e), Math.cos(e) * Math.sin(a), k === 0 && o.topo ? o.topo : 0.55 + r() * 0.3]);
+  }
+  const v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) {
+    v.set(p.getX(i), p.getY(i), p.getZ(i));
+    v.multiplyScalar(1 + o.rugas * n3(v.x * 1.4 + 7, v.y * 1.4, v.z * 1.4));
+    for (const c of cortes) { const d = v.x * c[0] + v.y * c[1] + v.z * c[2]; if (d > c[3]) { v.x -= c[0] * (d - c[3]); v.y -= c[1] * (d - c[3]); v.z -= c[2] * (d - c[3]); } }
+    p.setXYZ(i, v.x * sx, Math.max(o.chao, v.y) * sy, v.z * sz);
+  }
   g.computeVertexNormals();
+  const nr = g.attributes.normal, uv = g.attributes.uv;
+  for (let i = 0; i < p.count; i += 3) {
+    let nx = 0, ny = 0, nz = 0;
+    for (let j = 0; j < 3; j++) { nx += Math.abs(nr.getX(i + j)); ny += Math.abs(nr.getY(i + j)); nz += Math.abs(nr.getZ(i + j)); }
+    for (let j = 0; j < 3; j++) {
+      const x = p.getX(i + j), y = p.getY(i + j), z = p.getZ(i + j);
+      if (ny >= nx && ny >= nz) uv.setXY(i + j, x * 0.7, z * 0.7); else if (nx >= nz) uv.setXY(i + j, z * 0.7, y * 0.7); else uv.setXY(i + j, x * 0.7, y * 0.7);
+    }
+  }
   g.userData.partilhada = true;
   return g;
 }
+const ROCHA = { sx: [0.9, 1.5], sy: [0.55, 0.95], sz: [0.75, 1.15], cortes: 5, inclinacao: 2.4, rugas: 0.32, chao: -0.4 };
+const LAJE = { sx: [0.9, 1.4], sy: [0.2, 0.34], sz: [0.6, 1.0], cortes: 6, inclinacao: 0.5, topo: 0.55, rugas: 0.22, chao: -0.5 };
 function juntarGeos(lista) {
   let np = 0, ni = 0;
   for (const g of lista) { np += g.attributes.position.count; ni += g.index.count; }
@@ -827,7 +845,7 @@ export async function carregar(renderer, opc) {
     asfalto: ['asfalto.jpg', 1], asfaltoN: ['asfalto_n.jpg', 0], erva: ['erva.jpg', 1], ervaN: ['erva_n.jpg', 0], folhada: ['folhada.jpg', 1], rocha: ['rocha.jpg', 1],
     muro: ['muro.jpg', 1], muroN: ['muro_n.jpg', 0], casca: ['casca.jpg', 1], cascaN: ['casca_n.jpg', 0], cascaPinho: ['casca_pinho.jpg', 1], cascaPinhoN: ['casca_pinho_n.jpg', 0],
     macro: ['macro.jpg', 1], telha: ['telha.jpg', 1], telhaN: ['telha_n.jpg', 0], copas: ['copas.webp', 1], rasteiras: ['rasteiras.webp', 1], ceu: [leve ? 'ceu_leve.jpg' : 'ceu.jpg', 1],
-    terra: ['terra.jpg', 1], gravilhaSolta: ['gravilha.jpg', 1], tabuas: ['tabuas.jpg', 1], rochaN: ['rocha_n.jpg', 0],
+    terra: ['terra.jpg', 1], gravilhaSolta: ['gravilha.jpg', 1], tabuas: ['tabuas.jpg', 1], rochaN: ['rocha_n.jpg', 0], lajeado: ['lajeado.jpg', 1],
   };
   const chaves = Object.keys(nomes);
   const lista = await Promise.all(chaves.map((k) => carregarTextura(nomes[k][0], { cor: !!nomes[k][1], aniso })));
@@ -857,6 +875,11 @@ export async function carregar(renderer, opc) {
     ponte: frente(std({ map: tex.tabuas, color: 0xffffff, roughness: 0.85, metalness: 0, envMapIntensity: 0.2 })),
   };
   matPisos.falesia = matPisos.pedra;
+  matPisos.calcada = frente(std({ map: tex.lajeado, color: 0xffffff, roughness: 0.9, metalness: 0, envMapIntensity: 0.2 }));
+  matPisos.vau = matPisos.gravilha; // o fundo do vau é de seixos (a água fica por cima)
+  matPisos.levada = matPisos.single;
+  // a cor de base de cada piso, para cada cenário a poder tingir (terra vermelha no Alentejo, calcário branco na Arrábida…)
+  Object.values(matPisos).forEach((m) => { m.userData.base = m.color.clone(); });
   tex.terra.repeat.set(1.3, 1.3); tex.gravilhaSolta.repeat.set(1.6, 1.6);
   const matMadeiraPonte = std({ map: tex.tabuas, color: 0xd8ccbc, roughness: 0.85, metalness: 0, envMapIntensity: 0.2, side: THREE.DoubleSide });
   const matTroncos = {
@@ -871,7 +894,7 @@ export async function carregar(renderer, opc) {
   const matCopas = { copa: matCopa, palma: matPalma, volume: matVolume };
   const matRasteira = comVento(std({ map: tex.rasteiras, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.85, metalness: 0, envMapIntensity: 0.3 }), tempo, 0.07, true);
   const matMuro = std({ map: tex.muro, normalMap: tex.muroN, roughness: 0.95, metalness: 0, envMapIntensity: 0.2 });
-  const matRocha = std({ map: tex.rocha, roughness: 0.95, metalness: 0, envMapIntensity: 0.2 });
+  const matRocha = std({ map: tex.rocha, normalMap: tex.rochaN, normalScale: new THREE.Vector2(1.2, 1.2), roughness: 0.95, metalness: 0, envMapIntensity: 0.2 });
 
   // modelos: cada nome tem as peças a desenhar em lote (perto) e, nas árvores, o cartão para longe
   const modelos = {};
@@ -899,7 +922,8 @@ export async function carregar(renderer, opc) {
   modelos.r_ervabaixa = { partes: [{ geo: tufo(CELR.ervaBaixa, 1.1, 0.5, 3, 4, 0.2), mat: matRasteira, cor: true }] };
   const matVolumeArbusto = comVento(std({ map: tex.erva, color: corRelativa(tex.rasteiras, tex.erva), vertexColors: true, roughness: 0.9, metalness: 0, envMapIntensity: 0.3 }), tempo, 0.05, false);
   modelos.r_arbusto = { partes: [{ geo: arbustoVolume(8), mat: matVolumeArbusto, cor: true, sombra: true, recebe: true }, { geo: arbusto(8), mat: matRasteira, cor: true, sombra: true }] };
-  modelos.r_rocha = { partes: [{ geo: rochedo(3), mat: matRocha, cor: true, sombra: true, recebe: true }] };
+  // rochas e lajes em quatro feitios (o mundo escolhe um por sítio: r_rocha, r_rocha1, r_rocha2, r_rocha3)
+  [3, 17, 29, 41].forEach((sem, k) => { modelos['r_rocha' + (k || '')] = { partes: [{ geo: pedraForma(sem, ROCHA), mat: matRocha, cor: true, sombra: true, recebe: true }] }; });
   const matFolhaEscura = comVento(std({ map: tex.rasteiras, color: 0x5f8f55, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.85, metalness: 0, envMapIntensity: 0.3 }), tempo, 0.07, true);
   const matVolumeEscuro = matVolumeArbusto.clone(); matVolumeEscuro.color.multiply(new THREE.Color(0x5f8f55)); matVolumeEscuro.onBeforeCompile = matVolumeArbusto.onBeforeCompile;
   modelos.r_hortensia = { partes: [{ geo: arbustoVolume(21), mat: matVolumeEscuro, cor: false, sombra: true, recebe: true }, { geo: arbusto(21), mat: matFolhaEscura, cor: false, sombra: true }, { geo: floresHortensia(5), mat: std({ color: 0xffffff, roughness: 0.85, metalness: 0, envMapIntensity: 0.3 }), cor: true }] };
@@ -926,7 +950,7 @@ export async function carregar(renderer, opc) {
   // raízes que atravessam o trilho (meio enterradas) e lajes de xisto soltas
   const matRaiz = std({ map: tex.casca, normalMap: tex.cascaN, color: 0xd8c4a8, roughness: 0.9, metalness: 0, envMapIntensity: 0.2 });
   for (let v = 0; v < 3; v++) modelos['r_raiz' + v] = { partes: [{ geo: raiz(41 + v * 13), mat: matRaiz, cor: true, sombra: true, recebe: true }] };
-  modelos.r_laje = { partes: [{ geo: laje(5), mat: matRocha, cor: true, sombra: true, recebe: true }] };
+  [5, 13, 23, 37].forEach((sem, k) => { modelos['r_laje' + (k || '')] = { partes: [{ geo: pedraForma(sem, LAJE), mat: matRocha, cor: true, sombra: true, recebe: true }] }; });
 
   // espécies que só mudam no tom: a oliveira é um sobreiro prateado, a árvore de outono uma folhosa dourada
   for (let v = 0; v < 2; v++) { modelos['r_oliveira' + v] = Object.assign({}, modelos['r_sobreiro' + v]); modelos['r_outono' + v] = Object.assign({}, modelos['r_folhosa' + v]); modelos['r_flor' + v] = Object.assign({}, modelos['r_folhosa' + v]); }

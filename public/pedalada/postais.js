@@ -133,6 +133,7 @@
     },
   };
   CENAS.mar = CENAS.marginal; CENAS.falesia = CENAS.vicentina; CENAS.acores = CENAS.setecidades; CENAS.floresta = CENAS.sintra; CENAS.monsanto = CENAS.sintra; CENAS.serra = CENAS.estrela;
+  CENAS.geres = CENAS.sintra; CENAS.arrabida = CENAS.vicentina; CENAS.montado = CENAS.alentejo; CENAS.levadas = CENAS.madeira;
   P.Postais = {
     svg: function (cenario) {
       var f = CENAS[cenario] || CENAS.campo;

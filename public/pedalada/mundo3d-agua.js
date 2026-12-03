@@ -21,7 +21,8 @@ export function preparar(perfil, dep) {
     const cascata = !!a.cascata && LU > 70;
     // BTT: riachos e ribeiras de serra, estreitos e pouco fundos, com uma ponte de madeira para o trilho
     const ponte = perfil.pontes && perfil.pontes.find((b) => b.s === s);
-    const btt = !!ponte, meiaA = a.ribeira ? 1.6 : 0.6, prof = a.ribeira ? 1.3 : 0.8;
+    // (num vau o trilho entra na água: a ribeira corre por cima do caminho, pouco funda)
+    const btt = !!ponte, vau = !!(ponte && ponte.tipo === 'vau'), meiaA = vau ? 1.5 : a.ribeira ? 1.6 : 0.6, prof = vau ? -0.12 : a.ribeira ? 1.3 : 0.8;
     const y0 = p.y - (btt ? prof : 3.6);
     const hb = (lp) => { const lat = lp * fl; return dep.base(s, lat, p.x + lx * lat, p.z + lz * lat, p.y); };
     const nU = Math.ceil(LU / PASSO), nD = Math.ceil(LD / PASSO);
@@ -31,7 +32,7 @@ export function preparar(perfil, dep) {
     for (let i = 1; i <= nD; i++) { const lp = i * PASSO; niv[nU + i] = lp <= plano ? y0 : Math.min(niv[nU + i - 1] - 0.03 * PASSO, hb(lp) - (btt ? 0.6 : 1.0)); }
     // (os ribeiros de serra descem a pique: no BTT a água sobe com a encosta, senão corria num rego fundo que não se via)
     for (let i = 1; i <= nU; i++) { const lp = -i * PASSO; niv[nU - i] = lp >= -plano ? y0 : niv[nU - i + 1] + Math.max(0.06, Math.min(btt ? 1.6 : 0.4, hb(lp) - (btt ? 0.6 : 1.0) - niv[nU - i + 1])); }
-    const f = { s, fl, cascata, LU, LD, nU, niv, x: p.x, y: p.y, z: p.z, lx, lz, tx: -lz, tz: lx, y0, btt, meiaA, ponte: ponte ? ponte.meia : 0, grande: !!a.ribeira };
+    const f = { s, fl, cascata, LU, LD, nU, niv, x: p.x, y: p.y, z: p.z, lx, lz, tx: -lz, tz: lx, y0, btt, vau, meiaA, ponte: ponte ? ponte.meia : 0, grande: !!a.ribeira };
     f.nivel = (lp) => {
       const q = Math.max(0, Math.min(niv.length - 1.001, lp / PASSO + nU)), i = Math.floor(q);
       return niv[i] + (niv[i + 1] - niv[i]) * (q - i) + (cascata ? ALT_QUEDA * suave(Q0, Q1, -lp) : 0);
@@ -55,7 +56,7 @@ export function ajustar(lista, volta, h, s, lat) {
     const fim = suave(f.LD, f.LD + 25, lp) + suave(f.LU, f.LU + 25, -lp);
     // (o leito fica 1 m abaixo da água, como nas outras ribeiras: entre as colunas do terreno, que ao longe estão
     // espaçadas, a água ficava tapada. Por baixo de água a margem é a pique; acima, suave, para a água se ver de longe)
-    if (f.btt) { const d1 = f.meiaA + 0.625; h = Math.min(h, f.nivel(lp) + (d < d1 ? -1.0 + 1.6 * Math.max(0, d - f.meiaA) : 0.35 * (d - d1)) + fim * 40); continue; }
+    if (f.btt) { const d1 = f.meiaA + 0.625, fundo = f.vau ? -0.45 : -1.0; h = Math.min(h, f.nivel(lp) + (d < d1 ? fundo + 1.6 * Math.max(0, d - f.meiaA) : 0.35 * (d - d1)) + fim * 40); continue; }
     h = Math.min(h, f.nivel(lp) - 1.2 + 0.27 * Math.min(dd, 10) + Math.max(0, dd - 10) * 0.45 + fim * 40);
   }
   return h;
@@ -134,7 +135,7 @@ export function construir(lista, mats, ctx) {
       for (let lp = -f.LU; lp <= f.LD + 0.01; lp = Math.round((lp + (lp > -Q1 - 0.6 && lp < -Q0 + 0.2 ? 0.5 : lp > -Q1 - 4 && lp < -6 ? 1.5 : PASSO)) * 100) / 100) {
         const naQ = f.cascata && lp >= -Q1 - 0.01 && lp <= -Q0 + 0.01;
         const y = f.nivel(lp) + (naQ ? 0.25 + 0.9 * Math.sin(Math.PI * (lp + Q1) / (Q1 - Q0)) : 0.02), w = meia(lp) * (naQ ? 0.8 : 1);
-        const at = { lp, a: W(lp, -w, y), b: W(lp, w, y) };
+        const at = { lp, a: W(lp, -w * f.fl, y), b: W(lp, w * f.fl, y) }; // (com a corrente ao contrário, a ordem das margens troca: senão a água ficava virada para baixo e não se via)
         if (ant) {
           const naQueda = f.cascata && ant.lp >= -Q1 - 0.01 && lp <= -Q0 + 0.01;
           if (naQueda) queda.quad(at.a, at.b, ant.a, ant.b, [0, (lp + Q1) / (Q1 - Q0), 1, (ant.lp + Q1) / (Q1 - Q0)]);
@@ -142,7 +143,7 @@ export function construir(lista, mats, ctx) {
         }
         ant = at;
       }
-      if (f.btt) pontePedonal(f, sr, pt, mats, grupo);
+      if (f.btt && !f.vau) pontePedonal(f, sr, pt, mats, grupo);
       // ponte: muros de face com arco, abóbada escura por baixo e guardas de pedra
       const ya = f.y0, arco = (t) => (Math.abs(t) < 3.9 ? ya + 2.5 * Math.sqrt(1 - (t / 3.9) * (t / 3.9)) : null);
       for (const lado of f.btt ? [] : [-1, 1]) {

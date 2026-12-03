@@ -185,18 +185,22 @@ function criarMundo(canvas, opcoes) {
   const escolher = (l) => l[Math.floor(rBot() * l.length)];
   const bots = [];
   const nCic = leve ? 3 : 6, nPeoes = leve ? 6 : 14;
-  const ciclistaBot = (i, btt) => criarCiclista({ sombras: !leve, simples: leve, btt, numero: NUMEROS[(i * 5 + 3) % NUMEROS.length], cores: { camisola: CORES_CAMISOLAS[(i * 7 + 2) % CORES_CAMISOLAS.length], camisola2: CORES_CAMISOLAS[(i * 3 + 5) % CORES_CAMISOLAS.length], quadro: CORES_CAMISOLAS[(i * 5 + 1) % CORES_CAMISOLAS.length], pele: CORES_PELE[i % CORES_PELE.length], capacete: CORES_CAMISOLAS[(i * 11 + 4) % CORES_CAMISOLAS.length], acento: CORES_CAMISOLAS[(i * 13 + 3) % CORES_CAMISOLAS.length] } });
+  // homens, mulheres e crianças (as crianças pedalam mais devagar)
+  const TIPOS_BOT = ['homem', 'mulher', 'homem', 'menina', 'mulher', 'menino'];
+  const ciclistaBot = (i, btt) => criarCiclista({ sombras: !leve, simples: leve, btt, tipo: TIPOS_BOT[i % TIPOS_BOT.length], numero: NUMEROS[(i * 5 + 3) % NUMEROS.length], cores: { camisola: CORES_CAMISOLAS[(i * 7 + 2) % CORES_CAMISOLAS.length], camisola2: CORES_CAMISOLAS[(i * 3 + 5) % CORES_CAMISOLAS.length], quadro: CORES_CAMISOLAS[(i * 5 + 1) % CORES_CAMISOLAS.length], pele: CORES_PELE[i % CORES_PELE.length], capacete: CORES_CAMISOLAS[(i * 11 + 4) % CORES_CAMISOLAS.length], acento: CORES_CAMISOLAS[(i * 13 + 3) % CORES_CAMISOLAS.length] } });
   for (let i = 0; i < nCic; i++) {
     const m = ciclistaBot(i, false);
     cena.add(m.grupo);
-    bots.push({ tipo: 'bici', i, m, sentido: i % 3 === 2 ? -1 : 1, potencia: 120 + rBot() * 160, s: 0, v: 6, pedal: rBot() * 6, roda: 0, lat: 0, ativo: false });
+    bots.push({ tipo: 'bici', i, m, sentido: i % 3 === 2 ? -1 : 1, potencia: /^men/.test(TIPOS_BOT[i % TIPOS_BOT.length]) ? 55 + rBot() * 45 : 120 + rBot() * 160, s: 0, v: 6, pedal: rBot() * 6, roda: 0, lat: 0, ativo: false });
   }
   function trocarBicisBots() {
     for (const b of bots) if (b.tipo === 'bici') { cena.remove(b.m.grupo); b.m = ciclistaBot(b.i, !!tema.trilho); cena.add(b.m.grupo); }
   }
   for (let i = 0; i < nPeoes; i++) {
     const correr = i % 2 === 1;
-    const m = criarPeao({ camisola: escolher(CORES_CAMISOLAS), calcas: correr ? 0x1b1b1b : escolher([0x34495e, 0x2c3e50, 0x7f8c8d, 0x5d4037, 0x1a237e]), pele: escolher(CORES_PELE), cabelo: escolher([0x2b1b10, 0x5a3a20, 0xd9b26f, 0x111111, 0x8a4b2a]), correr, sombras: !leve, variante: Math.floor(rBot() * 20) });
+    // de quando em quando, uma criança a passear (só a caminhar)
+    const tipoP = !correr && i % 6 === 2 ? (i % 4 === 2 ? 'menina' : 'menino') : undefined;
+    const m = criarPeao({ tipo: tipoP, camisola: escolher(CORES_CAMISOLAS), calcas: correr ? 0x1b1b1b : escolher([0x34495e, 0x2c3e50, 0x7f8c8d, 0x5d4037, 0x1a237e]), pele: escolher(CORES_PELE), cabelo: escolher([0x2b1b10, 0x5a3a20, 0xd9b26f, 0x111111, 0x8a4b2a]), correr, sombras: !leve, variante: Math.floor(rBot() * 20) });
     m.grupo.scale.setScalar(0.92 + rBot() * 0.16);
     cena.add(m.grupo);
     bots.push({ tipo: correr ? 'correr' : 'andar', m, sentido: rBot() < 0.5 ? 1 : -1, v: correr ? 2.6 + rBot() * 1.2 : 1.1 + rBot() * 0.5, s: 0, fase: rBot() * 6, lat: 0, ativo: false });
@@ -280,7 +284,7 @@ function criarMundo(canvas, opcoes) {
       if (b.tipo === 'bici') {
         b.m.grupo.position.set(x, c.y + 0.04, z);
         b.m.grupo.rotation.set(0, yaw, Math.atan2(f.y - t.y, 2.4), 'YZX');
-        b.m.animar({ angPedal: b.pedal, angRoda: b.roda, dePe: g0(b) > 8 && b.potencia > 200, encolhido: g0(b) < -4, aero: (b.v * 3.6 - 30) / 26 }, dt);
+        b.m.animar({ angPedal: b.pedal, angRoda: b.roda, dePe: g0(b) > 8 && b.potencia > 200, encolhido: !tema.trilho && g0(b) < -4, aero: (b.v * 3.6 - 30) / 26 }, dt);
       } else {
         b.m.grupo.position.set(x, c.y + (Math.abs(b.lat) > 4 ? 0.14 : 0.03), z);
         b.m.grupo.rotation.set(0, yaw, 0);
@@ -380,7 +384,7 @@ function criarMundo(canvas, opcoes) {
     const rel = (((sm - a) % perfil.volta) + perfil.volta) % perfil.volta;
     return rel < comp + 120 || rel > perfil.volta - 120;
   }
-  let aguas = [], matsAgua = null, tremorPiso = 1;
+  let aguas = [], matsAgua = null, tremorPiso = 1, matsLevada = null;
   function alturaTerreno(s, lat, wx, wz, yE) {
     const h = alturaBase(s, lat, wx, wz, yE);
     return aguas.length ? AGUA.ajustar(aguas, perfil.volta, h, s, lat) : h;
@@ -415,6 +419,12 @@ function criarMundo(canvas, opcoes) {
     // do lado de cima levanta-se uma parede de rocha
     if (tema.trilho && perfil.pisos && a > 2.6) {
       const pf = C.pesoPisoEm(perfil, s, 'falesia');
+      // levada (Madeira): a vereda vai a meia encosta, com a levada do lado de cima e a ribanceira do outro
+      const pl = C.pesoPisoEm(perfil, s, 'levada');
+      if (pl > 0) {
+        if (lat * ladoFalesia(s) < 0) h -= pl * (Math.min(a - 2.6, 7) * 3.2 * (0.8 + 0.4 * fbm(wx * 0.07 + 3, wz * 0.07)) + Math.max(0, a - 9.6) * 0.5);
+        else h += pl * 4.5 * suave(2.8, 7, a);
+      }
       if (pf > 0) {
         if (lat * ladoFalesia(s) < 0) h -= pf * (Math.min(a - 2.6, 7) * 4.6 * (0.8 + 0.45 * fbm(wx * 0.07 + 5, wz * 0.07)) + Math.max(0, a - 9.6) * 0.35); // a pique e recortada
         else h += pf * 7.5 * suave(2.7, 5.5, a) * (0.85 + 0.4 * fbm(wx * 0.09 + 9, wz * 0.09));
@@ -578,7 +588,10 @@ function criarMundo(canvas, opcoes) {
       for (const b of perfil.pontes || []) for (let n = Math.floor(s0 / perfil.volta) - 1; n <= Math.floor(s1 / perfil.volta) + 1; n++) for (const x of [n * perfil.volta + b.s - b.meia, n * perfil.volta + b.s + b.meia]) if (x > s0 + 0.1 && x < s1 - 0.1) ss.push(x);
       ss.sort((a, b) => a - b);
       const lin = ss.filter((x, i) => i === 0 || x - ss[i - 1] > 0.15);
-      const P = [], U = [], CC = [], B = [], UB = [];
+      // cada cenário pode tingir os pisos (terra vermelha no Alentejo, calcário claro na Arrábida, terra escura na Madeira)
+      const tintas = (tema.real && tema.real.pisos) || {};
+      for (const k in real.matPisos) { const m = real.matPisos[k], t = tintas[k]; m.color.copy(m.userData.base); if (t) m.color.multiply(_cor.setRGB(t[0], t[1], t[2])); }
+      const P = [], U = [], CC = [], B = [], UB = [], LV = [], LA = [];
       for (const x of lin) {
         const p = pt(x), dx = Math.cos(p.rumo), dz = Math.sin(p.rumo), w = C.larguraEm(perfil, x), ponte = C.pisoEm(perfil, x) === 'ponte';
         [-w, -0.37 * w, 0.37 * w, w].forEach((lat) => {
@@ -587,14 +600,24 @@ function criarMundo(canvas, opcoes) {
           const m = Math.abs(lat) < w * 0.5 ? 1 : 0; CC.push(1 - 0.18 * m, 1 - 0.32 * m, 1 - 0.45 * m);
         });
         [-2.5, -w + 0.05, w - 0.05, 2.5].forEach((lat) => { const wx = p.x + dx * lat, wz = p.z + dz * lat; B.push(wx, Math.abs(lat) > 2.4 ? alturaTerreno(x, lat, wx, wz, p.y) + 0.01 : p.y + 0.02, wz); UB.push(lat / 2.2, x / 2.2); });
+        // levada: canal de cimento do lado de cima da vereda, com a água a correr (perfil da secção, de dentro para fora)
+        const lf = ladoFalesia(x);
+        [[0.02, 0], [0.02, 0.22], [0.17, 0.22], [0.17, -0.15], [0.63, -0.15], [0.63, 0.3], [0.75, 0.3], [0.75, -0.25]].forEach(([l, dy]) => { const lat = lf * (w + l); LV.push(p.x + dx * lat, p.y + 0.04 + dy, p.z + dz * lat); });
+        [0.17, 0.63].forEach((l) => { const lat = lf * (w + l); LA.push(p.x + dx * lat, p.y + 0.12, p.z + dz * lat); });
       }
-      const porPiso = new Map(), ib = [];
+      const porPiso = new Map(), ib = [], il = [], ia = [];
       for (let i = 0; i < lin.length - 1; i++) {
         const pz = C.pisoEm(perfil, (lin[i] + lin[i + 1]) / 2) || 'single';
         if (!porPiso.has(pz)) porPiso.set(pz, []);
         const l = porPiso.get(pz);
         for (const c0 of [0, 1, 2]) { const a = i * 4 + c0; l.push(a, a + 1, a + 4, a + 1, a + 5, a + 4); }
-        if (pz !== 'ponte') for (const c0 of [0, 2]) { const a = i * 4 + c0; ib.push(a, a + 1, a + 4, a + 1, a + 5, a + 4); }
+        // (na ponte não há borda; na levada, do lado do canal também não)
+        const ladoCanal = pz === 'levada' ? (ladoFalesia(lin[i]) > 0 ? 2 : 0) : -1;
+        if (pz !== 'ponte') for (const c0 of [0, 2]) { if (c0 === ladoCanal) continue; const a = i * 4 + c0; ib.push(a, a + 1, a + 4, a + 1, a + 5, a + 4); }
+        if (pz === 'levada') {
+          for (let k = 0; k < 7; k++) { const a = i * 8 + k; il.push(a, a + 1, a + 8, a + 1, a + 9, a + 8); }
+          const a = i * 2; ia.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+        }
       }
       const ge = new THREE.BufferGeometry(), mats = [], ix = [];
       ge.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); ge.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); ge.setAttribute('color', new THREE.Float32BufferAttribute(CC, 3));
@@ -605,6 +628,13 @@ function criarMundo(canvas, opcoes) {
       gb.setAttribute('position', new THREE.Float32BufferAttribute(B, 3)); gb.setAttribute('uv', new THREE.Float32BufferAttribute(UB, 2));
       gb.setIndex(ib); gb.computeVertexNormals();
       const mb = new THREE.Mesh(gb, real.matFolhada); mb.receiveShadow = !leve; g.add(mb);
+      if (il.length) {
+        if (!matsLevada) matsLevada = { cimento: new THREE.MeshStandardMaterial({ color: 0xa9a59b, roughness: 0.95, metalness: 0, side: THREE.DoubleSide }), agua: new THREE.MeshStandardMaterial({ color: 0x5d8a86, roughness: 0.12, metalness: 0.25, transparent: true, opacity: 0.86, side: THREE.DoubleSide }) };
+        const gl = new THREE.BufferGeometry(); gl.setAttribute('position', new THREE.Float32BufferAttribute(LV, 3)); gl.setIndex(il); gl.computeVertexNormals();
+        const ml = new THREE.Mesh(gl, matsLevada.cimento); ml.castShadow = ml.receiveShadow = !leve; g.add(ml);
+        const ga = new THREE.BufferGeometry(); ga.setAttribute('position', new THREE.Float32BufferAttribute(LA, 3)); ga.setIndex(ia); ga.computeVertexNormals();
+        const ma = new THREE.Mesh(ga, matsLevada.agua); ma.renderOrder = 2; g.add(ma);
+      }
     }
     if (tri) caminhoBTT();
     else fita(posE, 2, [0], cdd && cdd.estrada === 'paralelo' ? cid.matParalelo : rl ? real.matEstrada : matEstrada, { uv: uvE });
@@ -617,6 +647,8 @@ function criarMundo(canvas, opcoes) {
     const comp = (s1 - s0) / TROCO;
     const lotes = new Map();
     function por(nome, variante, x, y, z, ry, esc, cor2, escY, pertoSo) {
+      // rochas e lajes: um dos quatro feitios, conforme o sítio (para não serem todas iguais)
+      if (rl && (nome === 'r_rocha' || nome === 'r_laje')) { const k = Math.floor(h2(x * 0.731 + z * 0.117, z * 0.913) * 4); if (k) nome += k; }
       const chave = nome + '|' + (variante ? JSON.stringify(variante) : '') + (pertoSo ? '|p' : '');
       let l = lotes.get(chave);
       if (!l) { l = { nome, variante, itens: [], pertoSo }; lotes.set(chave, l); }
@@ -670,7 +702,7 @@ function criarMundo(canvas, opcoes) {
     for (let i = 0; i < nArv; i++) {
       const s = s0 + rnd() * (s1 - s0);
       const lado = rnd() < 0.5 ? -1 : 1;
-      const lat = lado * ((tri ? 3.2 : tr ? 7.4 : 10.5) + Math.pow(rnd(), tema.junto || 1.5) * 300);
+      const lat = lado * ((tri ? tema.longeTrilho || 3.2 : tr ? 7.4 : 10.5) + Math.pow(rnd(), tema.junto || 1.5) * 300);
       const q = chao(s, lat);
       const fb = fbm(q.wx * 0.0052 + semente, q.wz * 0.0052 + 3);
       if (rnd() > 0.5 + fb * tema.bosque * 1.6) continue;
@@ -684,6 +716,7 @@ function criarMundo(canvas, opcoes) {
         if (nome.startsWith('r_cedro') && Math.abs(lat) < 13) continue;
         if (tri && Math.abs(lat) < 6 && !nome.startsWith('r_folhosa') && !nome.startsWith('r_sobreiro')) continue; // junto ao trilho só árvores de tronco limpo
         if (tri && Math.abs(lat) < (lat * ladoFalesia(s) < 0 ? 90 : 8) && C.pesoPisoEm(perfil, s, 'falesia') > 0.15) continue; // a falésia fica à vista
+        if (tri && lat * ladoFalesia(s) < 0 && Math.abs(lat) < 30 && C.pesoPisoEm(perfil, s, 'levada') > 0.15) continue; // e a ribanceira da levada também
         const esc = 0.75 + rnd() * 0.6, br = 0.72 + rnd() * 0.38;
         _cor.setRGB(br * (0.92 + rnd() * 0.16), br, br * (0.82 + rnd() * 0.2));
         por(nome, null, q.wx, q.h - 0.1, q.wz, rnd() * 6.28, esc, _cor.getHex(), esc * (0.9 + rnd() * 0.25), Math.abs(lat) < 75 ? 'lod' : 'longe');
@@ -704,6 +737,7 @@ function criarMundo(canvas, opcoes) {
         const lat = lado * (al.lat[0] + (nome === 'r_sequoia' ? 1.8 : nome === 'r_cedro' ? 3.2 : 0) + h2(s, lado * 13) * (al.lat[1] - al.lat[0]));
         const sj = Math.max(s0, Math.min(s1 - 0.5, s + (h2(s, lado * 17) - 0.5) * al.passo * 0.7));
         if (tri && C.pesoPisoEm(perfil, sj, 'falesia') > 0.15) continue; // junto à falésia não há árvores coladas ao caminho
+        if (tri && lat * ladoFalesia(sj) < 0 && C.pesoPisoEm(perfil, sj, 'levada') > 0.15) continue; // nem do lado da ribanceira da levada (a copa tapava a vista)
         const q = chao(sj, lat);
         if (debaixoDeAgua(q) || naAldeia(sj, q.alt) || (tema.limiteArvores && q.alt > tema.limiteArvores - 150)) continue;
         const esc = al.esc[0] + h2(s, lado * 19) * (al.esc[1] - al.esc[0]), br = 0.78 + h2(s, lado * 23) * 0.3;
@@ -798,6 +832,13 @@ function criarMundo(canvas, opcoes) {
             const [x, y, z] = em(lat, sv);
             const br = 0.62 + b * 0.35;
             por(c < 0.75 ? 'r_laje' : 'r_rocha', null, x, y + 0.04 - esc * 0.12, z, a * 6.28, esc, _cor.setRGB(br, br * 0.98, br * 0.94).getHex(), esc * (0.7 + b * 0.5), true);
+          }
+          // lajedo: placas grandes e chatas da rocha-mãe, encaixadas no caminho, umas mais salientes do que outras (degraus)
+          if (h2(s * 0.53, 19) < 0.7) {
+            const a = h2(s * 1.7, 23), b = h2(s * 2.9, 29), lat = (a * 2 - 1) * w * 0.75, [x, y, z] = em(lat, s + (b - 0.5));
+            const esc = 0.45 + b * 0.5, escY = esc * (0.35 + a * 0.4), sobe = 0.015 + h2(s * 4.1, 31) * 0.08;
+            const br = 0.7 + a * 0.3;
+            por('r_laje', null, x, y + 0.04 + sobe - 0.55 * 0.27 * escY, z, b * 6.28, esc, _cor.setRGB(br, br * 0.97, br * 0.92).getHex(), escY, true);
           }
           if (r1 < 0.35) { const lado = r2 < 0.5 ? -1 : 1, lat = lado * (w + 0.5 + r3 * 0.6), [x, y, z] = em(lat, s); const esc = 0.35 + r3 * 0.45; por('r_rocha', null, x, y - 0.08, z, r1 * 30, esc, _cor.setRGB(0.8, 0.79, 0.76).getHex(), esc * 0.8, true); }
           if (pz === 'falesia') {

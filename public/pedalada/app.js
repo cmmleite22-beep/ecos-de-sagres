@@ -226,11 +226,27 @@
     setecidades: ['#1c6fe0', '#6ec0ff', '#d9f4ff'], faial: ['#1257cf', '#58b4ff', '#fff0c2'], campo: ['#1e73e6', '#74c6ff', '#e8f7c8'],
     douro: ['#2a66cc', '#ffb070', '#ffe2b0'], sintra: ['#2a7fc8', '#9fe0d8', '#fff2c0'], monsanto: ['#2a7fc8', '#9fd8e8', '#fff2c8'], estrela: ['#1450c8', '#6aa8ff', '#ffd8b0'], madeira: ['#2a3fb8', '#ff7a8a', '#ffc070'],
     porto: ['#2a66cc', '#8fc4f0', '#ffe9c0'], lisboa: ['#2f78d8', '#9fd0ff', '#fff0c8'],
+    geres: ['#2a72c8', '#9fd0e8', '#fff0c8'], arrabida: ['#1f6ad8', '#8fd0ff', '#fff4d8'], montado: ['#2f6fd8', '#ffc489', '#ffe8b0'], levadas: ['#5a7a98', '#b8c8d0', '#e8ece8'],
   };
+  // separadores por cima dos circuitos: estrada (com a surpresa do dia e o treino livre) ou BTT; lembra-se do último
+  var tipoCircuitos = lerGuardado('tipoCircuitos', 'estrada');
+  function desenharTipos() {
+    var cx = $('tipo-circuitos');
+    cx.innerHTML = '';
+    [['estrada', '🛣️ Estrada'], ['btt', '⛰️ BTT']].forEach(function (t) {
+      var bt = document.createElement('button');
+      bt.className = 'segmento' + (tipoCircuitos === t[0] ? ' ativo' : '');
+      bt.textContent = t[1];
+      bt.dataset.tipo = t[0];
+      bt.onclick = function () { if (tipoCircuitos === t[0]) return; tipoCircuitos = t[0]; guardar('tipoCircuitos', tipoCircuitos); desenharLista(); };
+      cx.appendChild(bt);
+    });
+  }
   function desenharLista() {
+    desenharTipos();
     var grelha = $('lista-circuitos');
     grelha.innerHTML = '';
-    todosCircuitos().forEach(function (c) {
+    todosCircuitos().filter(function (c) { return !!c.btt === (tipoCircuitos === 'btt'); }).forEach(function (c) {
       var p = C.construir(c);
       var bt = document.createElement('button');
       bt.className = 'circuito';

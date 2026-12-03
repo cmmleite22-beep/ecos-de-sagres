@@ -66,6 +66,34 @@
         [0.45, 1, 'falesia'], [0.45, -9, 'single'], [0.25, -1, 'single', 'ribeira'], [0.25, 12, 'raizes'], [0.3, 14, 'single'], [0.35, -10, 'pedra'], [0.5, -6, 'gravilha'], [0.5, -5, 'estradao']],
     },
     {
+      id: 'geres', km: 16, voltas: 2, nome: 'Trilhos do Gerês', local: 'Peneda-Gerês · BTT', dificuldade: 3, btt: true,
+      descricao: '2 voltas por carvalhais e granito, pela calçada romana da Geira, com ribeiras, pontes de madeira e um vau.',
+      cenario: 'geres', alturaInicial: 620, curvas: 3,
+      trocos: [[0.4, 1, 'estradao'], [0.35, 7, 'calcada'], [0.3, 9, 'calcada'], [0.25, -1, 'single', 'ribeira'], [0.3, 10, 'pedra'], [0.35, 4, 'single'], [0.3, -8, 'raizes'],
+        [0.2, -1, 'single', 'vau'], [0.4, 8, 'estradao'], [0.3, 12, 'pedra'], [0.4, -6, 'single'], [0.2, -1, 'single', 'riacho'], [0.35, -7, 'calcada'], [0.4, -4, 'estradao']],
+    },
+    {
+      id: 'arrabida', km: 14, voltas: 2, nome: 'Serra da Arrábida', local: 'Setúbal · BTT', dificuldade: 3, btt: true,
+      descricao: '2 voltas por calcário e mato mediterrânico, com rampas secas e descidas de pedra sobre o mar.',
+      cenario: 'arrabida', alturaInicial: 160, curvas: 3, marDireita: 0.6, nivelAgua: 0,
+      trocos: [[0.4, 1, 'estradao'], [0.4, 8, 'gravilha'], [0.3, 12, 'pedra'], [0.45, 1.5, 'falesia'], [0.35, -9, 'single'], [0.3, -6, 'pedra'], [0.4, 1, 'estradao'],
+        [0.3, 10, 'gravilha'], [0.35, 5, 'single'], [0.4, -10, 'pedra'], [0.45, -4, 'gravilha']],
+    },
+    {
+      id: 'montado', km: 20, voltas: 2, nome: 'Montado Alentejano', local: 'Alentejo · BTT', dificuldade: 2, btt: true,
+      descricao: '2 voltas rápidas entre sobreiros, por estradões de terra vermelha, com vaus nos ribeiros.',
+      cenario: 'montado', alturaInicial: 220, curvas: 2,
+      trocos: [[0.6, 1, 'estradao'], [0.4, 4, 'estradao'], [0.25, -1, 'single', 'vau'], [0.5, 3, 'single'], [0.4, -4, 'estradao'], [0.5, 1, 'gravilha'], [0.3, 6, 'single'],
+        [0.3, -5, 'single'], [0.25, -0.5, 'estradao', 'vau'], [0.5, 2, 'estradao'], [0.4, -3, 'gravilha'], [0.5, 0, 'estradao']],
+    },
+    {
+      id: 'levadas', km: 12, voltas: 2, nome: 'Levadas da Madeira', local: 'Madeira · BTT', dificuldade: 3, btt: true,
+      descricao: '2 voltas ao lado das levadas, pela laurissilva e pelo nevoeiro, com raízes, pedra e pontes sobre as ribeiras.',
+      cenario: 'levadas', alturaInicial: 880, curvas: 3.2,
+      trocos: [[0.4, 0.5, 'levada'], [0.4, 1, 'levada'], [0.3, 9, 'single'], [0.3, 12, 'raizes'], [0.25, -1, 'single', 'riacho'], [0.5, 0.5, 'levada'], [0.3, -10, 'pedra'],
+        [0.3, -8, 'raizes'], [0.25, -1, 'single', 'ribeira'], [0.4, 6, 'single'], [0.45, 0.5, 'levada']],
+    },
+    {
       id: 'ribeira', km: 15, voltas: 3, nome: 'Ribeira do Porto', local: 'Porto', dificuldade: 2,
       descricao: 'Pelo cais da Ribeira, por baixo da ponte de ferro, e depois a subir pelas ruas de azulejo até à Sé.',
       cenario: 'porto', alturaInicial: 8, nivelAgua: 2, marEsquerda: 0.34, curvas: 1.3,
@@ -195,7 +223,8 @@
     var volta = n * PASSO;
     var voltas = c.livre ? 1 : (c.voltas || 1);
     // pontes de madeira do BTT: no sítio de cada ribeira (o mesmo que o mundo 3D usa), com o comprimento que o leito pede
-    var pontes = pisos ? (c.aguas || []).map(function (a) { return { s: Math.round((a.f * volta) / 10) * 10, meia: a.ribeira ? 6.2 : 3.6 }; }) : null;
+    // (num vau não há ponte: o caminho entra na água)
+    var pontes = pisos ? (c.aguas || []).map(function (a) { return { s: Math.round((a.f * volta) / 10) * 10, meia: a.vau ? 2.4 : a.ribeira ? 6.2 : 3.6, tipo: a.vau ? 'vau' : 'ponte' }; }) : null;
     return {
       pisos: pisos,
       pontes: pontes,
@@ -224,20 +253,24 @@
     raizes: { meia: 0.8, crr: 0.016, vmax: 7.5, tremor: 1.5 },
     falesia: { meia: 0.9, crr: 0.017, vmax: 6.5, tremor: 1.4 },
     ponte: { meia: 0.9, crr: 0.006, vmax: 8, tremor: 0.6 },
+    calcada: { meia: 1.5, crr: 0.012, vmax: 9, tremor: 1.6 }, // calçada romana de lajes de granito (a Geira, no Gerês)
+    vau: { meia: 1.3, crr: 0.03, vmax: 4, tremor: 1.1 }, // atravessar a ribeira por dentro de água
+    levada: { meia: 0.6, crr: 0.010, vmax: 7, tremor: 0.6 }, // vereda ao lado de uma levada (Madeira)
   };
   function pisoEm(p, metros, semPontes) {
     if (!p.pisos) return null;
     var m = naVolta(p, metros);
     if (!semPontes) for (var k = 0; k < p.pontes.length; k++) {
       var d = Math.abs(m - p.pontes[k].s); d = Math.min(d, p.volta - d);
-      if (d < p.pontes[k].meia) return 'ponte';
+      if (d < p.pontes[k].meia) return p.pontes[k].tipo;
     }
     var i = Math.max(0, Math.min(p.pisos.length - 1, Math.floor(m / p.passo)));
     return p.pisos[i];
   }
   // meia largura do caminho, a mudar aos poucos de um piso para o outro (nas pontes é a da ponte)
   function larguraEm(p, metros) {
-    if (pisoEm(p, metros) === 'ponte') return PISOS.ponte.meia;
+    var pz = pisoEm(p, metros);
+    if (pz === 'ponte' || pz === 'vau') return PISOS[pz].meia;
     var s = 0;
     for (var k = -2; k <= 2; k++) s += PISOS[pisoEm(p, metros + k * 4, true)].meia;
     return s / 5;

@@ -38,7 +38,7 @@ assert.ok(FTMS.lerResposta(FTMS.hexParaBytes('801101')).ok);
 const v0 = Circuitos.velocidadeDaPotencia(200, 0, 85) * 3.6, v8 = Circuitos.velocidadeDaPotencia(200, 8, 85) * 3.6;
 assert.ok(v0 > 30 && v0 < 38, 'plano ' + v0); assert.ok(v8 > 9 && v8 < 14, 'subida ' + v8);
 assert.ok(Circuitos.velocidadeDaPotencia(0, -6, 85) * 3.6 > 30);
-assert.equal(Circuitos.lista.length, 13);
+assert.equal(Circuitos.lista.length, 17);
 for (const c of Circuitos.lista) {
   const p = Circuitos.construir(c);
   const t = Circuitos.trajeto(p), n = t.x.length - 1;
@@ -99,7 +99,13 @@ async function pagina(opcoes, query = '') {
 let pg = await pagina({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 2 }, '?rapido=30' + (capturas ? '' : '&leve=1')); // sem placa gráfica o 3D completo é lento demais para os tempos do teste
 if (capturas) await pg.screenshot({ path: join(capturas, 'telemovel-inicio.png'), fullPage: true });
 const nCircuitos = await pg.$$eval('.circuito', (l) => l.length);
-assert.equal(nCircuitos, 15, '13 circuitos + surpresa + livre');
+assert.equal(nCircuitos, 14, '12 circuitos de estrada + surpresa + livre');
+// separador BTT: só os 5 circuitos de BTT; e volta à estrada
+await pg.click('#tipo-circuitos [data-tipo="btt"]');
+assert.equal(await pg.$$eval('.circuito', (l) => l.length), 5, '5 circuitos de BTT');
+assert.ok(await pg.$('.circuito[data-id="geres"]'));
+await pg.click('#tipo-circuitos [data-tipo="estrada"]');
+assert.equal(await pg.$$eval('.circuito', (l) => l.length), 14);
 await pg.click('#bt-demo');
 await pg.waitForFunction(() => window.Pedalada.estado.bicicleta && window.Pedalada.estado.bicicleta.modo === 'simulacao');
 await pg.click('.circuito[data-id="intervalos"]');
