@@ -1114,7 +1114,7 @@ export function criarCiclista(opc) {
         // corpo do travão hidráulico com depósito, e a alavanca a sair para fora, por cima dos dedos
         bola(fp, v(X + 0.01, H + 0.03, k * 0.215), 0.02, borracha, 1.2, 0.9, 1.3);
         arc([v(X + 0.02, H + 0.028, k * 0.22), v(X + 0.075, H + 0.024, k * 0.255), v(X + 0.085, H + 0.018, k * 0.30)], 0.0065, M.metal);
-        tubo(fp, v(X + 0.005, H + 0.02, k * 0.215), v(X - 0.06, H - 0.12, k * 0.12), 0.0035, borracha); // tubo do travão
+        arc([v(X + 0.005, H + 0.02, k * 0.215), v(X - 0.01, H + 0.022, k * 0.14), v(X - 0.025, H + 0.004, k * 0.06), v(X - 0.04, H - 0.05, k * 0.03)], 0.0035, borracha); // tubo do travão: corre junto à barra até ao avanço e desce por trás dele
         if (k > 0) { bola(fp, v(X - 0.02, H - 0.012, 0.195), 0.02, borracha, 1.3, 0.9, 1.2); tubo(fp, v(X - 0.02, H - 0.02, 0.21), v(X - 0.05, H - 0.04, 0.23), 0.007, M.metal); } // mudanças
         else { bola(fp, v(X - 0.018, H - 0.006, -0.19), 0.012, borracha, 1.4, 0.8, 1); } // comando do espigão telescópico
         // mão a agarrar o punho: o indicador fica pousado na manete

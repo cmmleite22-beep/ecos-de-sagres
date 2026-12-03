@@ -284,6 +284,9 @@ input[type=range] { width: 100%; accent-color: var(--ouro2); height: 28px; }
 .segmentos.atividade { margin: 0 0 12px; background: rgba(255, 255, 255, .04); max-width: 560px; }
 .segmentos.atividade .segmento { flex: 1; padding: 11px 6px; font-size: 15px; font-weight: 700; white-space: nowrap; }
 .linha-meta { margin: 0 0 14px; flex-wrap: wrap; }
+/* separadores «Estrada» e «BTT» por cima dos circuitos */
+.segmentos.tipo-circuitos { margin: 0 0 14px; background: rgba(255, 255, 255, .04); max-width: 360px; }
+.segmentos.tipo-circuitos .segmento { flex: 1; padding: 10px 6px; font-size: 15px; font-weight: 700; white-space: nowrap; }
 .linha-meta > span { width: auto; }
 .controlo-vel { position: absolute; left: 50%; bottom: 46%; transform: translateX(-50%); display: flex; align-items: center; gap: 16px; padding: 10px 14px; }
 .controlo-vel > div { text-align: center; min-width: 120px; }

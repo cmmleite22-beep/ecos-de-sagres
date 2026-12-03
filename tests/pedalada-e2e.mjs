@@ -38,7 +38,7 @@ assert.ok(FTMS.lerResposta(FTMS.hexParaBytes('801101')).ok);
 const v0 = Circuitos.velocidadeDaPotencia(200, 0, 85) * 3.6, v8 = Circuitos.velocidadeDaPotencia(200, 8, 85) * 3.6;
 assert.ok(v0 > 30 && v0 < 38, 'plano ' + v0); assert.ok(v8 > 9 && v8 < 14, 'subida ' + v8);
 assert.ok(Circuitos.velocidadeDaPotencia(0, -6, 85) * 3.6 > 30);
-assert.equal(Circuitos.lista.length, 13);
+assert.equal(Circuitos.lista.length, 17);
 for (const c of Circuitos.lista) {
   const p = Circuitos.construir(c);
   const t = Circuitos.trajeto(p), n = t.x.length - 1;
@@ -99,7 +99,13 @@ async function pagina(opcoes, query = '') {
 let pg = await pagina({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 2 }, '?rapido=30' + (capturas ? '' : '&leve=1')); // sem placa gráfica o 3D completo é lento demais para os tempos do teste
 if (capturas) await pg.screenshot({ path: join(capturas, 'telemovel-inicio.png'), fullPage: true });
 const nCircuitos = await pg.$$eval('.circuito', (l) => l.length);
-assert.equal(nCircuitos, 15, '13 circuitos + surpresa + livre');
+assert.equal(nCircuitos, 14, '12 circuitos de estrada + surpresa + livre');
+// separador BTT: só os 5 circuitos de BTT; e volta à estrada
+await pg.click('#tipo-circuitos [data-tipo="btt"]');
+assert.equal(await pg.$$eval('.circuito', (l) => l.length), 5, '5 circuitos de BTT');
+assert.ok(await pg.$('.circuito[data-id="geres"]'));
+await pg.click('#tipo-circuitos [data-tipo="estrada"]');
+assert.equal(await pg.$$eval('.circuito', (l) => l.length), 14);
 await pg.click('#bt-demo');
 await pg.waitForFunction(() => window.Pedalada.estado.bicicleta && window.Pedalada.estado.bicicleta.modo === 'simulacao');
 await pg.click('.circuito[data-id="intervalos"]');
@@ -116,8 +122,8 @@ assert.ok(r.registo.some((x) => x.startsWith('11')), 'enviou simulação');
 assert.ok(Math.abs(r.simInc - r.inc * 0.5) < 0.8, 'a resistência acompanha a subida (dificuldade 50 %)');
 if (capturas) await pg.screenshot({ path: join(capturas, 'telemovel-subida.png') });
 // espera que a descida chegue à bicicleta (os comandos são espaçados e o 3D sem placa gráfica é lento)
-await pg.waitForFunction(() => window.Pedalada.estado.volta.inclinacao < -1.8 && window.Pedalada.estado.demo.inclinacao < 0, null, { timeout: 90000 });
-r = await pg.evaluate(() => ({ inc: window.Pedalada.estado.volta.inclinacao, simInc: window.Pedalada.estado.demo.inclinacao }));
+// (lê no mesmo instante em que a condição se verifica: numa máquina lenta a descida acabava entre a espera e a leitura)
+r = await pg.waitForFunction(() => { const P = window.Pedalada; return P.estado.volta.inclinacao < -1.8 && P.estado.demo.inclinacao < 0 && { inc: P.estado.volta.inclinacao, simInc: P.estado.demo.inclinacao }; }, null, { timeout: 90000 }).then((h) => h.jsonValue());
 console.log(`  a descer ${r.inc.toFixed(1)} %: bicicleta recebeu ${r.simInc} %`);
 assert.ok(r.simInc < 0 && r.simInc > r.inc, 'a descer a resistência baixa (mas menos do que a estrada)');
 await pg.waitForFunction(() => window.Pedalada.estado.volta.completo, null, { timeout: 240000 });
@@ -235,6 +241,8 @@ await pg.click('#bt-demo');
 await pg.waitForFunction(() => window.Pedalada.estado.bicicleta && window.Pedalada.estado.bicicleta.modo === 'inclinacao');
 await pg.evaluate(() => window.Pedalada.comecar('intervalos'));
 await pg.waitForFunction(() => window.Pedalada.estado.volta && window.Pedalada.estado.volta.velocidade > 2, null, { timeout: 60000 });
+// (o painel só se atualiza na imagem seguinte: espera pelo ritmo em vez de o ler logo)
+await pg.waitForFunction(() => /^\d+:\d\d$/.test(document.querySelector('#m-pot').textContent), null, { timeout: 15000 }).catch(() => {});
 assert.match(await pg.textContent('#m-pot'), /^\d+:\d\d$/, 'mostra o ritmo em min/km');
 await pg.waitForFunction(() => window.Pedalada.estado.volta.completo, null, { timeout: 120000 });
 const reg = await pg.evaluate(() => window.Pedalada.estado.demo.registo);

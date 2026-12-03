@@ -166,6 +166,74 @@ export const TEMAS = {
       sol: [0xffdcae, 5.0], solEl: 0.6, amb: [0xb6cbe8, 0x4c5a34, 1.45], nev: [0xc3cfd6, 120, 2200], exp: 1.0, ceu: 1.0, longe: 0x3c5648, sat: 1.12, contraste: 1.08,
     },
   },
+  // BTT no Gerês: carvalhal, granito claro, calçada da Geira romana, ribeiras com poças
+  geres: {
+    trilho: true,
+    ceu: [0x2a72c8, 0x9fd0e8, 0xfff0c8], sol: { az: 2.2, el: 0.45, cor: 0xffe8b8, forca: 3.4 }, amb: [0xc8e0d8, 0x3a5a2a, 1.0], nev: [0xc0d4d0, 100, 1600], exp: 1.0,
+    erva: [0x4f7a32, 0x3f6a2a, 0x6f9a42], rocha: 0x9a968a, berma: 0x6a5a40, amp: 80, rugoso: 0.8,
+    arvores: [['folhosa', 5], ['outono', 1.2], ['pinheiro', 1.5]], dens: 260, bosque: 0.6, junto: 3.2, alturaArv: 1.2,
+    bermas: [['arbusto', 40], ['rocha', 40], ['tufo', 40]], flores: [0xffffff, 0xb48aff], coresFlor: [0xffffff, 0xb48aff],
+    soltos: [['rocha', 30, 3, 70, 2.2]],
+    longe: { cor: 0x5a6a68, alt: 1.0 }, part: { cor: 0xfff0b0, tam: 90, queda: 0.1, n: 1.2 }, nuvens: { cor: 0xffffff, n: 12 }, bloom: 0.55,
+    real: {
+      arvores: [['r_folhosa', 6], ['r_outono', 0.3], ['r_pinheiro', 1.4]], dens: 560,
+      aleia: { modelos: [['r_folhosa', 4], ['r_outono', 0.2]], passo: 7, lat: [3.4, 6.5], limiar: -0.35, esc: [1.0, 1.5] },
+      bermas: [['r_feto', 380, 12], ['r_erva', 700, 9], ['r_ervabaixa', 850, 7], ['r_arbusto', 90, 14], ['r_rocha', 110, 14]], ervaTom: [0.98, 1.08, 0.78],
+      sol: [0xffdcae, 5.0], solEl: 0.55, amb: [0xb6cbe8, 0x4c5a34, 1.45], nev: [0xc3cfd6, 130, 2300], exp: 1.0, ceu: 1.0, longe: 0x4a5a58, sat: 1.1, contraste: 1.08, rocha: [1.3, 1.3, 1.26],
+      pisos: { pedra: [1.08, 1.08, 1.06], estradao: [0.95, 0.92, 0.86] },
+    },
+  },
+  // BTT na Arrábida: calcário branco, mato mediterrânico baixo, subidas secas com o mar lá em baixo
+  arrabida: {
+    trilho: true,
+    ceu: [0x1f6ad8, 0x8fd0ff, 0xfff4d8], sol: { az: 3.6, el: 0.55, cor: 0xfff0d0, forca: 3.8 }, amb: [0xd4e4ff, 0x8a8a6a, 1.05], nev: [0xd0e0ec, 200, 3000], exp: 1.0,
+    erva: [0x7a8a4a, 0x6a7a40, 0x9aa060], rocha: 0xd8d2c4, berma: 0xc8bea8, amp: 70, rugoso: 0.6,
+    arvores: [['manso', 2], ['sobreiro', 1], ['oliveira', 1.2]], dens: 60, bosque: 0.5, junto: 3.0, alturaArv: 0.8,
+    bermas: [['arbusto', 90], ['rocha', 40], ['tufo', 50]], flores: [0xffffff, 0xf7d046], coresFlor: [0xffffff, 0xf7d046],
+    soltos: [['rocha', 30, 3, 80, 2]],
+    agua: [0x2fa8c8, 0x0f5a8a], longe: { cor: 0x7a8a7a, alt: 0.6 }, part: { cor: 0xffffff, tam: 60, queda: 0.05, n: 0.3 }, nuvens: { cor: 0xffffff, n: 8 }, bloom: 0.5,
+    real: {
+      arvores: [['r_manso', 2], ['r_oliveira', 2], ['r_sobreiro', 1]], dens: 120,
+      aleia: { modelos: [['r_oliveira', 2], ['r_manso', 1]], passo: 14, lat: [5, 9], limiar: 0.2, esc: [0.8, 1.2] },
+      bermas: [['r_arbusto', 340, 14], ['r_erva', 380, 9], ['r_ervabaixa', 700, 7], ['r_rocha', 170, 16]], ervaTom: [1.24, 1.02, 0.6],
+      sol: [0xfff1dc, 5.4], solEl: 0.6, amb: [0xc4d8f0, 0x8a8268, 1.55], nev: [0xbcd0e2, 220, 3400], exp: 1.0, ceu: 1.0, longe: 0x6a7a80, sat: 1.12, contraste: 1.06, chao: [1.25, 1.2, 1.0], rocha: [1.75, 1.72, 1.62],
+      pisos: { gravilha: [1.15, 1.13, 1.08], pedra: [1.12, 1.1, 1.05], falesia: [1.1, 1.08, 1.02], single: [1.15, 1.08, 0.95] },
+    },
+  },
+  // BTT no montado alentejano: sobreiros, terra vermelha, estradões rápidos e vaus
+  montado: {
+    trilho: true,
+    ceu: [0x2f6fd8, 0xffc489, 0xffe8b0], sol: { az: 0.6, el: 0.3, cor: 0xffc880, forca: 3.6 }, amb: [0xc8dcff, 0xa07a3c, 0.9], nev: [0xf0d8b0, 200, 3000], exp: 1.0,
+    erva: [0xd8b050, 0xc09a40, 0xe8cc70], rocha: 0xa98b5f, berma: 0xa06a40, amp: 18,
+    arvores: [['sobreiro', 6], ['oliveira', 1.5], ['manso', 0.8]], dens: 40, bosque: 0.4, junto: 4.5, alturaArv: 1.0,
+    bermas: [['tufo', 110], ['flores', 30], ['rocha', 5], ['arbusto', 14]], flores: [0xe5322d, 0xffffff, 0xf7d046], coresFlor: [0xffffff, 0xf7d046],
+    soltos: [['fardo', 6, 30, 200, 1.3], ['rocha', 5, 20, 200, 2]],
+    longe: { cor: 0xb38f6a, alt: 0.3 }, part: { cor: 0xffd98a, tam: 95, queda: 0.05, n: 1 }, nuvens: { cor: 0xffe6c2, n: 10 }, bloom: 0.5,
+    real: {
+      arvores: [['r_sobreiro', 7], ['r_oliveira', 1.5], ['r_manso', 0.8]], dens: 90,
+      aleia: { modelos: [['r_sobreiro', 4], ['r_oliveira', 1]], passo: 12, lat: [5, 10], limiar: 0.05, esc: [1.1, 1.6] },
+      bermas: [['r_erva', 700, 12], ['r_ervabaixa', 800, 9], ['r_arbusto', 40, 22], ['r_rocha', 10, 24]], ervaTom: [1.32, 1.0, 0.58],
+      sol: [0xffd8a0, 5.3], solEl: 0.42, amb: [0xc4d8f2, 0x8a7448, 1.45], nev: [0xc9d3dc, 260, 4000], exp: 1.0, sat: 1.15, contraste: 1.07, ceu: 1.0, longe: 0x8a7c58, chao: [1.65, 1.25, 0.6], rocha: [1.2, 1.05, 0.8],
+      pisos: { estradao: [1.35, 0.82, 0.6], single: [1.3, 0.85, 0.62], gravilha: [1.15, 0.95, 0.8] },
+    },
+  },
+  // BTT nas levadas da Madeira: vereda estreita ao lado do canal, laurissilva cerrada, nevoeiro, terra escura
+  levadas: {
+    trilho: true,
+    ceu: [0x5a7a98, 0xb8c8d0, 0xe8ece8], sol: { az: 1.4, el: 0.5, cor: 0xf0f0e8, forca: 2.4 }, amb: [0xc8d8d8, 0x3a5a2a, 1.2], nev: [0xb8c4c4, 30, 420], exp: 1.0,
+    erva: [0x3f8a3a, 0x2a6a30, 0x5aa04a], rocha: 0x4a4038, berma: 0x4a3a30, amp: 110, rugoso: 0.7,
+    arvores: [['folhosa', 6], ['criptomeria', 1.5]], dens: 320, bosque: 0.8, junto: 2.4, alturaArv: 1.3, longeTrilho: 5,
+    bermas: [['hortensia', 30], ['arbusto', 40], ['tufo', 40], ['rocha', 10]], flores: [0x6f8dff, 0xffffff], coresFlor: [0x6f8dff, 0xb48aff],
+    soltos: [['rocha', 10, 3, 60, 1.6]],
+    longe: { cor: 0x7a8a8a, alt: 1.2 }, part: { cor: 0xffffff, tam: 70, queda: 0.03, n: 1.6 }, nuvens: { cor: 0xe0e4e4, n: 16 }, bloom: 0.45,
+    real: {
+      arvores: [['r_folhosa', 6], ['r_cedro', 1.5], ['r_sequoia', 0.6]], dens: 700,
+      aleia: { modelos: [['r_folhosa', 4], ['r_cedro', 1]], passo: 6, lat: [4.6, 7.5], limiar: -0.5, esc: [1.0, 1.5] },
+      bermas: [['r_feto', 700, 12], ['r_erva', 600, 9], ['r_ervabaixa', 900, 7], ['r_arbusto', 140, 14], ['r_rocha', 30, 14]], ervaTom: [0.88, 1.14, 0.78],
+      sol: [0xf2f0e6, 3.6], solEl: 0.6, amb: [0xc0d0d8, 0x4c5a3c, 1.7], nev: [0xb6c2c4, 30, 400], exp: 1.02, ceu: 0.95, longe: 0x7a8888, sat: 1.06, contraste: 1.04, chao: [0.7, 0.95, 0.7], rocha: [0.62, 0.58, 0.55],
+      pisos: { single: [0.62, 0.55, 0.5], raizes: [0.72, 0.65, 0.6], pedra: [0.7, 0.7, 0.68] },
+    },
+  },
   // cidades: sem os gráficos novos caem no aspeto antigo (casas de aldeia de um lado e do outro)
   porto: {
     ceu: [0x2a66cc, 0x8fc4f0, 0xffe9c0], sol: { az: 0.7, el: 0.5, cor: 0xfff0d0, forca: 3.6 }, amb: [0xcfe0ff, 0x8a7a6a, 1.0], nev: [0xcfdcec, 260, 3200], exp: 1.0,
