@@ -187,22 +187,20 @@ function criarMundo(canvas, opcoes) {
   const escolher = (l) => l[Math.floor(rBot() * l.length)];
   const bots = [];
   const nCic = leve ? 3 : 6, nPeoes = leve ? 6 : 14;
-  // homens, mulheres e crianças (as crianças pedalam mais devagar)
-  const TIPOS_BOT = ['homem', 'mulher', 'homem', 'menina', 'mulher', 'menino'];
+  // homens e mulheres
+  const TIPOS_BOT = ['homem', 'mulher', 'homem', 'mulher', 'homem', 'mulher'];
   const ciclistaBot = (i, btt) => criarCiclista({ sombras: !leve, simples: leve, btt, tipo: TIPOS_BOT[i % TIPOS_BOT.length], numero: NUMEROS[(i * 5 + 3) % NUMEROS.length], cores: { camisola: CORES_CAMISOLAS[(i * 7 + 2) % CORES_CAMISOLAS.length], camisola2: CORES_CAMISOLAS[(i * 3 + 5) % CORES_CAMISOLAS.length], quadro: CORES_CAMISOLAS[(i * 5 + 1) % CORES_CAMISOLAS.length], pele: CORES_PELE[i % CORES_PELE.length], capacete: CORES_CAMISOLAS[(i * 11 + 4) % CORES_CAMISOLAS.length], acento: CORES_CAMISOLAS[(i * 13 + 3) % CORES_CAMISOLAS.length] } });
   for (let i = 0; i < nCic; i++) {
     const m = ciclistaBot(i, false);
     cena.add(m.grupo);
-    bots.push({ tipo: 'bici', i, m, sentido: i % 3 === 2 ? -1 : 1, potencia: /^men/.test(TIPOS_BOT[i % TIPOS_BOT.length]) ? 55 + rBot() * 45 : 120 + rBot() * 160, s: 0, v: 6, pedal: rBot() * 6, roda: 0, lat: 0, ativo: false });
+    bots.push({ tipo: 'bici', i, m, sentido: i % 3 === 2 ? -1 : 1, potencia: 120 + rBot() * 160, s: 0, v: 6, pedal: rBot() * 6, roda: 0, lat: 0, ativo: false });
   }
   function trocarBicisBots() {
     for (const b of bots) if (b.tipo === 'bici') { cena.remove(b.m.grupo); b.m = ciclistaBot(b.i, !!tema.trilho); cena.add(b.m.grupo); }
   }
   for (let i = 0; i < nPeoes; i++) {
     const correr = i % 2 === 1;
-    // de quando em quando, uma criança a passear (só a caminhar)
-    const tipoP = !correr && i % 6 === 2 ? (i % 4 === 2 ? 'menina' : 'menino') : undefined;
-    const m = criarPeao({ tipo: tipoP, camisola: escolher(CORES_CAMISOLAS), calcas: correr ? 0x1b1b1b : escolher([0x34495e, 0x2c3e50, 0x7f8c8d, 0x5d4037, 0x1a237e]), pele: escolher(CORES_PELE), cabelo: escolher([0x2b1b10, 0x5a3a20, 0xd9b26f, 0x111111, 0x8a4b2a]), correr, sombras: !leve, variante: Math.floor(rBot() * 20) });
+    const m = criarPeao({ camisola: escolher(CORES_CAMISOLAS), calcas: correr ? 0x1b1b1b : escolher([0x34495e, 0x2c3e50, 0x7f8c8d, 0x5d4037, 0x1a237e]), pele: escolher(CORES_PELE), cabelo: escolher([0x2b1b10, 0x5a3a20, 0xd9b26f, 0x111111, 0x8a4b2a]), correr, sombras: !leve, variante: Math.floor(rBot() * 20) });
     m.grupo.scale.setScalar(0.92 + rBot() * 0.16);
     cena.add(m.grupo);
     bots.push({ tipo: correr ? 'correr' : 'andar', m, sentido: rBot() < 0.5 ? 1 : -1, v: correr ? 2.6 + rBot() * 1.2 : 1.1 + rBot() * 0.5, s: 0, fase: rBot() * 6, lat: 0, ativo: false });
