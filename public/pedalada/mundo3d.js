@@ -4,6 +4,9 @@
 import * as THREE from 'three';
 import { TEMAS } from './mundo3d-temas.js';
 import { h2, ruido, fbm, suave, aleatorio, modelo, ehPlanta, criarRotor, criarCiclista, criarPeao, Construtor, definirDetalhe } from './mundo3d-modelos.js';
+import { carregarCorpos } from './mundo3d-corpo-real.js';
+// ciclistas realistas: ligados por omissão; ?corpos=antigos volta aos de antes
+const CORPOS_NOVOS = new URLSearchParams(location.search).get('corpos') !== 'antigos';
 import * as FX from './mundo3d-efeitos.js';
 import * as REAL from './mundo3d-real.js';
 import * as CIDADE from './mundo3d-cidade.js';
@@ -146,6 +149,23 @@ function criarMundo(canvas, opcoes) {
   if (riscos) cena.add(riscos.linhas);
   const rasto = FX.criarRasto();
 
+  // corpos realistas: carregam em segundo plano (no modo leve e na TV só a versão reduzida); a imagem espera por eles
+  // e, quando chegam, o ciclista e os bots são refeitos com os corpos novos
+  let corposEstado = CORPOS_NOVOS ? 'a carregar' : 'desligado';
+  if (CORPOS_NOVOS) carregarCorpos({ soLeve: leve }).then(() => { corposEstado = 'ok'; refazerGente(); }, (e) => { corposEstado = 'falhou'; console.warn('Sem corpos novos:', e && e.message); });
+  let ultimoCiclista = null;
+  function refazerGente() { definirCiclista(ultimoCiclista); trocarBicisBots(); }
+  // se a imagem ficar lenta com os corpos novos, os bots (e depois quem joga) passam à versão reduzida
+  let forcarLeve = 0, medT = 0, medN = 0, medDesde = 0;
+  function medirFluidez(dt) {
+    if (corposEstado !== 'ok' || leve || forcarLeve >= 2) return;
+    medDesde += dt; if (medDesde < 6) return; // ignora o arranque
+    medT += dt; medN++;
+    if (medT >= 8) {
+      const fps = medN / medT; medT = 0; medN = 0;
+      if (fps < 26) { forcarLeve++; console.warn('Fluidez baixa (' + fps.toFixed(1) + ' fps): corpos reduzidos, nível ' + forcarLeve); if (forcarLeve >= 2 && ciclista.detalhe) ciclista.detalhe(true); }
+    }
+  }
   let ciclista = criarCiclista({ sombras: !leve, rico: !leve, simples: leve });
   // o ciclista recebe as sombras das árvores e das casas, para assentar na cena
   const assentar = (c) => { if (!leve) c.grupo.traverse((o) => { if (o.isMesh && o.material && o.material.isMeshStandardMaterial) o.receiveShadow = true; }); };
@@ -154,9 +174,11 @@ function criarMundo(canvas, opcoes) {
   cena.add(ciclista.grupo);
   // troca o ciclista (homem, mulher ou criança, com as cores escolhidas no perfil)
   function definirCiclista(o) {
+    ultimoCiclista = o;
     o = o || {};
     cena.remove(ciclista.grupo);
     ciclista = criarCiclista({ sombras: !leve, rico: !leve, simples: leve, btt: !!tema.trilho, tipo: o.tipo, cores: { camisola: o.camisola, pele: o.pele, cabelo: o.cabelo, quadro: o.quadro } });
+    if (forcarLeve >= 2 && ciclista.detalhe) ciclista.detalhe(true);
     assentar(ciclista);
     ciclista.grupo.add(rasto.grupo);
     cena.add(ciclista.grupo);
@@ -231,6 +253,7 @@ function criarMundo(canvas, opcoes) {
   esconderAteCarregar();
   function aCarregar() {
     if (performance.now() - inicioEspera > 15000) return false; // nunca fica às escuras por muito tempo
+    if (corposEstado === 'a carregar') return true;
     if (usarBloom && !leve && !PP && !ppFalhou) return true;
     if (!tema.real || realFalhou) return false;
     if (!real) return true;
@@ -303,6 +326,7 @@ function criarMundo(canvas, opcoes) {
         b.m.grupo.position.set(x, c.y + 0.04, z);
         b.m.grupo.rotation.set(0, yaw, Math.atan2(f.y - t.y, 2.4), 'YZX');
         b.m.animar({ angPedal: b.pedal, angRoda: b.roda, dePe: g0(b) > 8 && b.potencia > 200, encolhido: !tema.trilho && g0(b) < -4, aero: (b.v * 3.6 - 30) / 26 }, dt);
+        if (b.m.detalhe) b.m.detalhe(forcarLeve > 0 || b.m.grupo.position.distanceTo(camara.position) > 22);
       } else {
         b.m.grupo.position.set(x, c.y + (Math.abs(b.lat) > 4 ? 0.14 : 0.03), z);
         b.m.grupo.rotation.set(0, yaw, 0);
@@ -312,8 +336,8 @@ function criarMundo(canvas, opcoes) {
   }
   const g0 = (b) => C.inclinacaoEm(perfil, b.s) * b.sentido;
 
-  // equipa chamada para dar ânimo: três colegas que seguem à frente de quem joga, em fila (bicicleta)
-  // ou lado a lado (a correr e a caminhar). O ritmo é decidido pela app; aqui só se desenham.
+  // equipa chamada para dar ânimo: três colegas; de bicicleta vão em pelotão junto de quem joga e esticam em fila
+  // quando puxam (no trilho sempre em fila); a correr e a caminhar vão lado a lado. O ritmo é decidido pela app; aqui só se desenham.
   let equipa = [], equipaModo = '';
   const CORES_EQUIPA = ['#1d6fd8', '#f4b400', '#20a464'];
   function criarEquipa() {
@@ -336,11 +360,21 @@ function criarMundo(canvas, opcoes) {
     // posições na formação: [à frente do último, lateral]
     // lado a lado, ligeiramente desencontrados (como um grupo a sério, e não em fila)
     // no trilho estreito vão em fila, uns atrás dos outros
-    const forma = modoMundo === 'bici' && tema.trilho ? [[0, 0], [2.6, 0.12], [5.2, -0.1]] : modoMundo === 'bici' ? [[0, 0.45], [1.3, 1.7], [0.5, 2.95]]
+    const forma = modoMundo === 'bici' && tema.trilho ? [[0, 0], [2.6, 0.12], [5.2, -0.1]] : modoMundo === 'bici' ? [[0, 1.5], [2.2, 1.72], [4.4, 1.55]]
       : modoMundo === 'corrida' ? [[0, 0.35], [0.9, 1.6], [0.3, 2.85]] : [[0, 3.95], [1.1, 4.6], [0.4, 5.2]];
+    // na estrada, de bicicleta: a acompanhar vão em pelotão junto de quem joga (dois à frente lado a lado mas
+    // desencontrados, um ao lado, também desencontrado); a puxar (a ganhar distância) o grupo estica e fica em fila
+    const pelotao = modoMundo === 'bici' && !tema.trilho;
+    const juntos = [[2.4, 1.12], [3.15, 2.05], [0.75, 2.45]];
+    const esticar = suave(8, 13, eq.gap || 0);
+    const compacto = pelotao ? (1 - esticar) * suave(-4, 1, eq.gap || 0) : 0;
     equipa.forEach((m, i) => {
-      const s = base + forma[i][0] + Math.sin(tempo * 0.25 + i * 2) * 0.2;
+      let s = base + forma[i][0] + Math.sin(tempo * 0.25 + i * 2) * 0.2;
       let lat = forma[i][1] + Math.sin(tempo * 0.3 + i) * 0.12;
+      if (compacto > 0) {
+        s += (d + juntos[i][0] + Math.sin(tempo * 0.25 + i * 2) * 0.15 - s) * compacto;
+        lat += (juntos[i][1] + Math.sin(tempo * 0.3 + i) * 0.08 - lat) * compacto;
+      }
       // ao passar por quem joga (a chegar ou a ficar para trás) desviam-se para o lado
       const latJ = modoMundo === 'caminhada' ? 4.45 : tema.trilho ? 0 : 1.6, dl = lat - latJ, perto = 1 - suave(1.5, 3.5, Math.abs(s - d));
       if (perto > 0 && Math.abs(dl) < 1) lat = latJ + (dl >= 0 ? 1 : -1) * (Math.abs(dl) + (1 - Math.abs(dl)) * perto);
@@ -356,6 +390,7 @@ function criarMundo(canvas, opcoes) {
         m.m.grupo.position.set(x, c.y + 0.04, z);
         m.m.grupo.rotation.set(0, yaw, Math.atan2(f.y - t.y, 2.4), 'YZX');
         m.m.animar({ angPedal: m.pedal, angRoda: m.roda, dePe: g > 8, encolhido: g < -4, parado: v < 0.3, aero: (v * 3.6 - 30) / 26 }, dt);
+        if (m.m.detalhe) m.m.detalhe(forcarLeve > 0 || m.m.grupo.position.distanceTo(camara.position) > 22);
       } else {
         const aCorrer = v > 1.9;
         m.fase += v * dt * (aCorrer ? 3.2 : 4.6);
@@ -1403,6 +1438,7 @@ function criarMundo(canvas, opcoes) {
   function atualizar(e, dt) {
     if (!perfil) return;
     tempo += dt;
+    if (aMostrar) medirFluidez(dt);
     if ((perfil.versao || 0) !== versao) {
       versao = perfil.versao || 0;
       trocos.forEach((g, k) => { if (k * TROCO + TROCO > e.distancia) { if (g) libertar(g); trocos.delete(k); } });

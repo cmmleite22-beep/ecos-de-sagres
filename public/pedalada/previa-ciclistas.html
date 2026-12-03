@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pedalada — ciclistas novos</title>
+  <script>
+    (function () {
+      var base = location.hostname === 'appassets.androidplatform.net' ? './vendor/' : '../vendor/';
+      document.write('<script type="importmap">{"imports":{"three":"' + base + 'three.module.js","three/addons/":"' + base + 'addons/"}}<\/script>');
+    })();
+  </script>
+  <style>
+    :root { --fundo: #11161d; --texto: #f2efe8; --dourado: #e8b75a; --painel: rgba(17, 22, 29, 0.82); }
+    html, body { margin: 0; height: 100%; background: var(--fundo); color: var(--texto); font: 15px/1.4 system-ui, sans-serif; overflow: hidden; }
+    canvas { display: block; }
+    #barra { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: var(--painel); display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; backdrop-filter: blur(6px); }
+    #barra .grupo { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+    button { background: #1d2530; color: var(--texto); border: 1px solid #334050; border-radius: 999px; padding: 7px 13px; font: inherit; cursor: pointer; }
+    button.ativo { border-color: var(--dourado); color: var(--dourado); }
+    #titulo { position: fixed; top: 12px; left: 16px; right: 16px; font-weight: 600; letter-spacing: .02em; text-shadow: 0 1px 4px #000; }
+    #titulo small { display: block; font-weight: 400; opacity: .75; }
+  </style>
+</head>
+<body>
+  <div id="titulo"><span id="nome">Ciclistas novos</span><small id="sub">Pré-visualização: frente, lado e costas, a pedalar</small></div>
+  <div id="barra">
+    <div class="grupo" id="quem"></div>
+    <div class="grupo" id="vista"></div>
+  </div>
+  <script type="module">
+    import * as THREE from 'three';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+    import { carregarCorpos } from './mundo3d-corpo-real.js';
+    import { criarCiclista } from './mundo3d-modelos.js';
+
+    const q = new URLSearchParams(location.search);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+    renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+    document.body.prepend(renderer.domElement);
+    const cena = new THREE.Scene();
+    cena.background = new THREE.Color(0x9fb4c4);
+    cena.fog = new THREE.Fog(0x9fb4c4, 12, 40);
+    const pm = new THREE.PMREMGenerator(renderer);
+    cena.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+    cena.add(new THREE.HemisphereLight(0xdfeaf5, 0x5b5040, 0.6));
+    const sol = new THREE.DirectionalLight(0xfff1dc, 2.6);
+    sol.position.set(4, 7, 3); sol.castShadow = true; sol.shadow.mapSize.set(2048, 2048);
+    Object.assign(sol.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: 1, far: 20 }); sol.shadow.bias = -0.0004; sol.shadow.normalBias = 0.02;
+    cena.add(sol);
+    const chao = new THREE.Mesh(new THREE.CircleGeometry(30, 64), new THREE.MeshStandardMaterial({ color: 0x5d6168, roughness: 0.95 }));
+    chao.rotation.x = -Math.PI / 2; chao.receiveShadow = true; cena.add(chao);
+    const camara = new THREE.PerspectiveCamera(32, innerWidth / innerHeight, 0.05, 100);
+
+    await carregarCorpos();
+    const PERS = [
+      { id: 'homem', nome: 'Ciclista homem (jogador)', tipo: 'homem', cores: { camisola: '#d62839', camisola2: '#fafafa', acento: '#ffb347', quadro: '#d62839', pele: '#e0ac8a', cabelo: '#3a2a1c' } },
+      { id: 'mulher', nome: 'Ciclista mulher (jogadora)', tipo: 'mulher', cores: { camisola: '#2a6fdb', camisola2: '#fafafa', acento: '#ffd166', quadro: '#2a6fdb', pele: '#f0c8a8', cabelo: '#6b4226' } },
+      { id: 'crianca', nome: 'Ciclista criança (jogador)', tipo: 'menino', cores: { camisola: '#16a34a', camisola2: '#fde047', acento: '#fde047', quadro: '#16a34a', pele: '#e8b896', cabelo: '#5a3a20' } },
+      { id: 'bot-homem', nome: 'Bot homem', tipo: 'homem', numero: 21, cores: { camisola: '#111827', camisola2: '#f59e0b', acento: '#f59e0b', quadro: '#f59e0b', pele: '#8d5a3b', cabelo: '#111111', capacete: '#f59e0b' } },
+      { id: 'bot-mulher', nome: 'Bot mulher', tipo: 'mulher', numero: 6, cores: { camisola: '#7c3aed', camisola2: '#22d3ee', acento: '#22d3ee', quadro: '#22d3ee', pele: '#c68a63', cabelo: '#1b1410', capacete: '#f4f4f4' } },
+      { id: 'bot-crianca', nome: 'Bot criança', tipo: 'menina', numero: 3, cores: { camisola: '#f97316', camisola2: '#fafafa', acento: '#0ea5e9', quadro: '#0ea5e9', pele: '#f3d0b5', cabelo: '#b07a3c', capacete: '#0ea5e9' } },
+    ];
+    const VISTAS = { frente: 0, lado: Math.PI / 2, costas: Math.PI, tresq: Math.PI / 4 };
+    let atual = q.get('quem') || 'homem', vista = q.get('vista') || 'tresq', rodar = q.has('rodar'), par = q.has('par');
+    const parDe = (id) => (id.startsWith('bot-') ? id.slice(4) : 'bot-' + id);
+    const ciclistas = {};
+    PERS.forEach((p, i) => {
+      const c = criarCiclista({ sombras: true, rico: true, tipo: p.tipo, numero: p.numero || 8, cores: p.cores, corpoReal: q.get('antigo') ? false : undefined });
+      c.grupo.traverse((o) => { if (o.isMesh) { o.castShadow = true; } });
+      c.grupo.visible = false;
+      cena.add(c.grupo); ciclistas[p.id] = c;
+    });
+    const quem = document.getElementById('quem'), vistaEl = document.getElementById('vista');
+    PERS.forEach((p) => { const b = document.createElement('button'); b.textContent = p.nome; b.dataset.id = p.id; b.onclick = () => { atual = p.id; marcar(); }; quem.append(b); });
+    [['frente', 'Frente'], ['lado', 'Lado'], ['costas', 'Costas'], ['tresq', '¾'], ['rodar', 'Rodar'], ['par', 'Jogador + bot']].forEach(([id, t]) => { const b = document.createElement('button'); b.textContent = t; b.dataset.v = id; b.onclick = () => { if (id === 'rodar') rodar = !rodar; else if (id === 'par') par = !par; else { vista = id; rodar = false; } marcar(); }; vistaEl.append(b); });
+    function marcar() {
+      for (const b of quem.children) b.classList.toggle('ativo', b.dataset.id === atual);
+      for (const b of vistaEl.children) b.classList.toggle('ativo', b.dataset.v === 'rodar' ? rodar : b.dataset.v === 'par' ? par : b.dataset.v === vista && !rodar);
+      Object.entries(ciclistas).forEach(([id, c]) => { c.grupo.visible = id === atual || (par && id === parDe(atual)); c.grupo.position.z = par ? (id === atual ? -0.55 : 0.55) : 0; });
+      document.getElementById('nome').textContent = PERS.find((p) => p.id === atual).nome + (par ? ' e ' + PERS.find((p) => p.id === parDe(atual)).nome.toLowerCase() : '');
+    }
+    marcar();
+    let ang = VISTAS[vista], pedal = 0, t0 = performance.now();
+    const cad = Number(q.get('cad') || 85);
+    function desenhar(t) {
+      const dt = Math.min(0.05, (t - t0) / 1000); t0 = t;
+      if (q.has('pedal')) pedal = Number(q.get('pedal')); else pedal += dt * cad / 60 * Math.PI * 2;
+      const c = ciclistas[atual];
+      const est = { angPedal: pedal, angRoda: pedal * 2.6, dePe: q.has('depe'), aero: Number(q.get('aero') || 0), parado: q.has('parado') };
+      c.animar(est, q.has('pedal') ? 1 : dt);
+      if (par) ciclistas[parDe(atual)].animar(Object.assign({}, est, { angPedal: pedal + 1.3 }), q.has('pedal') ? 1 : dt);
+      const alvoAng = rodar ? ang + dt * 0.5 : VISTAS[vista];
+      ang += (alvoAng - ang) * (rodar ? 1 : Math.min(1, dt * 4));
+      if (q.has('pedal')) ang = VISTAS[vista];
+      const dist = Number(q.get('dist') || 3.6) * (par ? 1.25 : 1) * (innerWidth < innerHeight ? 1.5 : 1), alt = c.grupo.scale.x;
+      camara.position.set(Math.cos(ang) * dist + 0.1, Number(q.get('cy') || 1.05) * alt, Math.sin(ang) * dist);
+      camara.lookAt(0.1, Number(q.get('ay') || 0.8) * alt, 0);
+      renderer.render(cena, camara);
+      requestAnimationFrame(desenhar);
+    }
+    requestAnimationFrame(desenhar);
+    addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camara.aspect = innerWidth / innerHeight; camara.updateProjectionMatrix(); });
+    if (q.has('limpo')) { document.getElementById('barra').style.display = 'none'; document.getElementById('titulo').style.display = 'none'; }
+    window.__ciclistas = ciclistas;
+    window.__pronto = true;
+  </script>
+</body>
+</html>
