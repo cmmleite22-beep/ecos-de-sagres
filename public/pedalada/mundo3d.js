@@ -353,10 +353,18 @@ function criarMundo(canvas, opcoes) {
       equipa.push({ m, pedal: i * 2.1, roda: 0, fase: i * 1.7 });
     }
   }
+  let eqS = null, eqV = 0;
   function atualizarEquipa(eq, d, dt) {
-    if (!eq) { if (equipa.length) { equipa.forEach((m) => cena.remove(m.m.grupo)); equipa = []; } return; }
+    if (!eq) { if (equipa.length) { equipa.forEach((m) => cena.remove(m.m.grupo)); equipa = []; } eqS = null; return; }
     if (!equipa.length || equipaModo !== modoMundo) criarEquipa();
-    const v = Math.max(0, eq.v || 0), base = d + (eq.gap || 0);
+    // a posição da equipa chega aos saltos (na TV, 4 vezes por segundo): avança-se à velocidade dela e corrige-se
+    // aos poucos para o valor recebido, como se faz com quem joga; assim o grupo anda sem solavancos
+    const alvo = d + (eq.gap || 0), vAlvo = Math.max(0, eq.v || 0);
+    if (eqS == null || Math.abs(alvo - eqS) > 30) { eqS = alvo; eqV = vAlvo; }
+    eqV += (vAlvo - eqV) * Math.min(1, dt * 2);
+    eqS += eqV * dt;
+    eqS += (alvo - eqS) * Math.min(1, dt * 1.5);
+    const v = eqV, base = eqS, gapS = eqS - d;
     // posições na formação: [à frente do último, lateral]
     // lado a lado, ligeiramente desencontrados (como um grupo a sério, e não em fila)
     // no trilho estreito vão em fila, uns atrás dos outros
@@ -366,8 +374,8 @@ function criarMundo(canvas, opcoes) {
     // desencontrados, um ao lado, também desencontrado); a puxar (a ganhar distância) o grupo estica e fica em fila
     const pelotao = modoMundo === 'bici' && !tema.trilho;
     const juntos = [[2.4, 1.12], [3.15, 2.05], [0.75, 2.45]];
-    const esticar = suave(8, 13, eq.gap || 0);
-    const compacto = pelotao ? (1 - esticar) * suave(-4, 1, eq.gap || 0) : 0;
+    const esticar = suave(8, 13, gapS);
+    const compacto = pelotao ? (1 - esticar) * suave(-4, 1, gapS) : 0;
     equipa.forEach((m, i) => {
       let s = base + forma[i][0] + Math.sin(tempo * 0.25 + i * 2) * 0.2;
       let lat = forma[i][1] + Math.sin(tempo * 0.3 + i) * 0.12;

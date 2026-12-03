@@ -289,6 +289,7 @@
     ['BICICLETA', '', 'BIKE', 'VÉLO', 'BICICLETA', 'RAD'],
     ['PASSADEIRA', 'ESTEIRA', 'TREADMILL', 'TAPIS', 'CINTA', 'LAUFBAND'],
     ['Sem nome', '', 'No name', 'Sans nom', 'Sin nombre', 'Ohne Namen'],
+    ['A preparar o percurso…', 'Preparando o percurso…', 'Preparing the route…', 'Préparation du parcours…', 'Preparando el recorrido…', 'Strecke wird vorbereitet…'],
     ['A preparar…', 'Preparando…', 'Getting ready…', 'Préparation…', 'Preparando…', 'Wird vorbereitet…'],
     ['A ligar…', 'Conectando…', 'Connecting…', 'Connexion…', 'Conectando…', 'Verbinde…'],
     ['Bicicleta de demonstração ligada.', 'Bicicleta de demonstração conectada.', 'Demo bike connected.', 'Vélo de démonstration connecté.', 'Bicicleta de demostración conectada.', 'Demo-Rad verbunden.'],

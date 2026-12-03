@@ -912,7 +912,7 @@
       tempo: Math.round(v.tempo), subida: Math.round(v.subida), fc: d.pulsacao || 0, pausa: !!v.pausada,
       pe: !!v.fisica.dePe, enc: !!v.fisica.encolhido, lat: Math.round((v.fisica.inclinacaoLateral || 0) * 100) / 100,
       mud: v.fisica.relacao.prato + '×' + v.fisica.relacao.carreto,
-      kcal: Math.round(v.kcal || 0), cam: estado.camara || 0,
+      kcal: Math.round(v.kcal || 0), cam: estado.camara || 0, pn: estado.painel || 0, res: $('m-res').textContent, resU: $('m-res-u').textContent,
       nivel: v.corrida ? 0 : b && b.modo === 'manual' ? Math.max(1, Math.round(1 + v.fracao * ((b.gama ? Math.round(b.gama.max / 10) : 16) - 1))) : 0,
       cor: v.corrida ? 1 : 0, med: v.corrida && v.tempo > 5 ? Math.round((v.distancia / v.tempo) * 100) / 100 : 0,
       eq: estado.equipa ? [Math.round((estado.equipa.s - v.distancia) * 10) / 10, Math.round(estado.equipa.v * 100) / 100] : 0,
@@ -1052,7 +1052,7 @@
     $('txt-painel').textContent = NOMES_PAINEL[estado.painel];
   }
   $('bt-equipa').onclick = function () { if (estado.equipa && !estado.equipa.saida) dispensarEquipa(); else chamarEquipa(); };
-  $('bt-painel').onclick = function () { estado.painel = (estado.painel + 1) % 3; guardar('painel', estado.painel); mostrarPainel(); };
+  $('bt-painel').onclick = function () { estado.painel = (estado.painel + 1) % 3; guardar('painel', estado.painel); mostrarPainel(); if (tv.ligada) enviarTv(estadoParaTv()); };
   mostrarPainel();
   // som
   var somLigado = lerGuardado('som', true);
