@@ -189,6 +189,70 @@ if a[1] < c[1]: a, c = c, a  # começa na margem norte (a da cidade)
 marcos['ponte'] = [round(float(a[0]), 1), round(float(-a[1]), 1), round(float(c[0]), 1), round(float(-c[1]), 1), round(float(naVolta(a[0], a[1])[0][0]) % VOLTA, 1)]
 for k, v in MARCOS.items(): s, lat, d = naVolta(*v); print(' ', k, 's =', round(float(s[0])), 'lat =', round(float(lat[0])), 'alt', round(float(altEm(*v)), 1))
 
+# ---------- paisagem urbana: margens, jardins, praças, muros, bancos, filas de árvores e pontões ----------
+# Tudo vem do mapa e fica por troço de 400 m (o do ponto do percurso mais próximo), em decímetros, com z = −norte.
+def trocoDe(x, y): return int(max(0, naVolta(x, y)[0][0]) % VOLTA // 400)
+def pts(c): return [int(round(v * 10)) for q in c for v in (q[0], -q[1])]
+naCidade = lambda sv: sv < 2300 or sv > 22400
+faixa = LineString(np.vstack([tr, tr[:1]]))
+extra = {}
+def junta(tipo, k, v): extra.setdefault(tipo, {}).setdefault(str(k), []).append(v)
+def pedacos(linha, comp):
+    n = max(1, int(math.ceil(linha.length / comp)))
+    return [shapely.ops.substring(linha, i * linha.length / n, (i + 1) * linha.length / n) for i in range(n)]
+# margens: a linha de água (rio e mar) a menos de 150 m do percurso; cada pedaço fica com a água à esquerda (em x, norte)
+orla = aguaU.boundary.intersection(faixa.buffer(150))
+nCais = 0
+for l in (orla.geoms if hasattr(orla, 'geoms') else [orla]):
+    if l.geom_type != 'LineString' or l.length < 8: continue
+    for pc in pedacos(shapely.simplify(l, 1.0), 60):
+        c = np.array(pc.coords)
+        if len(c) < 2: continue
+        m = pc.interpolate(0.5, normalized=True); i = max(0, min(len(c) - 2, len(c) // 2 - 1)); t = c[i + 1] - c[i]; t = t / max(1e-9, np.hypot(*t))
+        if not aguaU.contains(Point(m.x - t[1] * 1.5, m.y + t[0] * 1.5)): c = c[::-1]
+        sv, lat, d = naVolta(m.x, m.y)
+        # 1 = cais de cidade (muro de granito); 0 = margem natural (praia, rocha)
+        junta('margens', trocoDe(m.x, m.y), [1 if naCidade(float(sv[0]) % VOLTA) else 0] + pts(c)); nCais += 1
+# jardins e relvados (j = jardim ou parque, r = relvado, f = canteiro), praças e zonas pedonais (p)
+corredorLargo = faixa.buffer(140)
+nJ = 0
+def poligonos(g): return list(g.geoms) if g.geom_type == 'MultiPolygon' else [g] if g.geom_type == 'Polygon' else []
+for t in uso + terra:
+    cl = t.get('class'); tp = 'j' if cl in ('park', 'garden', 'village_green', 'playground', 'cemetery') else 'r' if cl in ('grass', 'grassland', 'meadow') else 'f' if cl == 'flowerbed' else 'p' if cl in ('pedestrian', 'plaza') else None
+    if not tp or t['g'].geom_type not in ('Polygon', 'MultiPolygon'): continue
+    g = t['g'] if t['g'].is_valid else t['g'].buffer(0)
+    g = g.intersection(corredorLargo).difference(corredor)
+    for pol in poligonos(g):
+        pol = shapely.simplify(Polygon(pol.exterior), 1.2)
+        if pol.is_empty or pol.area < (6 if tp == 'f' else 40) or len(pol.exterior.coords) > 80: 
+            if pol.is_empty or pol.area < 40: continue
+            pol = shapely.simplify(pol, 4)
+        r = pol.representative_point()
+        junta('zonas', trocoDe(r.x, r.y), [tp] + pts(list(pol.exterior.coords)[:-1])); nJ += 1
+# mobiliário e linhas do mapa: bancos, muros, filas de árvores e pontões
+infra = ler(PASTA + '/base_infrastructure.parquet')
+nB = 0
+for t in infra:
+    g = t['g']; cl = t.get('class')
+    if cl == 'bench' and g.geom_type == 'Point':
+        sv, lat, d = naVolta(g.x, g.y)
+        if d[0] < 90 and abs(lat[0]) > 4.6: extra.setdefault('bancos', {}).setdefault(str(trocoDe(g.x, g.y)), []).extend(pts([(g.x, g.y)])); nB += 1
+    elif cl in ('wall', 'city_wall', 'pier') and g.geom_type == 'LineString':
+        g = g.intersection(faixa.buffer(110)).difference(corredor)
+        for l in (g.geoms if hasattr(g, 'geoms') else [g]):
+            if l.geom_type != 'LineString' or l.length < 4: continue
+            for pc in pedacos(shapely.simplify(l, 0.6), 80):
+                m = pc.interpolate(0.5, normalized=True); junta('pontoes' if cl == 'pier' else 'muros', trocoDe(m.x, m.y), pts(pc.coords))
+for t in terra:
+    if t.get('class') == 'tree_row' and t['g'].geom_type == 'LineString':
+        g = t['g'].intersection(faixa.buffer(120))
+        for l in (g.geoms if hasattr(g, 'geoms') else [g]):
+            if l.geom_type != 'LineString' or l.length < 6: continue
+            for d0 in np.arange(0, l.length, 8.5):
+                q0 = l.interpolate(d0); sv, lat, d = naVolta(q0.x, q0.y)
+                if abs(lat[0]) > 5.5 or d[0] > 8: arvores.setdefault(trocoDe(q0.x, q0.y), []).extend([int(round(q0.x)), int(round(-q0.y))])
+print('margens', nCais, 'jardins e praças', nJ, 'bancos', nB, 'muros', sum(len(v) for v in extra.get('muros', {}).values()), 'pontões', sum(len(v) for v in extra.get('pontoes', {}).values()))
+
 # ---------- ficheiros ----------
 os.makedirs(SAIDA + '/reais', exist_ok=True)
 q = lambda v: [int(x) for x in np.round(np.asarray(v) * 10)]
@@ -205,7 +269,7 @@ open(SAIDA + '/circuito-viana.js', 'w').write('// Dados reais do circuito de Via
     '(function (P) { P.Reais = P.Reais || {}; P.Reais.viana = ' + json.dumps(dados, separators=(',', ':'), ensure_ascii=False) + '; })(typeof window !== \'undefined\' ? (window.Pedalada = window.Pedalada || {}) : (globalThis.Pedalada = globalThis.Pedalada || {}));\n')
 # relevo: Int16 em decímetros, linhas de norte para sul (z a crescer)
 np.round(chao[::-1] * 10).astype('<i2').tofile(SAIDA + '/reais/viana-relevo.bin')
-json.dump({'troco': 400, 'lista': saida, 'arvores': arvores}, open(SAIDA + '/reais/viana-edificios.json', 'w'), separators=(',', ':'))
+json.dump({'troco': 400, 'lista': saida, 'arvores': arvores, **extra}, open(SAIDA + '/reais/viana-edificios.json', 'w'), separators=(',', ':'))
 for f in ('circuito-viana.js', 'reais/viana-relevo.bin', 'reais/viana-edificios.json'): print(f, round(os.path.getsize(SAIDA + '/' + f) / 1024), 'KB')
 
 # ---------- imagem de conferência ----------
