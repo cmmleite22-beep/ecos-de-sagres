@@ -41,7 +41,7 @@
       d = 0; est = null;
       $('nome').textContent = m.info.nome;
       $('local').textContent = m.info.local;
-      $('dist-total').textContent = m.info.livre || (corrida && !meta) ? '' : 'de ' + num((meta || perfil.distancia) / 1000, 1);
+      $('dist-total').textContent = m.info.livre || (corrida && !meta) ? '' : 'de ' + num((meta || perfil.distancia) / 1000, 1) + ' km';
       $('fim').classList.add('oculto');
       document.body.classList.remove('espera');
       if (mundo) mundo.definirCircuito(perfil);
