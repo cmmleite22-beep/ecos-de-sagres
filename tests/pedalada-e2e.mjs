@@ -17,7 +17,7 @@ const capturas = process.argv[2];
 const ctx = { globalThis: {} };
 ctx.globalThis = ctx;
 vm.createContext(ctx);
-for (const f of ['ftms.js', 'circuito-viana.js', 'circuitos.js']) vm.runInContext(await readFile(join(raiz, 'pedalada', f), 'utf8'), ctx);
+for (const f of ['ftms.js', 'circuito-viana.js', 'circuito-fragoso.js', 'circuitos.js']) vm.runInContext(await readFile(join(raiz, 'pedalada', f), 'utf8'), ctx);
 const { FTMS, Circuitos } = ctx.Pedalada;
 const h = FTMS.bytesParaHex;
 // pacote real típico: flags 0x0244 = velocidade + cadência + potência + pulsação? (aqui: vel, cad, pot)
@@ -38,13 +38,52 @@ assert.ok(FTMS.lerResposta(FTMS.hexParaBytes('801101')).ok);
 const v0 = Circuitos.velocidadeDaPotencia(200, 0, 85) * 3.6, v8 = Circuitos.velocidadeDaPotencia(200, 8, 85) * 3.6;
 assert.ok(v0 > 30 && v0 < 38, 'plano ' + v0); assert.ok(v8 > 9 && v8 < 14, 'subida ' + v8);
 assert.ok(Circuitos.velocidadeDaPotencia(0, -6, 85) * 3.6 > 30);
-assert.equal(Circuitos.lista.length, 18);
+assert.equal(Circuitos.lista.length, 19);
 for (const c of Circuitos.lista) {
+  if (c.id === 'fragoso') continue; // (mapa livre, sem volta: testado mais abaixo)
   const p = Circuitos.construir(c);
   const t = Circuitos.trajeto(p), n = t.x.length - 1;
   assert.ok(p.distancia >= 10000 && p.distancia <= 60000, c.id + ' entre 10 e 60 km');
   assert.ok(Math.abs(p.altitudes[p.altitudes.length - 1] - p.altitudes[0]) < 0.5 && Math.hypot(t.x[n] - t.x[0], t.z[n] - t.z[0]) < 1, c.id + ' é circular');
   console.log(`  ${c.nome}: ${(p.distancia / 1000).toFixed(1)} km (${p.voltas} × ${(p.volta / 1000).toFixed(1)}), +${Math.round(p.subida)} m, máx ${p.inclinacaoMax.toFixed(1)} %, ${Math.round(p.altMin)}–${Math.round(p.altMax)} m`);
+}
+// mapa livre (Fragoso e Alvarães): rede de caminhos do mapa em que se escolhe a direção em cada cruzamento (tools/pedalada-fragoso)
+{
+  const c = Circuitos.lista.find((x) => x.id === 'fragoso'), R = Circuitos.dadosReais(c), p = Circuitos.construir(c);
+  assert.ok(R && R.rede && R.creditos.includes('OpenStreetMap') && c.livre && c.btt, 'mapa livre com créditos');
+  assert.ok(p.rede.arestas.length > 1000 && p.rede.nos.length > 800, 'a rede tem todos os caminhos das duas freguesias');
+  // parte-se da igreja e escolhe-se logo a direção; escolher outra saída muda a linha
+  let q = Circuitos.proximaEscolha(p, 0);
+  assert.ok(q.passo === 0 && q.falta === 0 && q.opcoes.length >= 2 && q.opcoes.every((o) => o.nome), 'direções à partida: ' + JSON.stringify(q));
+  const a = Circuitos.pontoEm(p, 60);
+  assert.ok(Math.hypot(a.x, a.z) < 110, 'começa junto à igreja');
+  assert.ok(Circuitos.escolherRede(p, 0, 0, 1) && !Circuitos.escolherRede(p, 0, 0, 1), 'escolher a mesma saída não muda nada');
+  const b = Circuitos.pontoEm(p, 60);
+  assert.ok(Math.hypot(a.x - b.x, a.z - b.z) > 30, 'outra direção, outro caminho');
+  // 25 km a escolher saídas ao acaso: a linha é contínua, as rampas são possíveis e passa-se por todos os pisos
+  let s = 0, r = 7, n = 0; const pisos = new Set(), rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
+  while (s < 25000) {
+    q = Circuitos.proximaEscolha(p, s);
+    if (!q) { s += 300; continue; }
+    const i = Math.floor(rnd() * q.opcoes.length);
+    if (q.falta >= 6 && i !== q.escolhida) { assert.ok(Circuitos.escolherRede(p, s, q.passo, i)); n++; }
+    assert.ok(!Circuitos.escolherRede(p, q.s - 3, q.passo, (q.escolhida + 1) % q.opcoes.length) || q.passo === 0, 'em cima do cruzamento já não se muda');
+    s = q.s + 4;
+  }
+  let salto = 0, ant = Circuitos.pontoEm(p, 0);
+  for (let m = 1; m <= 25000; m += 1) { const o = Circuitos.pontoEm(p, m); salto = Math.max(salto, Math.hypot(o.x - ant.x, o.z - ant.z)); ant = o; if (m % 10 === 0) pisos.add(Circuitos.pisoEm(p, m)); assert.ok(Math.abs(Circuitos.inclinacaoEm(p, m)) <= 22); }
+  assert.ok(salto < 2.6, 'linha sem saltos: ' + salto);
+  assert.ok(pisos.has('asfalto') && pisos.size >= 3 && [...pisos].every((x) => ['asfalto', 'paralelo', 'estradao', 'single'].includes(x)), 'pisos: ' + [...pisos]);
+  assert.ok(Circuitos.larguraEm(p, 10) > 2 && Circuitos.ondeRede(p, 10).nome, 'largura e nome da rua');
+  // a TV reconstrói a mesma linha a partir das escolhas do telemóvel
+  const p2 = Circuitos.construir(Object.assign({}, c));
+  assert.ok(Circuitos.aplicarEscolhas(p2, Circuitos.escolhasRede(p)) && !Circuitos.aplicarEscolhas(p2, Circuitos.escolhasRede(p)));
+  for (const m of [50, 3000, 12000, 24000]) { const u = Circuitos.pontoEm(p, m), v = Circuitos.pontoEm(p2, m); assert.ok(Math.hypot(u.x - v.x, u.z - v.z) < 0.01, 'TV igual ao telemóvel em ' + m); }
+  // sem escolher nada segue-se a direito, sem ficar às voltas numa rotunda ou num quarteirão
+  const p3 = Circuitos.construir(Object.assign({}, c)); Circuitos.garantirRede(p3, 30000);
+  const vistos = new Set(p3.plano.passos.filter((x) => x.s0 < 30000).map((x) => x.e.i));
+  assert.ok(vistos.size > 100, 'por omissão passa por ' + vistos.size + ' troços em 30 km');
+  console.log(`  ${c.nome}: ${p.rede.arestas.length} troços, ${n} escolhas em 25 km, salto máx ${salto.toFixed(2)} m`);
 }
 // circuito real (Viana do Castelo): traçado, altitudes, zonas e monumentos vêm do mapa (tools/pedalada-viana)
 {
@@ -120,7 +159,7 @@ const nCircuitos = await pg.$$eval('.circuito', (l) => l.length);
 assert.equal(nCircuitos, 15, '13 circuitos de estrada + surpresa + livre');
 // separador BTT: só os 5 circuitos de BTT; e volta à estrada
 await pg.click('#tipo-circuitos [data-tipo="btt"]');
-assert.equal(await pg.$$eval('.circuito', (l) => l.length), 5, '5 circuitos de BTT');
+assert.equal(await pg.$$eval('.circuito', (l) => l.length), 6, '5 circuitos de BTT + o mapa livre de Fragoso');
 assert.ok(await pg.$('.circuito[data-id="geres"]'));
 await pg.click('#tipo-circuitos [data-tipo="estrada"]');
 assert.equal(await pg.$$eval('.circuito', (l) => l.length), 15);
@@ -395,6 +434,24 @@ const real = await pg.evaluate(async () => {
 });
 assert.ok(real.relevo && real.trocos > 40 && /OpenStreetMap/.test(real.creditos), JSON.stringify(real));
 console.log('✓ versão completa depois dos treinos grátis e dados do circuito real');
+// mapa livre de Fragoso: abre no separador BTT, mostra as setas à partida, muda de direção com um toque e pedala-se pela rede
+pg = await pagina({ viewport: { width: 412, height: 915 } }, '?rapido=20&leve=1');
+await pg.click('#tipo-circuitos [data-tipo="btt"]');
+await pg.click('#bt-demo');
+await pg.waitForFunction(() => window.Pedalada.estado.bicicleta);
+assert.match(await pg.textContent('.circuito[data-id="fragoso"] .creditos'), /OpenStreetMap/);
+await pg.click('.circuito[data-id="fragoso"]');
+await pg.waitForSelector('#escolha-rumo:not(.oculto) .rumo-op.escolhida');
+assert.ok(await pg.isHidden('#controlo-livre'), 'no mapa livre a inclinação é a do terreno');
+const antes = await pg.evaluate(() => window.Pedalada.Circuitos.escolhasRede(window.Pedalada.estado.perfil));
+await pg.click('#escolha-rumo .rumo-op:not(.escolhida)');
+const depois = await pg.evaluate(() => window.Pedalada.Circuitos.escolhasRede(window.Pedalada.estado.perfil));
+assert.notEqual(antes, depois, 'o toque na seta muda a direção');
+await pg.waitForFunction(() => window.Pedalada.estado.volta.distancia > 400, null, { timeout: 90000 });
+const fr = await pg.evaluate(() => { const P = window.Pedalada, p = P.estado.perfil; return { rua: document.getElementById('p-local').textContent, onde: P.Circuitos.ondeRede(p, P.estado.volta.distancia), mundo: P.mundo && P.mundo.estado() }; });
+assert.ok(fr.onde && fr.rua && (!fr.mundo || fr.mundo.trocos > 0), JSON.stringify(fr));
+if (capturas) await pg.screenshot({ path: join(capturas, 'fragoso.png') });
+console.log('✓ mapa livre de Fragoso e Alvarães: ' + fr.rua);
 
 await browser.close();
 srv.close();

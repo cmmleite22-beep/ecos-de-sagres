@@ -111,3 +111,13 @@ por isso para atualizar é preciso desinstalar a versão anterior.
 ## Treino com o ecrã bloqueado
 
 O ciclo do treino corre no desenho do ecrã; com a app escondida, um relógio (`setInterval` em `app.js`) continua as contas e o envio para a TV. Na app Android, `TreinoService` (serviço em primeiro plano do tipo `connectedDevice`, com notificação e wake lock) mantém a app acordada durante o treino; liga-se em `BikeNative.treino(true)` ao começar e desliga-se ao terminar. Na Play Console isto obriga a declarar o serviço em primeiro plano.
+
+## Mapa livre de Fragoso e Alvarães (04/12/2026)
+- Circuito de BTT sem meta: toda a rede de ruas, estradões e trilhos das freguesias de Fragoso
+  (Barcelos) e Alvarães (Viana do Castelo), 175 km, tirada de mapas livres (OpenStreetMap/Overture e
+  relevo Copernicus). Parte-se de junto à Igreja Matriz de Fragoso.
+- Antes de cada cruzamento aparecem setas com o nome de cada rua (ou o tipo de piso); toca-se na
+  que se quer (teclas ← → no computador). Sem escolher, segue-se a direito; nos becos dá-se meia-volta.
+- A TV mostra as mesmas setas e segue as escolhas do telemóvel.
+- Dados e instruções: `tools/pedalada-fragoso/LEIAME.md`.
+

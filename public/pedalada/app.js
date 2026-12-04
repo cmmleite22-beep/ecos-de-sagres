@@ -225,7 +225,7 @@
     alentejo: ['#2f6fd8', '#ffb469', '#ffe0a0'], marginal: ['#3a4fc8', '#ff8a6a', '#ffd08a'], vicentina: ['#1f63d6', '#7fc4ff', '#ffe6b0'],
     setecidades: ['#1c6fe0', '#6ec0ff', '#d9f4ff'], faial: ['#1257cf', '#58b4ff', '#fff0c2'], campo: ['#1e73e6', '#74c6ff', '#e8f7c8'],
     douro: ['#2a66cc', '#ffb070', '#ffe2b0'], sintra: ['#2a7fc8', '#9fe0d8', '#fff2c0'], monsanto: ['#2a7fc8', '#9fd8e8', '#fff2c8'], estrela: ['#1450c8', '#6aa8ff', '#ffd8b0'], madeira: ['#2a3fb8', '#ff7a8a', '#ffc070'],
-    porto: ['#2a66cc', '#8fc4f0', '#ffe9c0'], viana: ['#2a66cc', '#8fc4f0', '#ffe2b0'], lisboa: ['#2f78d8', '#9fd0ff', '#fff0c8'],
+    porto: ['#2a66cc', '#8fc4f0', '#ffe9c0'], viana: ['#2a66cc', '#8fc4f0', '#ffe2b0'], fragoso: ['#2a66cc', '#8fc4f0', '#ffe2b0'], lisboa: ['#2f78d8', '#9fd0ff', '#fff0c8'],
     geres: ['#2a72c8', '#9fd0e8', '#fff0c8'], arrabida: ['#1f6ad8', '#8fd0ff', '#fff4d8'], montado: ['#2f6fd8', '#ffc489', '#ffe8b0'], levadas: ['#5a7a98', '#b8c8d0', '#e8ece8'],
   };
   // separadores por cima dos circuitos: estrada (com a surpresa do dia e o treino livre) ou BTT; lembra-se do último
@@ -493,8 +493,8 @@
       if (P.Som) P.Som.iniciar(c.cenario);
       enviarTv({ t: 'circuito', info: c, ciclista: cfg.ciclista, corrida: corrida(), caminhada: caminhada(), meta: isFinite(estado.volta.meta) ? estado.volta.meta : 0 });
       $('p-nome').textContent = c.nome;
-      $('p-local').textContent = c.local;
-      $('controlo-livre').classList.toggle('oculto', !c.livre);
+      $('p-local').textContent = c.local; ruaAtual = null;
+      $('controlo-livre').classList.toggle('oculto', !c.livre || !!p.rede);
       $('m-dist-total').textContent = isFinite(estado.volta.meta) ? 'de ' + num(estado.volta.meta / 1000, 1) + ' km' : 'km';
       atualizarPausa();
       mostrarEcra('pedalar');
@@ -629,6 +629,22 @@
   }
 
   function passo(dt) { passoJogador(dt); passoEquipa(dt); }
+  // mapa livre: escolher a direção antes de cada cruzamento (toque nas setas ou teclas ← →)
+  var rumo = P.Rumo.criar($('escolha-rumo'), function (k, i) {
+    var p = estado.perfil, v = estado.volta;
+    if (!p || !v || !C.escolherRede(p, v.distancia, k, i)) return;
+    if (P.Som && P.Som.tocar) P.Som.tocar('mudanca');
+    enviarTv({ t: 'rumo', esc: C.escolhasRede(p) });
+  });
+  var ruaAtual = null;
+  function atualizarRumo() {
+    var p = estado.perfil, v = estado.volta;
+    rumo.atualizar(p, v.distancia);
+    if (!p.rede) return;
+    var o = C.ondeRede(p, v.distancia), nome = o ? o.nome : '';
+    if (nome !== ruaAtual) { ruaAtual = nome; $('p-local').textContent = nome || p.info.local; if (nome) $('p-local').setAttribute('translate', 'no'); else $('p-local').removeAttribute('translate'); }
+  }
+  document.addEventListener('keydown', function (e) { if (estado.ecra === 'pedalar' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) rumo.mover(e.key === 'ArrowLeft' ? -1 : 1); });
 
   // ---------- equipa: colegas virtuais que puxam por ti ----------
   // Partem ao teu ritmo (média dos últimos ~40 s: potência de bicicleta, velocidade a correr ou a caminhar)
@@ -796,6 +812,7 @@
     var v = estado.volta, p = estado.perfil, b = estado.bicicleta;
     if (!v) return;
     desenharMundo(v, p, dtReal);
+    atualizarRumo();
     // com uma meta mais curta do que a volta, o gráfico mostra só o troço até à meta
     Cena.desenharPerfil($('perfil'), p, v.distancia, { fim: !v.completo && isFinite(v.meta) && v.meta < p.volta ? v.meta : 0 });
     var g = v.inclinacao || 0;
@@ -933,7 +950,7 @@
     mostrarBotoesTv();
     mensagem('A mostrar na ' + tv.nome + '.');
     if (estado.ecra === 'pedalar' && estado.volta) {
-      enviarTv({ t: 'circuito', info: estado.perfil.info, ciclista: cfg.ciclista, corrida: !!estado.volta.corrida, caminhada: !!estado.volta.caminhada, meta: isFinite(estado.volta.meta) ? estado.volta.meta : 0, inclinacoes: estado.perfil.info.livre ? Array.from(estado.perfil.inclinacoes.slice(0, 4000)) : null });
+      enviarTv({ t: 'circuito', info: estado.perfil.info, ciclista: cfg.ciclista, corrida: !!estado.volta.corrida, caminhada: !!estado.volta.caminhada, meta: isFinite(estado.volta.meta) ? estado.volta.meta : 0, inclinacoes: estado.perfil.info.livre && !estado.perfil.rede ? Array.from(estado.perfil.inclinacoes.slice(0, 4000)) : null, esc: estado.perfil.rede ? C.escolhasRede(estado.perfil) : null });
       enviarTv(estadoParaTv());
     } else enviarTv({ t: 'inicio' });
   }

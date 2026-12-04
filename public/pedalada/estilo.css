@@ -331,3 +331,15 @@ input[type=range] { width: 100%; accent-color: var(--ouro2); height: 28px; }
 .aviso-volta b { font-size: 17px; }
 .aviso-volta span { font-size: 13px; }
 @media (orientation: landscape) { .aviso-volta { max-width: min(42%, 380px); top: 18%; } }
+
+/* mapa livre: seletor de direção antes de cada cruzamento */
+.escolha-rumo { position: absolute; left: 0; right: 0; top: 62px; margin: 0 auto; width: max-content; max-width: 96%; padding: 8px 10px 9px; text-align: center; z-index: 6; }
+.escolha-rumo .rumo-titulo { font-size: 13px; font-weight: 700; color: #dbe5f2; margin-bottom: 6px; letter-spacing: .02em; }
+.escolha-rumo .rumo-ops { display: flex; gap: 8px; justify-content: center; }
+.rumo-op { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 66px; max-width: 108px; padding: 6px 8px; border-radius: 14px; border: 1.5px solid rgba(255,255,255,.22); background: rgba(10,16,26,.5); color: #e9f0fa; font: inherit; cursor: pointer; }
+.rumo-op .rumo-seta { width: 34px; height: 34px; display: block; transition: transform .2s; }
+.rumo-op small { font-size: 11px; line-height: 1.15; max-width: 96px; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.rumo-op i { font-size: 10px; font-style: normal; color: #ffb38a; }
+.rumo-op.escolhida { border-color: var(--ouro); background: rgba(255,196,107,.2); color: var(--ouro); box-shadow: 0 0 14px rgba(255,196,107,.35); }
+.escolha-rumo.fechado { opacity: .55; pointer-events: none; }
+@media (orientation: landscape) and (max-height: 520px) { .escolha-rumo { top: 8px; padding: 5px 8px 6px; } .rumo-op .rumo-seta { width: 26px; height: 26px; } .rumo-op { min-width: 58px; padding: 4px 6px; } }

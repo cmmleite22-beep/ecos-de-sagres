@@ -288,6 +288,26 @@ export const TEMAS = {
       sol: [0xffdcae, 5.0], solEl: 0.46, amb: [0xc0d4ee, 0x6f6a55, 1.5], nev: [0xbccbd8, 240, 4200], exp: 0.98, sat: 1.12, contraste: 1.07, ceu: 1.0, longe: 0x55665a, rocha: [1.25, 1.24, 1.2],
     },
   },
+  // Fragoso e Alvarães (Minho), mapa livre de BTT: campos de milho e vinha entre muros, casas de granito e cal, pinhal e eucaliptal nos montes
+  fragoso: {
+    btt: true,
+    ceu: [0x2a66cc, 0x8fc4f0, 0xffe2b0], sol: { az: 4.1, el: 0.42, cor: 0xffe0b4, forca: 3.6 }, amb: [0xcfe0ff, 0x8a7a5a, 1.0], nev: [0xd6dfe6, 300, 4200], exp: 1.0,
+    erva: [0x6f9a48, 0x5a8a3e, 0x8fae55], rocha: 0x9a968a, berma: 0x8a8478, amp: 30,
+    campos: [0x7fae4a, 0x9cb850, 0x6f9a40, 0xb9b064, 0x86a84c, 0xa58a56],
+    arvores: [['folhosa', 3], ['pinheiro', 2]], dens: 18, bosque: 0.5,
+    bermas: [['tufo', 30], ['flores', 14], ['arbusto', 8]], flores: [0xffffff, 0xf7d046, 0xb48aff],
+    longe: { cor: 0x6a7a8a, alt: 0.4 }, longeErva: 0x55783c, part: { cor: 0xffffff, tam: 60, queda: 0.05, n: 0.3 }, nuvens: { cor: 0xfff0dc, n: 11 }, bloom: 0.5, precipicio: 0,
+    zonas: {
+      s: { real: { arvores: [['r_folhosa', 4], ['r_oliveira', 1.5], ['r_pinheiro', 0.6]], dens: 30, bermas: [['r_erva', 300, 12], ['r_ervabaixa', 460, 9], ['r_arbusto', 46, 18]] } },
+      a: { real: { arvores: [['r_folhosa', 3.4], ['r_oliveira', 1], ['r_pinheiro', 1.4]], dens: 60, bermas: [['r_erva', 640, 12], ['r_ervabaixa', 820, 9], ['r_arbusto', 70, 20], ['r_feto', 60, 12]] } },
+      f: { arvores: [['pinheiro', 5], ['folhosa', 1]], dens: 220, real: { arvores: [['r_pinheiro', 6], ['r_folhosa', 1.6], ['r_manso', 0.5]], dens: 460, bermas: [['r_feto', 380, 11], ['r_erva', 520, 9], ['r_ervabaixa', 600, 7], ['r_arbusto', 110, 13], ['r_rocha', 60, 15]], rocha: [1.25, 1.24, 1.2] } },
+    },
+    real: {
+      cidade: 'viana', arvores: [['r_folhosa', 3], ['r_pinheiro', 2]], dens: 40,
+      bermas: [['r_erva', 520, 12], ['r_ervabaixa', 700, 9], ['r_arbusto', 50, 22]], ervaTom: [1.02, 1.06, 0.76],
+      sol: [0xffe0b6, 5.0], solEl: 0.5, amb: [0xc0d4ee, 0x6f6a55, 1.5], nev: [0xbccbd8, 240, 4200], exp: 0.98, sat: 1.12, contraste: 1.07, ceu: 1.0, longe: 0x55665a, rocha: [1.25, 1.24, 1.2],
+    },
+  },
   estrela: {
     ceu: [0x1450c8, 0x6aa8ff, 0xffd8b0], sol: { az: 2.6, el: 0.25, cor: 0xffc890, forca: 3.6 }, amb: [0xc8dcff, 0x6a6a5a, 0.95], nev: [0xd8dcec, 300, 4200], exp: 1.0,
     erva: [0x8a9a4a, 0x6f8040, 0xb0a85a], rocha: 0x8a857a, berma: 0x8a8068, amp: 120, rugoso: 1, neve: 1650,

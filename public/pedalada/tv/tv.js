@@ -21,6 +21,7 @@
   function ritmoTxt(ms) { if (!(ms > 0.3)) return '–'; var seg = Math.round(1000 / ms); return Math.floor(seg / 60) + ':' + String(seg % 60).padStart(2, '0'); }
   function rotulo(id, txt) { $(id).parentNode.querySelector('span').textContent = P.I18n ? P.I18n.t(txt) : txt; }
   function unidade(id, txt) { $(id).parentNode.querySelector('small').textContent = txt; }
+  var rumoTv = null;
   function receber(m) {
     if (typeof m === 'string') { try { m = JSON.parse(m); } catch (e) { return; } }
     if (!m || !m.t) return;
@@ -37,6 +38,7 @@
         for (i = 0; i < perfil.inclinacoes.length; i++) perfil.altitudes[i + 1] = perfil.altitudes[i] + (perfil.inclinacoes[i] / 100) * perfil.passo;
       }
       C.trajeto(perfil);
+      if (m.esc) C.aplicarEscolhas(perfil, m.esc);
       if (!corrida && meta && meta < perfil.distancia) perfil.meta = meta;
       d = 0; est = null;
       $('nome').textContent = m.info.nome;
@@ -57,6 +59,8 @@
       av.classList.remove('oculto');
       clearTimeout(receber.tv); receber.tv = setTimeout(function () { av.classList.add('oculto'); }, 8000);
       if (P.Som) P.Som.tocar('campainha');
+    } else if (m.t === 'rumo' && perfil) {
+      C.aplicarEscolhas(perfil, m.esc);
     } else if (m.t === 'livre' && perfil) {
       C.aplicarInclinacaoLivre(perfil, m.distancia, m.alvo);
     } else if (m.t === 'fim') {
@@ -108,6 +112,8 @@
       if (mundo && mundo.definirModo) mundo.definirModo(caminhada ? 'caminhada' : corrida ? 'corrida' : 'bici');
       if (mundo) mundo.atualizar({ distancia: d, angPedal: angPedal, fisica: fisica, camaraTv: true, camara: est ? est.cam || 0 : 0, painel: fracaoPainel(), equipa: est && est.eq ? { gap: est.eq[0], v: est.eq[1] } : null }, dt);
       if (P.Som && est) P.Som.atualizar({ v: est.pausa ? 0 : est.v, cad: est.cad, pausa: est.pausa, mudanca: est.mud ? { prato: est.mud, carreto: 0 } : null, altitude: C.altitudeEm(perfil, d), corrida: corrida, piso: perfil.pisos ? C.pisoEm(perfil, d) : null, zona: C.zonaEm(perfil, d), sino: C.marcoPerto(perfil, d, 'basilica', 420), agua: mundo && mundo.somAgua ? (function () { var q = C.pontoEm(perfil, d); return q ? mundo.somAgua(q.x, q.z) : null; })() : null });
+      if (!rumoTv && P.Rumo) rumoTv = P.Rumo.criar($('escolha-rumo'), null);
+      if (rumoTv) rumoTv.atualizar(perfil, d);
       Cena.desenharPerfil($('perfil'), perfil, d, { fim: perfil.meta && perfil.meta < perfil.volta && d < perfil.meta ? perfil.meta : 0 });
     }
     requestAnimationFrame(ciclo);
