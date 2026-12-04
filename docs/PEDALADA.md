@@ -47,6 +47,9 @@ por isso para atualizar é preciso desinstalar a versão anterior.
 - `som.js` + `sons/` (créditos em `sons/CREDITOS.md`).
 - A app Android fica em ecrã inteiro e escolhe a TV numa lista da própria página.
 - `postais.js` desenha em SVG a ilustração de cada circuito (sem imagens externas).
+- Circuitos reais (`real: 'viana'`): o traçado, o relevo e os edifícios vêm de mapas de licença livre (OpenStreetMap/Overture
+  e Copernicus DEM, nunca Google); os dados geram-se com `tools/pedalada-viana` e os créditos aparecem no cartão do circuito.
+  O som de fundo muda com a zona do percurso e o sino ouve-se ao chegar à basílica.
 - Perfil de potência: cada pedalada guarda a melhor média de watts em 5 s, 30 s, 1, 5, 10, 20 e 60 min
   (amostras de 1 em 1 segundo). O limiar (FTP) é o maior entre a melhor hora e 95 % dos melhores 20 min
   (ou 90 % de 10 min, ou 82 % de 5 min) e as zonas são percentagens do FTP.

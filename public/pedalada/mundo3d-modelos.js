@@ -531,6 +531,133 @@ const CONSTRUCOES = {
       for (let i = 0; i < Math.floor(w / 2.6); i++) { const xx = x - w / 2 + 1.6 + i * 2.6; c.forma('caixa', xx, 1.6, z + d / 2 + 0.03, 1.0, 1.2, 0.1, i % 3 === 1 ? 0x3a2c20 : 0x26323a); }
     });
   },
+  // ----- Viana do Castelo -----
+  // Santuário de Santa Luzia (Ventura Terra, 1904–1959): cruz grega de granito, três grandes rosáceas, zimbório
+  // central com lanternim e quatro torres de cúpula nos cantos, no alto do monte. A frente (escadaria) fica para +z.
+  basilicaSantaLuzia(c) {
+    const G = 0x8d8676, G2 = 0xb3ab99, ESC = 0x7d776a, CUP = 0x7f7b72, CUP2 = 0xa5a094, VID = 0x27405e, MAD = 0x4a3020;
+    // adro e escadaria
+    c.caixa(0, -3, 0, 46, 3.6, 46, ESC, 0, 0x9a958a);
+    for (let i = 0; i < 7; i++) c.caixa(0, -3 + i * 0.5, 23 + (7 - i) * 0.9, 16 - i * 0.6, 0.5, 1.8, 0xb1ab9e);
+    // braços da cruz: cada um com frontão, rosácea e contrafortes
+    const braco = (ry, portal) => {
+      const s = Math.sin(ry), k = Math.cos(ry), R = (x, z) => [x * k + z * s, -x * s + z * k];
+      const cx = (x, y, z, w, h, d, cor, cor2) => { const p = R(x, z); c.caixa(p[0], y, p[1], w, h, d, cor, ry, cor2); };
+      cx(0, 0.6, 12.5, 17, 21, 9, G, G2);
+      c.forma('telhado2', R(0, 12.5)[0], 23.6, R(0, 12.5)[1], 17.4, 4.2, 9.4, G2, 0xd9d3c4, 0, ry + Math.PI / 2 * 0, 0);
+      cx(0, 21.6, 16.9, 17.6, 0.5, 0.7, G2); cx(0, 0.6, 16.9, 17.6, 1.4, 0.6, ESC);
+      [-8.2, 8.2].forEach((x) => { cx(x, 0.6, 16.6, 1.6, 23.5, 1.6, G, G2); const p = R(x, 16.6); c.cone(p[0], 24.1, p[1], 1.1, 2.6, CUP, CUP2, 8); });
+      // rosácea: aro de cantaria, vitral e raios
+      const pr = R(0, 17.05), pv = R(0, 17.14);
+      c.forma('cil10', pr[0], 14.2, pr[1], 4.9, 0.3, 4.9, G2, G2, Math.PI / 2, 0, -ry); c.forma('cil10', pv[0], 14.2, pv[1], 4.1, 0.2, 4.1, 0x2c4a78, 0x5f86c4, Math.PI / 2, 0, -ry);
+      for (let i = 0; i < 6; i++) { const a = i * Math.PI / 6, q = R(0, 17.26); c.forma('caixa', q[0], 14.2, q[1], 8.2, 0.16, 0.1, G2, G2, 0, ry, a); }
+      for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6 + 0.26, q = R(Math.cos(a) * 2.9, 17.27); c.forma('esfera', q[0], 14.2 + Math.sin(a) * 2.9, q[1], 0.62, 0.62, 0.08, 0x7a2f3a, 0xc9a23c, 0, ry, 0); }
+      // friso de arquinhos por baixo do frontão e janelas altas dos lados
+      for (let x = -7; x <= 7; x += 1.4) { const q = R(x, 17.04); c.forma('caixa', q[0], 20.6, q[1], 0.7, 1.1, 0.14, G2, G2, 0, ry, 0); }
+      [-6.2, 6.2].forEach((x) => { const q = R(x, 17.05); c.forma('caixa', q[0], 13.4, q[1], 1.1, 4.6, 0.12, VID, VID, 0, ry, 0); });
+      const pc = R(0, 17.3); c.forma('cil10', pc[0], 14.2, pc[1], 1.0, 0.2, 1.0, G2, G2, Math.PI / 2, 0, -ry);
+      if (portal) {
+        // pórtico de três arcos com frontão
+        cx(0, 0.6, 18.2, 13, 7.6, 2.4, G, G2); cx(0, 8.2, 18.2, 13.6, 0.6, 3, G2);
+        c.forma('telhado2', R(0, 18.2)[0], 9.9, R(0, 18.2)[1], 13.6, 2.2, 3, G2, 0xd9d3c4, 0, ry, 0);
+        [-4.2, 0, 4.2].forEach((x) => { const a = R(x, 19.42), b = R(x, 19.4); c.forma('caixa', a[0], 3.4, a[1], 2.6, 5.4, 0.12, x ? VID : MAD, null, 0, ry, 0); c.forma('cil10', b[0], 6.1, b[1], 1.3, 0.12, 1.3, x ? VID : MAD, null, Math.PI / 2, 0, -ry); });
+      } else [-4.6, 4.6].forEach((x) => { const a = R(x, 17.04); c.forma('caixa', a[0], 5.2, a[1], 1.5, 5, 0.12, VID, null, 0, ry, 0); c.forma('cil10', a[0], 7.7, a[1], 0.75, 0.12, 0.75, VID, null, Math.PI / 2, 0, -ry); });
+    };
+    braco(0, true); braco(Math.PI / 2); braco(Math.PI); braco(-Math.PI / 2);
+    // corpo central e torres dos cantos
+    c.caixa(0, 0.6, 0, 17, 25, 17, G, 0, G2);
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => {
+      const x = a * 10.6, z = b * 10.6;
+      c.caixa(x, 0.6, z, 5.6, 25, 5.6, G, 0, G2); c.caixa(x, 25.6, z, 6.2, 0.5, 6.2, G2);
+      c.cilindro(x, 26.1, z, 2.6, 4.4, G, G2, 2.5);
+      for (let i = 0; i < 8; i++) { const t = i * Math.PI / 4; c.forma('caixa', x + Math.cos(t) * 2.5, 28.3, z + Math.sin(t) * 2.5, 0.7, 2.8, 0.14, VID, VID, 0, Math.PI / 2 - t, 0); }
+      c.cilindro(x, 30.5, z, 2.9, 0.4, G2, G2, 2.9); c.forma('esfera', x, 30.9, z, 2.7, 2.9, 2.7, CUP, CUP2); c.cone(x, 33.4, z, 0.4, 1.8, CUP2, CUP2, 8);
+      [5.5, 11.5, 17.5].forEach((y) => { c.forma('caixa', x + a * 2.82, y, z, 0.1, 2.6, 1.0, VID); c.forma('caixa', x, y, z + b * 2.82, 1.0, 2.6, 0.1, VID); });
+    });
+    // zimbório: tambor com janelas e colunas, cúpula de granito, lanternim e cruz
+    c.caixa(0, 25.6, 0, 18, 1.2, 18, G2);
+    c.cilindro(0, 26.8, 0, 8.4, 9.2, G, G2, 8.2);
+    for (let i = 0; i < 16; i++) { const t = i * Math.PI / 8; c.forma('caixa', Math.cos(t) * 8.25, 31.6, Math.sin(t) * 8.25, 1.5, 5.4, 0.2, VID, VID, 0, Math.PI / 2 - t, 0); const u = t + Math.PI / 16; c.cilindro(Math.cos(u) * 8.5, 27.2, Math.sin(u) * 8.5, 0.34, 8.4, G2, G2, 0.3); }
+    c.cilindro(0, 36, 0, 9.0, 0.7, G2, G2, 9.0);
+    c.forma('esfera', 0, 36.7, 0, 8.5, 8.9, 8.5, CUP, CUP2);
+    for (let i = 0; i < 8; i++) { const t = i * Math.PI / 4 + 0.2; c.forma('caixa', Math.cos(t) * 5.9, 42.3, Math.sin(t) * 5.9, 0.35, 7.6, 0.35, CUP2, CUP2, 0, -t, 0.78); }
+    c.cilindro(0, 45, 0, 2.0, 4.4, G, G2, 1.9);
+    for (let i = 0; i < 8; i++) { const t = i * Math.PI / 4; c.forma('caixa', Math.cos(t) * 1.95, 47.2, Math.sin(t) * 1.95, 0.6, 2.8, 0.12, VID, VID, 0, Math.PI / 2 - t, 0); }
+    c.cilindro(0, 49.4, 0, 2.3, 0.35, G2, G2, 2.3); c.forma('esfera', 0, 49.7, 0, 2.0, 2.3, 2.0, CUP, CUP2);
+    c.caixa(0, 51.8, 0, 0.22, 3.2, 0.22, 0x3b3833); c.caixa(0, 53.9, 0, 1.6, 0.22, 0.22, 0x3b3833);
+  },
+  // Navio-hospital Gil Eannes (1955), atracado na doca: casco branco, superestrutura de três pisos, chaminé ocre de topo preto, mastros e paus de carga. A proa fica para +x.
+  gilEannes(c) {
+    const BR = 0xeeeae0, BR2 = 0xffffff, VD = 0x2f5a44, PR = 0x24262a, OC = 0xd9a441, MA = 0xc9a66a, JAN = 0x1e2a33;
+    c.caixa(0, -1.5, 0, 74, 2.3, 13.2, VD); c.caixa(0, 0.8, 0, 74, 5.2, 13.4, BR, 0, BR2);
+    c.caixa(37, -1.5, 0, 9.3, 2.3, 9.3, VD, Math.PI / 4); c.caixa(37, 0.8, 0, 9.5, 6.2, 9.5, BR, Math.PI / 4, BR2); c.caixa(40.5, 6.2, 0, 5.6, 0.9, 5.6, BR2, Math.PI / 4);
+    c.cilindro(-37, -1.5, 0, 6.6, 2.3, VD, VD, 6.6); c.cilindro(-37, 0.8, 0, 6.7, 5.2, BR, BR2, 6.7);
+    c.caixa(0, 6.0, 0, 86, 0.25, 13.6, MA); // convés
+    for (let x = -34; x <= 34; x += 3.4) [-1, 1].forEach((l) => c.forma('esfera', x, 3.6, l * 6.72, 0.33, 0.33, 0.08, JAN, JAN));
+    for (let x = -40; x <= 38; x += 2.6) [-1, 1].forEach((l) => c.caixa(x, 6.25, l * 6.6, 0.07, 1.0, 0.07, BR2));
+    [-1, 1].forEach((l) => c.caixa(-1, 7.2, l * 6.6, 80, 0.07, 0.07, BR2));
+    // superestrutura
+    c.caixa(-3, 6.25, 0, 40, 2.7, 12, BR, 0, BR2); c.caixa(-2, 8.95, 0, 33, 2.6, 10.6, BR, 0, BR2); c.caixa(4, 11.55, 0, 13, 2.6, 9.4, BR, 0, BR2); c.caixa(4, 14.15, 0, 14, 0.2, 10.4, BR2);
+    for (let x = -21; x <= 15; x += 2.4) [-1, 1].forEach((l) => { c.forma('caixa', x, 7.7, l * 6.02, 1.1, 0.9, 0.08, JAN); if (x > -17 && x < 13) c.forma('caixa', x, 10.4, l * 5.32, 1.1, 0.9, 0.08, JAN); });
+    for (let z = -3.6; z <= 3.6; z += 1.2) c.forma('caixa', 10.52, 13.0, z, 0.08, 1.0, 0.9, JAN);
+    // chaminé, mastros, paus de carga e baleeiras
+    c.cilindro(-6, 11.55, 0, 2.3, 5.6, OC, 0xe6b85a, 2.1); c.cilindro(-6, 17.15, 0, 2.12, 1.3, PR, PR, 2.05);
+    [[24, 17], [-27, 15]].forEach(([x, h]) => { c.cilindro(x, 6.2, 0, 0.36, h, OC, OC, 0.2); c.caixa(x, 6.2 + h * 0.62, 0, 0.14, 0.14, 7, OC); c.forma('caixa', x + (x > 0 ? 5 : -5), 11.5, 0, 12, 0.22, 0.22, OC, OC, 0, 0, x > 0 ? -0.5 : 0.5); c.caixa(x, 6.2, 0, 3.4, 2.4, 3.4, BR, 0, BR2); });
+    [-14, -8, 0].forEach((x) => [-1, 1].forEach((l) => { c.forma('esfera', x, 12.4, l * 5.4, 2.4, 0.75, 0.9, BR2, BR2); c.caixa(x - 1.6, 11.55, l * 5.2, 0.12, 1.5, 0.12, PR); c.caixa(x + 1.6, 11.55, l * 5.2, 0.12, 1.5, 0.12, PR); }));
+    c.caixa(-34, 6.25, 0, 7, 2.4, 8, BR, 0, BR2); c.caixa(30, 6.25, 0, 5, 1.2, 6, 0x6a5a48);
+    c.caixa(43.4, 6.6, 0, 0.1, 3.4, 0.1, PR);
+  },
+  // Forte de Santiago da Barra (séc. XVI–XVII): muralha abaluartada de granito na foz do Lima, com guaritas nos ângulos, porta de armas e o casario baixo lá dentro.
+  forteSantiago(c) {
+    const G = 0x857f6f, G2 = 0xa39c8a, ESC = 0x746e60, ERV = 0x5f7a40, CAL = 0xe2dccb;
+    const R = 62, pano = (x0, z0, x1, z1, h) => { const l = Math.hypot(x1 - x0, z1 - z0), a = Math.atan2(-(z1 - z0), x1 - x0); c.caixa((x0 + x1) / 2, -2, (z0 + z1) / 2, l, h + 2, 3.4, G, a, G2); c.caixa((x0 + x1) / 2, h, (z0 + z1) / 2, l, 0.5, 4.0, G2, a); c.caixa((x0 + x1) / 2, h + 0.5, (z0 + z1) / 2, l, 1.0, 0.9, G, a, G2); };
+    const guarita = (x, z) => { c.cilindro(x, 5.5, z, 0.9, 2.2, G, G2, 1.5); c.cilindro(x, 7.7, z, 1.5, 2.6, G, G2, 1.5); c.forma('esfera', x, 10.3, z, 1.6, 1.5, 1.6, G2, 0xd0cabb); c.bola(x, 12, z, 0.3, 0.3, 0.3, G2); };
+    // baluartes em ponta de lança nos cinco ângulos
+    const cantos = [];
+    for (let i = 0; i < 5; i++) { const a = i * Math.PI * 2 / 5 + 0.3; cantos.push([Math.cos(a) * R, Math.sin(a) * R, a]); }
+    cantos.forEach(([x, z, a], i) => {
+      const [x2, z2] = cantos[(i + 1) % 5];
+      const f = 0.22, pa = [x + (x2 - x) * f, z + (z2 - z) * f], pb = [x + (x2 - x) * (1 - f), z + (z2 - z) * (1 - f)];
+      pano(pa[0], pa[1], pb[0], pb[1], 8);
+      const ponta = [Math.cos(a) * (R + 24), Math.sin(a) * (R + 24)], [x0, z0] = cantos[(i + 4) % 5], pc = [x + (x0 - x) * f, z + (z0 - z) * f];
+      pano(pa[0], pa[1], ponta[0], ponta[1], 8); pano(pc[0], pc[1], ponta[0], ponta[1], 8);
+      guarita(ponta[0], ponta[1]);
+    });
+    c.cilindro(0, -1, 0, R + 6, 6.5, ERV, 0x6f8a48, R + 4); // terrapleno
+    // porta de armas virada à cidade (+x), com ponte
+    c.caixa(R * 0.83, 0, 6, 5, 10.5, 8, G, 0.3, G2); c.forma('caixa', R * 0.83 + 2.5, 3, 6.8, 0.3, 5, 3.2, 0x2f2c28, null, 0, 0.3, 0); c.caixa(R * 0.83 + 9, 0, 9, 14, 0.6, 4, ESC, 0.3);
+    // casario do interior: quartéis de dois pisos e a capela
+    [[-12, -10, 34, 9, 0.3], [8, 16, 26, 9, 1.2], [-20, 18, 18, 8, -0.4]].forEach(([x, z, w, d, ry]) => {
+      c.caixa(x, 5.5, z, w, 6, d, CAL, ry, 0xfbf7ec);
+      c.forma('telhado4', x, 12.6, z, w + 0.8, 2.4, d + 0.8, 0x9c4426, 0xd9824c, 0, ry, 0);
+    });
+  },
+  // Chafariz da Praça da República (João Lopes, o Velho, 1559): tanque, coluna com duas taças e remate com esfera armilar e cruz.
+  chafarizViana(c) {
+    const G = 0x89836f, G2 = 0xaaa390, AG = 0x3f7388;
+    c.cilindro(0, 0, 0, 4.6, 0.3, 0x8f897c, 0x8f897c, 4.6); c.cilindro(0, 0.3, 0, 4.0, 0.3, 0x9a9488, 0x9a9488, 4.0);
+    c.cilindro(0, 0.6, 0, 3.3, 1.0, G, G2, 3.4); c.cilindro(0, 1.45, 0, 3.05, 0.12, AG, 0x7fb8cc, 3.05);
+    c.cilindro(0, 0.6, 0, 0.75, 2.6, G, G2, 0.5); c.cilindro(0, 3.2, 0, 0.5, 0.4, G2, G2, 1.9); c.cilindro(0, 3.6, 0, 1.9, 0.25, G, G2, 1.95); c.cilindro(0, 3.78, 0, 1.7, 0.08, AG, AG, 1.7);
+    c.cilindro(0, 3.85, 0, 0.42, 1.8, G, G2, 0.32); c.cilindro(0, 5.65, 0, 0.32, 0.3, G2, G2, 1.05); c.cilindro(0, 5.95, 0, 1.05, 0.18, G, G2, 1.1);
+    c.cilindro(0, 6.13, 0, 0.26, 1.1, G, G2, 0.2); c.bola(0, 7.6, 0, 0.42, 0.42, 0.42, G2);
+    c.forma('cil10', 0, 7.6, 0, 0.5, 0.05, 0.5, 0x6a6558, 0x6a6558, 0.5, 0, 0.3);
+    c.caixa(0, 8.0, 0, 0.09, 0.8, 0.09, G2); c.caixa(0, 8.5, 0, 0.5, 0.09, 0.09, G2);
+  },
+  // Farol de Montedor (1910): torre quadrada de granito de 28 m com lanterna vermelha, e as casas brancas dos faroleiros.
+  farolMontedor(c) {
+    const G = 0x8a8474, G2 = 0xa8a18f, V = 0xb8322a, CAL = 0xe9e4d6, FE = 0x2b2b2b;
+    c.caixa(0, 0, 0, 6.6, 1, 6.6, 0x8a857a);
+    c.forma('caixa', 0, 12, 0, 5.6, 22, 5.6, G, G2);
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => c.caixa(a * 2.75, 1, b * 2.75, 0.6, 22, 0.6, G2));
+    [5, 10, 15, 20].forEach((y) => { c.forma('caixa', 0, y, 2.82, 0.8, 1.5, 0.1, 0x1e2a33); c.forma('caixa', 2.82, y, 0, 0.1, 1.5, 0.8, 0x1e2a33); });
+    c.caixa(0, 23, 0, 7.2, 0.6, 7.2, G2);
+    for (let i = -3; i <= 3; i++) { c.caixa(i * 1.1, 23.6, 3.5, 0.07, 1, 0.07, FE); c.caixa(i * 1.1, 23.6, -3.5, 0.07, 1, 0.07, FE); c.caixa(3.5, 23.6, i * 1.1, 0.07, 1, 0.07, FE); c.caixa(-3.5, 23.6, i * 1.1, 0.07, 1, 0.07, FE); }
+    c.cilindro(0, 23.6, 0, 1.9, 1.2, V, V, 1.9); c.cilindro(0, 24.8, 0, 1.7, 1.9, 0x2e5878, 0x8fc4e6, 1.7);
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; c.caixa(Math.cos(a) * 1.72, 24.8, Math.sin(a) * 1.72, 0.08, 1.9, 0.08, FE); }
+    c.brilho('esfera', 0, 25.8, 0, 0.8, 0.8, 0.8, 0xfff0b0, 4);
+    c.forma('esfera', 0, 26.7, 0, 2.0, 1.5, 2.0, V, 0xd8483a); c.caixa(0, 28.1, 0, 0.08, 1.2, 0.08, FE);
+    [[-9, 0], [9, 0]].forEach(([x, z]) => { c.caixa(x, 0, z, 11, 4.2, 7, CAL, 0, 0xffffff); c.caixa(x, 0, z, 11.06, 0.8, 7.06, G); telhado(c, x, 4.2, z, 11, 7, 1.7, { quatro: true }); [-3, 0, 3].forEach((d) => c.forma('caixa', x + d, 2.4, z + 3.52, 1.0, 1.4, 0.1, d ? 0x1e2a33 : 0x244a37)); });
+  },
   muro(c, o) { // 6 m de muro baixo de pedra
     c.caixa(0, 0, 0, 6.05, 0.85, 0.45, o.cor || 0x7c766b, 0, o.cor2 || 0xa8a193);
     for (let i = -2; i <= 2; i++) c.bola(i * 1.2 + 0.2, 0.9, 0, 0.42, 0.16, 0.26, o.cor || 0x7c766b, o.cor2 || 0xb3ac9e, 0.4);

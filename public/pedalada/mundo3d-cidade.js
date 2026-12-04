@@ -176,7 +176,7 @@ function predioSimples(fach, telh, f, r) {
   if (larg < 2.2) return;
   const tx = (B[0] - A[0]) / larg, tz = (B[1] - A[1]) / larg;
   const vaos = Math.max(1, Math.round(larg / (f.vao || 3)));
-  const hR = f.arcada ? 4.6 : 3.7, hA = 3.15, hC = 0.5;
+  const hR = f.arcada ? 4.6 : 3.7, hA = 3.15, hC = f.soFrente ? 0.45 : 0.5;
   const altura = hR + (f.andares - 1) * hA + hC;
   const y0 = f.base, yT = y0 + altura;
   const P = (u, y, fundo) => [A[0] + tx * u - nx * (fundo || 0), y, A[1] + tz * u - nz * (fundo || 0)];
@@ -188,7 +188,7 @@ function predioSimples(fach, telh, f, r) {
   for (let v = 0; v < vaos; v++) {
     const u0 = (v / vaos) * larg, u1 = ((v + 1) / vaos) * larg;
     // rés do chão
-    const cel = v === portaEm ? 'porta' : 'janela';
+    const cel = v === portaEm && !f.semPorta ? 'porta' : 'janela';
     fach.quad(P(u0, y0), P(u1, y0), P(u0, y0 + hR), P(u1, y0 + hR), nF, uvCel(cel), tinta);
     for (let a = 1; a < f.andares; a++) {
       const ya = y0 + hR + (a - 1) * hA;
@@ -198,6 +198,7 @@ function predioSimples(fach, telh, f, r) {
     }
     fach.quad(P(u0, yT - hC), P(u1, yT - hC), P(u0, yT), P(u1, yT), nF, uvCel('cornija'), BRANCO);
   }
+  if (f.soFrente) return;
   // empenas e traseiras em reboco liso
   const liso = uvCel('liso');
   const yB = Math.min(f.chao - 1, y0);
@@ -239,7 +240,7 @@ function predio(fach, telh, f, r, par, grd) {
   const nF = [nx, 0, nz], nT = [-nx, 0, -nz], nE = [-tx, 0, -tz], nD = [tx, 0, tz], nC = [0, 1, 0], nB = [0, -1, 0];
   const tinta = f.cor, pedraT = est.pedra || BRANCO;
   par.su = r(); par.sy0 = y0; par.sh = altura; par.ox = 0;
-  const parede = f.azulejo ? PAR[f.azulejo] : PAR.reboco, tintaP = f.azulejo ? BRANCO : tinta;
+  const parede = f.azulejo ? PAR[f.azulejo] : est.parede ? PAR[est.parede] : PAR.reboco, tintaP = f.azulejo ? BRANCO : tinta;
   const rcPedra = !f.arcada && r() < (est.rcPedra || 0);
   const paredeR = rcPedra ? PAR.silharia : parede, tintaR = rcPedra ? pedraT : tintaP;
   // pano de parede virado para a rua
@@ -280,7 +281,7 @@ function predio(fach, telh, f, r, par, grd) {
   };
   const jan = () => ['g1', 'g2', 'g1', 'g3'][Math.floor(r() * (est.madeira ? 4 : 3))];
   const sac = () => (r() < 0.3 ? 's2' : 's1');
-  const portaEm = Math.floor(r() * vaos);
+  const portaEm = f.semPorta ? -1 : Math.floor(r() * vaos);
   const corrida = !f.arcada && f.andares > 2 && r() < (est.corrida || 0) ? 1 + Math.floor(r() * Math.min(2, f.andares - 1)) : -1;
   for (let v = 0; v < vaos; v++) {
     const u0 = (v / vaos) * larg, u1 = ((v + 1) / vaos) * larg, bw = u1 - u0;
@@ -315,6 +316,8 @@ function predio(fach, telh, f, r, par, grd) {
   saliente(-0.1, larg + 0.1, yT - hC + 0.2, yT, 0, 0.42, PAR.pedra, pedraT, true);
   // alicerce até ao terreno (ruas inclinadas), traseiras e empenas em reboco
   if (f.chao < y0 - 0.05) W(0, larg, f.chao - 1, y0, 0, PAR.silharia, pedraT);
+  if (est.ameias) for (let u = 0.1; u < larg - 0.7; u += 1.5) saliente(u, u + 0.8, yT, yT + 0.85, -0.35, 0.1, PAR.silharia, pedraT, true);
+  if (f.soFrente) return;
   const yB = Math.min(f.chao - 1, y0), rb = PAR.reboco;
   par.quad(P(larg, yB, f.fundo), P(0, yB, f.fundo), P(larg, yT, f.fundo), P(0, yT, f.fundo), nT, rb, [0, yB - y0, larg, yT - y0], tinta);
   const cume = yT + f.fundo * 0.2;
@@ -609,3 +612,172 @@ function eletrico(u, ctx, s, lat) {
   const e = u.eixo(s + 4.3);
   ctx.por('eletrico', null, e.x + e.lx * lat, e.y + 0.16, e.z + e.lz * lat, Math.PI / 2 - Math.atan2(e.lz, e.lx), 1, 0xffffff);
 }
+
+// ---------- circuitos reais: os edifícios do mapa ----------
+// Cada edifício vem do OpenStreetMap com o contorno, o sítio e o número de pisos verdadeiros (ver tools/pedalada-viana).
+// As paredes viradas para a rua levam fachada com relevo; as outras, janelas pintadas; as encostadas ao vizinho não se fazem.
+const ESTILOS_REAIS = {
+  // centro histórico de Viana: reboco branco, cantarias de granito, sacadas de ferro, alguns azulejos
+  c: { varandas: 2, lojas: 0.4, azulejo: 0.16, vao: 2.6, corrida: 0.2, rcPedra: 0.3, madeira: true, pedra: tintaDe(0xb4b0a6, 1),
+    cores: [0xf4f1e8, 0xf4f1e8, 0xf4f1e8, 0xf0ead8, 0xefe2bb, 0xe9d49a, 0xdfe6ea, 0xe8cdb8, 0xd5dfcf, 0xf4f1e8] },
+  // bairros e aldeias (Areosa, Carreço, Montedor): casas caiadas, cantaria de granito, poucas sacadas
+  s: { varandas: 1, alternar: true, lojas: 0.05, azulejo: 0.05, vao: 3.1, rcPedra: 0.12, pedra: tintaDe(0xaaa69c, 1),
+    cores: [0xf5f2ea, 0xf5f2ea, 0xf5f2ea, 0xf1e9d2, 0xecd9a6, 0xe6c9a0, 0xdce4e6, 0xf5f2ea, 0xe9dcc8] },
+  // edifícios grandes (escolas, armazéns, hotéis): fachada lisa e clara
+  g: { varandas: 0, lojas: 0, vao: 3.6, pedra: tintaDe(0xc9c6bd, 1), cores: [0xeeeae0, 0xe2dfd6, 0xd9d2c0, 0xe9e2cf] },
+  // igrejas e capelas: cal e granito
+  i: { varandas: 0, lojas: 0, vao: 5.5, rcPedra: 0, pedra: tintaDe(0xa9a498, 1), cores: [0xf4f1e8] },
+  // Antigos Paços do Concelho (séc. XVI): granito, arcada de três arcos e ameias
+  pacos: { varandas: 9, lojas: 0, vao: 3.4, parede: 'silharia', ameias: true, hA: 4.2, pedra: tintaDe(0xb0aa9c, 1), cores: [0xb9b3a4] },
+  // Misericórdia (1589): arcada e duas galerias de granito
+  misericordia: { varandas: 9, corrida: 1, lojas: 0, vao: 2.4, parede: 'silharia', hA: 3.6, pedra: tintaDe(0xb4ae9f, 1), cores: [0xbcb6a7] },
+};
+
+function telhadoReal(telh, fach, o, yT, plano, cw) {
+  const pts = o.pts, n = pts.length;
+  if (plano) {
+    // terraço: laje cinzenta com platibanda
+    const cinza = tintaDe(0x8d8a84, 1), liso = uvCel('liso');
+    const tris = THREE.ShapeUtils.triangulateShape(pts.map((q) => new THREE.Vector2(q[0], q[1])), []);
+    for (const t of tris) fach.tri([pts[t[0]][0], yT + 0.02, pts[t[0]][1]], [pts[t[1]][0], yT + 0.02, pts[t[1]][1]], [pts[t[2]][0], yT + 0.02, pts[t[2]][1]], [0, 1, 0], [liso[0], liso[1], liso[2], liso[1], liso[0], liso[3]], cinza);
+    return;
+  }
+  // telhado de telha de quatro águas: a cumeeira corre ao comprido da caixa que contém o edifício
+  let L = 0, ax = 1, az = 0;
+  for (let i = 0; i < n; i++) { const a = pts[i], b = pts[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l > L) { L = l; ax = (b[0] - a[0]) / l; az = (b[1] - a[1]) / l; } }
+  const lim = (dx, dz) => { let m0 = 1e9, m1 = -1e9; for (const q of pts) { const v = q[0] * dx + q[1] * dz; m0 = Math.min(m0, v); m1 = Math.max(m1, v); } return [m0, m1]; };
+  let [u0, u1] = lim(ax, az), [v0, v1] = lim(-az, ax);
+  if (v1 - v0 > u1 - u0) { [ax, az] = [-az, ax]; [u0, u1] = lim(ax, az); [v0, v1] = lim(-az, ax); }
+  const meia = (v1 - v0) / 2, vc = (v0 + v1) / 2, c0 = Math.min((u0 + u1) / 2, u0 + meia * 0.85), c1 = Math.max((u0 + u1) / 2, u1 - meia * 0.85);
+  const yC = yT + Math.min(3.4, Math.max(0.9, meia * 0.42));
+  const cume = (q) => { const u = Math.max(c0, Math.min(c1, q[0] * ax + q[1] * az)); return [u * ax - vc * az, yC, u * az + vc * ax]; };
+  for (let i = 0; i < n; i++) {
+    const a = pts[i], b = pts[(i + 1) % n], ex = b[0] - a[0], ez = b[1] - a[1], l = Math.hypot(ex, ez);
+    if (l < 0.05) continue;
+    // beiral: a aba sai 35 cm para fora da parede
+    const ox = (cw ? -ez : ez) / l * 0.35, oz = (cw ? ex : -ex) / l * 0.35;
+    const A = [a[0] + ox, yT - 0.06, a[1] + oz], B = [b[0] + ox, yT - 0.06, b[1] + oz], ra = cume(a), rb = cume(b);
+    const mx = (ra[0] + rb[0]) / 2 - (A[0] + B[0]) / 2, mz = (ra[2] + rb[2]) / 2 - (A[2] + B[2]) / 2, dh = Math.hypot(mx, mz), dy = yC - yT;
+    const nl = Math.hypot(dh, dy) || 1, nr = dh > 0.01 ? [-(mx / dh) * dy / nl, dh / nl, -(mz / dh) * dy / nl] : [ox / 0.35, 0, oz / 0.35];
+    if (nr[1] < 0.02 && dh > 0.01) { nr[0] = 0; nr[1] = 1; nr[2] = 0; }
+    const du = (a[0] * 0.37 + a[1] * 0.21) % 1, vT = nl / 2.6;
+    if (Math.hypot(ra[0] - rb[0], ra[2] - rb[2]) < 0.05) telh.tri(A, B, ra, nr, [du, 0, du + l / 2.6, 0, du + l / 5.2, vT]);
+    else telh.quad(A, B, ra, rb, nr, [du, 0, du + l / 2.6, vT]);
+  }
+}
+
+export function construirReais(cid, ctx) {
+  const fach = new Pecas(true), telh = new Pecas(false), ferro = new Pecas(false), par = new Paredes(), grd = new Pecas(false), ponte = new Pecas(false);
+  const mc = ctx.marcos || {}, liso = uvCel('liso'), cant = uvCel('cantaria');
+  const perto = (nome, x, z, raio) => mc[nome] && Math.hypot(mc[nome][0] - x, mc[nome][1] - z) < raio;
+  for (const o of ctx.lista) {
+    // os monumentos feitos à mão ocupam o sítio do seu contorno no mapa
+    if (perto('basilica', o.cx, o.cz, 34) || perto('forte', o.cx, o.cz, 95) || perto('farol', o.cx, o.cz, 16) || perto('moinho1', o.cx, o.cz, 6) || perto('moinho2', o.cx, o.cz, 6)) continue;
+    const pts = o.pts, n = pts.length;
+    if (n < 3) continue;
+    const r = aleatorio(o.id * 7919 + ctx.semente * 31 + 5);
+    let area = 0, hMin = 1e9, hMax = -1e9;
+    for (let i = 0; i < n; i++) { const a = pts[i], b = pts[(i + 1) % n]; area += a[0] * b[1] - b[0] * a[1]; const h = ctx.altura(a[0], a[1]); hMin = Math.min(hMin, h); hMax = Math.max(hMax, h); }
+    const cw = area < 0; area = Math.abs(area) / 2;
+    if (area < 6) continue;
+    const e = ctx.estrada(o.cx, o.cz), zona = e.k >= 0 ? ctx.zona(e.s) : ctx.zonaT;
+    const nome = perto('pacos', o.cx, o.cz, 9) ? 'pacos' : perto('misericordia', o.cx, o.cz, 9) ? 'misericordia' : o.tipo === 1 ? 'i' : o.tipo === 2 ? 'g' : zona === 'c' ? 'c' : 's';
+    const est = ESTILOS_REAIS[nome], monumento = nome === 'pacos' || nome === 'misericordia';
+    // (fora da cidade as casas são baixas: os pisos estimados não passam de dois)
+    const andares = monumento ? (nome === 'pacos' ? 2 : 3) : Math.max(1, Math.min(nome === 's' ? 2 : nome === 'c' ? 5 : 8, o.pisos));
+    const base = Math.min(hMax, hMin + 2.2) + 0.12, chao = hMin - 0.3;
+    const hR = est.hR || 3.7, hA = est.hA || 3.15;
+    const yT = base + hR + (andares - 1) * hA + 0.45;
+    const cor = tintaDe(est.cores[Math.floor(r() * est.cores.length)], 0.9 + r() * 0.14);
+    const azulejo = nome === 'c' || nome === 's' ? (r() < (est.azulejo || 0) ? ['A', 'A', 'B', 'C'][Math.floor(r() * 4)] : null) : null;
+    let temPorta = false;
+    for (let i = 0; i < n; i++) {
+      if (Math.floor(o.esc / Math.pow(2, i)) % 2) continue; // encostada ao vizinho
+      const a = pts[i], b = pts[(i + 1) % n], ex = b[0] - a[0], ez = b[1] - a[1], l = Math.hypot(ex, ez);
+      if (l < 0.3) continue;
+      const nx = (cw ? -ez : ez) / l, nz = (cw ? ex : -ex) / l;
+      const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, d = ctx.estrada(mx + nx * 2, mz + nz * 2).d, d0 = ctx.estrada(mx, mz).d;
+      const paraRua = d < 21 && d <= d0 + 0.5;
+      if (l < 2.3 || nome === 'i') {
+        // parede lisa (recantos, igrejas): cal em cima, soco de granito
+        const P = (q, y) => [q[0], y, q[1]];
+        fach.quad(P(a, chao - 1), P(b, chao - 1), P(a, base + 0.9), P(b, base + 0.9), [nx, 0, nz], cant, BRANCO);
+        fach.quad(P(a, base + 0.9), P(b, base + 0.9), P(a, yT), P(b, yT), [nx, 0, nz], liso, cor);
+        if (nome === 'i' && l > 5 && paraRua && !temPorta) { // portal e óculo
+          temPorta = true;
+          const Q = (u, y, f) => [mx + (ex / l) * u + nx * f, y, mz + (ez / l) * u + nz * f];
+          fach.quad(Q(-1.5, base, 0.06), Q(1.5, base, 0.06), Q(-1.5, base + 4.2, 0.06), Q(1.5, base + 4.2, 0.06), [nx, 0, nz], cant, BRANCO);
+          fach.quad(Q(-0.95, base, 0.1), Q(0.95, base, 0.1), Q(-0.95, base + 3.3, 0.1), Q(0.95, base + 3.3, 0.1), [nx, 0, nz], uvCel('pA'), BRANCO);
+        }
+        continue;
+      }
+      const f = { A: cw ? a : b, B: cw ? b : a, nx, nz, fundo: 0, base, chao, andares, cor, estilo: est, azulejo, soFrente: true,
+        arcada: monumento && paraRua, semPorta: temPorta && !paraRua, vao: est.vao + 0.5 };
+      if (paraRua && !cid.leve) predio(fach, telh, f, r, par, grd); else predioSimples(fach, telh, f, r);
+      if (paraRua) temPorta = true;
+    }
+    telhadoReal(telh, fach, o, yT, nome === 'g' && (area > 1400 || andares > 4), cw);
+  }
+  // candeeiros de época nas ruas do centro, onde o passeio está livre
+  if (ctx.zonaT === 'c') for (let s = Math.ceil(ctx.s0 / 30) * 30; s < ctx.s1; s += 30) {
+    const p = ctx.pt(s), lado = (s / 30) % 2 ? 1 : -1, x = p.x + Math.cos(p.rumo) * lado * 4.5, z = p.z + Math.sin(p.rumo) * lado * 4.5;
+    if (!ctx.ocupado(x, z, 0.4)) ctx.por('candeeiroEpoca', null, x, p.y + 0.14, z, 0, 1, 0xffffff, 1, false, true);
+  }
+  if (mc.ponte && ctx.sNoTroco(mc.ponte[4])) ponteEiffel({ ponte, par }, ctx, mc.ponte);
+  const grupo = new THREE.Group();
+  const junta = (pecas, mat, sombra) => { const g = pecas.geo(); if (!g) return; const m = new THREE.Mesh(g, mat); m.castShadow = sombra && !cid.leve; m.receiveShadow = !cid.leve; grupo.add(m); };
+  junta(fach, cid.matFachada, true); junta(telh, cid.matTelhado, true); junta(ferro, cid.matFerro, true);
+  junta(par, cid.matParede, true); junta(grd, cid.matGrade, false); junta(ponte, cid.matPonte, true);
+  return grupo;
+}
+
+// Ponte Eiffel (Viana do Castelo, 1878, casa Eiffel): viga contínua de ferro em treliça de malha apertada, com dois
+// tabuleiros (a estrada por cima, o comboio por dentro), pousada em pilares de granito no rio Lima.
+function ponteEiffel(u, ctx, m) {
+  const fe = u.ponte, par = u.par, uv = [0, 0, 1, 1];
+  const [ax, az, bx, bz] = m, L = Math.hypot(bx - ax, bz - az), tx = (bx - ax) / L, tz = (bz - az) / L, px = -tz, pz = tx;
+  const yC = Math.max(ctx.altura(ax, az) + 0.3, ctx.aguaY + 11.5 * ctx.EX), HV = 7.4, yB = yC - HV, W = 4.1;
+  const em = (l, y, d) => [ax + tx * l + px * d, y, az + tz * l + pz * d];
+  const L0 = -84, np = Math.round((L - L0) / 3.1), dl = (L - L0) / np;
+  for (const d of [-W, W]) {
+    fe.barra(em(L0, yC, d), em(L, yC, d), 0.5, 0.55, uv); fe.barra(em(L0, yB, d), em(L, yB, d), 0.5, 0.55, uv);
+    fe.barra(em(L0, yC + 1.15, d * 1.28), em(L, yC + 1.15, d * 1.28), 0.08, 0.08, uv);
+    for (let i = 0; i <= np; i++) {
+      const la = L0 + i * dl;
+      if (i % 2 === 0) fe.barra(em(la, yC, d), em(la, yB, d), 0.2, 0.2, uv);
+      if (i < np - 1) { fe.barra(em(la, yC, d), em(la + 2 * dl, yB, d), 0.13, 0.05, uv); fe.barra(em(la, yB, d), em(la + 2 * dl, yC, d), 0.13, 0.05, uv); }
+      if (i % 2 === 0) { fe.barra(em(la, yC + 0.1, d * 1.28), em(la, yC + 1.15, d * 1.28), 0.06, 0.06, uv); fe.barra(em(la, yC - 0.15, d), em(la, yC - 0.15, d * 1.3), 0.12, 0.2, uv); }
+    }
+  }
+  // tabuleiro de cima (estrada, com passeios em consola) e de baixo (comboio)
+  fe.quad(em(L0, yC + 0.1, -W * 1.3), em(L, yC + 0.1, -W * 1.3), em(L0, yC + 0.1, W * 1.3), em(L, yC + 0.1, W * 1.3), [0, 1, 0], uv);
+  fe.quad(em(L0, yC - 0.2, -W * 1.3), em(L, yC - 0.2, -W * 1.3), em(L0, yC - 0.2, W * 1.3), em(L, yC - 0.2, W * 1.3), [0, -1, 0], uv);
+  fe.quad(em(L0, yB + 0.3, -W), em(L, yB + 0.3, -W), em(L0, yB + 0.3, W), em(L, yB + 0.3, W), [0, 1, 0], uv);
+  fe.quad(em(L0, yB - 0.2, -W), em(L, yB - 0.2, -W), em(L0, yB - 0.2, W), em(L, yB - 0.2, W), [0, -1, 0], uv);
+  // pilares de granito, de talha-mar arredondado
+  const sil = PAR.silharia, gr = [0.4, 0.39, 0.36], nT = [tx, 0, tz], nP = [px, 0, pz], neg = (v) => [-v[0], -v[1], -v[2]];
+  par.su = 0.4; par.sy0 = ctx.aguaY - 2; par.sh = Math.max(4, yB - ctx.aguaY + 2); par.ox = 0;
+  const caixa = (l0, l1, d0, d1, ya, yb) => {
+    par.quad(em(l0, ya, d0), em(l1, ya, d0), em(l0, yb, d0), em(l1, yb, d0), neg(nP), sil, [l0, ya, l1, yb], gr);
+    par.quad(em(l0, ya, d1), em(l1, ya, d1), em(l0, yb, d1), em(l1, yb, d1), nP, sil, [l0, ya, l1, yb], gr);
+    par.quad(em(l0, ya, d0), em(l0, ya, d1), em(l0, yb, d0), em(l0, yb, d1), neg(nT), sil, [d0, ya, d1, yb], gr);
+    par.quad(em(l1, ya, d0), em(l1, ya, d1), em(l1, yb, d0), em(l1, yb, d1), nT, sil, [d0, ya, d1, yb], gr);
+    par.quad(em(l0, yb, d0), em(l1, yb, d0), em(l0, yb, d1), em(l1, yb, d1), [0, 1, 0], sil, [l0, d0, l1, d1], gr);
+  };
+  const vaoP = 58.8;
+  for (let l = 6 - vaoP; l < L + 1; l += vaoP) {
+    caixa(l - 1.7, l + 1.7, -W - 1.2, W + 1.2, ctx.aguaY - 8, yB - 0.25);
+    caixa(l - 1.1, l + 1.1, -W - 2.6, -W - 1.2, ctx.aguaY - 8, yB - 2.2); caixa(l - 1.1, l + 1.1, W + 1.2, W + 2.6, ctx.aguaY - 8, yB - 2.2);
+    caixa(l - 2.0, l + 2.0, -W - 1.5, W + 1.5, yB - 0.6, yB - 0.25);
+  }
+  // encontro e rampa de acesso do lado da cidade, a descer até à rua
+  caixa(L0 - 6, L0, -W - 2, W + 2, ctx.aguaY - 8, yC + 0.1);
+  const LR = L0 - 6, n = 6, yF = ctx.altura(ax + tx * (LR - 60), az + tz * (LR - 60)) + 0.1;
+  for (let i = 0; i < n; i++) {
+    const l0 = LR - (i + 1) * 10, l1 = LR - i * 10, y0 = yC + (yF - yC) * (i + 1) / n, y1 = yC + (yF - yC) * i / n;
+    for (const d of [-W - 1, W + 1]) par.quad(em(l0, ctx.aguaY - 6, d), em(l1, ctx.aguaY - 6, d), em(l0, y0 + 1, d), em(l1, y1 + 1, d), d < 0 ? neg(nP) : nP, sil, [l0, 0, l1, 8], gr);
+    fe.quad(em(l0, y0 + 0.1, -W - 1), em(l1, y1 + 0.1, -W - 1), em(l0, y0 + 0.1, W + 1), em(l1, y1 + 0.1, W + 1), [0, 1, 0], uv);
+  }
+}
+
+CIDADES.viana = { real: true, frente: 5.4, estrada: 'paralelo', estilo: ESTILOS_REAIS.c };

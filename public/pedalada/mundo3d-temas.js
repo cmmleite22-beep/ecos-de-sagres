@@ -261,6 +261,33 @@ export const TEMAS = {
       sol: [0xfff4e0, 4.3], amb: [0xcadcf2, 0x7a7466, 1.6], nev: [0xbccfe2, 130, 1700], exp: 0.95, ceu: 1.0, longe: 0x5c6670,
     },
   },
+  // Viana do Castelo, réplica do mapa: a luz dourada de fim de tarde sobre o Lima; cada zona do percurso tem a sua vegetação
+  viana: {
+    ceu: [0x2a66cc, 0x8fc4f0, 0xffe2b0], sol: { az: 4.1, el: 0.36, cor: 0xffdca8, forca: 3.6 }, amb: [0xcfe0ff, 0x8a7a5a, 1.0], nev: [0xd6dfe6, 300, 4200], exp: 1.0,
+    erva: [0x6f9a48, 0x5a8a3e, 0x8fae55], rocha: 0x9a968a, berma: 0x8a8478, amp: 30,
+    arvores: [['folhosa', 3], ['pinheiro', 2], ['manso', 1]], dens: 18, bosque: 0.5,
+    bermas: [['tufo', 30], ['flores', 14], ['arbusto', 8]], flores: [0xffffff, 0xf7d046, 0xb48aff],
+    soltos: [['barco', 1.6, 120, 520, 1.3, 'mar', { cor: 0x2f5a44, vela: 0xf3e2c0 }]],
+    marcos: [
+      { mapa: 'basilica', modelo: 'basilicaSantaLuzia', dy: 2.6 }, { mapa: 'gileannes', modelo: 'gilEannes', agua: true, dy: 1.2, ry: 0.12 },
+      { mapa: 'forte', modelo: 'forteSantiago', dy: -3 }, { mapa: 'chafariz', modelo: 'chafarizViana' },
+      { mapa: 'farol', modelo: 'farolMontedor', ry: 0.4 },
+      { mapa: 'moinho1', modelo: 'moinho', escala: 1.5, rotor: true, variante: { barra: 0x9a968a } }, { mapa: 'moinho2', modelo: 'moinho', escala: 1.5, rotor: true, ry: 0.8, variante: { barra: 0x9a968a } },
+    ],
+    agua: [0x4f9ab0, 0x1f4f6a], longe: { cor: 0x6a7a8a, alt: 0.4 }, longeErva: 0x55783c, part: { cor: 0xffffff, tam: 60, queda: 0.05, n: 0.3 }, nuvens: { cor: 0xfff0dc, n: 11 }, bloom: 0.5, precipicio: 0,
+    zonas: {
+      c: { dens: 2, bermas: [], real: { arvores: [['r_folhosa', 3]], dens: 3, bermas: [], aleia: null } },
+      s: { real: { arvores: [['r_folhosa', 4], ['r_oliveira', 1], ['r_pinheiro', 1]], dens: 26, bermas: [['r_erva', 260, 12], ['r_ervabaixa', 420, 9], ['r_arbusto', 40, 20]] } },
+      a: { real: { arvores: [['r_folhosa', 3], ['r_pinheiro', 2], ['r_manso', 1]], dens: 44, bermas: [['r_erva', 620, 12], ['r_ervabaixa', 800, 9], ['r_arbusto', 60, 22], ['r_rocha', 10, 24]] } },
+      f: { arvores: [['pinheiro', 5], ['folhosa', 1]], dens: 220, real: { arvores: [['r_pinheiro', 6], ['r_folhosa', 1.2], ['r_manso', 0.6]], dens: 430, bermas: [['r_feto', 320, 12], ['r_erva', 520, 9], ['r_ervabaixa', 600, 7], ['r_arbusto', 90, 14], ['r_rocha', 70, 16]], rocha: [1.25, 1.24, 1.2] } },
+      p: { arvores: [['manso', 2], ['arbusto', 3]], dens: 8, real: { arvores: [['r_manso', 2], ['r_pinheiro', 1]], dens: 9, bermas: [['r_erva', 420, 14], ['r_ervabaixa', 520, 10], ['r_arbusto', 70, 26], ['r_rocha', 24, 26]], ervaTom: [1.2, 1.02, 0.72] } },
+    },
+    real: {
+      cidade: 'viana', arvores: [['r_folhosa', 3], ['r_pinheiro', 2]], dens: 30,
+      bermas: [['r_erva', 520, 12], ['r_ervabaixa', 700, 9], ['r_arbusto', 50, 22]], ervaTom: [1.02, 1.06, 0.76],
+      sol: [0xffdcae, 5.0], solEl: 0.46, amb: [0xc0d4ee, 0x6f6a55, 1.5], nev: [0xbccbd8, 240, 4200], exp: 0.98, sat: 1.12, contraste: 1.07, ceu: 1.0, longe: 0x55665a, rocha: [1.25, 1.24, 1.2],
+    },
+  },
   estrela: {
     ceu: [0x1450c8, 0x6aa8ff, 0xffd8b0], sol: { az: 2.6, el: 0.25, cor: 0xffc890, forca: 3.6 }, amb: [0xc8dcff, 0x6a6a5a, 0.95], nev: [0xd8dcec, 300, 4200], exp: 1.0,
     erva: [0x8a9a4a, 0x6f8040, 0xb0a85a], rocha: 0x8a857a, berma: 0x8a8068, amp: 120, rugoso: 1, neve: 1650,

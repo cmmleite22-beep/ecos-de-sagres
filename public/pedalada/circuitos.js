@@ -106,6 +106,12 @@
       trocos: [[1.2, 0], [0.4, 1], [0.3, 4], [0.3, 7], [0.25, -3], [0.25, 5], [0.45, -6], [0.3, 2], [0.4, -3.5], [0.5, -0.5]],
     },
     {
+      // circuito real: o traçado, as altitudes e os edifícios vêm de circuito-viana.js (OpenStreetMap + Copernicus)
+      id: 'viana', real: 'viana', voltas: 1, nome: 'Viana do Castelo: do Lima a Santa Luzia', local: 'Viana do Castelo', dificuldade: 3,
+      descricao: 'Réplica das ruas reais de Viana: da ponte Eiffel à Praça da República, o Gil Eannes, a costa até Montedor, a subida ao monte e a descida pela basílica de Santa Luzia.',
+      cenario: 'viana', nivelAgua: 0, exagero: 1.25,
+    },
+    {
       id: 'torre', km: 40, nome: 'Covilhã à Torre', local: 'Serra da Estrela', dificuldade: 3,
       descricao: 'Sobe à Torre, a grande subida de Portugal continental (quase 1200 m), e desce pela outra encosta.',
       cenario: 'estrela', alturaInicial: 650, curvas: 1.4,
@@ -187,9 +193,18 @@
     return tr;
   }
 
+  // circuitos reais: dados gerados a partir de mapas (Pedalada.Reais, ver circuito-viana.js)
+  function dadosReais(c) { return c.real && raiz.Reais ? raiz.Reais[c.real] : null; }
   function construir(c) {
     var inclin = [], pisos = c.btt ? [] : null, ribeiras = [];
-    trocosVolta(c).forEach(function (t) {
+    var R = dadosReais(c);
+    if (R) {
+      // altitudes reais de 10 em 10 m: a inclinação de cada passo sai da diferença para o ponto seguinte (a volta fecha)
+      var nA = R.alt.length;
+      for (var a = 0; a < nA; a++) inclin.push(((R.alt[(a + 1) % nA] - R.alt[a]) / 10 / (R.volta / nA)) * 100);
+      c.alturaInicial = R.alt[0] / 10;
+      c.km = Math.round(nA * PASSO * (c.voltas || 1) / 100) / 10;
+    } else trocosVolta(c).forEach(function (t) {
       var n = Math.max(1, Math.round((t[0] * 1000) / PASSO));
       if (t[3]) ribeiras.push({ i: inclin.length + n / 2, tipo: t[3] });
       for (var i = 0; i < n; i++) { inclin.push(t[1]); if (pisos) pisos.push(t[2] || 'single'); }
@@ -198,7 +213,7 @@
     var n = inclin.length;
     var circular = !c.livre;
     // média móvel de ~120 m (a dar a volta ao anel) para as transições não serem degraus
-    var meio = c.btt ? 3 : 6; // no BTT as rampas são curtas: a média é de ~60 m
+    var meio = c.btt || R ? 3 : 6; // no BTT as rampas são curtas: a média é de ~60 m (e as altitudes reais já vêm alisadas)
     var suave = inclin.map(function (_, i) {
       var s = 0, k = 0;
       for (var j = i - meio; j <= i + meio; j++) {
@@ -359,7 +374,29 @@
     for (var i = 0; i < txt.length; i++) { h ^= txt.charCodeAt(i); h = Math.imul(h, 16777619); }
     return (h >>> 0) % 1000;
   }
+  // traçado real: os pontos vêm do mapa (de 5 em 5 m), já em metros; x para este, z para sul
+  function trajetoReal(p, R) {
+    var n = R.dx.length + 1, xs = new Float32Array(n + 1), zs = new Float32Array(n + 1), rumos = new Float32Array(n + 1), curv = new Float32Array(n + 1), i;
+    var x = R.x0, z = R.z0;
+    xs[0] = x / 10; zs[0] = z / 10;
+    for (i = 1; i < n; i++) { x += R.dx[i - 1]; z += R.dz[i - 1]; xs[i] = x / 10; zs[i] = z / 10; }
+    xs[n] = xs[0]; zs[n] = zs[0];
+    var passoT = (p.volta / n);
+    for (i = 0; i <= n; i++) {
+      var a = (i - 1 + n) % n, b = (i + 1) % n;
+      rumos[i] = Math.atan2(xs[b] - xs[a], -(zs[b] - zs[a]));
+    }
+    for (i = 1; i <= n; i++) {
+      while (rumos[i] - rumos[i - 1] > Math.PI) rumos[i] -= 2 * Math.PI;
+      while (rumos[i] - rumos[i - 1] < -Math.PI) rumos[i] += 2 * Math.PI;
+    }
+    for (i = 0; i <= n; i++) curv[i] = i < n ? (rumos[i + 1] - rumos[i]) / passoT : curv[i - 1];
+    p.trajeto = { x: xs, z: zs, rumo: rumos, curvatura: curv, passo: passoT };
+    return p.trajeto;
+  }
   function trajeto(p) {
+    var Rr = dadosReais(p.info);
+    if (Rr) return trajetoReal(p, Rr);
     var n = p.inclinacoes.length;
     var s = semente(p.info.id || 'x');
     var fator = p.info.curvas == null ? 1 : p.info.curvas;
@@ -408,7 +445,7 @@
   }
   function pontoEm(p, metros) {
     var t = p.trajeto || trajeto(p);
-    var x = naVolta(p, metros) / p.passo;
+    var x = naVolta(p, metros) / (t.passo || p.passo);
     var i = Math.min(t.x.length - 2, Math.floor(x));
     var f = Math.min(1, x - i);
     return {
@@ -513,6 +550,13 @@
     pesoPisoEm: pesoPisoEm,
     RELACOES: RELACOES,
     lista: LISTA,
+    dadosReais: dadosReais,
+    // circuitos reais: a zona do percurso (c, s, a, f, p) e a proximidade (0 a 1) de um monumento do mapa, para os sons
+    zonaEm: function (p, d) { var R = dadosReais(p.info); return R && R.zonas ? R.zonas.charAt(Math.min(R.zonas.length - 1, Math.floor(naVolta(p, d) / 100))) : null; },
+    marcoPerto: function (p, d, nome, raio) {
+      var R = dadosReais(p.info), m = R && R.marcos && R.marcos[nome]; if (!m) return 0;
+      var q = pontoEm(p, d); return Math.max(0, 1 - Math.hypot(q.x - m[0], q.z - m[1]) / raio);
+    },
     livre: LIVRE,
     aleatorio: circuitoAleatorio,
     construir: construir,

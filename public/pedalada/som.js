@@ -10,10 +10,16 @@
     alentejo: { passaros: 0.5, cigarras: 0.55 }, marginal: { mar: 0.7, gaivotas: 1 }, vicentina: { mar: 0.9, gaivotas: 1, brisa: 0.25 },
     setecidades: { passaros: 0.6, floresta: 0.4 }, faial: { mar: 0.6, passaros: 0.35, gaivotas: 0.7 }, campo: { passaros: 0.7, floresta: 0.35 },
     douro: { passaros: 0.45, cigarras: 0.2 }, sintra: { floresta: 0.7, passaros: 0.5 }, estrela: { brisa: 0.5, passaros: 0.25 }, madeira: { passaros: 0.4, floresta: 0.35, brisa: 0.3 },
-    porto: { gaivotas: 0.8, brisa: 0.2 }, lisboa: { gaivotas: 0.5, passaros: 0.25, brisa: 0.2 }, monsanto: { passaros: 0.6, floresta: 0.45 },
+    porto: { gaivotas: 0.8, brisa: 0.2 }, viana: { gaivotas: 0.7, brisa: 0.2 }, lisboa: { gaivotas: 0.5, passaros: 0.25, brisa: 0.2 }, monsanto: { passaros: 0.6, floresta: 0.45 },
     geres: { passaros: 0.65, floresta: 0.5 }, arrabida: { cigarras: 0.45, passaros: 0.3, brisa: 0.3, gaivotas: 0.3 }, montado: { cigarras: 0.6, passaros: 0.45 }, levadas: { floresta: 0.6, passaros: 0.5, brisa: 0.15 },
   };
-  var ctx = null, mestre = null, buffers = {}, pedidos = {}, camadas = {}, ligado = true, ativo = false, amb = {}, ultimaMud = null, proxGaivota = 0;
+  // circuitos reais: o som de fundo muda com a zona do percurso (cidade, aldeia, campo, floresta, costa)
+  var AMB_ZONA = {
+    c: { gaivotas: 0.6, brisa: 0.15 }, s: { passaros: 0.5 }, a: { passaros: 0.6, floresta: 0.2 },
+    f: { floresta: 0.7, passaros: 0.55 }, p: { mar: 0.8, gaivotas: 1, brisa: 0.3 },
+  };
+  var proxSino = 0, bufSino = null;
+  var ctx = null, mestre = null, buffers = {}, pedidos = {}, camadas = {}, ligado = true, ativo = false, amb = {}, ambBase = {}, ultimaMud = null, proxGaivota = 0;
 
   function ruido(seg, cor) {
     var n = Math.floor(ctx.sampleRate * seg), b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0), ult = 0;
@@ -220,6 +226,27 @@
       });
     });
   }
+  // badalada de sino de igreja: a gravação (sons/sino.ogg) se existir; senão, os parciais de um sino de bronze
+  // (zumbido, fundamental, terceira menor, quinta e nominal), cada um com o seu tempo a apagar-se
+  function badalada(perto) {
+    if (!ctx || !ligado) return;
+    var vol = 0.5 * Math.min(1, perto);
+    if (buffers.sino) return tocar('sino', vol, 1);
+    if (!bufSino) {
+      var sr = ctx.sampleRate, n = Math.floor(sr * 5), d = new Float32Array(n), f0 = 196;
+      [[0.5, 0.5, 4.2], [1, 0.75, 2.6], [1.19, 0.55, 1.9], [1.5, 0.3, 1.3], [2, 0.6, 1.1], [2.52, 0.2, 0.7], [3.01, 0.22, 0.5], [4.1, 0.1, 0.3]].forEach(function (p) {
+        var w = 2 * Math.PI * f0 * p[0] / sr, w2 = w * 1.003;
+        for (var i = 0; i < n; i++) { var tt = i / sr; d[i] += p[1] * Math.exp(-tt / p[2]) * (Math.sin(w * i) + 0.6 * Math.sin(w2 * i)) * 0.3; }
+      });
+      for (var i = 0; i < 400; i++) d[i] += (Math.random() * 2 - 1) * 0.35 * Math.pow(1 - i / 400, 2); // a pancada do badalo
+      for (i = 0; i < 2000; i++) d[n - 1 - i] *= i / 2000;
+      bufSino = ctx.createBuffer(1, n, sr); bufSino.getChannelData(0).set(d);
+    }
+    var f = ctx.createBufferSource(); f.buffer = bufSino;
+    var fl = ctx.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = 900 + 3200 * Math.min(1, perto); // ao longe ouve-se abafado
+    var g = ctx.createGain(); g.gain.value = vol;
+    f.connect(fl); fl.connect(g); g.connect(mestre); f.start();
+  }
   function mudanca() { // desviador: dois estalos secos e a corrente a assentar
     var b = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.22), ctx.sampleRate), d = b.getChannelData(0);
     [0, 0.07].forEach(function (t0, k) {
@@ -272,12 +299,12 @@
           carregar(n).then(function (b) {
             if (!b) return;
             if (n === 'rodalivre') camada('rodalivre', b, 'highpass');
-            else if (n.indexOf('gaivota') && n !== 'campainha') camada(n, b, n === 'vento' ? 'lowpass' : null);
+            else if (n.indexOf('gaivota') && n !== 'campainha' && n !== 'sino') camada(n, b, n === 'vento' ? 'lowpass' : null);
           });
         });
       }
       if (ctx.state === 'suspended') ctx.resume();
-      amb = AMBIENTES[cenario] || AMBIENTES.campo;
+      amb = ambBase = AMBIENTES[cenario] || AMBIENTES.campo; proxSino = 0;
       ativo = true; ultimaMud = null; proxGaivota = ctx.currentTime + 6;
       mestre.gain.setTargetAtTime(ligado ? 0.9 : 0, ctx.currentTime, 0.6);
     } catch (e) { ctx = null; }
@@ -288,6 +315,9 @@
     var t = ctx.currentTime;
     mestre.gain.setTargetAtTime(ligado && !e.mudo ? 0.9 : 0, t, 0.3);
     var v = e.pausa ? 0 : e.v || 0, cad = e.pausa ? 0 : e.cad || 0, k = Math.min(1, v / 16);
+    amb = e.zona && AMB_ZONA[e.zona] ? AMB_ZONA[e.zona] : ambBase;
+    // sino da igreja: ouve-se ao chegar perto (e.sino de 0 a 1), uma badalada de vez em quando
+    if (e.sino > 0.02 && t > proxSino) { proxSino = t + 3.4; badalada(e.sino); }
     if (e.corrida) { // a correr não há pneus nem corrente: só o ar e a natureza, e os passos
       cad = 0;
       alvo(camadas.pneus, 0);

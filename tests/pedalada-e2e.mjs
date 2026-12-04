@@ -17,7 +17,7 @@ const capturas = process.argv[2];
 const ctx = { globalThis: {} };
 ctx.globalThis = ctx;
 vm.createContext(ctx);
-for (const f of ['ftms.js', 'circuitos.js']) vm.runInContext(await readFile(join(raiz, 'pedalada', f), 'utf8'), ctx);
+for (const f of ['ftms.js', 'circuito-viana.js', 'circuitos.js']) vm.runInContext(await readFile(join(raiz, 'pedalada', f), 'utf8'), ctx);
 const { FTMS, Circuitos } = ctx.Pedalada;
 const h = FTMS.bytesParaHex;
 // pacote real típico: flags 0x0244 = velocidade + cadência + potência + pulsação? (aqui: vel, cad, pot)
@@ -38,13 +38,31 @@ assert.ok(FTMS.lerResposta(FTMS.hexParaBytes('801101')).ok);
 const v0 = Circuitos.velocidadeDaPotencia(200, 0, 85) * 3.6, v8 = Circuitos.velocidadeDaPotencia(200, 8, 85) * 3.6;
 assert.ok(v0 > 30 && v0 < 38, 'plano ' + v0); assert.ok(v8 > 9 && v8 < 14, 'subida ' + v8);
 assert.ok(Circuitos.velocidadeDaPotencia(0, -6, 85) * 3.6 > 30);
-assert.equal(Circuitos.lista.length, 17);
+assert.equal(Circuitos.lista.length, 18);
 for (const c of Circuitos.lista) {
   const p = Circuitos.construir(c);
   const t = Circuitos.trajeto(p), n = t.x.length - 1;
   assert.ok(p.distancia >= 10000 && p.distancia <= 60000, c.id + ' entre 10 e 60 km');
-  assert.ok(Math.abs(p.altitudes[n] - p.altitudes[0]) < 0.5 && Math.hypot(t.x[n], t.z[n]) < 1, c.id + ' é circular');
+  assert.ok(Math.abs(p.altitudes[p.altitudes.length - 1] - p.altitudes[0]) < 0.5 && Math.hypot(t.x[n] - t.x[0], t.z[n] - t.z[0]) < 1, c.id + ' é circular');
   console.log(`  ${c.nome}: ${(p.distancia / 1000).toFixed(1)} km (${p.voltas} × ${(p.volta / 1000).toFixed(1)}), +${Math.round(p.subida)} m, máx ${p.inclinacaoMax.toFixed(1)} %, ${Math.round(p.altMin)}–${Math.round(p.altMax)} m`);
+}
+// circuito real (Viana do Castelo): traçado, altitudes, zonas e monumentos vêm do mapa (tools/pedalada-viana)
+{
+  const c = Circuitos.lista.find((x) => x.id === 'viana'), R = Circuitos.dadosReais(c), p = Circuitos.construir(c), t = Circuitos.trajeto(p);
+  assert.ok(R && R.creditos.includes('OpenStreetMap'), 'créditos do mapa');
+  assert.equal(p.voltas, 1); assert.ok(Math.abs(p.volta - R.volta) < 10 && p.volta > 23000 && p.volta < 24000, 'volta de 23,5 km');
+  assert.ok(p.subida > 240 && p.subida < 340 && p.inclinacaoMax < 16, 'subida real a Santa Luzia: ' + p.subida);
+  assert.equal(R.zonas.length, Math.ceil(R.volta / 100)); assert.equal(R.piso.length, R.zonas.length);
+  assert.equal(Circuitos.zonaEm(p, 700), 'c', 'a Praça da República é cidade');
+  assert.equal(Circuitos.zonaEm(p, 17000), 'f', 'a subida é pelo pinhal');
+  // a estrada passa ao lado dos monumentos: Praça da República no princípio, basílica no alto
+  const dist = (s, m) => { const q = Circuitos.pontoEm(p, s); return Math.hypot(q.x - R.marcos[m][0], q.z - R.marcos[m][1]); };
+  assert.ok(dist(R.marcos.chafariz[2], 'chafariz') < 15 && dist(R.marcos.basilica[2], 'basilica') < 60);
+  assert.ok(Circuitos.altitudeEm(p, R.marcos.basilica[2]) > 150, 'a basílica fica no alto do monte');
+  assert.ok(Circuitos.marcoPerto(p, R.marcos.basilica[2], 'basilica', 420) > 0.8 && Circuitos.marcoPerto(p, 5000, 'basilica', 420) === 0, 'o sino só se ouve perto');
+  let rMin = 1e9; // sem cotovelos: o raio das curvas nunca é menor do que 5 m
+  for (let i = 2; i < t.x.length - 2; i++) { const a = Math.atan2(t.z[i] - t.z[i - 2], t.x[i] - t.x[i - 2]), b = Math.atan2(t.z[i + 2] - t.z[i], t.x[i + 2] - t.x[i]); let da = Math.abs(b - a); if (da > Math.PI) da = 2 * Math.PI - da; if (da > 1e-4) rMin = Math.min(rMin, 2 * t.passo / da); }
+  assert.ok(rMin > 5, 'raio mínimo ' + rMin.toFixed(1));
 }
 // passadeira: velocidade, distância e inclinação; o comando de inclinação vai em décimas de %
 d = FTMS.lerDadosPassadeira(FTMS.montarDadosPassadeira({ velocidade: 9.5, distancia: 1234, inclinacaoMaquina: 2.5, pulsacao: 141 }));
@@ -99,13 +117,13 @@ async function pagina(opcoes, query = '') {
 let pg = await pagina({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 2 }, '?rapido=30' + (capturas ? '' : '&leve=1')); // sem placa gráfica o 3D completo é lento demais para os tempos do teste
 if (capturas) await pg.screenshot({ path: join(capturas, 'telemovel-inicio.png'), fullPage: true });
 const nCircuitos = await pg.$$eval('.circuito', (l) => l.length);
-assert.equal(nCircuitos, 14, '12 circuitos de estrada + surpresa + livre');
+assert.equal(nCircuitos, 15, '13 circuitos de estrada + surpresa + livre');
 // separador BTT: só os 5 circuitos de BTT; e volta à estrada
 await pg.click('#tipo-circuitos [data-tipo="btt"]');
 assert.equal(await pg.$$eval('.circuito', (l) => l.length), 5, '5 circuitos de BTT');
 assert.ok(await pg.$('.circuito[data-id="geres"]'));
 await pg.click('#tipo-circuitos [data-tipo="estrada"]');
-assert.equal(await pg.$$eval('.circuito', (l) => l.length), 14);
+assert.equal(await pg.$$eval('.circuito', (l) => l.length), 15);
 await pg.click('#bt-demo');
 await pg.waitForFunction(() => window.Pedalada.estado.bicicleta && window.Pedalada.estado.bicicleta.modo === 'simulacao');
 await pg.click('.circuito[data-id="intervalos"]');
@@ -370,7 +388,13 @@ pg = await pagina({ viewport: { width: 412, height: 915 } });
 await pg.evaluate(() => localStorage.setItem('pedalada.treinos', '9'));
 await pg.reload();
 assert.ok(await pg.isHidden('#aviso-gratis'));
-console.log('✓ versão completa depois dos treinos grátis');
+// circuito real: os ficheiros do relevo e dos edifícios vêm com a app e têm o tamanho certo; o cartão mostra os créditos do mapa
+const real = await pg.evaluate(async () => {
+  const R = window.Pedalada.Reais.viana, b = await (await fetch(R.relevo.ficheiro)).arrayBuffer(), e = await (await fetch(R.edificios)).json();
+  return { relevo: b.byteLength === R.relevo.nx * R.relevo.nz * 2, trocos: Object.keys(e.lista).length, creditos: document.querySelector('.circuito[data-id="viana"] .creditos').textContent };
+});
+assert.ok(real.relevo && real.trocos > 40 && /OpenStreetMap/.test(real.creditos), JSON.stringify(real));
+console.log('✓ versão completa depois dos treinos grátis e dados do circuito real');
 
 await browser.close();
 srv.close();

@@ -225,7 +225,7 @@
     alentejo: ['#2f6fd8', '#ffb469', '#ffe0a0'], marginal: ['#3a4fc8', '#ff8a6a', '#ffd08a'], vicentina: ['#1f63d6', '#7fc4ff', '#ffe6b0'],
     setecidades: ['#1c6fe0', '#6ec0ff', '#d9f4ff'], faial: ['#1257cf', '#58b4ff', '#fff0c2'], campo: ['#1e73e6', '#74c6ff', '#e8f7c8'],
     douro: ['#2a66cc', '#ffb070', '#ffe2b0'], sintra: ['#2a7fc8', '#9fe0d8', '#fff2c0'], monsanto: ['#2a7fc8', '#9fd8e8', '#fff2c8'], estrela: ['#1450c8', '#6aa8ff', '#ffd8b0'], madeira: ['#2a3fb8', '#ff7a8a', '#ffc070'],
-    porto: ['#2a66cc', '#8fc4f0', '#ffe9c0'], lisboa: ['#2f78d8', '#9fd0ff', '#fff0c8'],
+    porto: ['#2a66cc', '#8fc4f0', '#ffe9c0'], viana: ['#2a66cc', '#8fc4f0', '#ffe2b0'], lisboa: ['#2f78d8', '#9fd0ff', '#fff0c8'],
     geres: ['#2a72c8', '#9fd0e8', '#fff0c8'], arrabida: ['#1f6ad8', '#8fd0ff', '#fff4d8'], montado: ['#2f6fd8', '#ffc489', '#ffe8b0'], levadas: ['#5a7a98', '#b8c8d0', '#e8ece8'],
   };
   // separadores por cima dos circuitos: estrada (com a surpresa do dia e o treino livre) ou BTT; lembra-se do último
@@ -263,6 +263,9 @@
       bt.querySelector('.local .nivel').textContent = C.DIFICULDADES[c.dificuldade || 0] || 'Livre';
       bt.querySelector('.local').appendChild(document.createTextNode(c.local));
       bt.querySelector('p').textContent = c.descricao;
+      // circuitos feitos a partir de mapas: os créditos dos dados ficam à vista no cartão
+      var Rc = C.dadosReais && C.dadosReais(c);
+      if (Rc && Rc.creditos) { var cr = document.createElement('small'); cr.className = 'creditos'; cr.setAttribute('translate', 'no'); cr.textContent = Rc.creditos; bt.querySelector('p').after(cr); }
       bt.querySelector('.numeros').innerHTML = c.livre ? '<span>Distância <b>sem fim</b></span>'
         : corrida() ? '<span>' + (metaAtual() ? '<b>' + metaAtual() + '</b> km de ' + Tc('corrida', 'caminhada') : Tc('Corrida', 'Caminhada') + ' <b>sem fim</b>') + '</span><span>máx. <b>' + num(p.inclinacaoMax, 0) + '</b> %</span>'
         : metaBiciDe(p) < p.distancia ? '<span><b>' + num(metaBiciDe(p) / 1000, 0) + '</b> km de ' + num(p.distancia / 1000, 0) + '</span>' + '<span><b>' + Math.round(subidaAte(p, metaBiciDe(p))) + '</b> m a subir</span><span>máx. <b>' + num(p.inclinacaoMax, 0) + '</b> %</span>'
@@ -814,7 +817,7 @@
     $('m-dist').textContent = num(v.distancia / 1000, 2);
     $('m-subida').textContent = Math.round(v.subida);
     $('m-kcal').textContent = Math.round(v.kcal || 0);
-    if (P.Som) P.Som.atualizar({ v: v.velocidade, cad: v.cadencia || 0, pausa: v.pausada, mudanca: v.fisica.relacao, altitude: C.altitudeEm(p, v.distancia), travar: v.fisica.travar, agua: aguaPerto(p, v.distancia), mudo: tv.ligada, corrida: v.corrida, piso: p.pisos ? C.pisoEm(p, v.distancia) : null });
+    if (P.Som) P.Som.atualizar({ v: v.velocidade, cad: v.cadencia || 0, pausa: v.pausada, mudanca: v.fisica.relacao, altitude: C.altitudeEm(p, v.distancia), travar: v.fisica.travar, agua: aguaPerto(p, v.distancia), mudo: tv.ligada, corrida: v.corrida, piso: p.pisos ? C.pisoEm(p, v.distancia) : null, zona: C.zonaEm(p, v.distancia), sino: C.marcoPerto(p, v.distancia, 'basilica', 420) });
     $('m-tempo').textContent = tempoTxt(v.tempo);
     if (p.circular && !v.corrida) {
       var volta = Math.floor(v.distancia / p.volta) + 1;
