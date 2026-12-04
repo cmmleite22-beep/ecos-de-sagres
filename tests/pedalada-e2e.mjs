@@ -441,12 +441,15 @@ await pg.click('#bt-demo');
 await pg.waitForFunction(() => window.Pedalada.estado.bicicleta);
 assert.match(await pg.textContent('.circuito[data-id="fragoso"] .creditos'), /OpenStreetMap/);
 await pg.click('.circuito[data-id="fragoso"]');
+// (o teste corre 20× mais depressa: pára-se na partida para as setas não mudarem a meio do toque)
+await pg.waitForFunction(() => { const v = window.Pedalada.estado.volta; if (!v || !window.Pedalada.estado.perfil.rede) return false; v.pausada = true; v.distancia = 0; return true; });
 await pg.waitForSelector('#escolha-rumo:not(.oculto) .rumo-op.escolhida');
 assert.ok(await pg.isHidden('#controlo-livre'), 'no mapa livre a inclinação é a do terreno');
 const antes = await pg.evaluate(() => window.Pedalada.Circuitos.escolhasRede(window.Pedalada.estado.perfil));
 await pg.click('#escolha-rumo .rumo-op:not(.escolhida)');
 const depois = await pg.evaluate(() => window.Pedalada.Circuitos.escolhasRede(window.Pedalada.estado.perfil));
 assert.notEqual(antes, depois, 'o toque na seta muda a direção');
+await pg.evaluate(() => { window.Pedalada.estado.volta.pausada = false; });
 await pg.waitForFunction(() => window.Pedalada.estado.volta.distancia > 400, null, { timeout: 90000 });
 const fr = await pg.evaluate(() => { const P = window.Pedalada, p = P.estado.perfil; return { rua: document.getElementById('p-local').textContent, onde: P.Circuitos.ondeRede(p, P.estado.volta.distancia), mundo: P.mundo && P.mundo.estado() }; });
 assert.ok(fr.onde && fr.rua && (!fr.mundo || fr.mundo.trocos > 0), JSON.stringify(fr));
