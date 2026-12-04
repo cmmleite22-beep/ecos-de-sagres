@@ -343,3 +343,5 @@ input[type=range] { width: 100%; accent-color: var(--ouro2); height: 28px; }
 .rumo-op.escolhida { border-color: var(--ouro); background: rgba(255,196,107,.2); color: var(--ouro); box-shadow: 0 0 14px rgba(255,196,107,.35); }
 .escolha-rumo.fechado { opacity: .55; pointer-events: none; }
 @media (orientation: landscape) and (max-height: 520px) { .escolha-rumo { top: 8px; padding: 5px 8px 6px; } .rumo-op .rumo-seta { width: 26px; height: 26px; } .rumo-op { min-width: 58px; padding: 4px 6px; } }
+.escolha-rumo { top: calc(62px + env(safe-area-inset-top)); }
+@media (orientation: portrait) { .escolha-rumo:not(.oculto) ~ .barra-acoes { top: calc(188px + env(safe-area-inset-top)); } }
