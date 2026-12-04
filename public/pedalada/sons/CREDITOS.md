@@ -2,7 +2,7 @@
 
 Os sons da natureza são gravações reais do Wikimedia Commons, todas com licença livre, cortadas,
 niveladas e convertidas para Ogg. Os sons da bicicleta (pneus, corrente, roda livre, mudanças e
-campainha), o rolamento em cada piso do BTT e a água das ribeiras são gerados pela própria app, para acompanharem a velocidade e a cadência ao instante.
+campainha), o rolamento em cada piso do BTT, a água das ribeiras e o sino da basílica de Santa Luzia são gerados pela própria app, para acompanharem a velocidade e a cadência ao instante.
 
 | Ficheiro | Gravação original | Autor | Licença |
 |---|---|---|---|
