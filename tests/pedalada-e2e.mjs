@@ -440,6 +440,9 @@ await pg.click('#tipo-circuitos [data-tipo="btt"]');
 await pg.click('#bt-demo');
 await pg.waitForFunction(() => window.Pedalada.estado.bicicleta);
 assert.match(await pg.textContent('.circuito[data-id="fragoso"] .creditos'), /OpenStreetMap/);
+// (sem placa gráfica, o 3D de um mapa real leva mais tempo a montar do que o teste espera: aqui a vista é a simples;
+// as setas, as escolhas e a linha são as mesmas)
+await pg.evaluate(() => { window.Pedalada.estado.usar2d = true; });
 await pg.click('.circuito[data-id="fragoso"]');
 // (o teste corre 20× mais depressa: pára-se na partida para as setas não mudarem a meio do toque)
 await pg.waitForFunction(() => { const v = window.Pedalada.estado.volta; if (!v || !window.Pedalada.estado.perfil.rede) return false; v.pausada = true; v.distancia = 0; return true; });
