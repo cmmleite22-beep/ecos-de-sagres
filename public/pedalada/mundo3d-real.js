@@ -748,14 +748,14 @@ function materialTerreno(tex, ref) {
   const m = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, map: tex.erva, normalMap: tex.ervaN, normalScale: new THREE.Vector2(0.9, 0.9), roughness: 1, metalness: 0, envMapIntensity: 0.3 });
   tex.ervaN.repeat.set(14 * 0.21, 14 * 0.21);
   m.userData.ref = ref;
-  m.userData.tomChao = { value: new THREE.Color(1, 1, 1) }; m.userData.tomRocha = { value: new THREE.Color().setRGB(1.05, 1, 0.9) };
+  m.userData.lajes = { value: 0 }; m.userData.tomChao = { value: new THREE.Color(1, 1, 1) }; m.userData.tomRocha = { value: new THREE.Color().setRGB(1.05, 1, 0.9) };
   m.onBeforeCompile = (sh) => {
-    sh.uniforms.uTomChao = m.userData.tomChao; sh.uniforms.uTomRocha = m.userData.tomRocha; sh.uniforms.tFolhada = { value: tex.folhada }; sh.uniforms.tRocha = { value: tex.rocha }; sh.uniforms.uRef = ref; sh.uniforms.tMacro = { value: tex.macro };
+    sh.uniforms.uLajes = m.userData.lajes; sh.uniforms.uTomChao = m.userData.tomChao; sh.uniforms.uTomRocha = m.userData.tomRocha; sh.uniforms.tFolhada = { value: tex.folhada }; sh.uniforms.tRocha = { value: tex.rocha }; sh.uniforms.uRef = ref; sh.uniforms.tMacro = { value: tex.macro };
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec3 color; attribute float esp;\nvarying vec3 vPosM; varying vec3 vNrmM; varying vec3 vTinta; varying float vEsp;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPosM = (modelMatrix * vec4(position, 1.0)).xyz; vNrmM = normal; vTinta = color; vEsp = esp;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform sampler2D tFolhada; uniform sampler2D tRocha; uniform sampler2D tMacro; uniform vec3 uRef; uniform vec3 uTomChao; uniform vec3 uTomRocha;\nvarying vec3 vPosM; varying vec3 vNrmM; varying vec3 vTinta; varying float vEsp;')
+      .replace('#include <common>', '#include <common>\nuniform sampler2D tFolhada; uniform sampler2D tRocha; uniform sampler2D tMacro; uniform vec3 uRef; uniform vec3 uTomChao; uniform vec3 uTomRocha; uniform float uLajes;\nvarying vec3 vPosM; varying vec3 vNrmM; varying vec3 vTinta; varying float vEsp;')
       .replace('#include <map_fragment>', `
         vec2 uvp = vPosM.xz;
         vec3 cE = texture2D(map, uvp * 0.21).rgb;
@@ -780,6 +780,18 @@ function materialTerreno(tex, ref) {
         c = mix(c, cR * uTomRocha, wR);
         // searas, neve, areia e muros de socalco: aí manda a cor pintada no terreno, com o grão da fotografia por cima
         c = mix(c, vTinta * grao, vEsp * (1.0 - 0.45 * wR));
+        // cidades dos circuitos reais: o chão calcetado (largos, cais, ruas sem trânsito) leva lajes de granito desencontradas
+        if (uLajes > 0.5) {
+          float satT = max(max(vTinta.r, vTinta.g), vTinta.b) - min(min(vTinta.r, vTinta.g), vTinta.b), lumT = dot(vTinta, vec3(0.3, 0.59, 0.11));
+          float mkL = vEsp * (1.0 - smoothstep(0.07, 0.11, satT)) * smoothstep(0.4, 0.5, lumT) * (1.0 - smoothstep(0.75, 0.82, lumT));
+          vec2 ql = vec2(uvp.x * 0.94 + uvp.y * 0.34, uvp.y * 0.94 - uvp.x * 0.34), bl = vec2(0.9, 0.55);
+          float filaL = floor(ql.y / bl.y), uxL = ql.x / bl.x + 0.5 * mod(filaL, 2.0);
+          vec2 fL = vec2(fract(uxL), fract(ql.y / bl.y));
+          float longeL = smoothstep(0.1, 0.4, max(fwidth(ql.x), fwidth(ql.y)));
+          float juntaL = smoothstep(0.0, 0.03, fL.x) * smoothstep(1.0, 0.97, fL.x) * smoothstep(0.0, 0.05, fL.y) * smoothstep(1.0, 0.95, fL.y);
+          float tomL = fract(sin(dot(vec2(floor(uxL), filaL), vec2(12.9898, 78.233))) * 43758.5453);
+          c *= mix(1.0, mix((0.66 + 0.34 * juntaL) * (0.86 + 0.26 * tomL), 0.97, longeL), mkL);
+        }
         diffuseColor.rgb *= c;`);
   };
   m.customProgramCacheKey = () => 'terrenoReal';

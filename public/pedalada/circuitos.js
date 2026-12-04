@@ -382,6 +382,9 @@
     for (i = 1; i < n; i++) { x += R.dx[i - 1]; z += R.dz[i - 1]; xs[i] = x / 10; zs[i] = z / 10; }
     xs[n] = xs[0]; zs[n] = zs[0];
     var passoT = (p.volta / n);
+    var bx = Float32Array.from(xs), bz = Float32Array.from(zs);
+    for (i = 0; i < n; i++) { var ia = (i - 1 + n) % n, ib = (i + 1) % n; xs[i] = 0.2 * bx[ia] + 0.6 * bx[i] + 0.2 * bx[ib]; zs[i] = 0.2 * bz[ia] + 0.6 * bz[i] + 0.2 * bz[ib]; }
+    xs[n] = xs[0]; zs[n] = zs[0];
     for (i = 0; i <= n; i++) {
       var a = (i - 1 + n) % n, b = (i + 1) % n;
       rumos[i] = Math.atan2(xs[b] - xs[a], -(zs[b] - zs[a]));
@@ -390,8 +393,19 @@
       while (rumos[i] - rumos[i - 1] > Math.PI) rumos[i] -= 2 * Math.PI;
       while (rumos[i] - rumos[i - 1] < -Math.PI) rumos[i] += 2 * Math.PI;
     }
-    for (i = 0; i <= n; i++) curv[i] = i < n ? (rumos[i + 1] - rumos[i]) / passoT : curv[i - 1];
-    p.trajeto = { x: xs, z: zs, rumo: rumos, curvatura: curv, passo: passoT };
+    // o mapa vem arredondado ao decímetro: sem alisar, o rumo e a inclinação nas curvas tremiam de ponto para ponto
+    function alisar(v, voltas, total) {
+      for (var k = 0; k < voltas; k++) {
+        var o = new Float32Array(n + 1);
+        for (var j = 0; j < n; j++) { var a = (j - 1 + n) % n, b = (j + 1) % n; o[j] = 0.25 * (v[a] - (j === 0 ? total : 0)) + 0.5 * v[j] + 0.25 * (v[b] + (j === n - 1 ? total : 0)); }
+        o[n] = o[0] + total; v.set(o);
+      }
+    }
+    var totalRumo = rumos[n] - rumos[0];
+    alisar(rumos, 1, totalRumo);
+    for (i = 0; i <= n; i++) curv[i] = i < n ? (rumos[i + 1] - rumos[i]) / passoT : curv[0];
+    alisar(curv, 12, 0);
+    p.trajeto = { x: xs, z: zs, rumo: rumos, curvatura: curv, passo: passoT, real: true };
     return p.trajeto;
   }
   function trajeto(p) {
@@ -448,6 +462,16 @@
     var x = naVolta(p, metros) / (t.passo || p.passo);
     var i = Math.min(t.x.length - 2, Math.floor(x));
     var f = Math.min(1, x - i);
+    if (t.real) {
+      // traçado de mapa (pontos de 5 em 5 m): curva suave pelos pontos, em vez de retas com esquinas
+      var n = t.x.length - 1, a = (i - 1 + n) % n, c = i + 1, d = i + 2 <= n ? i + 2 : i + 2 - n, f2 = f * f, f3 = f2 * f;
+      var cr = function (v) { return 0.5 * (2 * v[i] + (v[c] - v[a]) * f + (2 * v[a] - 5 * v[i] + 4 * v[c] - v[d]) * f2 + (3 * v[i] - v[a] - 3 * v[c] + v[d]) * f3); };
+      // o rumo é a direção exata da curva nesse ponto (junto ao rumo guardado, para não saltar uma volta inteira)
+      var dv = function (v) { return 0.5 * ((v[c] - v[a]) + 2 * (2 * v[a] - 5 * v[i] + 4 * v[c] - v[d]) * f + 3 * (3 * v[i] - v[a] - 3 * v[c] + v[d]) * f2); };
+      var rg = t.rumo[i] + (t.rumo[i + 1] - t.rumo[i]) * f, rm = Math.atan2(dv(t.x), -dv(t.z));
+      rm += Math.round((rg - rm) / (2 * Math.PI)) * 2 * Math.PI;
+      return { x: cr(t.x), z: cr(t.z), y: altitudeEm(p, metros), rumo: rm, curvatura: t.curvatura[i] + (t.curvatura[i + 1] - t.curvatura[i]) * f };
+    }
     return {
       x: t.x[i] + (t.x[i + 1] - t.x[i]) * f,
       z: t.z[i] + (t.z[i + 1] - t.z[i]) * f,

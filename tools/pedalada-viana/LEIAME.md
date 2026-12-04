@@ -42,3 +42,11 @@ python3 <repo>/tools/pedalada-viana/gerar.py /tmp/viana <repo>/public/pedalada
   seu contorno, com fachada de granito e cal para o lado da rua; os monumentos (basílica de Santa Luzia,
   Gil Eannes, forte de Santiago da Barra, chafariz, farol de Montedor) são modelos feitos à mão em
   `mundo3d-modelos.js`, e a ponte Eiffel é desenhada em `mundo3d-cidade.js`.
+
+## Paisagem urbana (segunda ronda)
+
+`gerar.py` exporta ainda para `reais/viana-edificios.json`, por troço de 400 m: `margens` (a linha de água verdadeira, em
+pedaços até 60 m; o primeiro número diz se é cais de cidade), `zonas` (jardins `j`, relvados `r`, canteiros `f` e praças
+`p`, com o contorno), `bancos`, `muros` e `pontoes`. O motor (`mundo3d-mapa.js` → `margem`, `chaoEm`, `extra`) usa-os para
+levantar o cais de granito, pintar o chão e pôr árvores, canteiros, bancos e vasos de flores (`mobiliarioReal` em
+`mundo3d-cidade.js`).

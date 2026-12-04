@@ -89,12 +89,60 @@ export async function carregar(R, perfil, C, base) {
     for (let i = ci - 1; i <= ci + 1; i++) for (let j = cj - 1; j <= cj + 1; j++) { const l = celulas.get(chave(i, j)); if (l) c += l.length; }
     return Math.min(1, c / 14);
   }
+  // ---------- paisagem urbana do mapa: margens (linha de água), jardins, relvados e praças ----------
+  const dm = (l, i0) => { const r = []; for (let i = i0; i + 1 < l.length; i += 2) r.push([l[i] / 10, l[i + 1] / 10]); return r; };
+  const margensT = new Map(), celMargem = new Map();
+  for (const k in ed.margens || {}) margensT.set(Number(k), ed.margens[k].map((l) => {
+    const m = { cais: l[0] === 1, pts: dm(l, 1) };
+    for (let i = 0; i + 1 < m.pts.length; i++) {
+      const a = m.pts[i], b = m.pts[i + 1], sg = { ax: a[0], az: a[1], bx: b[0], bz: b[1], cais: m.cais };
+      for (let ci = Math.floor((Math.min(a[0], b[0]) - 26) / CEL_EDIF); ci <= Math.floor((Math.max(a[0], b[0]) + 26) / CEL_EDIF); ci++) for (let cj = Math.floor((Math.min(a[1], b[1]) - 26) / CEL_EDIF); cj <= Math.floor((Math.max(a[1], b[1]) + 26) / CEL_EDIF); cj++) {
+        const c = chave(ci + 32768, cj + 32768); let q = celMargem.get(c); if (!q) celMargem.set(c, (q = [])); q.push(sg);
+      }
+    }
+    return m;
+  }));
+  const _m = { d: 0, cais: false };
+  // margem mais próxima (até 26 m): d > 0 em terra, d < 0 na água (a água fica do lado (tz, −tx) de cada pedaço)
+  function margem(x, z) {
+    const q = celMargem.get(chave(Math.floor(x / CEL_EDIF) + 32768, Math.floor(z / CEL_EDIF) + 32768));
+    if (!q) return null;
+    let m = 26 * 26, sM = null, lado = 1;
+    for (const sg of q) {
+      const ex = sg.bx - sg.ax, ez = sg.bz - sg.az, l2 = ex * ex + ez * ez || 1, f = Math.max(0, Math.min(1, ((x - sg.ax) * ex + (z - sg.az) * ez) / l2));
+      const dx = x - (sg.ax + ex * f), dz = z - (sg.az + ez * f), d = dx * dx + dz * dz;
+      if (d < m) { m = d; sM = sg; lado = dx * ez - dz * ex > 0 ? -1 : 1; }
+    }
+    if (!sM) return null;
+    _m.d = Math.sqrt(m) * lado; _m.cais = sM.cais;
+    return _m;
+  }
+  const zonasT = new Map(), celZona = new Map();
+  for (const k in ed.zonas || {}) zonasT.set(Number(k), ed.zonas[k].map((l) => {
+    const pts = dm(l, 1); let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, area = 0;
+    pts.forEach((q, i) => { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); z0 = Math.min(z0, q[1]); z1 = Math.max(z1, q[1]); const b = pts[(i + 1) % pts.length]; area += q[0] * b[1] - b[0] * q[1]; });
+    const o = { tipo: l[0], pts, x0, x1, z0, z1, area: Math.abs(area) / 2 };
+    for (let i = Math.floor(x0 / CEL_EDIF); i <= Math.floor(x1 / CEL_EDIF); i++) for (let j = Math.floor(z0 / CEL_EDIF); j <= Math.floor(z1 / CEL_EDIF); j++) { const c = chave(i + 32768, j + 32768); let q = celZona.get(c); if (!q) celZona.set(c, (q = [])); q.push(o); }
+    return o;
+  }));
+  // tipo de chão do mapa em (x, z): 'j' jardim, 'r' relvado, 'f' canteiro, 'p' praça; null se não houver
+  function chaoEm(x, z) {
+    const q = celZona.get(chave(Math.floor(x / CEL_EDIF) + 32768, Math.floor(z / CEL_EDIF) + 32768));
+    if (!q) return null;
+    let r = null;
+    for (const o of q) if (x >= o.x0 && x <= o.x1 && z >= o.z0 && z <= o.z1 && dentro(o, x, z)) { if (o.tipo !== 'p') return o.tipo; r = 'p'; }
+    return r;
+  }
+  const pontosT = (o) => { const r = new Map(); for (const k in o || {}) r.set(Number(k), dm(o[k], 0)); return r; };
+  const linhasT = (o) => { const r = new Map(); for (const k in o || {}) r.set(Number(k), o[k].map((l) => dm(l, 0))); return r; };
+  const bancosT = pontosT(ed.bancos), murosT = linhasT(ed.muros), pontoesT = linhasT(ed.pontoes);
   const zona = (s) => { const m = ((s % perfil.volta) + perfil.volta) % perfil.volta; return R.zonas[Math.min(R.zonas.length - 1, Math.floor(m / 100))]; };
   const piso = (s) => { const m = ((s % perfil.volta) + perfil.volta) % perfil.volta; return R.piso[Math.min(R.piso.length - 1, Math.floor(m / 100))]; };
   // zona e piso de um troço inteiro: o que mais aparece nele
   function maioria(f, s0, s1) { const c = {}; let m = null; for (let s = s0 + 50; s < s1; s += 100) { const v = f(s); c[v] = (c[v] || 0) + 1; if (!m || c[v] > c[m]) m = v; } return m; }
   return {
-    R, altEm, estradaPerto, ocupado, urbano, zona, piso, relevo: rv, alt,
+    R, altEm, estradaPerto, ocupado, urbano, zona, piso, relevo: rv, alt, margem, chaoEm, dentro,
+    extra: (k) => ({ margens: margensT.get(k) || [], zonas: zonasT.get(k) || [], bancos: bancosT.get(k) || [], muros: murosT.get(k) || [], pontoes: pontoesT.get(k) || [] }),
     edificios: (k) => porTroco.get(k) || [], arvores: ed.arvores || [], trocoDados: ed.troco || 400,
     zonaDoTroco: (s0, s1) => maioria(zona, s0, s1), pisoDoTroco: (s0, s1) => maioria(piso, s0, s1),
   };

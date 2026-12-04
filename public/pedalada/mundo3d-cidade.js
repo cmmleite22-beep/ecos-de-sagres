@@ -723,12 +723,176 @@ export function construirReais(cid, ctx) {
     const p = ctx.pt(s), lado = (s / 30) % 2 ? 1 : -1, x = p.x + Math.cos(p.rumo) * lado * 4.5, z = p.z + Math.sin(p.rumo) * lado * 4.5;
     if (!ctx.ocupado(x, z, 0.4)) ctx.por('candeeiroEpoca', null, x, p.y + 0.14, z, 0, 1, 0xffffff, 1, false, true);
   }
-  if (mc.ponte && ctx.sNoTroco(mc.ponte[4])) ponteEiffel({ ponte, par }, ctx, mc.ponte);
+  mobiliarioReal({ par }, cid, ctx);
+  const tab = new Pecas(false);
+  if (mc.ponte && ctx.sNoTroco(mc.ponte[4])) ponteEiffel({ ponte, par, tab }, ctx, mc.ponte);
   const grupo = new THREE.Group();
   const junta = (pecas, mat, sombra) => { const g = pecas.geo(); if (!g) return; const m = new THREE.Mesh(g, mat); m.castShadow = sombra && !cid.leve; m.receiveShadow = !cid.leve; grupo.add(m); };
   junta(fach, cid.matFachada, true); junta(telh, cid.matTelhado, true); junta(ferro, cid.matFerro, true);
-  junta(par, cid.matParede, true); junta(grd, cid.matGrade, false); junta(ponte, cid.matPonte, true);
+  // a ponte de Viana é pintada de verde
+  if (!cid.matPonteVerde) { cid.matPonteVerde = cid.matPonte.clone(); cid.matPonteVerde.color.set(0x4f8463); cid.matPonteVerde.metalness = 0.25; cid.matPonteVerde.roughness = 0.6; }
+  junta(par, cid.matParede, true); junta(grd, cid.matGrade, false); junta(ponte, cid.matPonteVerde, true); junta(tab, cid.matFerro, true);
   return grupo;
+}
+
+// ---------- circuitos reais: o que o mapa diz que há entre as casas ----------
+// Cais de granito ao longo da linha de água (com cabeços, candeeiros, bancos e barcos amarrados), pedras nas margens
+// naturais, jardins com árvores, canteiros e bancos, praças com vasos de flores a marcar o espaço, muros e pontões.
+const FLORES = [0xd8344a, 0xf2c230, 0xe66aa8, 0xf4f1ea, 0x8a5fd0, 0xee7a2e];
+function mobiliarioReal(u, cid, ctx) {
+  const X = ctx.extra;
+  if (!X) return;
+  const par = u.par, r = aleatorio(ctx.semente * 131 + ctx.k * 977 + 3), por = ctx.por, mc = ctx.marcos || {};
+  const sil = PAR.silharia, GR = [0.6, 0.585, 0.55], GR2 = [0.78, 0.76, 0.71], CH = [0.69, 0.675, 0.64];
+  const seco = (x, z) => ctx.altura(x, z) > ctx.aguaY + 0.5;
+  const livre = (x, z, m) => !ctx.ocupado(x, z, m) && ctx.estrada(x, z).d > 5.3 && seco(x, z);
+  const vaso = (x, z, y, i) => por('vasoFlores', { cor: FLORES[i % FLORES.length] }, x, y, z, i * 1.7, 1, 0xffffff, 1, true, true);
+  const arvore = (x, z, esc, tipo) => {
+    const t = tipo < 0.62 ? 'folhosa' : tipo < 0.76 ? 'flor' : tipo < 0.88 ? 'palmeira' : 'folhosa';
+    if (ctx.ocupado(x, z, 3) || ctx.estrada(x, z).d < 5.8) return false;
+    if (mc.chafariz && Math.hypot(mc.chafariz[0] - x, mc.chafariz[1] - z) < 48) return false; // a Praça da República não tem árvores
+    return por(ctx.arv(t, r() < 0.5), null, x, ctx.altura(x, z) - 0.18, z, r() * 6.28, esc, 0xe6e6e6, esc, ctx.lod, true);
+  };
+  par.su = 0.2; par.sy0 = ctx.aguaY - 6; par.sh = 40; par.ox = 0;
+  // --- margens ---
+  for (const m of X.margens) {
+    const P = m.pts, n = P.length;
+    if (n < 2) continue;
+    const N = P.map((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(n - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; });
+    if (!m.cais) {
+      // margem natural: pedras de granito à beira da água
+      for (let i = 0; i + 1 < n; i++) {
+        const a = P[i], b = P[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        for (let d = r() * 5; d < l; d += 4 + r() * 6) {
+          const f = d / l, x = a[0] + (b[0] - a[0]) * f + N[i][0] * (r() * 4 - 1.5), z = a[1] + (b[1] - a[1]) * f + N[i][1] * (r() * 4 - 1.5);
+          if (ctx.estrada(x, z).d < 6.5 || ctx.ocupado(x, z, 1)) continue;
+          const esc = 0.5 + r() * 1.1, c = 0.62 + r() * 0.2;
+          por(ctx.lod ? 'r_rocha' : 'rocha', null, x, Math.max(ctx.altura(x, z), ctx.aguaY - 0.4) - esc * 0.25, z, r() * 6.28, esc, new THREE.Color(c, c * 0.98, c * 0.94).getHex(), esc * (0.7 + r() * 0.5), true, true);
+        }
+      }
+      continue;
+    }
+    // cais: lajeado até 13 m para dentro (menos, se a estrada passar perto), muro a pique até à água e capeamento claro
+    const V = P.map((p, i) => {
+      const w = Math.min(13, Math.max(1.2, ctx.estrada(p[0], p[1]).d - 6.6));
+      const y = Math.max(ctx.yCais, ctx.altura(p[0] + N[i][0] * (w + 1.2), p[1] + N[i][1] * (w + 1.2))) + 0.07;
+      return { w, y, xo: p[0] - N[i][0] * 0.3, zo: p[1] - N[i][1] * 0.3, xc: p[0] + N[i][0] * 0.7, zc: p[1] + N[i][1] * 0.7, xi: p[0] + N[i][0] * w, zi: p[1] + N[i][1] * w };
+    });
+    let L = Math.floor(Math.abs(P[0][0] * 7 + P[0][1] * 3)) % 6;
+    const yF = ctx.aguaY - 5;
+    for (let i = 0; i + 1 < n; i++) {
+      const a = P[i], b = P[i + 1], A = V[i], B = V[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (l < 0.05) continue;
+      const tx = (b[0] - a[0]) / l, tz = (b[1] - a[1]) / l, nx = -tz, nz = tx; // (nx, nz) aponta para terra
+      par.quad([A.xo, yF, A.zo], [B.xo, yF, B.zo], [A.xo, A.y + 0.14, A.zo], [B.xo, B.y + 0.14, B.zo], [-nx, 0, -nz], sil, [L, yF, L + l, A.y + 0.14], GR);
+      par.quad([A.xo, A.y + 0.14, A.zo], [B.xo, B.y + 0.14, B.zo], [A.xc, A.y + 0.14, A.zc], [B.xc, B.y + 0.14, B.zc], [0, 1, 0], sil, [L, 0, L + l, 1.5], GR2);
+      par.quad([A.xc, A.y, A.zc], [B.xc, B.y, B.zc], [A.xc, A.y + 0.14, A.zc], [B.xc, B.y + 0.14, B.zc], [nx, 0, nz], sil, [L, 0, L + l, 0.14], GR2);
+      if (A.w > 1.3 || B.w > 1.3) par.quad([A.xc, A.y, A.zc], [B.xc, B.y, B.zc], [A.xi, A.y, A.zi], [B.xi, B.y, B.zi], [0, 1, 0], sil, [L, 1.5, L + l, 1.5 + (A.w + B.w) / 2], CH);
+      for (let d = Math.ceil(L / 6) * 6; d < L + l; d += 6) {
+        const f = (d - L) / l, x = a[0] + (b[0] - a[0]) * f, z = a[1] + (b[1] - a[1]) * f, y = A.y + (B.y - A.y) * f, w = A.w + (B.w - A.w) * f, id = Math.round(d / 6);
+        const em = (rec) => [x + nx * rec, z + nz * rec];
+        if (id % 2 === 0) { const q = em(0.35); por('cabecoCais', null, q[0], y + 0.14, q[1], 0, 1, 0xffffff, 1, true, true); }
+        if (w > 4.5 && id % 6 === 1) { const q = em(3.4); if (!ctx.ocupado(q[0], q[1], 0.5)) por('candeeiroEpoca', null, q[0], y, q[1], 0, 1, 0xffffff, 1, false, true); }
+        if (w > 6 && id % 4 === 3) { const q = em(4.6); if (!ctx.ocupado(q[0], q[1], 1)) por('bancoJardim', null, q[0], y, q[1], Math.atan2(-nx, -nz), 1, 0xffffff, 1, true, true); }
+        if (w > 7 && id % 6 === 4) { const q = em(5.2); if (!ctx.ocupado(q[0], q[1], 1)) vaso(q[0], q[1], y, id + i); }
+        if (id % 3 === 1 && r() < 0.75) {
+          // barco amarrado: só onde há água larga à frente do muro
+          const bx = x - nx * 3.1, bz = z - nz * 3.1, fx = x - nx * 15, fz = z - nz * 15, mg = ctx.margem(fx, fz);
+          if (!seco(bx, bz) && ctx.altura(fx, fz) < ctx.aguaY - 1 && (!mg || mg.d < -6) && ctx.estrada(bx, bz).d > 14) {
+            const v = Math.floor(r() * 4);
+            por('barcoPesca', { v }, bx, ctx.aguaY + 0.1, bz, Math.atan2(-tz, tx) + (r() < 0.5 ? Math.PI : 0), 0.85 + r() * 0.35, 0xffffff, 0, false, true);
+          }
+        }
+      }
+      L += l;
+    }
+  }
+  // --- jardins, relvados, canteiros e praças ---
+  for (const zn of X.zonas) {
+    const pts = zn.pts, np = pts.length;
+    if (np < 3 || zn.area < 25) continue;
+    const dentro = (x, z) => x >= zn.x0 && x <= zn.x1 && z >= zn.z0 && z <= zn.z1 && ctx.dentro(zn, x, z);
+    const sorte = (fn, quantos) => { for (let i = 0, t = 0; i < quantos && t < quantos * 6; t++) { const x = zn.x0 + r() * (zn.x1 - zn.x0), z = zn.z0 + r() * (zn.z1 - zn.z0); if (dentro(x, z) && fn(x, z, i) !== false) i++; } };
+    // percorre o contorno, a um recuo para dentro, de tantos em tantos metros
+    const bordo = (passo, recuo, fn) => {
+      let L = r() * passo, c = 0;
+      for (let i = 0; i < np; i++) {
+        const a = pts[i], b = pts[(i + 1) % np], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        if (l < 0.1) continue;
+        const tx = (b[0] - a[0]) / l, tz = (b[1] - a[1]) / l;
+        for (; L < l; L += passo) {
+          let nx = -tz, nz = tx, x = a[0] + tx * L + nx * recuo, z = a[1] + tz * L + nz * recuo;
+          if (!dentro(x, z)) { nx = tz; nz = -tx; x = a[0] + tx * L + nx * recuo; z = a[1] + tz * L + nz * recuo; if (!dentro(x, z)) continue; }
+          fn(x, z, nx, nz, tx, tz, c++);
+        }
+        L -= l;
+      }
+    };
+    const banco = (x, z, nx, nz) => por('bancoJardim', null, x, ctx.altura(x, z), z, Math.atan2(nx, nz), 1, 0xffffff, 1, true, true);
+    const canteiro = (x, z, tx, tz, i) => por('canteiro', { cor: FLORES[i % FLORES.length], cor2: FLORES[(i + 2) % FLORES.length] }, x, ctx.altura(x, z) - 0.03, z, Math.atan2(-tz, tx), 1, 0xffffff, 1, true, true);
+    if (zn.tipo === 'p') {
+      // praça: vasos grandes de flores a delimitar o espaço, com um banco de vez em quando
+      if (zn.area < 60) continue;
+      bordo(6.5, 1.4, (x, z, nx, nz, tx, tz, c) => {
+        if (c > 60 || !livre(x, z, 0.9)) return;
+        if (c % 5 === 4) { const bx = x + nx * 1.2, bz = z + nz * 1.2; if (livre(bx, bz, 1)) banco(bx, bz, nx, nz); } else vaso(x, z, ctx.altura(x, z), c + zn.pts.length);
+      });
+      continue;
+    }
+    if (zn.tipo === 'f') {
+      sorte((x, z, i) => (livre(x, z, 1.5) ? canteiro(x, z, 1, 0, i) : false), Math.max(1, Math.min(18, Math.round(zn.area / 14))));
+      continue;
+    }
+    const jardim = zn.tipo === 'j';
+    if (jardim) bordo(8.5, 2.4, (x, z, nx, nz, tx, tz, c) => {
+      if (c > 70 || !livre(x, z, 1.6)) return;
+      const q = c % 4;
+      if (q === 0 || q === 2) canteiro(x, z, tx, tz, c + np);
+      else if (q === 1) banco(x + nx * 0.6, z + nz * 0.6, nx, nz);
+      else if (c % 8 === 3) por('candeeiroEpoca', null, x, ctx.altura(x, z), z, 0, 1, 0xffffff, 1, false, true);
+      else { const e = 0.8 + r() * 0.5; por('hortensia', null, x, ctx.altura(x, z) - 0.1, z, r() * 6, e, [0xbfd0ff, 0xf3b6d8, 0xffffff, 0xc8a8f0][c % 4], e, true, true); }
+    });
+    sorte((x, z) => (seco(x, z) ? arvore(x, z, 0.95 + r() * 0.6, jardim ? r() : 0) : false), Math.max(jardim ? 2 : 1, Math.min(jardim ? 46 : 14, Math.round(zn.area / (jardim ? 130 : 330) * (cid.leve ? 0.5 : 1)))));
+    if (jardim && !cid.leve) {
+      sorte((x, z, i) => (livre(x, z, 1.6) ? canteiro(x, z, Math.cos(i * 1.3), Math.sin(i * 1.3), i) : false), Math.min(12, Math.floor(zn.area / 420)));
+      sorte((x, z) => { if (!livre(x, z, 1)) return false; const e = 0.8 + r() * 0.6; return por('arbusto', null, x, ctx.altura(x, z) - 0.1, z, r() * 6, e, 0xe0e0e0, e, true, true); }, Math.min(26, Math.floor(zn.area / 150)));
+    }
+  }
+  // --- bancos que estão no mapa: virados para a rua mais próxima ---
+  for (const [x, z] of X.bancos) {
+    if (!livre(x, z, 0.8)) continue;
+    const p = ctx.pt(ctx.estrada(x, z).s);
+    por('bancoJardim', null, x, ctx.altura(x, z), z, Math.atan2(p.x - x, p.z - z), 1, 0xffffff, 1, true, true);
+  }
+  // --- muros baixos de granito ---
+  for (const linha of X.muros) for (let i = 0; i + 1 < linha.length; i++) {
+    const a = linha[i], b = linha[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (l < 0.5 || ctx.estrada((a[0] + b[0]) / 2, (a[1] + b[1]) / 2).d < 4.2) continue;
+    const nx = -(b[1] - a[1]) / l * 0.22, nz = (b[0] - a[0]) / l * 0.22, ya = ctx.altura(a[0], a[1]), yb = ctx.altura(b[0], b[1]), H = 1.05;
+    if (ya < ctx.aguaY + 0.3 || yb < ctx.aguaY + 0.3) continue;
+    for (const sg of [1, -1]) par.quad([a[0] + nx * sg, ya - 0.6, a[1] + nz * sg], [b[0] + nx * sg, yb - 0.6, b[1] + nz * sg], [a[0] + nx * sg, ya + H, a[1] + nz * sg], [b[0] + nx * sg, yb + H, b[1] + nz * sg], [nx * sg / 0.22, 0, nz * sg / 0.22], PAR.pedra, [0, 0, l, H + 0.6], GR2);
+    par.quad([a[0] - nx, ya + H, a[1] - nz], [b[0] - nx, yb + H, b[1] - nz], [a[0] + nx, ya + H, a[1] + nz], [b[0] + nx, yb + H, b[1] + nz], [0, 1, 0], sil, [0, 0, l, 0.44], GR2);
+  }
+  // --- pontões de madeira sobre a água ---
+  for (const linha of X.pontoes) for (let i = 0; i + 1 < linha.length; i++) {
+    const a = linha[i], b = linha[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (l < 1) continue;
+    const tx = (b[0] - a[0]) / l, tz = (b[1] - a[1]) / l, nx = -tz * 1.3, nz = tx * 1.3, y = ctx.aguaY + 0.75, MAD = [0.62, 0.5, 0.38];
+    par.quad([a[0] - nx, y, a[1] - nz], [b[0] - nx, y, b[1] - nz], [a[0] + nx, y, a[1] + nz], [b[0] + nx, y, b[1] + nz], [0, 1, 0], PAR.madeira, [0, 0, l, 2.6], MAD);
+    for (const sg of [1, -1]) par.quad([a[0] + nx * sg, y - 0.3, a[1] + nz * sg], [b[0] + nx * sg, y - 0.3, b[1] + nz * sg], [a[0] + nx * sg, y, a[1] + nz * sg], [b[0] + nx * sg, y, b[1] + nz * sg], [nx * sg / 1.3, 0, nz * sg / 1.3], PAR.madeira, [0, 0, l, 0.3], MAD);
+    for (let d = 0; d <= l; d += 4) for (const sg of [1, -1]) { const x = a[0] + tx * d + nx * sg, z = a[1] + tz * d + nz * sg; if (!seco(x, z)) por('estacaPontao', null, x, y - 2.4, z, 0, 1, 0xffffff, 1, true, true); }
+  }
+  // --- ruas: vasos de flores junto às fachadas e árvores onde a rua alarga (toda a cidade; nos bairros, mais espaçados) ---
+  const zc = ctx.zonaT === 'c', passoV = zc ? 30 : 60;
+  if (zc || ctx.zonaT === 's') for (let s = Math.ceil(ctx.s0 / passoV) * passoV + 15; s < ctx.s1; s += passoV) {
+    const p = ctx.pt(s), i = Math.round(s / passoV), lado = i % 2 ? -1 : 1, x = p.x + Math.cos(p.rumo) * lado * 5.35, z = p.z + Math.sin(p.rumo) * lado * 5.35;
+    if (!zc && ctx.urbano(x, z) < 0.3) continue;
+    if (!ctx.ocupado(x, z, 0.75) && seco(x, z) && ctx.estrada(x, z).d > 5) vaso(x, z, p.y + 0.14, i);
+  }
+  if (zc) for (let s = Math.ceil(ctx.s0 / 18) * 18 + 6; s < ctx.s1; s += 18) for (const lado of [-1, 1]) {
+    const p = ctx.pt(s), x = p.x + Math.cos(p.rumo) * lado * 8.2, z = p.z + Math.sin(p.rumo) * lado * 8.2, mg = ctx.margem(x, z);
+    if (seco(x, z) && !(mg && mg.d < 2.5) && !ctx.ocupado(x, z, 4) && ctx.chaoEm(x, z) !== 'p') arvore(x, z, 0.85 + r() * 0.35, r() * 0.7);
+  }
 }
 
 // Ponte Eiffel (Viana do Castelo, 1878, casa Eiffel): viga contínua de ferro em treliça de malha apertada, com dois
@@ -750,12 +914,23 @@ function ponteEiffel(u, ctx, m) {
     }
   }
   // tabuleiro de cima (estrada, com passeios em consola) e de baixo (comboio)
-  fe.quad(em(L0, yC + 0.1, -W * 1.3), em(L, yC + 0.1, -W * 1.3), em(L0, yC + 0.1, W * 1.3), em(L, yC + 0.1, W * 1.3), [0, 1, 0], uv);
+  const tab = u.tab || fe;
+  tab.quad(em(L0, yC + 0.1, -W * 1.3), em(L, yC + 0.1, -W * 1.3), em(L0, yC + 0.1, W * 1.3), em(L, yC + 0.1, W * 1.3), [0, 1, 0], uv);
+  // travessas e contraventamento entre as duas vigas (por baixo da estrada e por baixo do comboio), carris, e candeeiros no tabuleiro
+  for (let i = 0; i <= np; i += 2) {
+    const la = L0 + i * dl;
+    fe.barra(em(la, yC - 0.45, -W), em(la, yC - 0.45, W), 0.16, 0.5, uv); fe.barra(em(la, yB + 0.05, -W), em(la, yB + 0.05, W), 0.16, 0.4, uv);
+    if (i < np - 1) { fe.barra(em(la, yB + 0.05, -W), em(la + 2 * dl, yB + 0.05, W), 0.1, 0.1, uv); fe.barra(em(la, yB + 0.05, W), em(la + 2 * dl, yB + 0.05, -W), 0.1, 0.1, uv); }
+    if (i % 4 === 0) { fe.barra(em(la, yC - 0.5, -W), em(la, yC - 2.1, -W + 1.6), 0.1, 0.1, uv); fe.barra(em(la, yC - 0.5, W), em(la, yC - 2.1, W - 1.6), 0.1, 0.1, uv); }
+  }
+  for (const d of [-0.72, 0.72]) tab.barra(em(L0, yB + 0.42, d), em(L, yB + 0.42, d), 0.09, 0.14, uv);
+  for (const d of [-W, W]) { fe.barra(em(L0, yC - 3.7, d), em(L, yC - 3.7, d), 0.12, 0.3, uv); fe.barra(em(L0, yC + 0.62, d * 1.28), em(L, yC + 0.62, d * 1.28), 0.05, 0.05, uv); }
+  for (let la = L0 + 12; la < L; la += 29.4) for (const d of [-1, 1]) { const q = em(la, yC + 0.1, d * W * 1.2); ctx.por('candeeiroEpoca', null, q[0], q[1], q[2], 0, 1, 0xffffff, 1, false, true); }
   fe.quad(em(L0, yC - 0.2, -W * 1.3), em(L, yC - 0.2, -W * 1.3), em(L0, yC - 0.2, W * 1.3), em(L, yC - 0.2, W * 1.3), [0, -1, 0], uv);
-  fe.quad(em(L0, yB + 0.3, -W), em(L, yB + 0.3, -W), em(L0, yB + 0.3, W), em(L, yB + 0.3, W), [0, 1, 0], uv);
+  tab.quad(em(L0, yB + 0.3, -W), em(L, yB + 0.3, -W), em(L0, yB + 0.3, W), em(L, yB + 0.3, W), [0, 1, 0], uv);
   fe.quad(em(L0, yB - 0.2, -W), em(L, yB - 0.2, -W), em(L0, yB - 0.2, W), em(L, yB - 0.2, W), [0, -1, 0], uv);
   // pilares de granito, de talha-mar arredondado
-  const sil = PAR.silharia, gr = [0.4, 0.39, 0.36], nT = [tx, 0, tz], nP = [px, 0, pz], neg = (v) => [-v[0], -v[1], -v[2]];
+  const sil = PAR.silharia, gr = [0.56, 0.545, 0.51], nT = [tx, 0, tz], nP = [px, 0, pz], neg = (v) => [-v[0], -v[1], -v[2]];
   par.su = 0.4; par.sy0 = ctx.aguaY - 2; par.sh = Math.max(4, yB - ctx.aguaY + 2); par.ox = 0;
   const caixa = (l0, l1, d0, d1, ya, yb) => {
     par.quad(em(l0, ya, d0), em(l1, ya, d0), em(l0, yb, d0), em(l1, yb, d0), neg(nP), sil, [l0, ya, l1, yb], gr);
@@ -776,7 +951,9 @@ function ponteEiffel(u, ctx, m) {
   for (let i = 0; i < n; i++) {
     const l0 = LR - (i + 1) * 10, l1 = LR - i * 10, y0 = yC + (yF - yC) * (i + 1) / n, y1 = yC + (yF - yC) * i / n;
     for (const d of [-W - 1, W + 1]) par.quad(em(l0, ctx.aguaY - 6, d), em(l1, ctx.aguaY - 6, d), em(l0, y0 + 1, d), em(l1, y1 + 1, d), d < 0 ? neg(nP) : nP, sil, [l0, 0, l1, 8], gr);
-    fe.quad(em(l0, y0 + 0.1, -W - 1), em(l1, y1 + 0.1, -W - 1), em(l0, y0 + 0.1, W + 1), em(l1, y1 + 0.1, W + 1), [0, 1, 0], uv);
+    tab.quad(em(l0, y0 + 0.1, -W - 1), em(l1, y1 + 0.1, -W - 1), em(l0, y0 + 0.1, W + 1), em(l1, y1 + 0.1, W + 1), [0, 1, 0], uv);
+    // guarda de granito da rampa
+    for (const d of [-W - 1, W + 1]) par.quad(em(l0, y0 + 1, d * 0.94), em(l1, y1 + 1, d * 0.94), em(l0, y0 + 1, d), em(l1, y1 + 1, d), [0, 1, 0], sil, [l0, 0, l1, 0.4], [0.62, 0.6, 0.56]);
   }
 }
 
