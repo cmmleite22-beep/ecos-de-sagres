@@ -394,6 +394,8 @@ await pg.waitForSelector('#ecra-pedalar.ativo');
   await pd.click('.circuito[data-id="torre"]');
   await pd.waitForFunction(() => window.Pedalada.estado.volta.inclinacao > 6.5, null, { timeout: 90000 });
   await pd.waitForFunction(() => window.Pedalada.estado.demo.nivel >= 6, null, { timeout: 30000 }).catch(() => {});
+  // num computador lento os pacotes podem atrasar-se uns segundos: espera por dados frescos antes de ler
+  await pd.waitForFunction(() => window.Pedalada.estado.volta.cadencia > 30, null, { timeout: 30000 }).catch(() => {});
   const rd = await pd.evaluate(() => { const P = window.Pedalada, v = P.estado.volta; return { nivel: P.estado.demo.nivel, cad: v.cadencia, pot: v.potencia, est: v.potenciaEstimada, res: document.getElementById('m-res').textContent, registo: P.estado.demo.registo }; });
   console.log(`  Domyos: nível ${rd.nivel} de 15, ${Math.round(rd.cad)} rpm, ${Math.round(rd.pot)} W (estimada), painel «${rd.res}»`);
   assert.ok(rd.registo.some((x) => x.startsWith('f0ad') && x.length === 46), 'enviou nível à Domyos');
