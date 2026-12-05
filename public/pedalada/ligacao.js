@@ -5,6 +5,7 @@
   var FTMS = raiz.FTMS;
   var U = FTMS.UUID;
   var D = raiz.Domyos;
+  var S = raiz.Sensores;
 
   // característica: número curto (FTMS, ex. 0x2ad2) ou UUID completo em texto (Domyos)
   function hex4(curto) { return typeof curto === 'string' ? curto : curto.toString(16).padStart(4, '0'); }
@@ -65,6 +66,9 @@
         nome: ev.nome,
         ftms: !!ev.ftms,
         domyos: !!ev.domyos,
+        potencia: !!ev.potencia,
+        cadencia: !!ev.cadencia,
+        pulso: !!ev.pulso,
         servicos: ev.servicos || [],
         funcionalidades: self._leituras[hex4(U.funcionalidades)],
         gama: self._leituras[hex4(U.gamaResistencia)],
@@ -91,8 +95,8 @@
   TransporteWeb.prototype.ligar = function (todos) {
     var self = this;
     var pedido = todos
-      ? { acceptAllDevices: true, optionalServices: [U.servico, 0x180d, 0x1818, 0x180a, 0x1814, D.UUID.servico] }
-      : { filters: [{ services: [U.servico] }, { namePrefix: 'Domyos' }], optionalServices: [U.servico, 0x180d, 0x1818, 0x180a, D.UUID.servico] };
+      ? { acceptAllDevices: true, optionalServices: [U.servico, 0x180d, 0x1818, 0x1816, 0x180a, 0x1814, D.UUID.servico] }
+      : { filters: [{ services: [U.servico] }, { services: [0x1818] }, { services: [0x1816] }, { namePrefix: 'Domyos' }], optionalServices: [U.servico, 0x180d, 0x1818, 0x1816, 0x180a, D.UUID.servico] };
     var info = { ftms: false, servicos: [] };
     return navigator.bluetooth.requestDevice(pedido).then(function (disp) {
       self._disp = disp;
@@ -106,7 +110,7 @@
       info.servicos = lista.map(function (s) { return s.uuid; });
       return self._srv.getPrimaryService(U.servico).catch(function () { return null; });
     }).then(function (svc) {
-      if (!svc) return self._ligarDomyos(info);
+      if (!svc) return self._ligarDomyos(info).then(function (i) { return i.domyos ? self._ligarPadrao(i, true) : self._ligarPadrao(i, false); });
       info.ftms = true;
       function car(c) { return svc.getCharacteristic(c).then(function (x) { self._car[c] = x; return x; }).catch(function () { return null; }); }
       function ler(c) {
@@ -130,7 +134,7 @@
         .then(function () { return subscrever(U.dadosBicicleta); })
         .then(function () { return subscrever(U.dadosPassadeira); })
         .then(function () { return subscrever(U.estado); })
-        .then(function () { return info; });
+        .then(function () { return self._ligarPadrao(info, true); });
     });
   };
   // bicicleta Domyos sem FTMS: subscreve as notificações da porta série e guarda a característica de escrita
@@ -148,6 +152,21 @@
         return av.startNotifications();
       }).then(function () { info.domyos = true; return info; });
     }).catch(function () { return info; });
+  };
+  // serviços padrão: pulsação sempre; potência e cadência só se a bicicleta não falar FTMS nem Domyos
+  TransporteWeb.prototype._ligarPadrao = function (info, soPulso) {
+    var self = this;
+    function ouvir(servico, car, campo) {
+      return self._srv.getPrimaryService(servico).then(function (svc) { return svc.getCharacteristic(car); }).then(function (c) {
+        c.addEventListener('characteristicvaluechanged', function (e) {
+          var v = e.target.value;
+          self.aoDados(car, new Uint8Array(v.buffer.slice(v.byteOffset, v.byteOffset + v.byteLength)));
+        });
+        return c.startNotifications().then(function () { info[campo] = true; });
+      }).catch(function () {});
+    }
+    var p = soPulso ? Promise.resolve() : ouvir(S.UUID.potencia, S.UUID.medidaPotencia, 'potencia').then(function () { return ouvir(S.UUID.csc, S.UUID.medidaCsc, 'cadencia'); });
+    return p.then(function () { return ouvir(S.UUID.pulso, S.UUID.medidaPulso, 'pulso'); }).then(function () { return info; });
   };
   TransporteWeb.prototype.escrever = function (curto, bytes) {
     var c = this._car[curto];
@@ -174,6 +193,12 @@
   }
   TransporteSimulado.prototype.ligar = function () {
     var self = this;
+    if (this.opcoes.sensores) {
+      // bicicleta de demonstração só com os sensores padrão de potência e pulsação (não muda a resistência)
+      this._t = 0; this._voltas = 0; this._tempo = 0;
+      this._relogio = setInterval(function () { self._passoSensores(); }, 250);
+      return Promise.resolve({ nome: 'Bicicleta com sensores (demonstração)', ftms: false, potencia: true, pulso: true, servicos: ['1818', '180d'] });
+    }
     if (this.opcoes.domyos) {
       // bicicleta Domyos de demonstração: sem FTMS, fala o protocolo próprio byte a byte
       this.nivel = 3; this._t = 0; this._dist = 0; this._pedaco = null; this.arranques = 0;
@@ -211,6 +236,19 @@
     this._dist += (vel / 3.6) * 0.25;
     this.ultimo = { velocidade: vel, cadencia: cad, potencia: Math.round(pot), resistencia: Math.round(this.nivel / 10), distancia: this._dist };
     this.aoDados(U.dadosBicicleta, FTMS.montarDadosBicicleta(this.ultimo));
+  };
+  TransporteSimulado.prototype._passoSensores = function () {
+    this._t += 0.25;
+    var cad = this.ritmo ? this.cadenciaBase + 5 * Math.sin(this._t / 3) : 0;
+    this._voltas += cad / 60 * 0.25;
+    this._tempo += 256; // 0,25 s em 1/1024 s
+    // como os sensores reais: só manda o tempo da última volta inteira do pedaleiro
+    var inteiras = Math.floor(this._voltas);
+    if (inteiras !== this._ultimaVolta && cad > 0) { this._ultimaVolta = inteiras; this._tempoVolta = Math.round(this._tempo - (this._voltas - inteiras) / (cad / 60) * 1024); }
+    var pot = this.ritmo ? 150 + 10 * Math.sin(this._t / 5) : 0;
+    this.ultimo = { cadencia: cad, potencia: Math.round(pot) };
+    this.aoDados(S.UUID.medidaPotencia, S.montarPotencia(pot, inteiras, this._tempoVolta || 0));
+    if (Math.round(this._t * 4) % 4 === 0) this.aoDados(S.UUID.medidaPulso, new Uint8Array([0, 128]));
   };
   TransporteSimulado.prototype._passoPassadeira = function () {
     this._t += 0.25;
@@ -295,6 +333,17 @@
         this.dados.recebido = Date.now();
         this.aoDados(this.dados);
       }
+    } else if (c === S.UUID.medidaPotencia || c === S.UUID.medidaCsc) {
+      var r = c === S.UUID.medidaPotencia ? S.lerPotencia(bytes) : S.lerCsc(bytes);
+      if (!r) return;
+      if (!this._cadencia) this._cadencia = new S.Cadencia();
+      if (r.voltasPedal != null) this.dados.cadencia = this._cadencia.atualizar(r.voltasPedal, r.tempoPedal);
+      if (r.potencia != null) this.dados.potencia = r.potencia;
+      this.dados.recebido = Date.now();
+      this.aoDados(this.dados);
+    } else if (c === S.UUID.medidaPulso) {
+      var hr = S.lerPulso(bytes);
+      if (hr) this.dados.pulsacao = hr.pulsacao;
     } else if (c === U.dadosBicicleta) {
       var d = FTMS.lerDadosBicicleta(bytes);
       for (var k in d) this.dados[k] = d[k];

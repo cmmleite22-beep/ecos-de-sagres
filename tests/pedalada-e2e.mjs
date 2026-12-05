@@ -17,8 +17,8 @@ const capturas = process.argv[2];
 const ctx = { globalThis: {} };
 ctx.globalThis = ctx;
 vm.createContext(ctx);
-for (const f of ['ftms.js', 'domyos.js', 'circuitos.js']) vm.runInContext(await readFile(join(raiz, 'pedalada', f), 'utf8'), ctx);
-const { FTMS, Domyos, Circuitos } = ctx.Pedalada;
+for (const f of ['ftms.js', 'domyos.js', 'sensores.js', 'circuitos.js']) vm.runInContext(await readFile(join(raiz, 'pedalada', f), 'utf8'), ctx);
+const { FTMS, Domyos, Sensores, Circuitos } = ctx.Pedalada;
 const h = FTMS.bytesParaHex;
 // pacote real típico: flags 0x0244 = velocidade + cadência + potência + pulsação? (aqui: vel, cad, pot)
 let d = FTMS.lerDadosBicicleta(FTMS.hexParaBytes('4400' + 'b80b' + 'a000' + '9600'));
@@ -73,6 +73,24 @@ assert.deepEqual(Array.from(Domyos.pedacos(Domyos.cmd.resistencia(5)), (b) => b.
   assert.ok(leitor.receber(new Uint8Array([0xf0, 0xa3, 0x00, 0x93])).resposta);
 }
 console.log('✓ protocolo Domyos');
+
+// sensores padrão: potência (com voltas do pedaleiro), velocidade e cadência, pulsação
+{
+  let p = Sensores.lerPotencia(FTMS.hexParaBytes('2000' + 'c800' + '0a00' + '0004'));
+  assert.deepEqual([p.potencia, p.voltasPedal, p.tempoPedal], [200, 10, 1024]);
+  p = Sensores.lerPotencia(FTMS.hexParaBytes('3400' + '9600' + '0102' + 'aabbccdd1122' + '0500' + '0008')); // com binário e roda antes do pedaleiro
+  assert.deepEqual([p.potencia, p.voltasPedal, p.tempoPedal], [150, 5, 2048]);
+  const c = Sensores.lerCsc(FTMS.hexParaBytes('03' + '10000000' + '0004' + '0700' + '0010'));
+  assert.deepEqual([c.voltasRoda, c.voltasPedal, c.tempoPedal], [16, 7, 4096]);
+  assert.equal(Sensores.lerPulso(FTMS.hexParaBytes('0082')).pulsacao, 130);
+  assert.equal(Sensores.lerPulso(FTMS.hexParaBytes('019000')).pulsacao, 144);
+  const cad = new Sensores.Cadencia();
+  cad.atualizar(65534, 65000, 1000);
+  assert.equal(cad.atualizar(1, 65000 + 1024 * 2 - 65536, 3000), 90, '3 voltas em 2 s = 90 rpm, mesmo a dar a volta ao contador');
+  assert.equal(cad.atualizar(1, 65000 + 1024 * 2 - 65536, 4000), 90, 'mantém-se entre pacotes');
+  assert.equal(cad.atualizar(1, 65000 + 1024 * 2 - 65536, 7000), 0, 'parado há mais de 3 s');
+}
+console.log('✓ sensores padrão');
 
 // ---------- 2. app no browser ----------
 const tipos = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
@@ -407,6 +425,23 @@ await pg.waitForSelector('#ecra-pedalar.ativo');
   await pd.close();
 }
 console.log('✓ bicicleta Domyos');
+
+// 2e. bicicleta só com os sensores padrão (potência + pulsação): lê os dados e pede o nível à mão
+{
+  const ps = await pagina({ viewport: { width: 915, height: 412 } }, '?rapido=20&demo=sensores&leve=1');
+  await ps.click('#bt-demo');
+  await ps.waitForFunction(() => window.Pedalada.estado.bicicleta && window.Pedalada.estado.bicicleta.info && window.Pedalada.estado.bicicleta.info.potencia, null, { timeout: 30000 });
+  assert.equal(await ps.evaluate(() => window.Pedalada.estado.bicicleta.modo), 'manual');
+  await ps.click('.circuito[data-id="torre"]');
+  await ps.waitForFunction(() => { const v = window.Pedalada.estado.volta; return v && v.cadencia > 60 && v.potencia > 100 && document.getElementById('m-fc').textContent === '128'; }, null, { timeout: 60000 });
+  const rs = await ps.evaluate(() => { const v = window.Pedalada.estado.volta; return { cad: v.cadencia, pot: v.potencia, est: v.potenciaEstimada, fc: document.getElementById('m-fc').textContent }; });
+  console.log(`  sensores: ${Math.round(rs.cad)} rpm, ${Math.round(rs.pot)} W, pulsação ${rs.fc}`);
+  assert.ok(!rs.est, 'a potência é a medida, não estimada');
+  assert.ok(rs.cad > 70 && rs.cad < 100, 'cadência certa a partir das voltas do pedaleiro');
+  assert.equal(rs.fc, '128');
+  await ps.close();
+}
+console.log('✓ sensores padrão de potência e pulsação');
 
 // fora da app Android (site) não há loja nem limite
 pg = await pagina({ viewport: { width: 412, height: 915 } });
