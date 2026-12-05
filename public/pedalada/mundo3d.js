@@ -27,7 +27,7 @@ const NUMEROS = [1, 10, 11, 18, 80, 81, 88, 101, 108, 110, 111, 118, 181, 188];
 const NOVAS = { cipreste: 'r_cipreste', palmeira: 'r_palmeira', manso: 'r_manso', oliveira: 'r_oliveira', flor: 'r_flor', folhosa: 'r_folhosa', pinheiro: 'r_pinheiro' };
 // cidade de um circuito real: malha mais fina até 100 m, para o cais, os jardins e as praças do mapa ficarem com o feitio certo
 const LATS_MAPA_C = (() => { const l = [5.9, 9.5, 14, 19, 24, 29, 34, 40, 46, 53, 60, 68, 78, 90, 104, 122, 145, 205, 290, 400, 560]; return l.map((x) => -x).reverse().concat(l); })();
-const LARGO_MARCO = { basilica: 58, forte: 92, farol: 24, chafariz: 9 };
+const LARGO_MARCO = { basilica: 58, forte: 92, farol: 24, chafariz: 9, igreja: 30 };
 const LATS_REAL = [-900].concat(LATS_BASE, [900]);
 // trilho de BTT: o terreno chega até 2,5 m do eixo (o caminho tem 3 m e uma borda de folhas)
 // (mais colunas junto ao caminho para a falésia cair a pique e a parede de rocha subir logo a seguir à borda)
@@ -1280,7 +1280,8 @@ function criarMundo(canvas, opcoes) {
         const pm = mapa && mapa.R.marcos[mc.mapa];
         if (!pm) continue;
         const a = C.naVolta(perfil, s0);
-        if (!(pm[2] >= a && pm[2] < a + (s1 - s0))) continue;
+        if (mapa.rede) { const q = mapa.rotaPerto(pm[0], pm[1], s0 - 700, s1 + 700); if (!(q.d < 500 && q.s >= s0 && q.s < s1)) continue; } // (mapa livre: cabe ao troço que lhe passa mais perto)
+        else if (!(pm[2] >= a && pm[2] < a + (s1 - s0))) continue;
         const y = mc.agua ? aguaY : (mapa.altEm(pm[0], pm[1]) - alt0) * EX;
         if (mc.agua) {
           // navio atracado: o relevo do mapa é grosso (30 m), por isso procura-se à volta o sítio e o rumo com mais água por baixo do casco

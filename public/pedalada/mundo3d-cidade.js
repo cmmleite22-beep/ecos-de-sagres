@@ -672,7 +672,7 @@ export function construirReais(cid, ctx) {
   const perto = (nome, x, z, raio) => mc[nome] && Math.hypot(mc[nome][0] - x, mc[nome][1] - z) < raio;
   for (const o of ctx.lista) {
     // os monumentos feitos à mão ocupam o sítio do seu contorno no mapa
-    if (perto('basilica', o.cx, o.cz, 34) || perto('forte', o.cx, o.cz, 95) || perto('farol', o.cx, o.cz, 16) || perto('moinho1', o.cx, o.cz, 6) || perto('moinho2', o.cx, o.cz, 6)) continue;
+    if (perto('igreja', o.cx, o.cz, 14) || perto('basilica', o.cx, o.cz, 34) || perto('forte', o.cx, o.cz, 95) || perto('farol', o.cx, o.cz, 16) || perto('moinho1', o.cx, o.cz, 6) || perto('moinho2', o.cx, o.cz, 6)) continue;
     const pts = o.pts, n = pts.length;
     if (n < 3) continue;
     const r = aleatorio(o.id * 7919 + ctx.semente * 31 + 5);

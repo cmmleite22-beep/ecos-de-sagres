@@ -294,6 +294,7 @@ export const TEMAS = {
     ceu: [0x2a66cc, 0x8fc4f0, 0xffe2b0], sol: { az: 4.1, el: 0.42, cor: 0xffe0b4, forca: 3.6 }, amb: [0xcfe0ff, 0x8a7a5a, 1.0], nev: [0xd6dfe6, 300, 4200], exp: 1.0,
     erva: [0x6f9a48, 0x5a8a3e, 0x8fae55], rocha: 0x9a968a, berma: 0x8a8478, amp: 30,
     campos: [0x7fae4a, 0x9cb850, 0x6f9a40, 0xb9b064, 0x86a84c, 0xa58a56],
+    marcos: [{ mapa: 'igreja', modelo: 'igrejaFragoso', ry: -0.951, dy: 0.2 }],
     arvores: [['folhosa', 3], ['pinheiro', 2]], dens: 18, bosque: 0.5,
     bermas: [['tufo', 30], ['flores', 14], ['arbusto', 8]], flores: [0xffffff, 0xf7d046, 0xb48aff],
     longe: { cor: 0x6a7a8a, alt: 0.4 }, longeErva: 0x55783c, part: { cor: 0xffffff, tam: 60, queda: 0.05, n: 0.3 }, nuvens: { cor: 0xfff0dc, n: 11 }, bloom: 0.5, precipicio: 0,

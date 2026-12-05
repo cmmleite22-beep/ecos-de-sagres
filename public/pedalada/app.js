@@ -498,6 +498,7 @@
       $('m-dist-total').textContent = isFinite(estado.volta.meta) ? 'de ' + num(estado.volta.meta / 1000, 1) + ' km' : 'km';
       atualizarPausa();
       mostrarEcra('pedalar');
+      if (p.rede) mensagem('Dois toques no ecrã mostram os botões.', 6000);
       if (estado.bicicleta) estado.bicicleta.ultimaInclinacao = null;
       try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (w) { wakeLock = w; }, function () {}); } catch (e) { /* sem wake lock */ }
       ultimo = performance.now();
@@ -577,12 +578,19 @@
   }
 
   // os botões do lado escondem-se ao fim de 5 s e voltam ao tocar no ecrã (em pausa ficam sempre à vista)
-  var tempoBotoes, tempoChegar;
+  var tempoBotoes, tempoChegar, toqueEm = 0, toqueX = 0, toqueY = 0;
   function mostrarBotoes(ev) {
     var barra = document.querySelector('#ecra-pedalar .barra-acoes');
     var alvo = ev && ev.target && ev.target.closest ? ev.target : null;
     // tocar no + e − (velocidade ou resistência) não chama os botões do lado
     if (alvo && alvo.closest('#controlo-vel, #controlo-livre') && barra.classList.contains('escondida')) return;
+    // mapa livre: tocar nas setas de direção não chama os botões, e no resto do ecrã são precisos dois toques seguidos
+    if (alvo && estado.perfil && estado.perfil.rede && barra.classList.contains('escondida')) {
+      if (alvo.closest('#escolha-rumo')) return;
+      var agora = Date.now(), dx = ev.clientX - toqueX, dy = ev.clientY - toqueY, segundo = agora - toqueEm < 450 && dx * dx + dy * dy < 80 * 80;
+      toqueEm = segundo ? 0 : agora; toqueX = ev.clientX; toqueY = ev.clientY;
+      if (!segundo) return;
+    }
     if (barra.classList.contains('escondida')) {
       // o toque que os faz voltar nunca carrega neles: só respondem depois de chegarem
       barra.classList.add('a-chegar');

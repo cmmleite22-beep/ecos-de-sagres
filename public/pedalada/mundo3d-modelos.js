@@ -430,6 +430,71 @@ const CONSTRUCOES = {
     c.forma('caixa', 5.4, 1.55, 2.54, 1.0, 2.1, 0.1, 0x244a37);
     c.caixa(7.6, 4.2, -0.8, 0.6, 1.3, 0.6, 0xf1ede2); c.caixa(7.6, 5.5, -0.8, 0.8, 0.15, 0.8, V);
   },
+  // Igreja Matriz de Fragoso (Barcelos): nave caiada com cunhais e molduras de granito, frontão barroco de volutas com
+  // pináculos, nicho e cruz, torre sineira do lado sul com coruchéu, sacristia baixa de granito e adro levantado, murado
+  igrejaFragoso(c) {
+    const CAL = 0xe9e4d6, CAL2 = 0xfbf7ec, GR = 0x9d968a, GR2 = 0xc2bbab, MAD = 0x4f3320, VID = 0x2a3f5c, FER = 0x33302c;
+    const W = 11, L = 28, H = 8.6, ZF = L / 2; // largura e comprimento da nave, altura das paredes; a fachada fica em +z
+    // adro: plataforma de granito claro, com muro caiado e capeamento de pedra do lado da rua (sul) e à frente
+    c.caixa(2.2, -1.2, 2.5, 25, 1.5, 42, 0xb9b2a2, 0, 0xcfc8b8);
+    c.caixa(14.9, -1.2, 2.5, 0.5, 2.3, 42, CAL2); c.caixa(14.9, 1.1, 2.5, 0.7, 0.14, 42.2, GR2);
+    [[-7, 23.5, 7], [9.4, 23.5, 11]].forEach((m) => { c.caixa(m[0], -1.2, m[1], m[2], 2.1, 0.5, CAL2); c.caixa(m[0], 0.9, m[1], m[2] + 0.2, 0.14, 0.7, GR2); });
+    c.caixa(0.6, -1.2, 24.3, 5.2, 1.05, 1.2, GR2); c.caixa(0.6, -1.2, 25.3, 5.2, 0.6, 1.0, GR2); // escadaria
+    // nave e capela-mor
+    c.caixa(0, 0.3, 0, W, H, L, CAL, 0, CAL2);
+    c.caixa(0, 0.3, 0, W + 0.1, 1.0, L + 0.1, GR, 0, GR2);
+    [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach((q) => c.caixa(q[0] * (W / 2 - 0.3), 0.3, q[1] * (ZF - 0.3), 0.75, H, 0.75, GR, 0, GR2));
+    c.caixa(0, 0.3 + H - 0.3, 0, W + 0.3, 0.3, L + 0.3, GR2);
+    telhado(c, 0, 0.3 + H, -0.55, W + 0.4, L - 0.7, 2.6, { aoComprido: true }); // (acaba atrás do frontão)
+    c.caixa(0, 0.3, -ZF - 3.6, 8.4, 7.2, 7.2, CAL, 0, CAL2); c.caixa(0, 0.3, -ZF - 3.6, 8.5, 1.0, 7.3, GR, 0, GR2);
+    telhado(c, 0, 7.5, -ZF - 3.6, 8.8, 7.6, 2.0, { aoComprido: true });
+    // janelas de arco dos lados da nave, com moldura de granito e vitral
+    [-1, 1].forEach((l) => [-9, -3, 3, 9].forEach((z) => {
+      if (l > 0 && z > 5) return; // (aí fica a torre)
+      const x = l * (W / 2 + 0.03);
+      c.forma('caixa', x, 5.2, z, 0.14, 2.5, 1.7, GR2); c.forma('cil10', x, 6.45, z, 0.85, 0.14, 0.85, GR2, GR2, 0, 0, Math.PI / 2);
+      c.forma('caixa', x + l * 0.04, 5.2, z, 0.12, 2.3, 1.25, VID); c.forma('cil10', x + l * 0.04, 6.35, z, 0.62, 0.12, 0.62, VID, 0x4f79a8, 0, 0, Math.PI / 2);
+    }));
+    // fachada: portal de granito, três janelas, cornija e frontão de volutas a subir em degraus, com nicho, pináculos e cruz
+    const zf = ZF + 0.04;
+    c.forma('caixa', 0, 2.55, zf, 2.7, 4.5, 0.2, GR2); c.forma('caixa', 0, 4.95, zf, 3.3, 0.3, 0.34, GR);
+    c.forma('caixa', 0, 2.25, zf + 0.06, 1.9, 3.9, 0.16, MAD); c.forma('caixa', 0, 2.25, zf + 0.1, 0.06, 3.9, 0.12, 0x2e1c10);
+    [[0, 6.9, 1.5, 2.4], [-3.2, 5.6, 1.25, 2.1], [3.2, 5.6, 1.25, 2.1]].forEach((j) => { c.forma('caixa', j[0], j[1], zf, j[2] + 0.45, j[3] + 0.45, 0.16, GR2); c.forma('caixa', j[0], j[1], zf + 0.05, j[2], j[3], 0.12, VID, 0x4f79a8); c.forma('caixa', j[0], j[1] - j[3] / 2 - 0.3, zf + 0.06, j[2] + 0.7, 0.16, 0.3, GR); });
+    c.caixa(0, 0.3 + H - 0.1, ZF, W + 0.5, 0.4, 0.6, GR2);
+    let y = 0.3 + H + 0.3;
+    [[W, 1.3], [8.2, 1.2], [5.4, 1.2], [2.6, 1.1]].forEach((d, i) => {
+      c.caixa(0, y, ZF - 0.05, d[0], d[1], 0.5, CAL2); c.caixa(0, y + d[1], ZF - 0.05, d[0] + 0.3, 0.18, 0.62, GR2);
+      // volutas (os cantos redondos do frontão) e pináculos nos degraus
+      [-1, 1].forEach((l) => { c.forma('cil10', l * (d[0] / 2 - 0.02), y + d[1] * 0.5, ZF - 0.05, d[1] * 0.52, 0.5, d[1] * 0.52, CAL2, CAL2, Math.PI / 2, 0, 0); if (i < 3) { c.caixa(l * (d[0] / 2 - 0.35), y + d[1] + 0.18, ZF - 0.05, 0.42, 0.5, 0.42, GR2); c.forma('cone8', l * (d[0] / 2 - 0.35), y + d[1] + 1.2, ZF - 0.05, 0.24, 1.1, 0.24, GR, GR2); c.forma('esfera', l * (d[0] / 2 - 0.35), y + d[1] + 1.8, ZF - 0.05, 0.13, 0.13, 0.13, GR2); } });
+      y += d[1] + 0.18;
+    });
+    c.forma('caixa', 0, 0.3 + H + 2.3, ZF + 0.22, 1.0, 1.7, 0.12, GR2); c.forma('caixa', 0, 0.3 + H + 2.3, ZF + 0.26, 0.7, 1.4, 0.1, 0x3a4658); c.forma('caixa', 0, 0.3 + H + 2.15, ZF + 0.3, 0.3, 0.95, 0.12, 0xe8e2d2); c.forma('esfera', 0, 0.3 + H + 2.78, ZF + 0.3, 0.15, 0.15, 0.12, 0xe8e2d2);
+    c.caixa(0, y, ZF - 0.05, 0.5, 0.5, 0.5, GR2); c.caixa(0, y + 0.5, ZF - 0.05, 0.16, 1.7, 0.16, GR); c.caixa(0, y + 1.55, ZF - 0.05, 0.9, 0.16, 0.16, GR);
+    // torre sineira, encostada à fachada do lado sul: cunhais de granito, óculo, cornijas, sineiras de arco e coruchéu com pináculos
+    const TX = W / 2 + 2.2, TZ = ZF - 2.2, TL = 4.4, TH = 14.4;
+    c.caixa(TX, 0.3, TZ, TL, TH, TL, CAL, 0, CAL2); c.caixa(TX, 0.3, TZ, TL + 0.1, 1.0, TL + 0.1, GR, 0, GR2);
+    [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach((q) => c.caixa(TX + q[0] * (TL / 2 - 0.28), 0.3, TZ + q[1] * (TL / 2 - 0.28), 0.62, TH + 4.6, 0.62, GR, 0, GR2));
+    [9.0, 0.3 + TH].forEach((yy) => c.caixa(TX, yy, TZ, TL + 0.5, 0.35, TL + 0.5, GR2));
+    c.forma('cil10', TX, 6.3, TZ + TL / 2 + 0.02, 0.62, 0.14, 0.62, GR2, GR2, Math.PI / 2, 0, 0); c.forma('cil10', TX, 6.3, TZ + TL / 2 + 0.06, 0.4, 0.12, 0.4, VID, VID, Math.PI / 2, 0, 0);
+    c.forma('cil10', TX + TL / 2 + 0.02, 6.3, TZ, 0.62, 0.14, 0.62, GR2, GR2, 0, 0, Math.PI / 2); c.forma('cil10', TX + TL / 2 + 0.06, 6.3, TZ, 0.4, 0.12, 0.4, VID, VID, 0, 0, Math.PI / 2);
+    const yS = 0.65 + TH;
+    c.caixa(TX, yS, TZ, TL - 0.5, 4.2, TL - 0.5, CAL2, 0, 0xffffff);
+    [[0, 1], [0, -1], [1, 0], [-1, 0]].forEach((q) => {
+      const ao = q[0] !== 0, px = TX + q[0] * (TL / 2 - 0.22), pz = TZ + q[1] * (TL / 2 - 0.22);
+      c.forma('caixa', px, yS + 1.75, pz, ao ? 0.12 : 1.5, 2.7, ao ? 1.5 : 0.12, GR2); c.forma('caixa', px + q[0] * 0.04, yS + 1.75, pz + q[1] * 0.04, ao ? 0.12 : 1.05, 2.3, ao ? 1.05 : 0.12, 0x1c2026);
+      c.forma('cil10', px, yS + 3.05, pz, 0.75, 0.12, 0.75, GR2, GR2, ao ? 0 : Math.PI / 2, 0, ao ? Math.PI / 2 : 0); c.forma('cil10', px + q[0] * 0.04, yS + 2.9, pz + q[1] * 0.04, 0.52, 0.12, 0.52, 0x1c2026, 0x1c2026, ao ? 0 : Math.PI / 2, 0, ao ? Math.PI / 2 : 0);
+      c.forma('cone8', px - q[0] * 0.5, yS + 2.2, pz - q[1] * 0.5, 0.36, 0.6, 0.36, 0x8a6a22, 0xc9a84a);
+    });
+    c.caixa(TX, yS + 4.2, TZ, TL + 0.3, 0.35, TL + 0.3, GR2);
+    c.forma('cone8', TX, yS + 6.6, TZ, 1.9, 4.2, 1.9, CAL2, 0xffffff, 0, Math.PI / 8, 0);
+    [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach((q) => { c.caixa(TX + q[0] * (TL / 2 - 0.2), yS + 4.55, TZ + q[1] * (TL / 2 - 0.2), 0.4, 0.45, 0.4, GR2); c.forma('cone8', TX + q[0] * (TL / 2 - 0.2), yS + 5.6, TZ + q[1] * (TL / 2 - 0.2), 0.22, 1.2, 0.22, GR, GR2); });
+    c.forma('esfera', TX, yS + 8.85, TZ, 0.24, 0.24, 0.24, GR2); c.caixa(TX, yS + 9.0, TZ, 0.1, 1.2, 0.1, FER); c.caixa(TX, yS + 9.75, TZ, 0.6, 0.1, 0.1, FER);
+    // sacristia baixa, de granito aparelhado, ao longo do lado sul
+    c.caixa(W / 2 + 2.9, 0.3, -3.5, 5.8, 3.5, 17, 0xc9c0ac, 0, 0xddd5c2);
+    c.forma('telhado2', W / 2 + 2.9, 4.5, -3.5, 17.4, 1.4, 6.6, 0x9c4426, 0xd9824c, 0, Math.PI / 2, 0);
+    [-9, -5, -1, 3].forEach((z) => { c.forma('caixa', W / 2 + 5.83, 2.2, z, 0.12, 1.5, 1.0, GR2); c.forma('caixa', W / 2 + 5.87, 2.2, z, 0.1, 1.2, 0.7, VID); });
+    c.forma('caixa', W / 2 + 5.83, 1.55, -11.2, 0.12, 2.5, 1.3, GR2); c.forma('caixa', W / 2 + 5.87, 1.45, -11.2, 0.1, 2.2, 1.0, MAD);
+  },
   // capela caiada: cunhais e barra de cor, frontão com sineira e sino, cruz, óculo, porta com moldura, escadaria e adro murado
   capela(c, o) {
     const B = o.barra || 0xe0b23a, CAL = 0xe6dfcf, CAL2 = 0xf7f2e6, PED = 0x9a9488, MAD = 0x4f3320;
