@@ -8,6 +8,11 @@ circuito por Chromecast.
 - **Bicicleta:** protocolo Bluetooth padrão FTMS (o mesmo do Zwift e do Kinomap). A app pede o
   controlo e envia a inclinação da estrada («simulação», código 0x11). Se a bicicleta não aceitar,
   envia o nível de resistência (0x04). Se não aceitar nenhum, a app diz no ecrã em que nível pôr.
+- **Bicicletas Domyos sem FTMS** (ex.: «Domyos-Bike-3879»): falam um protocolo próprio numa porta série
+  Bluetooth (serviço 49535343-fe7d-…). `domyos.js` faz o arranque da consola, manda «estou aqui» de 0,5 em
+  0,5 s (a bicicleta responde com cadência, nível 1–15, pulsação, distância) e muda o nível nas subidas.
+  A potência é estimada pelo nível e pela cadência. Demonstração no browser: `?demo=domyos`.
+  Disposição dos bytes segundo o projeto aberto QDomyos-Zwift.
 - **Dificuldade:** 100 % = inclinação real; com menos, as subidas custam menos. As descidas
   enviam metade, para a bicicleta nunca ficar solta de todo.
 - **Física:** massa do ciclista + bicicleta, inércia das rodas, gravidade, rolamento, ar (a
