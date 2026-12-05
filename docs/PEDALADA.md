@@ -47,6 +47,9 @@ por isso para atualizar é preciso desinstalar a versão anterior.
 - `som.js` + `sons/` (créditos em `sons/CREDITOS.md`).
 - A app Android fica em ecrã inteiro e escolhe a TV numa lista da própria página.
 - `postais.js` desenha em SVG a ilustração de cada circuito (sem imagens externas).
+- Circuitos reais (`real: 'viana'`): o traçado, o relevo e os edifícios vêm de mapas de licença livre (OpenStreetMap/Overture
+  e Copernicus DEM, nunca Google); os dados geram-se com `tools/pedalada-viana` e os créditos aparecem no cartão do circuito.
+  O som de fundo muda com a zona do percurso e o sino ouve-se ao chegar à basílica.
 - Perfil de potência: cada pedalada guarda a melhor média de watts em 5 s, 30 s, 1, 5, 10, 20 e 60 min
   (amostras de 1 em 1 segundo). O limiar (FTP) é o maior entre a melhor hora e 95 % dos melhores 20 min
   (ou 90 % de 10 min, ou 82 % de 5 min) e as zonas são percentagens do FTP.
@@ -108,3 +111,17 @@ por isso para atualizar é preciso desinstalar a versão anterior.
 ## Treino com o ecrã bloqueado
 
 O ciclo do treino corre no desenho do ecrã; com a app escondida, um relógio (`setInterval` em `app.js`) continua as contas e o envio para a TV. Na app Android, `TreinoService` (serviço em primeiro plano do tipo `connectedDevice`, com notificação e wake lock) mantém a app acordada durante o treino; liga-se em `BikeNative.treino(true)` ao começar e desliga-se ao terminar. Na Play Console isto obriga a declarar o serviço em primeiro plano.
+
+## Mapa livre de Fragoso e Alvarães (04/12/2026)
+- Circuito de BTT sem meta: toda a rede de ruas, estradões e trilhos das freguesias de Fragoso
+  (Barcelos) e Alvarães (Viana do Castelo), 175 km, tirada de mapas livres (OpenStreetMap/Overture e
+  relevo Copernicus). Parte-se de junto à Igreja Matriz de Fragoso.
+- Antes de cada cruzamento aparecem setas com o nome de cada rua (ou o tipo de piso); toca-se na
+  que se quer (teclas ← → no computador). Sem escolher, segue-se a direito; nos becos dá-se meia-volta.
+- A TV mostra as mesmas setas e segue as escolhas do telemóvel.
+- Dados e instruções: `tools/pedalada-fragoso/LEIAME.md`.
+- 05/12/2026: Igreja Matriz de Fragoso com modelo próprio (`igrejaFragoso`); mini-mapa sem fundo
+  (`Rumo.mapa` em rumo.js, um toque troca perto/inteiro); no mapa livre os botões do lado só aparecem
+  com dois toques e as direções ficam à direita com o ecrã deitado; os caminhos do lado assentam na
+  malha do terreno (antes, um terço dos pontos ficava tapado); retoques à mão por rua
+  (tools/pedalada-fragoso/retoques.py): Rua de Neiva refeita de ponta a ponta.

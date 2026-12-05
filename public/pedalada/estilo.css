@@ -95,6 +95,7 @@ input[type=range] { width: 100%; accent-color: var(--ouro2); height: 28px; }
 .circuito h4 { margin: 0 0 3px; font-size: 17px; }
 .circuito .local { color: var(--suave); font-size: 12px; }
 .circuito p { margin: 7px 0 11px; font-size: 13px; color: #c8d4e4; line-height: 1.4; }
+.circuito .creditos { display: block; margin: -5px 0 10px; font-size: 10px; color: var(--suave); opacity: .8; line-height: 1.3; }
 .circuito .numeros { display: flex; gap: 12px; font-size: 13px; color: var(--suave); flex-wrap: wrap; }
 .circuito .numeros b { color: var(--ouro); }
 .nivel { display: inline-block; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .6px; padding: 2px 8px; border-radius: 999px; margin-right: 4px; background: #546e7a; color: #fff; }
@@ -330,3 +331,34 @@ input[type=range] { width: 100%; accent-color: var(--ouro2); height: 28px; }
 .aviso-volta b { font-size: 17px; }
 .aviso-volta span { font-size: 13px; }
 @media (orientation: landscape) { .aviso-volta { max-width: min(42%, 380px); top: 18%; } }
+
+/* mapa livre: seletor de direção antes de cada cruzamento */
+.escolha-rumo { position: absolute; left: 0; right: 0; top: 62px; margin: 0 auto; width: max-content; max-width: 96%; padding: 8px 10px 9px; text-align: center; z-index: 6; }
+.escolha-rumo .rumo-titulo { font-size: 13px; font-weight: 700; color: #dbe5f2; margin-bottom: 6px; letter-spacing: .02em; }
+.escolha-rumo .rumo-ops { display: flex; gap: 8px; justify-content: center; }
+.rumo-op { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 66px; max-width: 108px; padding: 6px 8px; border-radius: 14px; border: 1.5px solid rgba(255,255,255,.22); background: rgba(10,16,26,.5); color: #e9f0fa; font: inherit; cursor: pointer; }
+.rumo-op .rumo-seta { width: 34px; height: 34px; display: block; transition: transform .2s; }
+.rumo-op small { font-size: 11px; line-height: 1.15; max-width: 96px; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.rumo-op i { font-size: 10px; font-style: normal; color: #ffb38a; }
+.rumo-op.escolhida { border-color: var(--ouro); background: rgba(255,196,107,.2); color: var(--ouro); box-shadow: 0 0 14px rgba(255,196,107,.35); }
+.escolha-rumo.fechado { opacity: .55; pointer-events: none; }
+@media (orientation: landscape) and (max-height: 520px) { .escolha-rumo { top: 8px; padding: 5px 8px 6px; } .rumo-op .rumo-seta { width: 26px; height: 26px; } .rumo-op { min-width: 58px; padding: 4px 6px; } }
+.escolha-rumo { top: calc(62px + env(safe-area-inset-top)); }
+/* telemóvel deitado: as direções ficam em coluna do lado direito, para não taparem a estrada nem o ciclista */
+@media (orientation: landscape) {
+  .escolha-rumo { left: auto; right: calc(10px + env(safe-area-inset-right)); margin: 0; top: calc(8px + env(safe-area-inset-top)); width: 150px; max-width: 30%; }
+  .escolha-rumo .rumo-ops { flex-direction: column; gap: 5px; }
+  .rumo-op { flex-direction: row; gap: 8px; min-width: 0; max-width: none; width: 100%; padding: 4px 8px; text-align: left; }
+  .rumo-op .rumo-seta { flex: none; }
+  .rumo-op small { max-width: none; flex: 1; }
+  .escolha-rumo:not(.oculto) ~ .barra-acoes { right: calc(172px + env(safe-area-inset-right)); }
+}
+@media (orientation: portrait) { .escolha-rumo:not(.oculto) ~ .barra-acoes { top: calc(188px + env(safe-area-inset-top)); } }
+/* mapa livre: mini-mapa sem fundo (só as ruas), à esquerda por baixo do nome do circuito; um toque aproxima ou afasta */
+.mini-mapa { position: absolute; left: calc(10px + env(safe-area-inset-left)); top: calc(118px + env(safe-area-inset-top)); width: 132px; height: 132px; z-index: 5; cursor: pointer; touch-action: none; }
+@media (orientation: landscape) and (max-height: 520px) { .mini-mapa { top: calc(66px + env(safe-area-inset-top)); width: 118px; height: 118px; } }
+@media (min-width: 900px) and (min-height: 600px) { .mini-mapa { width: 190px; height: 190px; } }
+.painel-desligado .mini-mapa { top: calc(118px + env(safe-area-inset-top)); }
+.mini-mapa.inteiro { width: 250px; height: 250px; }
+@media (orientation: landscape) and (max-height: 520px) { .mini-mapa.inteiro { width: 210px; height: 210px; } }
+@media (min-width: 900px) and (min-height: 600px) { .mini-mapa.inteiro { width: 340px; height: 340px; } }

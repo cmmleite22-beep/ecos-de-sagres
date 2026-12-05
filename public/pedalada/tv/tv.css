@@ -53,3 +53,14 @@ body.painel-minimo #perfil { height: 2.6vh; margin-bottom: .3vw; }
 body.painel-minimo .hud-baixo { padding: .5vw 1vw .3vw; }
 body.painel-minimo .metricas small { display: none; }
 body.painel-desligado .hud-baixo { display: none; }
+
+/* mapa livre: a direção escolhida no próximo cruzamento */
+.escolha-rumo { position: absolute; right: 3vw; top: 4vh; padding: .8vw 1.2vw 1vw; text-align: center; }
+.escolha-rumo .rumo-titulo { font-size: 1.5vw; font-weight: 700; margin-bottom: .6vw; }
+.escolha-rumo .rumo-ops { display: flex; gap: 1vw; justify-content: center; }
+.rumo-op { display: flex; flex-direction: column; align-items: center; min-width: 7vw; max-width: 12vw; padding: .6vw .8vw; border-radius: 1.2vw; border: .15vw solid rgba(255,255,255,.22); background: rgba(10,16,26,.5); color: #e9f0fa; }
+.rumo-op .rumo-seta { width: 3.4vw; height: 3.4vw; display: block; }
+.rumo-op small { font-size: 1.15vw; }
+.rumo-op i { font-size: 1vw; font-style: normal; color: #ffb38a; }
+.rumo-op.escolhida { border-color: #ffc46b; background: rgba(255,196,107,.2); color: #ffc46b; }
+.escolha-rumo.fechado { opacity: .55; }

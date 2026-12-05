@@ -225,7 +225,7 @@
     alentejo: ['#2f6fd8', '#ffb469', '#ffe0a0'], marginal: ['#3a4fc8', '#ff8a6a', '#ffd08a'], vicentina: ['#1f63d6', '#7fc4ff', '#ffe6b0'],
     setecidades: ['#1c6fe0', '#6ec0ff', '#d9f4ff'], faial: ['#1257cf', '#58b4ff', '#fff0c2'], campo: ['#1e73e6', '#74c6ff', '#e8f7c8'],
     douro: ['#2a66cc', '#ffb070', '#ffe2b0'], sintra: ['#2a7fc8', '#9fe0d8', '#fff2c0'], monsanto: ['#2a7fc8', '#9fd8e8', '#fff2c8'], estrela: ['#1450c8', '#6aa8ff', '#ffd8b0'], madeira: ['#2a3fb8', '#ff7a8a', '#ffc070'],
-    porto: ['#2a66cc', '#8fc4f0', '#ffe9c0'], lisboa: ['#2f78d8', '#9fd0ff', '#fff0c8'],
+    porto: ['#2a66cc', '#8fc4f0', '#ffe9c0'], viana: ['#2a66cc', '#8fc4f0', '#ffe2b0'], fragoso: ['#2a66cc', '#8fc4f0', '#ffe2b0'], lisboa: ['#2f78d8', '#9fd0ff', '#fff0c8'],
     geres: ['#2a72c8', '#9fd0e8', '#fff0c8'], arrabida: ['#1f6ad8', '#8fd0ff', '#fff4d8'], montado: ['#2f6fd8', '#ffc489', '#ffe8b0'], levadas: ['#5a7a98', '#b8c8d0', '#e8ece8'],
   };
   // separadores por cima dos circuitos: estrada (com a surpresa do dia e o treino livre) ou BTT; lembra-se do último
@@ -263,6 +263,9 @@
       bt.querySelector('.local .nivel').textContent = C.DIFICULDADES[c.dificuldade || 0] || 'Livre';
       bt.querySelector('.local').appendChild(document.createTextNode(c.local));
       bt.querySelector('p').textContent = c.descricao;
+      // circuitos feitos a partir de mapas: os créditos dos dados ficam à vista no cartão
+      var Rc = C.dadosReais && C.dadosReais(c);
+      if (Rc && Rc.creditos) { var cr = document.createElement('small'); cr.className = 'creditos'; cr.setAttribute('translate', 'no'); cr.textContent = Rc.creditos; bt.querySelector('p').after(cr); }
       bt.querySelector('.numeros').innerHTML = c.livre ? '<span>Distância <b>sem fim</b></span>'
         : corrida() ? '<span>' + (metaAtual() ? '<b>' + metaAtual() + '</b> km de ' + Tc('corrida', 'caminhada') : Tc('Corrida', 'Caminhada') + ' <b>sem fim</b>') + '</span><span>máx. <b>' + num(p.inclinacaoMax, 0) + '</b> %</span>'
         : metaBiciDe(p) < p.distancia ? '<span><b>' + num(metaBiciDe(p) / 1000, 0) + '</b> km de ' + num(p.distancia / 1000, 0) + '</span>' + '<span><b>' + Math.round(subidaAte(p, metaBiciDe(p))) + '</b> m a subir</span><span>máx. <b>' + num(p.inclinacaoMax, 0) + '</b> %</span>'
@@ -490,11 +493,12 @@
       if (P.Som) P.Som.iniciar(c.cenario);
       enviarTv({ t: 'circuito', info: c, ciclista: cfg.ciclista, corrida: corrida(), caminhada: caminhada(), meta: isFinite(estado.volta.meta) ? estado.volta.meta : 0 });
       $('p-nome').textContent = c.nome;
-      $('p-local').textContent = c.local;
-      $('controlo-livre').classList.toggle('oculto', !c.livre);
+      $('p-local').textContent = c.local; ruaAtual = null;
+      $('controlo-livre').classList.toggle('oculto', !c.livre || !!p.rede);
       $('m-dist-total').textContent = isFinite(estado.volta.meta) ? 'de ' + num(estado.volta.meta / 1000, 1) + ' km' : 'km';
       atualizarPausa();
       mostrarEcra('pedalar');
+      if (p.rede) mensagem('Dois toques no ecrã mostram os botões.', 6000);
       if (estado.bicicleta) estado.bicicleta.ultimaInclinacao = null;
       try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (w) { wakeLock = w; }, function () {}); } catch (e) { /* sem wake lock */ }
       ultimo = performance.now();
@@ -574,12 +578,19 @@
   }
 
   // os botões do lado escondem-se ao fim de 5 s e voltam ao tocar no ecrã (em pausa ficam sempre à vista)
-  var tempoBotoes, tempoChegar;
+  var tempoBotoes, tempoChegar, toqueEm = 0, toqueX = 0, toqueY = 0;
   function mostrarBotoes(ev) {
     var barra = document.querySelector('#ecra-pedalar .barra-acoes');
     var alvo = ev && ev.target && ev.target.closest ? ev.target : null;
     // tocar no + e − (velocidade ou resistência) não chama os botões do lado
     if (alvo && alvo.closest('#controlo-vel, #controlo-livre') && barra.classList.contains('escondida')) return;
+    // mapa livre: tocar nas setas de direção não chama os botões, e no resto do ecrã são precisos dois toques seguidos
+    if (alvo && estado.perfil && estado.perfil.rede && barra.classList.contains('escondida')) {
+      if (alvo.closest('#escolha-rumo, #mini-mapa')) return;
+      var agora = Date.now(), dx = ev.clientX - toqueX, dy = ev.clientY - toqueY, segundo = agora - toqueEm < 450 && dx * dx + dy * dy < 80 * 80;
+      toqueEm = segundo ? 0 : agora; toqueX = ev.clientX; toqueY = ev.clientY;
+      if (!segundo) return;
+    }
     if (barra.classList.contains('escondida')) {
       // o toque que os faz voltar nunca carrega neles: só respondem depois de chegarem
       barra.classList.add('a-chegar');
@@ -626,6 +637,24 @@
   }
 
   function passo(dt) { passoJogador(dt); passoEquipa(dt); }
+  // mapa livre: escolher a direção antes de cada cruzamento (toque nas setas ou teclas ← →)
+  var rumo = P.Rumo.criar($('escolha-rumo'), function (k, i) {
+    var p = estado.perfil, v = estado.volta;
+    if (!p || !v || !C.escolherRede(p, v.distancia, k, i)) return;
+    if (P.Som && P.Som.tocar) P.Som.tocar('mudanca');
+    enviarTv({ t: 'rumo', esc: C.escolhasRede(p) });
+  });
+  var ruaAtual = null;
+  var miniMapa = P.Rumo.mapa($('mini-mapa'));
+  function atualizarRumo() {
+    var p = estado.perfil, v = estado.volta;
+    rumo.atualizar(p, v.distancia);
+    miniMapa.atualizar(p, v.distancia);
+    if (!p.rede) return;
+    var o = C.ondeRede(p, v.distancia), nome = o ? o.nome : '';
+    if (nome !== ruaAtual) { ruaAtual = nome; $('p-local').textContent = nome || p.info.local; if (nome) $('p-local').setAttribute('translate', 'no'); else $('p-local').removeAttribute('translate'); }
+  }
+  document.addEventListener('keydown', function (e) { if (estado.ecra === 'pedalar' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) rumo.mover(e.key === 'ArrowLeft' ? -1 : 1); });
 
   // ---------- equipa: colegas virtuais que puxam por ti ----------
   // Partem ao teu ritmo (média dos últimos ~40 s: potência de bicicleta, velocidade a correr ou a caminhar)
@@ -793,6 +822,7 @@
     var v = estado.volta, p = estado.perfil, b = estado.bicicleta;
     if (!v) return;
     desenharMundo(v, p, dtReal);
+    atualizarRumo();
     // com uma meta mais curta do que a volta, o gráfico mostra só o troço até à meta
     Cena.desenharPerfil($('perfil'), p, v.distancia, { fim: !v.completo && isFinite(v.meta) && v.meta < p.volta ? v.meta : 0 });
     var g = v.inclinacao || 0;
@@ -814,7 +844,7 @@
     $('m-dist').textContent = num(v.distancia / 1000, 2);
     $('m-subida').textContent = Math.round(v.subida);
     $('m-kcal').textContent = Math.round(v.kcal || 0);
-    if (P.Som) P.Som.atualizar({ v: v.velocidade, cad: v.cadencia || 0, pausa: v.pausada, mudanca: v.fisica.relacao, altitude: C.altitudeEm(p, v.distancia), travar: v.fisica.travar, agua: aguaPerto(p, v.distancia), mudo: tv.ligada, corrida: v.corrida, piso: p.pisos ? C.pisoEm(p, v.distancia) : null });
+    if (P.Som) P.Som.atualizar({ v: v.velocidade, cad: v.cadencia || 0, pausa: v.pausada, mudanca: v.fisica.relacao, altitude: C.altitudeEm(p, v.distancia), travar: v.fisica.travar, agua: aguaPerto(p, v.distancia), mudo: tv.ligada, corrida: v.corrida, piso: p.pisos ? C.pisoEm(p, v.distancia) : null, zona: C.zonaEm(p, v.distancia), sino: C.marcoPerto(p, v.distancia, 'basilica', 420) });
     $('m-tempo').textContent = tempoTxt(v.tempo);
     if (p.circular && !v.corrida) {
       var volta = Math.floor(v.distancia / p.volta) + 1;
@@ -930,7 +960,7 @@
     mostrarBotoesTv();
     mensagem('A mostrar na ' + tv.nome + '.');
     if (estado.ecra === 'pedalar' && estado.volta) {
-      enviarTv({ t: 'circuito', info: estado.perfil.info, ciclista: cfg.ciclista, corrida: !!estado.volta.corrida, caminhada: !!estado.volta.caminhada, meta: isFinite(estado.volta.meta) ? estado.volta.meta : 0, inclinacoes: estado.perfil.info.livre ? Array.from(estado.perfil.inclinacoes.slice(0, 4000)) : null });
+      enviarTv({ t: 'circuito', info: estado.perfil.info, ciclista: cfg.ciclista, corrida: !!estado.volta.corrida, caminhada: !!estado.volta.caminhada, meta: isFinite(estado.volta.meta) ? estado.volta.meta : 0, inclinacoes: estado.perfil.info.livre && !estado.perfil.rede ? Array.from(estado.perfil.inclinacoes.slice(0, 4000)) : null, esc: estado.perfil.rede ? C.escolhasRede(estado.perfil) : null });
       enviarTv(estadoParaTv());
     } else enviarTv({ t: 'inicio' });
   }
