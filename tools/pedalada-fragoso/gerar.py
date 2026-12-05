@@ -5,13 +5,15 @@
 # Uso: BBOX=-8.78,-8.665,41.58,41.66 python3 obter.py divisions/division_area transportation/segment buildings/building
 #      base/land base/land_use base/water (na pasta de trabalho, com o dem.tif do Copernicus) e depois
 #      python3 gerar.py <pasta de trabalho> <public/pedalada>
-import sys, json, math, os, collections, numpy as np, rasterio, shapely, shapely.ops, pyarrow.parquet as pq
+import sys, json, math, os, zlib, collections, numpy as np, rasterio, shapely, shapely.ops, pyarrow.parquet as pq
 from shapely import wkb
 from shapely.geometry import Point, LineString, Polygon
 from shapely.strtree import STRtree
 from scipy.ndimage import gaussian_filter, grey_opening
 
 PASTA, SAIDA = sys.argv[1], sys.argv[2]
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import retoques as RT
 LON0, LAT0 = -8.69568, 41.61064  # a Igreja Matriz de Fragoso é a origem
 KX = math.cos(math.radians(LAT0)) * 111320.0; KY = 111132.0
 FREGUESIAS = ('Fragoso', 'Alvarães')
@@ -89,6 +91,31 @@ for r in segs:
                 pecas.append([na, nb, q, pisoDe(r), r['nome'], r['class']])
             continue
         pecas.append([ida, idb, l, pisoDe(r), r['nome'], r['class']])
+# retoques à mão: o piso verdadeiro das ruas que foram vistas uma a uma (retoques.py)
+emM = lambda lat, lon: Point((lon - LON0) * KX, (lat - LAT0) * KY)
+nRet = 0
+for nome, lat, lon, piso in RT.PISOS:
+    ref = emM(lat, lon)
+    for p in pecas:
+        if p[4] == nome and p[2].distance(ref) < 1200: p[3] = piso; nRet += 1
+print('pisos retocados em', nRet, 'peças')
+# o que há à beira das ruas vistas: linhas paralelas ao eixo, do lado e nos metros anotados
+BERMAS = []
+for chave, (nome, lat, lon, lat0, lon0) in RT.RUAS.items():
+    ref = emM(lat, lon); l = shapely.ops.linemerge([p[2] for p in pecas if p[4] == nome and p[2].distance(ref) < 1200])
+    if l.geom_type != 'LineString': l = max(l.geoms, key=lambda q: q.length)
+    if Point(l.coords[0]).distance(emM(lat0, lon0)) > Point(l.coords[-1]).distance(emM(lat0, lon0)): l = LineString(list(l.coords)[::-1])
+    print('rua', nome, round(l.length), 'm')
+    for s0, s1, lado, tipo in RT.BERMAS.get(chave, []):
+        tr = shapely.ops.substring(l, s0, min(s1, l.length))
+        if tr.geom_type != 'LineString' or tr.length < 2: continue
+        d = 3.0 if tipo in 'gGbc' else 3.4 if tipo in 'ho' else 3.8
+        par = tr.offset_curve(d if lado == 'E' else -d)
+        if par.geom_type != 'LineString': par = max(par.geoms, key=lambda q: q.length)
+        if par.is_empty or par.length < 2: continue
+        n = max(1, int(round(par.length / 4.0)))
+        pts = [par.interpolate(k / n, normalized=True) for k in range(n + 1)]
+        BERMAS.append([tipo] + [int(round(v * 10)) for q in pts for v in (q.x, -q.y)])
 print('peças', len(pecas), 'km', round(sum(p[2].length for p in pecas) / 1000, 1))
 
 # só a parte ligada à igreja
@@ -165,7 +192,7 @@ arvP = STRtree([c[1] for c in cand])
 faixas = {k: shapely.ops.unary_union([e['l'].buffer({'A': 3.3, 'P': 2.9, 'E': 2.6, 'S': 1.2}[k]) for e in arestas if e['piso'] == k]) for k in 'APES'}
 FAIXA = shapely.ops.unary_union(list(faixas.values())); shapely.prepare(FAIXA)
 quad = {}; nEd = 0; nPts = 0; casasPerto = np.zeros(len(arestas))
-IGREJAS = {}
+IGREJAS = {}; MARCOS = {'igreja': [0, 0]}
 for b, p in cand:
     p = shapely.simplify(p, 0.8)
     if not p.is_valid: p = p.buffer(0)
@@ -176,8 +203,11 @@ for b, p in cand:
     p = shapely.geometry.polygon.orient(Polygon(p.exterior), 1.0)
     xy = np.array(p.exterior.coords)[:-1]
     if len(xy) < 3 or len(xy) > 40: xy = np.array(shapely.geometry.polygon.orient(Polygon(p.minimum_rotated_rectangle.exterior), 1.0).exterior.coords)[:-1]
-    area = p.area; h = b.get('height'); nf = b.get('num_floors'); r = (hash(b['id']) % 1000) / 1000.0
+    area = p.area; h = b.get('height'); nf = b.get('num_floors'); r = (zlib.crc32(str(b['id']).encode()) % 1000) / 1000.0  # (sempre igual, para o mapa não mudar de cada vez que se gera)
     pisos = int(nf) if nf else max(1, int(round(h / 3.1))) if h else (1 if area < 60 else 2 if r > 0.35 else 1) if area < 900 else 2
+    cor = 0
+    for lat, lon, pz, cr in RT.CASAS:
+        if p.distance(emM(lat, lon)) < 3: pisos, cor = pz, cr; break
     esc = 0
     for k in range(len(xy)):
         a, c = xy[k], xy[(k + 1) % len(xy)]; m = (a + c) / 2; t = c - a; L = np.hypot(*t)
@@ -187,8 +217,15 @@ for b, p in cand:
     igreja = b.get('class') in ('church', 'chapel', 'cathedral') or (b['nome'] or '').startswith(('Igreja', 'Capela'))
     c = p.centroid
     if igreja and b['nome']: IGREJAS[b['nome']] = [round(c.x, 1), round(-c.y, 1)]
-    quad.setdefault('%d,%d' % (math.floor(c.x / QUAD), math.floor(-c.y / QUAD)), []).append([pisos, esc, 1 if igreja else 2 if area > 900 else 0] + [int(round(v * 10)) for q in xy for v in (q[0], -q[1])])
+    quad.setdefault('%d,%d' % (math.floor(c.x / QUAD), math.floor(-c.y / QUAD)), []).append([pisos, esc, (1 if igreja else 2 if area > 900 else 0) + 8 * cor] + [int(round(v * 10)) for q in xy for v in (q[0], -q[1])])
     nEd += 1; nPts += len(xy)
+    for nm, (lat, lon) in RT.MARCOS.items():
+        if p.distance(emM(lat, lon)) < 4:
+            # fica no centro do contorno, virado ao longo do lado maior, com a fachada para o caminho mais próximo
+            rr = np.array(p.minimum_rotated_rectangle.exterior.coords)[:4]; la, lb = rr[1] - rr[0], rr[2] - rr[1]; eixo = la if np.hypot(*la) > np.hypot(*lb) else lb; eixo = eixo / np.hypot(*eixo)
+            pf = np.array([c.x, c.y]) + eixo * 6; pt_ = np.array([c.x, c.y]) - eixo * 6
+            if FAIXA.distance(Point(pt_)) < FAIXA.distance(Point(pf)): eixo = -eixo
+            MARCOS[nm] = [round(c.x, 1), round(-c.y, 1), 0, round(math.atan2(eixo[0], -eixo[1]), 3)]
     for j in arvR.query(p.buffer(40)): casasPerto[j] += 1
 print('edifícios', nEd, 'vértices', nPts, 'igrejas', IGREJAS)
 
@@ -215,7 +252,7 @@ ini = min(range(len(arestas)), key=lambda i: arestas[i]['l'].distance(Point(0, 0
 eI = arestas[ini]; noI = eI['a'] if Point(eI['v'][0]).distance(Point(0, 0)) < Point(eI['v'][-1]).distance(Point(0, 0)) else eI['b']
 dados = {
     'rede': {'nos': [v for n in listaNos for v in (dm(n[1]), dm(-n[2]))], 'arestas': A, 'nomes': nomes, 'inicio': noI},
-    'marcos': {'igreja': [0, 0]}, 'igrejas': IGREJAS,
+    'marcos': MARCOS, 'bermas': BERMAS, 'igrejas': IGREJAS,
     'relevo': {'nx': nx, 'nz': ny, 'x0': X0, 'z0': -Y1, 'cel': CEL, 'ficheiro': 'reais/fragoso-relevo.bin'}, 'edificios': 'reais/fragoso-edificios.json',
     'creditos': '© OpenStreetMap contributors (ODbL), Overture Maps Foundation, Microsoft · Copernicus DEM GLO-30 © DLR/Airbus, ESA',
 }

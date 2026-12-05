@@ -281,6 +281,15 @@ const ARVORES = {
       c.bola(i * 1.1, 0.85, 0, 0.6, 0.4, 0.42, 0xffffff, 0xffffff, 0.3);
     }
   },
+  // vinha em ramada do Minho: esteios de granito, travessas e a latada de folhas por cima (7,2 m por 3 m)
+  ramada(c) {
+    for (let i = -1; i <= 1; i++) for (const l of [-1, 1]) c.caixa(i * 3.4, 0, l * 1.35, 0.18, 2.05, 0.18, 0x9a958a, 0, 0xb8b2a4);
+    for (const l of [-1, 1]) c.caixa(0, 2.0, l * 1.35, 7.2, 0.07, 0.07, 0x5a4632);
+    for (let i = -1; i <= 1; i++) c.caixa(i * 3.4, 2.0, 0, 0.07, 0.07, 2.9, 0x5a4632);
+    c.caixa(0, 2.04, 0, 7.3, 0.16, 3.0, 0x3d6b28, 0, 0x5f9438);
+    for (let i = -3; i <= 3; i++) for (const l of [-1, 0, 1]) c.bola(i * 1.05 + l * 0.2, 2.12 - (i + l & 1) * 0.12, l * 1.05, 0.72, 0.3, 0.66, 0x44752c, 0x7fb04a, 0.35);
+    for (let i = -3; i <= 3; i++) c.bola(i * 1.02 + 0.3, 1.72, (i & 1 ? 1 : -1) * 0.8, 0.13, 0.2, 0.13, 0x4a2d5c, 0x6d4a86);
+  },
   cacto(c) { // piteira / agave das falésias
     for (let i = 0; i < 9; i++) { const a = i * 0.7; c.forma('cone6', Math.cos(a) * 0.35, 0.55, Math.sin(a) * 0.35, 0.16, 1.3, 0.07, 0x4f8a78, 0x9fd0b0, Math.sin(a) * 0.7, 0, -Math.cos(a) * 0.7); }
   },

@@ -120,4 +120,8 @@ O ciclo do treino corre no desenho do ecrã; com a app escondida, um relógio (`
   que se quer (teclas ← → no computador). Sem escolher, segue-se a direito; nos becos dá-se meia-volta.
 - A TV mostra as mesmas setas e segue as escolhas do telemóvel.
 - Dados e instruções: `tools/pedalada-fragoso/LEIAME.md`.
-
+- 05/12/2026: Igreja Matriz de Fragoso com modelo próprio (`igrejaFragoso`); mini-mapa sem fundo
+  (`Rumo.mapa` em rumo.js, um toque troca perto/inteiro); no mapa livre os botões do lado só aparecem
+  com dois toques e as direções ficam à direita com o ecrã deitado; os caminhos do lado assentam na
+  malha do terreno (antes, um terço dos pontos ficava tapado); retoques à mão por rua
+  (tools/pedalada-fragoso/retoques.py): Rua de Neiva refeita de ponta a ponta.

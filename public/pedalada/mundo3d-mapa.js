@@ -55,7 +55,7 @@ export async function carregar(R, perfil, C, base) {
       const pts = [];
       let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, cx = 0, cz = 0;
       for (let i = 3; i < e.length; i += 2) { const x = e[i] / 10, z = e[i + 1] / 10; pts.push([x, z]); x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); cx += x; cz += z; }
-      const o = { pisos: e[0], esc: e[1], tipo: e[2], pts, x0, x1, z0, z1, cx: cx / pts.length, cz: cz / pts.length, id: total++ };
+      const o = { pisos: e[0], esc: e[1], tipo: e[2] & 7, cor: e[2] >> 3, pts, x0, x1, z0, z1, cx: cx / pts.length, cz: cz / pts.length, id: total++ };
       for (let i = Math.floor(x0 / CEL_EDIF); i <= Math.floor(x1 / CEL_EDIF); i++) for (let j = Math.floor(z0 / CEL_EDIF); j <= Math.floor(z1 / CEL_EDIF); j++) {
         const c = chave(i + 32768, j + 32768); let l = celulas.get(c); if (!l) celulas.set(c, (l = [])); l.push(o);
       }
@@ -227,7 +227,7 @@ export async function carregarRede(R, perfil, C, base) {
       const pts = [];
       let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, cx = 0, cz = 0;
       for (let i = 3; i < e.length; i += 2) { const x = e[i] / 10, z = e[i + 1] / 10; pts.push([x, z]); x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); cx += x; cz += z; }
-      const o = { pisos: e[0], esc: e[1], tipo: e[2], pts, x0, x1, z0, z1, cx: cx / pts.length, cz: cz / pts.length, id: total++ };
+      const o = { pisos: e[0], esc: e[1], tipo: e[2] & 7, cor: e[2] >> 3, pts, x0, x1, z0, z1, cx: cx / pts.length, cz: cz / pts.length, id: total++ };
       for (let i = Math.floor(x0 / CEL_EDIF); i <= Math.floor(x1 / CEL_EDIF); i++) for (let j = Math.floor(z0 / CEL_EDIF); j <= Math.floor(z1 / CEL_EDIF); j++) {
         const c = chave(i + 32768, j + 32768); let l = celulas.get(c); if (!l) celulas.set(c, (l = [])); l.push(o);
       }
@@ -275,6 +275,9 @@ export async function carregarRede(R, perfil, C, base) {
     quadsDoTroco(s0, s1, 240, QUAD, (c) => { for (const o of quads.get(c) || []) if (cabe(o.cx, o.cz, s0, s1, 230) >= 0) l.push(o); });
     return l;
   }
+  // o que há à beira das ruas vistas uma a uma (muros, sebes, vinhas…): cada linha cabe ao troço que lhe passa mais perto
+  const bermas = (R.bermas || []).map((l) => { const pts = []; for (let i = 1; i < l.length; i += 2) pts.push([l[i] / 10, l[i + 1] / 10]); return { tipo: l[0], pts, m: pts[pts.length >> 1] }; });
+  const extraDoTroco = (s0, s1) => (bermas.length ? { margens: [], zonas: [], bancos: [], muros: [], pontoes: [], bermas: bermas.filter((b) => cabe(b.m[0], b.m[1], s0, s1, 120) >= 0) } : vazio);
   // os outros caminhos à vista de um troço (os que não são a linha por onde se vai): [{ piso, meia, pts: [[x, z, altitude], ...] }]
   function caminhosDoTroco(s0, s1) {
     const marc = new Map();
@@ -297,7 +300,7 @@ export async function carregarRede(R, perfil, C, base) {
   const vazio = { margens: [], zonas: [], bancos: [], muros: [], pontoes: [] };
   return {
     R, rede: true, altEm, estradaPerto, rotaPerto, ocupado, urbano, zona, piso: () => 'a', relevo: rv, alt, margem: () => null, chaoEm: () => null, dentro,
-    extra: () => vazio, edificios: () => [], edificiosDoTroco, caminhosDoTroco, arvores: {}, trocoDados: 400, zonaDoTroco, pisoDoTroco: () => 'a',
+    extra: () => vazio, extraDoTroco, edificios: () => [], edificiosDoTroco, caminhosDoTroco, arvores: {}, trocoDados: 400, zonaDoTroco, pisoDoTroco: () => 'a',
   };
 }
 

@@ -50,6 +50,11 @@ for (const c of Circuitos.lista) {
 // mapa livre (Fragoso e Alvarães): rede de caminhos do mapa em que se escolhe a direção em cada cruzamento (tools/pedalada-fragoso)
 {
   const c = Circuitos.lista.find((x) => x.id === 'fragoso'), R = Circuitos.dadosReais(c), p = Circuitos.construir(c);
+  // retoques à mão (tools/pedalada-fragoso/retoques.py): a Rua de Neiva é de paralelo, tem muros, vinha e a capela ao fundo
+  const neiva = p.rede.arestas.filter((e) => e.nome === 'Rua de Neiva' && e.x[0] > -2000);
+  assert.ok(neiva.length >= 3 && neiva.every((e) => e.piso === 'P'), 'Rua de Neiva em paralelo');
+  assert.ok(R.bermas.length >= 15 && 'gGbcohvmt'.split('').filter((t) => R.bermas.some((b) => b[0] === t)).length >= 7, 'beira da Rua de Neiva');
+  assert.ok(R.marcos.capelaNeiva && R.marcos.capelaNeiva.length === 4, 'capela da Rua de Neiva');
   assert.ok(R && R.rede && R.creditos.includes('OpenStreetMap') && c.livre && c.btt, 'mapa livre com créditos');
   assert.ok(p.rede.arestas.length > 1000 && p.rede.nos.length > 800, 'a rede tem todos os caminhos das duas freguesias');
   // parte-se da igreja e escolhe-se logo a direção; escolher outra saída muda a linha

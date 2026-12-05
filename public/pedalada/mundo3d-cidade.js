@@ -666,13 +666,17 @@ function telhadoReal(telh, fach, o, yT, plano, cw) {
   }
 }
 
+// cores das casas vistas uma a uma: 1 cal branca, 2 creme, 3 cimento por pintar, 4 granito à vista, 5 azul-claro
+const CORES_RETOQUE = [0, 0xf5f2ea, 0xe9dcb4, 0xa5a39c, 0xc9c2b2, 0xcfe0ea];
+const ESTILO_GRANITO = { varandas: 0, lojas: 0, azulejo: 0, vao: 3.4, parede: 'silharia', rcPedra: 0, pedra: tintaDe(0xa9a498, 1), cores: [0xc9c2b2] };
+const ESTILO_CIMENTO = { varandas: 0, lojas: 0, azulejo: 0, vao: 3.6, rcPedra: 0, pedra: tintaDe(0x9c9a94, 1), cores: [0xa5a39c] };
 export function construirReais(cid, ctx) {
   const fach = new Pecas(true), telh = new Pecas(false), ferro = new Pecas(false), par = new Paredes(), grd = new Pecas(false), ponte = new Pecas(false);
   const mc = ctx.marcos || {}, liso = uvCel('liso'), cant = uvCel('cantaria');
   const perto = (nome, x, z, raio) => mc[nome] && Math.hypot(mc[nome][0] - x, mc[nome][1] - z) < raio;
   for (const o of ctx.lista) {
     // os monumentos feitos à mão ocupam o sítio do seu contorno no mapa
-    if (perto('igreja', o.cx, o.cz, 14) || perto('basilica', o.cx, o.cz, 34) || perto('forte', o.cx, o.cz, 95) || perto('farol', o.cx, o.cz, 16) || perto('moinho1', o.cx, o.cz, 6) || perto('moinho2', o.cx, o.cz, 6)) continue;
+    if (perto('igreja', o.cx, o.cz, 14) || perto('capelaNeiva', o.cx, o.cz, 7) || perto('basilica', o.cx, o.cz, 34) || perto('forte', o.cx, o.cz, 95) || perto('farol', o.cx, o.cz, 16) || perto('moinho1', o.cx, o.cz, 6) || perto('moinho2', o.cx, o.cz, 6)) continue;
     const pts = o.pts, n = pts.length;
     if (n < 3) continue;
     const r = aleatorio(o.id * 7919 + ctx.semente * 31 + 5);
@@ -682,14 +686,15 @@ export function construirReais(cid, ctx) {
     if (area < 6) continue;
     const e = ctx.estrada(o.cx, o.cz), zona = e.k >= 0 ? ctx.zona(e.s) : ctx.zonaT;
     const nome = perto('pacos', o.cx, o.cz, 9) ? 'pacos' : perto('misericordia', o.cx, o.cz, 9) ? 'misericordia' : o.tipo === 1 ? 'i' : o.tipo === 2 ? 'g' : zona === 'c' ? 'c' : 's';
-    const est = ESTILOS_REAIS[nome], monumento = nome === 'pacos' || nome === 'misericordia';
+    // casas vistas uma a uma (retoques): 4 é granito à vista, sem azulejo nem sacadas
+    const est = o.cor === 4 ? ESTILO_GRANITO : o.cor === 3 ? ESTILO_CIMENTO : ESTILOS_REAIS[nome], monumento = nome === 'pacos' || nome === 'misericordia';
     // (fora da cidade as casas são baixas: os pisos estimados não passam de dois)
     const andares = monumento ? (nome === 'pacos' ? 2 : 3) : Math.max(1, Math.min(nome === 's' ? 2 : nome === 'c' ? 5 : 8, o.pisos));
     const base = Math.min(hMax, hMin + 2.2) + 0.12, chao = hMin - 0.3;
     const hR = est.hR || 3.7, hA = est.hA || 3.15;
     const yT = base + hR + (andares - 1) * hA + 0.45;
-    const cor = tintaDe(est.cores[Math.floor(r() * est.cores.length)], 0.9 + r() * 0.14);
-    const azulejo = nome === 'c' || nome === 's' ? (r() < (est.azulejo || 0) ? ['A', 'A', 'B', 'C'][Math.floor(r() * 4)] : null) : null;
+    const cor = o.cor && CORES_RETOQUE[o.cor] ? tintaDe(CORES_RETOQUE[o.cor], 0.96 + r() * 0.06) : tintaDe(est.cores[Math.floor(r() * est.cores.length)], 0.9 + r() * 0.14);
+    const azulejo = !o.cor && (nome === 'c' || nome === 's') ? (r() < (est.azulejo || 0) ? ['A', 'A', 'B', 'C'][Math.floor(r() * 4)] : null) : null;
     let temPorta = false;
     for (let i = 0; i < n; i++) {
       if (Math.floor(o.esc / Math.pow(2, i)) % 2) continue; // encostada ao vizinho
@@ -872,6 +877,29 @@ function mobiliarioReal(u, cid, ctx) {
     if (ya < ctx.aguaY + 0.3 || yb < ctx.aguaY + 0.3) continue;
     for (const sg of [1, -1]) par.quad([a[0] + nx * sg, ya - 0.6, a[1] + nz * sg], [b[0] + nx * sg, yb - 0.6, b[1] + nz * sg], [a[0] + nx * sg, ya + H, a[1] + nz * sg], [b[0] + nx * sg, yb + H, b[1] + nz * sg], [nx * sg / 0.22, 0, nz * sg / 0.22], PAR.pedra, [0, 0, l, H + 0.6], GR2);
     par.quad([a[0] - nx, ya + H, a[1] - nz], [b[0] - nx, yb + H, b[1] - nz], [a[0] + nx, ya + H, a[1] + nz], [b[0] + nx, yb + H, b[1] + nz], [0, 1, 0], sil, [0, 0, l, 0.44], GR2);
+  }
+  // --- beira das ruas vistas uma a uma: muros de granito, de reboco ou de blocos, sebes, hortênsias, vinha em ramada, milho e taludes ---
+  const MURO = { g: [1.0, sil, [0.74, 0.71, 0.65]], o: [1.1, sil, [0.74, 0.71, 0.65]], G: [2.4, sil, [0.66, 0.63, 0.58]], b: [1.5, PAR.reboco, [0.95, 0.94, 0.9]], c: [1.9, PAR.reboco, [0.6, 0.6, 0.58]] };
+  for (const bm of X.bermas || []) {
+    const P = bm.pts, mu = MURO[bm.tipo];
+    for (let i = 0; i + 1 < P.length; i++) {
+      const a = P[i], b = P[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (l < 0.3) continue;
+      const tx = (b[0] - a[0]) / l, tz = (b[1] - a[1]) / l, ya = ctx.altura(a[0], a[1]), yb = ctx.altura(b[0], b[1]), ry = Math.atan2(tx, tz) + Math.PI / 2;
+      // (para o lado de fora da rua: o lado contrário ao do caminho mais próximo)
+      const e0 = ctx.estrada(a[0] - tz, a[1] + tx).d, e1 = ctx.estrada(a[0] + tz, a[1] - tx).d, fx = e0 > e1 ? -tz : tz, fz = e0 > e1 ? tx : -tx;
+      if (mu) {
+        const H = mu[0], nx = -tz * 0.2, nz = tx * 0.2;
+        for (const sg of [1, -1]) par.quad([a[0] + nx * sg, ya - 0.8, a[1] + nz * sg], [b[0] + nx * sg, yb - 0.8, b[1] + nz * sg], [a[0] + nx * sg, ya + H, a[1] + nz * sg], [b[0] + nx * sg, yb + H, b[1] + nz * sg], [nx * sg / 0.2, 0, nz * sg / 0.2], mu[1], [i * 4, 0, i * 4 + l, H + 0.8], mu[2]);
+        par.quad([a[0] - nx, ya + H, a[1] - nz], [b[0] - nx, yb + H, b[1] - nz], [a[0] + nx, ya + H, a[1] + nz], [b[0] + nx, yb + H, b[1] + nz], [0, 1, 0], sil, [0, 0, l, 0.4], bm.tipo === 'c' ? mu[2] : GR2);
+      }
+      const em = (d, f) => [a[0] + tx * d + fx * f, a[1] + tz * d + fz * f];
+      if (bm.tipo === 'o') for (let d = r() * 1.5; d < l; d += 2.1 + r()) { const q = em(d, 1.0), e = 0.6 + r() * 0.25; por('hortensia', null, q[0], ctx.altura(q[0], q[1]) + 0.35, q[1], r() * 6, e, [0x9db4ff, 0x8aa2f2, 0xb59cf0, 0x9db4ff][Math.floor(r() * 4)], e, true, true); }
+      else if (bm.tipo === 'h') for (let d = 0.4; d < l; d += 1.5) { const q = em(d, 0.5 + r() * 0.3), e = 0.62 + r() * 0.12; por('arbusto', null, q[0], ctx.altura(q[0], q[1]) - 0.1, q[1], r() * 6, e, 0xc8d4c0, e * 1.5, true, true); }
+      else if (bm.tipo === 'v') { if (i % 2 === 0) for (const f of [1.9, 5.3]) { const q = em(l / 2, f); por('ramada', null, q[0], ctx.altura(q[0], q[1]) - 0.1, q[1], ry, 1.08, 0xffffff, 1, true, true); } }
+      else if (bm.tipo === 'm') for (let d = 0; d < l; d += 0.9) for (const f of [0.2, 1.3, 2.4, 3.6, 4.9, 6.4]) { const q = em(d + r() * 0.5, f + r() * 0.5); por('tufo', null, q[0], ctx.altura(q[0], q[1]) - 0.05, q[1], r() * 6, 1.1 + r() * 0.3, 0x86b84e, 2.6 + r() * 0.5, true, true); }
+      else if (bm.tipo === 't') for (let d = r() * 2; d < l; d += 1.6 + r() * 1.5) { const q = em(d, r() * 2.2), e = 0.8 + r() * 0.6; por(r() < 0.3 ? 'arbusto' : 'tufo', null, q[0], ctx.altura(q[0], q[1]) - 0.1, q[1], r() * 6, e, 0xcfd8b8, e, true, true); }
+    }
   }
   // --- pontões de madeira sobre a água ---
   for (const linha of X.pontoes) for (let i = 0; i + 1 < linha.length; i++) {

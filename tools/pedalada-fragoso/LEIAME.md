@@ -42,3 +42,18 @@ escolhas do telemóvel (`aplicarEscolhas`).
 
 Para fazer outro mapa livre: mudar a caixa (`BBOX`), as freguesias e o ponto de partida no cimo de
 `gerar.py`, e acrescentar o circuito em `circuitos.js` com `real: '<nome>'` e `livre: true`.
+
+## Retoques à mão (`retoques.py`)
+
+O mapa livre nem sempre diz o piso certo (uma rua «paved» tanto é alcatrão como paralelo) e não sabe
+de que cor é cada casa nem o que há à beira da rua. O que foi visto rua a rua fica anotado em
+`retoques.py` e o `gerar.py` aplica-o:
+
+- `PISOS`: o piso verdadeiro de uma rua (por nome e um ponto dela);
+- `CASAS`: pisos e cor de casas concretas (cal, creme, cimento por pintar, granito à vista, azul-claro);
+- `RUAS` e `BERMAS`: o que há de cada lado, metro a metro (muros de granito, de reboco ou de blocos,
+  sebes, hortênsias, vinha em ramada, milho, taludes), exportado como linhas em `bermas`;
+- `MARCOS`: edifícios com modelo próprio (a capela ao fundo da Rua de Neiva).
+
+As imagens de rua servem só de referência visual para estas notas: não se copiam imagens nem dados.
+Feita assim até agora: a Rua de Neiva (Fragoso), de ponta a ponta.

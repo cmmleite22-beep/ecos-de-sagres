@@ -27,7 +27,7 @@ const NUMEROS = [1, 10, 11, 18, 80, 81, 88, 101, 108, 110, 111, 118, 181, 188];
 const NOVAS = { cipreste: 'r_cipreste', palmeira: 'r_palmeira', manso: 'r_manso', oliveira: 'r_oliveira', flor: 'r_flor', folhosa: 'r_folhosa', pinheiro: 'r_pinheiro' };
 // cidade de um circuito real: malha mais fina até 100 m, para o cais, os jardins e as praças do mapa ficarem com o feitio certo
 const LATS_MAPA_C = (() => { const l = [5.9, 9.5, 14, 19, 24, 29, 34, 40, 46, 53, 60, 68, 78, 90, 104, 122, 145, 205, 290, 400, 560]; return l.map((x) => -x).reverse().concat(l); })();
-const LARGO_MARCO = { basilica: 58, forte: 92, farol: 24, chafariz: 9, igreja: 30 };
+const LARGO_MARCO = { basilica: 58, forte: 92, farol: 24, chafariz: 9, igreja: 30, capelaNeiva: 9 };
 const LATS_REAL = [-900].concat(LATS_BASE, [900]);
 // trilho de BTT: o terreno chega até 2,5 m do eixo (o caminho tem 3 m e uma borda de folhas)
 // (mais colunas junto ao caminho para a falésia cair a pique e a parede de rocha subir logo a seguir à borda)
@@ -670,7 +670,7 @@ function criarMundo(canvas, opcoes) {
     const ladoFora = perfil.info.marDireita ? 1 : -1;
     const cddG = cidadeDoTema(), zonaT = mapa ? mapa.zonaDoTroco(s0, s1) : null, pisoT = mapa ? mapa.pisoDoTroco(s0, s1) : null;
     const cdd = cddG && (!mapa || zonaT === 'c') ? cddG : null;
-    const extraK = mapa ? mapa.extra(Math.floor(C.naVolta(perfil, s0 + 1) / mapa.trocoDados)) : null;
+    const extraK = mapa ? (mapa.rede ? mapa.extraDoTroco(s0, s1) : mapa.extra(Math.floor(C.naVolta(perfil, s0 + 1) / mapa.trocoDados))) : null;
     const rd = !!(mapa && mapa.rede);
     const LATS = rd ? LATS_MAPA_C : mapa ? (zonaT === 'c' || extraK.margens.length || extraK.zonas.length ? LATS_MAPA_C : LATS_BASE) : cdd ? LATS_REAL.filter((l) => l * ladoFora > 0 || Math.abs(l) <= 205) : usarReal() ? (tema.trilho ? LATS_TRILHO : LATS_REAL) : LATS_BASE;
     const nc = LATS.length;
@@ -863,8 +863,23 @@ function criarMundo(canvas, opcoes) {
       }
     }
     // mapa livre: os outros caminhos que se veem deste troço (aqueles por onde não se vai), cada um com o seu piso
+    let vizDepois = null;
     function caminhosVizinhos(transp) {
       const porPiso = {};
+      // a malha do terreno é larga longe da linha (colunas a 20–100 m): entre duas colunas o chão é uma reta e podia ficar
+      // por cima do caminho e tapá-lo. Por isso cada ponto do caminho assenta no mais alto entre a sua altitude e a malha.
+      const malha = (c, lat) => {
+        const lim = limRow.get(c.s) || (limRow.set(c.s, limiteLateral(c.s)), limRow.get(c.s));
+        const col = (l) => (lim ? (l < 0 ? Math.max(l, -lim[0]) : Math.min(l, lim[1])) : l), hNo = (l) => alturaTerreno(c.s, l, c.p.x + c.dx * l, c.p.z + c.dz * l, c.yE);
+        for (let j = 0; j + 1 < LATS.length; j++) { const l0 = col(LATS[j]), l1 = col(LATS[j + 1]); if (lat >= l0 && lat <= l1 && l1 - l0 > 1e-3) { const t = (lat - l0) / (l1 - l0); return hNo(l0) * (1 - t) + hNo(l1) * t; } }
+        return -1e9;
+      };
+      const assente = (x, z, y) => {
+        const q = mapa.rotaPerto(x, z, s0 - 10, s1 + 10), i = Math.max(0, Math.min(centros.length - 1, Math.round((q.s - s0) / passo)));
+        let h = -1e9;
+        for (let k = Math.max(0, i - 1); k <= Math.min(centros.length - 1, i + 1); k++) { const c = centros[k]; h = Math.max(h, malha(c, (x - c.p.x) * c.dx + (z - c.p.z) * c.dz)); }
+        return Math.max(y, h + 0.06);
+      };
       for (const cm of mapa.caminhosDoTroco(s0, s1)) {
         const o = porPiso[cm.piso] || (porPiso[cm.piso] = { pos: [], uv: [], ix: [], cor: [] }), P = cm.pts, n = P.length, rep = cm.piso === 'A' || cm.piso === 'P' ? 14 : 2.2;
         let dist = 0;
@@ -873,7 +888,7 @@ function criarMundo(canvas, opcoes) {
           const a = P[Math.max(0, i - 1)], b = P[Math.min(n - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l, nz = (b[0] - a[0]) / l;
           if (i) dist += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]);
           const y = (P[i][2] - alt0) * EX + 0.03 + Math.max(0, Math.min(0.5, ((P[i][3] || 0) - 40) * 0.005));
-          for (const sg of [-1, 1]) { o.pos.push(P[i][0] + nx * cm.meia * sg, y, P[i][1] + nz * cm.meia * sg); o.uv.push(rep === 14 ? (sg + 1) / 2 : (sg * cm.meia) / rep, dist / rep); o.cor.push(1, 1, 1); }
+          for (const sg of [-1, 1]) { const vx = P[i][0] + nx * cm.meia * sg, vz = P[i][1] + nz * cm.meia * sg; o.pos.push(vx, assente(vx, vz, y), vz); o.uv.push(rep === 14 ? (sg + 1) / 2 : (sg * cm.meia) / rep, dist / rep); o.cor.push(1, 1, 1); }
           if (i) { const q = b0 + (i - 1) * 2; o.ix.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); }
         }
       }
@@ -908,7 +923,7 @@ function criarMundo(canvas, opcoes) {
       };
       const transp = (dono, nome, base) => dono[nome] || (dono[nome] = Object.assign(base.clone(), { transparent: true, vertexColors: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
       if (cid) camada('p', transp(cid, 'matParaleloT', cid.matParalelo), 1, 14);
-      if (rd) { camada('e', transp(real, 'matEstradaoT', real.matPisos.estradao), 2.2, 2.2); camada('s', transp(real, 'matSingleT', real.matPisos.single), 2.2, 2.2); caminhosVizinhos(transp); }
+      if (rd) { camada('e', transp(real, 'matEstradaoT', real.matPisos.estradao), 2.2, 2.2); camada('s', transp(real, 'matSingleT', real.matPisos.single), 2.2, 2.2); vizDepois = transp; }
       else camada('t', transp(real, 'matBermaT', real.matBerma), 2.8, 2.6);
     } else fita(posE, 2, [0], (mapa ? pisoT === 'p' && cid : cdd && cdd.estrada === 'paralelo') ? cid.matParalelo : rl ? real.matEstrada : matEstrada, { uv: uvE });
     if (!tri) fita(posL, 4, [0, 2], matLancil, { color: corL });
@@ -963,6 +978,7 @@ function criarMundo(canvas, opcoes) {
       }
       return { c, wx, wz, h, alt: c.p.alt };
     }
+    if (vizDepois) caminhosVizinhos(vizDepois);
     if (cdd && !cdd.real) {
       const ladoRio = perfil.info.marEsquerda ? -1 : 1;
       g.add(CIDADE.construir(cid, {
@@ -1295,7 +1311,7 @@ function criarMundo(canvas, opcoes) {
           por(mc.modelo, mc.variante || null, bx, y + (mc.dy || 0), bz, br, mc.escala || 1, 0xffffff, mc.escala || 1, false, true);
           continue;
         }
-        por(mc.modelo, mc.variante || null, pm[0], y + (mc.dy || 0), pm[1], mc.ry || 0, mc.escala || 1, 0xffffff, mc.escala || 1, false, true);
+        por(mc.modelo, mc.variante || null, pm[0], y + (mc.dy || 0), pm[1], mc.ry != null ? mc.ry : pm[3] || 0, mc.escala || 1, 0xffffff, mc.escala || 1, false, true);
         if (mc.rotor) { const t = criarRotor('moinho', matRotor); t.position.set(pm[0], y, pm[1]); t.rotation.y = mc.ry || 0; t.scale.setScalar(mc.escala || 1); g.add(t); g.userData.animados.push(t); }
         continue;
       }
