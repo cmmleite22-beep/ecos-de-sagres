@@ -52,6 +52,9 @@ import java.util.UUID;
 @SuppressLint("MissingPermission")
 public class BikeBridge {
     private static final UUID CCCD = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb");
+    // bicicletas Domyos sem FTMS: «porta série» Bluetooth com protocolo próprio (lido em domyos.js)
+    private static final String DOMYOS_SERVICO = "49535343-fe7d-4ae5-8fa9-9fafd205e455";
+    private static final String DOMYOS_AVISOS = "49535343-1e4d-4bd9-ba61-23c647249616";
     private static final String NS = "urn:x-cast:pt.pedalada.app";
 
     private final MainActivity atividade;
@@ -126,6 +129,7 @@ public class BikeBridge {
         return out;
     }
     private static UUID uuid(String curto) {
+        if (curto.length() > 4) return UUID.fromString(curto);
         return UUID.fromString("0000" + curto + "-0000-1000-8000-00805f9b34fb");
     }
     private static String curto(UUID u) {
@@ -248,9 +252,10 @@ public class BikeBridge {
     @JavascriptInterface
     public void escrever(final String car, final String hexValor) {
         main.post(() -> enfileirar(() -> {
-            BluetoothGattCharacteristic c = caracteristica("1826", car);
+            BluetoothGattCharacteristic c = caracteristica(car.length() > 4 ? DOMYOS_SERVICO : "1826", car);
             if (c == null || gatt == null) { proximo(); return; }
-            c.setWriteType(BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT);
+            boolean comResposta = (c.getProperties() & BluetoothGattCharacteristic.PROPERTY_WRITE) != 0;
+            c.setWriteType(comResposta ? BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT : BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE);
             c.setValue(deHex(hexValor));
             if (!gatt.writeCharacteristic(c)) proximo();
         }));
@@ -335,6 +340,8 @@ public class BikeBridge {
                 try { nome = g.getDevice().getName(); } catch (Exception ignorado) { }
                 final String nomeF = nome == null ? "" : nome;
                 final boolean ftms = g.getService(uuid("1826")) != null;
+                final boolean domyos = !ftms && g.getService(uuid(DOMYOS_SERVICO)) != null;
+                if (domyos) subscrever(DOMYOS_SERVICO, DOMYOS_AVISOS);
                 if (ftms) {
                     ler("1826", "2acc");
                     ler("1826", "2ad6");
@@ -345,7 +352,7 @@ public class BikeBridge {
                     subscrever("1826", "2ada");
                 }
                 enfileirar(() -> {
-                    try { emitir(ev("pronto").put("nome", nomeF).put("ftms", ftms).put("servicos", servicos)); } catch (Exception ignorado) { }
+                    try { emitir(ev("pronto").put("nome", nomeF).put("ftms", ftms).put("domyos", domyos).put("servicos", servicos)); } catch (Exception ignorado) { }
                     proximo();
                 });
             });

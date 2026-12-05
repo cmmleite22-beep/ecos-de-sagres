@@ -17,8 +17,8 @@ const capturas = process.argv[2];
 const ctx = { globalThis: {} };
 ctx.globalThis = ctx;
 vm.createContext(ctx);
-for (const f of ['ftms.js', 'circuitos.js']) vm.runInContext(await readFile(join(raiz, 'pedalada', f), 'utf8'), ctx);
-const { FTMS, Circuitos } = ctx.Pedalada;
+for (const f of ['ftms.js', 'domyos.js', 'circuitos.js']) vm.runInContext(await readFile(join(raiz, 'pedalada', f), 'utf8'), ctx);
+const { FTMS, Domyos, Circuitos } = ctx.Pedalada;
 const h = FTMS.bytesParaHex;
 // pacote real típico: flags 0x0244 = velocidade + cadência + potência + pulsação? (aqui: vel, cad, pot)
 let d = FTMS.lerDadosBicicleta(FTMS.hexParaBytes('4400' + 'b80b' + 'a000' + '9600'));
@@ -53,6 +53,26 @@ assert.equal(FTMS.lerDadosPassadeira(FTMS.hexParaBytes('0000' + 'e803')).velocid
 assert.equal(h(FTMS.cmd.inclinacaoAlvo(3.5)), '032300');
 assert.deepEqual(JSON.parse(JSON.stringify(FTMS.lerGamaInclinacao(FTMS.hexParaBytes('000078000500')))), { min: 0, max: 12, passo: 0.5 });
 console.log('✓ protocolo FTMS e física');
+
+// bicicleta Domyos (protocolo próprio): somas iguais às das bicicletas reais, nível, pacote de estado partido em 20 + 6
+assert.deepEqual(Array.from(Domyos.cmd.arranque(), (b) => h(b.slice(-1))), ['b9', 'b9', '93', '94', '95', '9b', 'b7', '8b', 'b6', '94']);
+assert.deepEqual(Array.from(Domyos.cmd.arranque(), (b) => b.length), [4, 3, 3, 3, 3, 3, 4, 23, 27, 23]);
+assert.equal(h(Domyos.cmd.manterVivo()), 'f0ac9c');
+assert.equal(h(Domyos.cmd.resistencia(5)), 'f0adffffffffffffffff05ffffffffffff0001ffffff92');
+assert.equal(Domyos.cmd.resistencia(40)[10], 15, 'nunca acima do nível 15');
+assert.deepEqual(Array.from(Domyos.pedacos(Domyos.cmd.resistencia(5)), (b) => b.length), [20, 3]);
+{
+  const est = Domyos.montarEstado({ velocidade: 24.5, cadencia: 82, resistencia: 7, distancia: 3400, pulsacao: 131, calorias: 45 });
+  const leitor = new Domyos.Leitor();
+  assert.equal(leitor.receber(est.slice(0, 20)), null, 'espera pela segunda metade');
+  const e = leitor.receber(est.slice(20)).estado;
+  assert.deepEqual([e.velocidade, e.cadencia, e.resistencia, e.distancia, e.pulsacao, e.calorias], [24.5, 82, 7, 3400, 131, 45]);
+  assert.ok(e.potenciaEstimada && e.potencia > 100 && e.potencia < 160, 'potência estimada ' + e.potencia);
+  assert.equal(Domyos.potenciaEstimada(15, 0), 0);
+  assert.ok(Domyos.potenciaEstimada(15, 80) > Domyos.potenciaEstimada(8, 80));
+  assert.ok(leitor.receber(new Uint8Array([0xf0, 0xa3, 0x00, 0x93])).resposta);
+}
+console.log('✓ protocolo Domyos');
 
 // ---------- 2. app no browser ----------
 const tipos = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
@@ -365,6 +385,26 @@ assert.ok(await pg.isHidden('#janela-loja'));
 assert.ok(await pg.isHidden('#aviso-gratis'));
 await pg.click('.circuito[data-id="livre"]');
 await pg.waitForSelector('#ecra-pedalar.ativo');
+// 2d. bicicleta Domyos (sem FTMS): arranque, lê cadência e nível, e a app muda o nível nas subidas
+{
+  const pd = await pagina({ viewport: { width: 412, height: 915 } }, '?rapido=20&demo=domyos&leve=1');
+  await pd.click('#bt-demo');
+  await pd.waitForFunction(() => window.Pedalada.estado.bicicleta && window.Pedalada.estado.bicicleta.modo === 'resistencia', null, { timeout: 30000 });
+  assert.equal(await pd.evaluate(() => window.Pedalada.estado.demo.arranques), 1);
+  await pd.click('.circuito[data-id="torre"]');
+  await pd.waitForFunction(() => window.Pedalada.estado.volta.inclinacao > 6.5, null, { timeout: 90000 });
+  await pd.waitForFunction(() => window.Pedalada.estado.demo.nivel >= 6, null, { timeout: 30000 }).catch(() => {});
+  const rd = await pd.evaluate(() => { const P = window.Pedalada, v = P.estado.volta; return { nivel: P.estado.demo.nivel, cad: v.cadencia, pot: v.potencia, est: v.potenciaEstimada, res: document.getElementById('m-res').textContent, registo: P.estado.demo.registo }; });
+  console.log(`  Domyos: nível ${rd.nivel} de 15, ${Math.round(rd.cad)} rpm, ${Math.round(rd.pot)} W (estimada), painel «${rd.res}»`);
+  assert.ok(rd.registo.some((x) => x.startsWith('f0ad') && x.length === 46), 'enviou nível à Domyos');
+  assert.ok(rd.nivel >= 6, 'subida = nível mais alto na Domyos (começou no 3)');
+  assert.ok(rd.cad > 30 && rd.pot > 50 && rd.est, 'lê a cadência e estima a potência');
+  assert.ok(Math.abs(Number(rd.res) - rd.nivel) <= 1, 'o painel mostra o nível que a bicicleta diz');
+  if (capturas) await pd.screenshot({ path: join(capturas, 'domyos-torre.png') });
+  await pd.close();
+}
+console.log('✓ bicicleta Domyos');
+
 // fora da app Android (site) não há loja nem limite
 pg = await pagina({ viewport: { width: 412, height: 915 } });
 await pg.evaluate(() => localStorage.setItem('pedalada.treinos', '9'));
