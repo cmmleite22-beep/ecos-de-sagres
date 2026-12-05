@@ -387,6 +387,7 @@ await pg.click('.circuito[data-id="livre"]');
 await pg.waitForSelector('#ecra-pedalar.ativo');
 // 2d. bicicleta Domyos (sem FTMS): arranque, lê cadência e nível, e a app muda o nível nas subidas
 {
+  await pg.close(); // a página das línguas continuava a desenhar e roubava tempo a esta
   const pd = await pagina({ viewport: { width: 412, height: 915 } }, '?rapido=20&demo=domyos&leve=1');
   await pd.click('#bt-demo');
   await pd.waitForFunction(() => window.Pedalada.estado.bicicleta && window.Pedalada.estado.bicicleta.modo === 'resistencia', null, { timeout: 30000 });
