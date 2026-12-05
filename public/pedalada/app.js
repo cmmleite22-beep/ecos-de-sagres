@@ -586,7 +586,7 @@
     if (alvo && alvo.closest('#controlo-vel, #controlo-livre') && barra.classList.contains('escondida')) return;
     // mapa livre: tocar nas setas de direção não chama os botões, e no resto do ecrã são precisos dois toques seguidos
     if (alvo && estado.perfil && estado.perfil.rede && barra.classList.contains('escondida')) {
-      if (alvo.closest('#escolha-rumo')) return;
+      if (alvo.closest('#escolha-rumo, #mini-mapa')) return;
       var agora = Date.now(), dx = ev.clientX - toqueX, dy = ev.clientY - toqueY, segundo = agora - toqueEm < 450 && dx * dx + dy * dy < 80 * 80;
       toqueEm = segundo ? 0 : agora; toqueX = ev.clientX; toqueY = ev.clientY;
       if (!segundo) return;
@@ -645,9 +645,11 @@
     enviarTv({ t: 'rumo', esc: C.escolhasRede(p) });
   });
   var ruaAtual = null;
+  var miniMapa = P.Rumo.mapa($('mini-mapa'));
   function atualizarRumo() {
     var p = estado.perfil, v = estado.volta;
     rumo.atualizar(p, v.distancia);
+    miniMapa.atualizar(p, v.distancia);
     if (!p.rede) return;
     var o = C.ondeRede(p, v.distancia), nome = o ? o.nome : '';
     if (nome !== ruaAtual) { ruaAtual = nome; $('p-local').textContent = nome || p.info.local; if (nome) $('p-local').setAttribute('translate', 'no'); else $('p-local').removeAttribute('translate'); }
