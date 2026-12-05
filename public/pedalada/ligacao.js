@@ -4,8 +4,10 @@
   'use strict';
   var FTMS = raiz.FTMS;
   var U = FTMS.UUID;
+  var D = raiz.Domyos;
 
-  function hex4(curto) { return curto.toString(16).padStart(4, '0'); }
+  // característica: número curto (FTMS, ex. 0x2ad2) ou UUID completo em texto (Domyos)
+  function hex4(curto) { return typeof curto === 'string' ? curto : curto.toString(16).padStart(4, '0'); }
 
   // ---------- Transporte 1: app Android (ponte window.BikeNative escrita em Java) ----------
   function TransporteNativo() {
@@ -44,7 +46,7 @@
         this.aoEstado({ s: 'erro', msg: ev.msg });
         if (this._espera) { var x = this._espera; this._espera = null; x.falha(new Error(ev.msg)); }
         break;
-      case 'dados': this.aoDados(parseInt(ev.c, 16), FTMS.hexParaBytes(ev.hex)); break;
+      case 'dados': this.aoDados(ev.c.length > 4 ? ev.c.toLowerCase() : parseInt(ev.c, 16), FTMS.hexParaBytes(ev.hex)); break;
     }
   };
   TransporteNativo.prototype.procurar = function () { window.BikeNative.procurar(); };
@@ -62,6 +64,7 @@
       return {
         nome: ev.nome,
         ftms: !!ev.ftms,
+        domyos: !!ev.domyos,
         servicos: ev.servicos || [],
         funcionalidades: self._leituras[hex4(U.funcionalidades)],
         gama: self._leituras[hex4(U.gamaResistencia)],
@@ -88,8 +91,8 @@
   TransporteWeb.prototype.ligar = function (todos) {
     var self = this;
     var pedido = todos
-      ? { acceptAllDevices: true, optionalServices: [U.servico, 0x180d, 0x1818, 0x180a, 0x1814] }
-      : { filters: [{ services: [U.servico] }], optionalServices: [0x180d, 0x1818, 0x180a] };
+      ? { acceptAllDevices: true, optionalServices: [U.servico, 0x180d, 0x1818, 0x180a, 0x1814, D.UUID.servico] }
+      : { filters: [{ services: [U.servico] }, { namePrefix: 'Domyos' }], optionalServices: [U.servico, 0x180d, 0x1818, 0x180a, D.UUID.servico] };
     var info = { ftms: false, servicos: [] };
     return navigator.bluetooth.requestDevice(pedido).then(function (disp) {
       self._disp = disp;
@@ -103,7 +106,7 @@
       info.servicos = lista.map(function (s) { return s.uuid; });
       return self._srv.getPrimaryService(U.servico).catch(function () { return null; });
     }).then(function (svc) {
-      if (!svc) return info;
+      if (!svc) return self._ligarDomyos(info);
       info.ftms = true;
       function car(c) { return svc.getCharacteristic(c).then(function (x) { self._car[c] = x; return x; }).catch(function () { return null; }); }
       function ler(c) {
@@ -130,8 +133,25 @@
         .then(function () { return info; });
     });
   };
+  // bicicleta Domyos sem FTMS: subscreve as notificações da porta série e guarda a característica de escrita
+  TransporteWeb.prototype._ligarDomyos = function (info) {
+    var self = this;
+    return this._srv.getPrimaryService(D.UUID.servico).then(function (svc) {
+      return svc.getCharacteristic(D.UUID.escrita).then(function (esc) {
+        self._car[D.UUID.escrita] = esc;
+        return svc.getCharacteristic(D.UUID.avisos);
+      }).then(function (av) {
+        av.addEventListener('characteristicvaluechanged', function (e) {
+          var dv = e.target.value;
+          self.aoDados(D.UUID.avisos, new Uint8Array(dv.buffer.slice(dv.byteOffset, dv.byteOffset + dv.byteLength)));
+        });
+        return av.startNotifications();
+      }).then(function () { info.domyos = true; return info; });
+    }).catch(function () { return info; });
+  };
   TransporteWeb.prototype.escrever = function (curto, bytes) {
     var c = this._car[curto];
+    if (c && !c.properties.write && c.properties.writeWithoutResponse && c.writeValueWithoutResponse) return c.writeValueWithoutResponse(bytes);
     if (!c) return Promise.reject(new Error('sem característica ' + hex4(curto)));
     return (c.writeValueWithResponse ? c.writeValueWithResponse(bytes) : c.writeValue(bytes));
   };
@@ -154,6 +174,11 @@
   }
   TransporteSimulado.prototype.ligar = function () {
     var self = this;
+    if (this.opcoes.domyos) {
+      // bicicleta Domyos de demonstração: sem FTMS, fala o protocolo próprio byte a byte
+      this.nivel = 3; this._t = 0; this._dist = 0; this._pedaco = null; this.arranques = 0;
+      return Promise.resolve({ nome: 'Domyos-Bike-demo', ftms: false, domyos: true, servicos: ['1800', '180a', D.UUID.servico] });
+    }
     var simulacao = this.opcoes.semSimulacao ? 0 : (1 << 13);
     var feat = new Uint8Array(8);
     var dv = new DataView(feat.buffer);
@@ -195,8 +220,35 @@
     this.ultimo = { velocidade: vel, distancia: this._dist, inclinacaoMaquina: this.inclinacao };
     this.aoDados(U.dadosPassadeira, FTMS.montarDadosPassadeira(this.ultimo));
   };
+  // Domyos simulada: junta os pedaços de 20 bytes, responde ao arranque e manda o estado (partido em 20 + 6)
+  TransporteSimulado.prototype._escreverDomyos = function (bytes) {
+    var self = this;
+    var p = bytes[0] === 0xf0 || !this._pedaco ? bytes : (function () { var j = new Uint8Array(self._pedaco.length + bytes.length); j.set(self._pedaco); j.set(bytes, self._pedaco.length); return j; })();
+    if (bytes.length === 20) { this._pedaco = p; return Promise.resolve(); }
+    this._pedaco = null;
+    if (D.soma(p.subarray(0, p.length - 1)) !== p[p.length - 1]) return Promise.resolve(); // soma errada: a bicicleta ignora
+    this.registo.push(FTMS.bytesParaHex(p));
+    var op = p[1];
+    if (op === 0xad && p.length === 23 && p[10] !== 0xff) this.nivel = p[10];
+    var resposta;
+    if (op === 0xac) {
+      this._t += 0.5;
+      var cad = this.ritmo ? Math.max(40, this.cadenciaBase + 6 * Math.sin(this._t / 3) - (this.nivel - 3) * 1.5) : 0;
+      var vel = cad * 0.3;
+      this._dist += (vel / 3.6) * 0.5;
+      this.ultimo = { velocidade: vel, cadencia: cad, resistencia: this.nivel, distancia: this._dist, pulsacao: 120 };
+      var est = D.montarEstado(this.ultimo);
+      setTimeout(function () { self.aoDados(D.UUID.avisos, est.slice(0, 20)); self.aoDados(D.UUID.avisos, est.slice(20)); }, 20);
+      return Promise.resolve();
+    }
+    if (op === 0xc8) this.arranques++;
+    resposta = new Uint8Array([0xf0, op, 0x00, (0xf0 + op) & 0xff]);
+    setTimeout(function () { self.aoDados(D.UUID.avisos, resposta); }, 20);
+    return Promise.resolve();
+  };
   TransporteSimulado.prototype.escrever = function (curto, bytes) {
     var self = this;
+    if (this.opcoes.domyos) return this._escreverDomyos(bytes);
     this.registo.push(FTMS.bytesParaHex(bytes));
     var op = bytes[0];
     var res = 1;
@@ -236,7 +288,14 @@
     transporte.aoDesligar = function (m) { self.aoDesligar(m); };
   }
   Bicicleta.prototype._dados = function (c, bytes) {
-    if (c === U.dadosBicicleta) {
+    if (this.domyos && c === D.UUID.avisos) {
+      var dd = this.domyos.receber(bytes);
+      if (dd) {
+        for (var kd in dd) this.dados[kd] = dd[kd];
+        this.dados.recebido = Date.now();
+        this.aoDados(this.dados);
+      }
+    } else if (c === U.dadosBicicleta) {
       var d = FTMS.lerDadosBicicleta(bytes);
       for (var k in d) this.dados[k] = d[k];
       this.dados.recebido = Date.now();
@@ -274,6 +333,16 @@
     var feat = FTMS.lerFuncionalidades(info.funcionalidades);
     this.funcionalidades = feat;
     this.gama = FTMS.lerGamaResistencia(info.gama);
+    if (!info.ftms && info.domyos && !this.passadeira) {
+      // Domyos: protocolo próprio. Níveis 1 a 15, guardados em décimas como no FTMS (10 a 150)
+      this.domyos = new D.Controlo(function (b) { return self.t.escrever(D.UUID.escrita, b); });
+      return this.domyos.iniciar().then(function (respondeu) {
+        self.gama = respondeu ? { min: 10, max: D.NIVEL_MAX * 10, passo: 10 } : null;
+        self.modo = respondeu ? 'resistencia' : 'manual';
+        self.aoMudarModo(self.modo);
+        return self.modo;
+      });
+    }
     if (!info.ftms) { this.modo = 'manual'; this.aoMudarModo(this.modo); return Promise.resolve(this.modo); }
     if (this.passadeira) {
       this.gamaInclinacao = FTMS.lerGamaInclinacao(info.gamaInclinacao);
@@ -311,6 +380,12 @@
     var valor = this.modo === 'simulacao' ? Math.round(inclinacao * 10) / 10 : FTMS.resistenciaDaFracao(this.gama, fracao);
     var mudou = this.ultimaInclinacao === null || Math.abs(valor - this.ultimaInclinacao) >= (this.modo === 'simulacao' ? 0.3 : 1);
     if (!forcar && !mudou && agora - this.ultimoEnvio < 10000) return;
+    if (this.domyos) {
+      // a Domyos não responde aos comandos de nível: o pedido segue no próximo «estou aqui»
+      this.ultimaInclinacao = valor; this.ultimoEnvio = agora; this.valorEnviado = valor;
+      this.domyos.definirNivel(valor / 10);
+      return;
+    }
     if (this.ocupada) { this.pendente = [inclinacao, fracao]; return; }
     this.ocupada = true;
     this.ultimaInclinacao = valor;
@@ -363,6 +438,11 @@
       // não manda parar o tapete: só volta a pôr a passadeira plana
       var plano = this.modo === 'inclinacao' && this.ultimaInclinacao ? this._comando(FTMS.cmd.inclinacaoAlvo(this.inclinacaoPassadeira(0))) : Promise.resolve();
       return plano.then(function () { self.t.desligar(); }, function () { self.t.desligar(); });
+    }
+    if (this.domyos) {
+      this.domyos.parar();
+      this.t.desligar();
+      return Promise.resolve();
     }
     var fim = this.modo === 'manual' ? Promise.resolve() : this._comando(FTMS.cmd.simulacao(0)).then(function () { return self._comando(FTMS.cmd.parar()); });
     return fim.then(function () { self.t.desligar(); }, function () { self.t.desligar(); });

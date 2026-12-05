@@ -121,7 +121,11 @@
     atualizarEstado('a-ligar', 'A preparar…');
     return b.preparar(info).then(function (modo) {
       atualizarEstado('ligada', b.nome || 'Bicicleta ligada');
-      if (!info.ftms) {
+      if (info.domyos && !b.passadeira) {
+        mensagem(transporte.tipo === 'simulado' ? 'Bicicleta Domyos de demonstração ligada.'
+          : modo === 'manual' ? 'Ligou à Domyos, mas a consola não respondeu. Pedala e muda o nível no painel quando a app pedir; se não aparecer a cadência, desliga e volta a ligar.'
+          : 'Domyos ligada! A app lê a cadência e o nível e muda a resistência sozinha. A potência é estimada a partir do nível e da cadência.', 9000);
+      } else if (!info.ftms) {
         mensagem(b.passadeira ? 'Ligou, mas esta passadeira não usa o protocolo das apps de treino (FTMS). Podes correr na mesma: escolhe a velocidade no ecrã com os botões + e −.'
           : 'Ligou, mas esta bicicleta não usa o protocolo das apps de treino (FTMS). Serviços encontrados: ' + (info.servicos || []).join(', '), 12000);
       } else {
@@ -206,6 +210,7 @@
     mensagem('Este navegador não tem Bluetooth. Usa a app Android Pedalada ou o Chrome.', 7000);
   }
   function ligarDemo(opcoes) {
+    if (!opcoes && params.get('demo') === 'domyos' && !corrida()) opcoes = { domyos: true };
     var t = new L.TransporteSimulado(opcoes || (corrida() ? { passadeira: true, velocidade: Number(params.get('vel')) || (caminhada() ? 5 : 9), semInclinacao: params.get('demo') === 'nivel' } : { semSimulacao: params.get('demo') === 'nivel' }));
     estado.demo = t;
     return t.ligar().then(function (info) { return aposLigar(t, info); });
@@ -721,7 +726,7 @@
     if (fresco && d.potencia > 0) pot = d.potencia;
     else if (cad > 0) pot = C.potenciaEstimada(cad, fracao);
     v.potencia = pot;
-    v.potenciaEstimada = !(fresco && d.potencia > 0) && cad > 0;
+    v.potenciaEstimada = fresco && d.potencia > 0 ? !!d.potenciaEstimada : cad > 0;
     if (v.pausada) { v.velocidade = 0; v.fisica.v = 0; return; }
 
     var ponto = C.pontoEm(p, v.distancia);
