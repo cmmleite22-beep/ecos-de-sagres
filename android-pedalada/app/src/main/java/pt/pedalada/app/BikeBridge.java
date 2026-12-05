@@ -192,16 +192,20 @@ public class BikeBridge {
             if (antes != null && agora - antes < 1500) return;
             vistos.put(end, agora);
             String nome = null;
-            boolean ftms = false;
+            boolean ftms = false, sensor = false;
             if (r.getScanRecord() != null) {
                 nome = r.getScanRecord().getDeviceName();
                 List<ParcelUuid> us = r.getScanRecord().getServiceUuids();
-                if (us != null) for (ParcelUuid u : us) if (curto(u.getUuid()).equals("1826")) ftms = true;
+                if (us != null) for (ParcelUuid u : us) {
+                    String cu = curto(u.getUuid());
+                    if (cu.equals("1826")) ftms = true;
+                    if (cu.equals("1818") || cu.equals("1816")) sensor = true; // potência ou cadência (sensores padrão)
+                }
             }
             if (nome == null) { try { nome = d.getName(); } catch (Exception ignorado) { } }
             try {
                 emitir(ev("encontrado").put("endereco", end).put("nome", nome == null ? "" : nome)
-                        .put("rssi", r.getRssi()).put("ftms", ftms));
+                        .put("rssi", r.getRssi()).put("ftms", ftms).put("sensor", sensor));
             } catch (Exception ignorado) { }
         }
 
@@ -342,6 +346,13 @@ public class BikeBridge {
                 final boolean ftms = g.getService(uuid("1826")) != null;
                 final boolean domyos = !ftms && g.getService(uuid(DOMYOS_SERVICO)) != null;
                 if (domyos) subscrever(DOMYOS_SERVICO, DOMYOS_AVISOS);
+                // serviços padrão do Bluetooth: potência (Cycling Power), velocidade e cadência (CSC) e pulsação
+                final boolean potencia = !ftms && !domyos && g.getService(uuid("1818")) != null;
+                final boolean cadencia = !ftms && !domyos && g.getService(uuid("1816")) != null;
+                final boolean pulso = g.getService(uuid("180d")) != null;
+                if (potencia) subscrever("1818", "2a63");
+                if (cadencia) subscrever("1816", "2a5b");
+                if (pulso) subscrever("180d", "2a37");
                 if (ftms) {
                     ler("1826", "2acc");
                     ler("1826", "2ad6");
@@ -352,7 +363,7 @@ public class BikeBridge {
                     subscrever("1826", "2ada");
                 }
                 enfileirar(() -> {
-                    try { emitir(ev("pronto").put("nome", nomeF).put("ftms", ftms).put("domyos", domyos).put("servicos", servicos)); } catch (Exception ignorado) { }
+                    try { emitir(ev("pronto").put("nome", nomeF).put("ftms", ftms).put("domyos", domyos).put("potencia", potencia).put("cadencia", cadencia).put("pulso", pulso).put("servicos", servicos)); } catch (Exception ignorado) { }
                     proximo();
                 });
             });

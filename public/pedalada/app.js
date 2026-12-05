@@ -125,6 +125,10 @@
         mensagem(transporte.tipo === 'simulado' ? 'Bicicleta Domyos de demonstração ligada.'
           : modo === 'manual' ? 'Ligou à Domyos, mas a consola não respondeu. Pedala e muda o nível no painel quando a app pedir; se não aparecer a cadência, desliga e volta a ligar.'
           : 'Domyos ligada! A app lê a cadência e o nível e muda a resistência sozinha. A potência é estimada a partir do nível e da cadência.', 9000);
+      } else if (!info.ftms && !b.passadeira && (info.potencia || info.cadencia)) {
+        mensagem(transporte.tipo === 'simulado' ? 'Bicicleta com sensores de demonstração ligada.'
+          : (info.potencia ? 'Bicicleta ligada! A app lê a potência e a cadência pelos sensores padrão do Bluetooth.' : 'Bicicleta ligada! A app lê a cadência pelo sensor padrão do Bluetooth e estima a potência.')
+            + ' Esta bicicleta não deixa a app mudar a resistência: muda tu no painel quando a app pedir.', 9000);
       } else if (!info.ftms) {
         mensagem(b.passadeira ? 'Ligou, mas esta passadeira não usa o protocolo das apps de treino (FTMS). Podes correr na mesma: escolhe a velocidade no ecrã com os botões + e −.'
           : 'Ligou, mas esta bicicleta não usa o protocolo das apps de treino (FTMS). Serviços encontrados: ' + (info.servicos || []).join(', '), 12000);
@@ -168,7 +172,7 @@
     var ul = $('lista-dispositivos');
     ul.innerHTML = '';
     var lista = Object.keys(encontrados).map(function (k) { return encontrados[k]; })
-      .filter(function (d) { return procuraTodos || d.ftms || (corrida() ? /tread|run|walk|passad|esteira|fitshow|^fs-|kingsmith|pad|domyos|xterra|horizon|sole|reebok|sportstech/i : /bike|bici|fila|cycl|spin|trainer|kickr|tacx|zwift/i).test(d.nome || ''); }) // só bicicletas; os outros aparelhos só com «Mostrar todos»
+      .filter(function (d) { return procuraTodos || d.ftms || (d.sensor && !corrida()) || (corrida() ? /tread|run|walk|passad|esteira|fitshow|^fs-|kingsmith|pad|domyos|xterra|horizon|sole|reebok|sportstech/i : /bike|bici|fila|cycl|spin|trainer|kickr|tacx|zwift/i).test(d.nome || ''); }) // só bicicletas; os outros aparelhos só com «Mostrar todos»
       .sort(function (a, b) { return (b.ftms - a.ftms) || (b.rssi - a.rssi); });
     if (!lista.length) ul.innerHTML = '<li class="ajuda">' + T('Ainda não encontrei nenhuma bicicleta. Pedala um pouco para ela acordar.', 'Ainda não encontrei nenhuma passadeira. Confirma que está ligada.') + '</li>';
     lista.forEach(function (d) {
@@ -211,6 +215,7 @@
   }
   function ligarDemo(opcoes) {
     if (!opcoes && params.get('demo') === 'domyos' && !corrida()) opcoes = { domyos: true };
+    if (!opcoes && params.get('demo') === 'sensores' && !corrida()) opcoes = { sensores: true };
     var t = new L.TransporteSimulado(opcoes || (corrida() ? { passadeira: true, velocidade: Number(params.get('vel')) || (caminhada() ? 5 : 9), semInclinacao: params.get('demo') === 'nivel' } : { semSimulacao: params.get('demo') === 'nivel' }));
     estado.demo = t;
     return t.ligar().then(function (info) { return aposLigar(t, info); });

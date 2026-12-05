@@ -13,6 +13,10 @@ circuito por Chromecast.
   0,5 s (a bicicleta responde com cadência, nível 1–15, pulsação, distância) e muda o nível nas subidas.
   A potência é estimada pelo nível e pela cadência. Demonstração no browser: `?demo=domyos`.
   Disposição dos bytes segundo o projeto aberto QDomyos-Zwift.
+- **Sensores padrão do Bluetooth** (`sensores.js`): bicicletas sem FTMS que tenham Cycling Power (0x1818) ou
+  Cycling Speed and Cadence (0x1816), e qualquer sensor de potência ou cadência posto na bicicleta. A app lê
+  a potência e calcula a cadência pelas voltas do pedaleiro; a pulsação (0x180D) é lida em todas as bicicletas
+  que a tenham. Não mudam a resistência (modo manual). Demonstração: `?demo=sensores`.
 - **Dificuldade:** 100 % = inclinação real; com menos, as subidas custam menos. As descidas
   enviam metade, para a bicicleta nunca ficar solta de todo.
 - **Física:** massa do ciclista + bicicleta, inércia das rodas, gravidade, rolamento, ar (a
