@@ -55,6 +55,12 @@ export const MAX_TVS = 3;
 // Em produção FUNCTIONS_EMULATOR não existe e o ritmo é sempre o normal.
 const SPEED = process.env.FUNCTIONS_EMULATOR === 'true' ? Math.max(1, Number(process.env.OVR_TEST_SPEED) || 1) : 1;
 
+/**
+ * Presença: cada telemóvel escreve «continuo aqui» (lastSeen, com a hora do servidor) a cada beatMs.
+ * Quem não dá sinal há mais de staleMs fica «ausente»: o jogo deixa de esperar por ele e, se for o anfitrião, o papel passa a outro.
+ */
+export const PRESENCE = { beatMs: 25_000 / SPEED, staleMs: 70_000 / SPEED } as const;
+
 /** Ritmo do jogo. Os temporizadores contam sempre pela hora do servidor. */
 export const GAME = {
   rounds: 8,

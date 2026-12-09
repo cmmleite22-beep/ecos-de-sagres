@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.onSubscription
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.launch
 import pt.ouvaiouracha.domain.model.TvConnection
 import pt.ouvaiouracha.domain.model.TvStage
 import pt.ouvaiouracha.domain.model.TvStatus
@@ -150,5 +151,50 @@ class AdvanceWhenDue(private val rooms: RoomRepository) {
     private companion object {
         val ACTIVE = setOf(GameState.STARTING, GameState.PLAYING, GameState.VOTING, GameState.RESULTS)
         const val MAX_TRIES = 8
+    }
+}
+
+/**
+ * Presença: enquanto estou numa sala dou sinal de vida a cada [beatMs]. Se me vejo ausente (perdi a rede e voltei)
+ * ou, fora do jogo, vejo alguém sem dar sinal há mais de [staleMs], peço ao servidor que verifique com a hora dele.
+ * Durante o jogo não é preciso pedir: quem avança de fase já faz essa verificação no servidor.
+ */
+class KeepPresence(
+    private val rooms: RoomRepository,
+    private val beatMs: Long = 25_000,
+    private val staleMs: Long = 70_000,
+    private val sweepEveryMs: Long = 20_000,
+) {
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    suspend operator fun invoke(lobby: kotlinx.coroutines.flow.StateFlow<Lobby?>) {
+        var lastSweep = Long.MIN_VALUE / 2
+        suspend fun check(l: Lobby) {
+            if (needsSweep(l, rooms.serverNow()) && rooms.serverNow() - lastSweep > sweepEveryMs) {
+                lastSweep = rooms.serverNow()
+                try { rooms.sweep(l.session.id) } catch (e: Exception) { /* sem rede: volta a tentar no próximo sinal */ }
+            }
+        }
+        lobby.map { it?.session?.id }.distinctUntilChanged().collectLatest { id ->
+            if (id == null) return@collectLatest
+            kotlinx.coroutines.coroutineScope {
+                launch { lobby.collect { l -> if (l != null && l.session.id == id) check(l) } }
+                while (true) {
+                    try { rooms.beat(id) } catch (e: Exception) { /* sem rede: tenta no próximo */ }
+                    lobby.value?.let { if (it.session.id == id) check(it) }
+                    kotlinx.coroutines.delay(beatMs) // Long.MAX_VALUE: espera para sempre, sem agendar nada
+                }
+            }
+        }
+    }
+
+    fun needsSweep(l: Lobby, now: Long): Boolean {
+        val me = l.me
+        if (me != null && me.away && !me.connected) return true
+        if (l.session.state !in IDLE) return false
+        return l.players.any { it.connected && it.uid != l.myUid && it.lastSeen > 0 && it.lastSeen < now - staleMs }
+    }
+
+    private companion object {
+        val IDLE = setOf(GameState.WAITING, GameState.PAUSED, GameState.FINISHED)
     }
 }

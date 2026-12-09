@@ -4,6 +4,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
+import pt.ouvaiouracha.domain.model.Award
+import pt.ouvaiouracha.domain.model.AwardKind
 import pt.ouvaiouracha.domain.model.Bet
 import pt.ouvaiouracha.domain.model.ErrorReason
 import pt.ouvaiouracha.domain.model.MyRound
@@ -57,6 +59,7 @@ class TestServer {
         val room = rooms.value.values.firstOrNull { it.session.pin == pin && it.session.state != GameState.CANCELLED }
             ?: throw GameException(ErrorReason.PIN_NOT_FOUND)
         if (room.players.any { it.uid == uid }) return JoinedRoom(room.session.id, true)
+        if (uid in banned) throw GameException(ErrorReason.KICKED)
         p ?: throw GameException(ErrorReason.INVALID_NAME)
         if (room.session.state != GameState.WAITING) throw GameException(ErrorReason.GAME_STARTED)
         if (room.players.size >= room.session.maxPlayers) throw GameException(ErrorReason.ROOM_FULL)
@@ -64,6 +67,44 @@ class TestServer {
         val players = room.players + Player(uid, p.name, p.avatar, room.players.maxOf { it.seat } + 1, false, true, 0)
         rooms.value += room.session.id to Room(room.session.copy(playerCount = players.size), players)
         return JoinedRoom(room.session.id, false)
+    }
+
+    /** Quem o anfitrião retirou (não volta a entrar com o mesmo telemóvel). */
+    val banned = mutableSetOf<String>()
+    /** Sinais de vida e pedidos de limpeza recebidos, para os testes verem a presença a funcionar. */
+    val beats = mutableListOf<String>()
+    val sweeps = mutableListOf<String>()
+
+    fun kick(uid: String, sessionId: String, target: String) {
+        check()
+        val room = rooms.value[sessionId] ?: throw GameException(ErrorReason.NOT_MEMBER)
+        if (room.session.hostUid != uid) throw GameException(ErrorReason.NOT_HOST)
+        if (target == uid || room.players.none { it.uid == target }) throw GameException(ErrorReason.INVALID_PLAYER)
+        banned += target
+        val rest = room.players.filter { it.uid != target }
+        put(Room(room.session.copy(playerCount = rest.size), rest))
+    }
+
+    fun beat(uid: String, sessionId: String) {
+        beats += uid
+        val room = rooms.value[sessionId] ?: return
+        put(Room(room.session, room.players.map { if (it.uid == uid) it.copy(lastSeen = now) else it }))
+    }
+
+    /** Como o servidor: marca ausente quem não dá sinal há mais de 70 s e passa o anfitrião; volta a pôr presente quem pede. */
+    fun sweep(uid: String, sessionId: String) {
+        sweeps += uid
+        val room = rooms.value[sessionId] ?: throw GameException(ErrorReason.NOT_MEMBER)
+        val players = room.players.map { p ->
+            when {
+                p.uid == uid -> if (p.away) p.copy(connected = true, away = false, lastSeen = now) else p.copy(lastSeen = now)
+                p.connected && p.lastSeen > 0 && p.lastSeen < now - 70_000 -> p.copy(connected = false, away = true)
+                else -> p
+            }
+        }
+        val hostGone = players.firstOrNull { it.uid == room.session.hostUid }?.connected == false
+        val host = if (hostGone) players.filter { it.connected }.minByOrNull { it.seat }?.uid ?: room.session.hostUid else room.session.hostUid
+        put(Room(room.session.copy(hostUid = host), players.map { it.copy(isHost = it.uid == host) }))
     }
 
     fun leave(uid: String, sessionId: String) {
@@ -174,6 +215,8 @@ class TestServer {
 
     private class Action(var bet: Bet? = null, var answer: Int? = null, var ms: Long = 0, var vote: String? = null)
     private val actions = mutableMapOf<String, MutableMap<String, Action>>()
+    /** Sequência de acertos no quiz (atual e melhor), como o servidor guarda para o prémio «Maior sequência». */
+    private val streaks = mutableMapOf<String, MutableMap<String, Pair<Int, Int>>>()
     /** O que cada jogador pode ler de si próprio: chave «sala/jogador». */
     val mine = MutableStateFlow<Map<String, MyRound>>(emptyMap())
 
@@ -193,8 +236,9 @@ class TestServer {
         if (room.session.modes.none { it in Rules.PLAYABLE_MODES }) throw GameException(ErrorReason.MODES_NOT_READY)
         val rounds = plan(room.session.modes)
         plans[sessionId] = rounds
+        streaks.remove(sessionId)
         val round = Round(0, rounds.size, RoundPhase.COUNTDOWN, now + 5_000, now)
-        put(Room(room.session.copy(state = GameState.STARTING, round = round), room.players.map { it.copy(score = 0) }))
+        put(Room(room.session.copy(state = GameState.STARTING, round = round, awards = emptyList()), room.players.map { it.copy(score = 0) }))
     }
 
     private fun begin(room: Room, n: Int) {
@@ -277,6 +321,13 @@ class TestServer {
                 }
                 fastest?.let { f -> results[f] = results.getValue(f).let { it.copy(delta = it.delta + 25, bonus = 25) } }
                 shown = Reveal(p.correct, fastest, results)
+                val st = streaks.getOrPut(room.session.id) { mutableMapOf() }
+                for (pl in room.players) {
+                    val res = results.getValue(pl.uid)
+                    val (cur, best) = st[pl.uid] ?: (0 to 0)
+                    val next = if (res.correct) cur + 1 else if (res.answer != null) 0 else cur
+                    st[pl.uid] = next to maxOf(best, next)
+                }
             }
             GameMode.CHALLENGES -> {
                 for (v in voters) acts[v.uid]?.vote?.let { results[v.uid] = blank.copy(vote = it) }
@@ -323,7 +374,10 @@ class TestServer {
             RoundPhase.ANSWER, RoundPhase.VOTE -> reveal(room)
             RoundPhase.SHOW, RoundPhase.TELL -> openVote(room)
             RoundPhase.REVEAL -> if (r.n >= r.total) {
-                put(Room(room.session.copy(state = GameState.FINISHED, round = Round(r.n, r.total, RoundPhase.OVER, now, now)), room.players))
+                val best = streaks[room.session.id].orEmpty()
+                val top = best.values.maxOfOrNull { it.second } ?: 0
+                val awards = if (top >= 2) listOf(Award(AwardKind.STREAK, room.players.map { it.uid }.filter { best[it]?.second == top }, top)) else emptyList()
+                put(Room(room.session.copy(state = GameState.FINISHED, round = Round(r.n, r.total, RoundPhase.OVER, now, now), awards = awards), room.players))
             } else {
                 begin(room, r.n + 1)
             }
@@ -429,7 +483,7 @@ class TestServer {
         val room = host(uid, sessionId)
         if (room.session.state != GameState.FINISHED) throw GameException(ErrorReason.BAD_STATE)
         val stay = room.players.filter { it.connected }.map { it.copy(score = 0) }
-        put(Room(room.session.copy(state = GameState.WAITING, round = null, playerCount = stay.size), stay))
+        put(Room(room.session.copy(state = GameState.WAITING, round = null, playerCount = stay.size, awards = emptyList()), stay))
     }
 
     fun cancel(sessionId: String) {
@@ -457,6 +511,9 @@ class TestRooms(private val server: TestServer, private val uid: String) : RoomR
     override suspend fun pauseGame(sessionId: String) = server.pause(uid, sessionId)
     override suspend fun resumeGame(sessionId: String) = server.resume(uid, sessionId)
     override suspend fun playAgain(sessionId: String) = server.playAgain(uid, sessionId)
+    override suspend fun beat(sessionId: String) = server.beat(uid, sessionId)
+    override suspend fun sweep(sessionId: String) = server.sweep(uid, sessionId)
+    override suspend fun kickPlayer(sessionId: String, uid: String) = server.kick(this.uid, sessionId, uid)
     override fun observeMine(sessionId: String, uid: String): Flow<MyRound?> = server.mine.map { it["$sessionId/$uid"] }
     override fun serverNow(): Long = server.now
     override suspend fun syncClock() = Unit
@@ -515,4 +572,6 @@ fun testPhone(
 ) = AppContainer(
     TestAuth(uid), TestRooms(server, uid), prefs, configured, setOf("risca-e-arrisca.web.app"), tv,
     "https://risca-e-arrisca.web.app/ouvai/entrar/",
+    // um sinal ao entrar e depois só quando a sala muda: um sinal periódico nunca deixava os testes ficarem parados
+    presenceBeatMs = Long.MAX_VALUE,
 )

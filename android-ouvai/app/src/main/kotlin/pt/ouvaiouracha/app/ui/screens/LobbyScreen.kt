@@ -88,6 +88,7 @@ fun LobbyScreen(vm: LobbyViewModel, onExit: () -> Unit) {
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Text(stringResource(R.string.lobby_closed), style = MaterialTheme.typography.headlineMedium, color = Ovr.White, textAlign = TextAlign.Center)
+                        Text(stringResource(R.string.lobby_closed_why), style = MaterialTheme.typography.bodyLarge, color = Ovr.Muted, textAlign = TextAlign.Center)
                         NeonButton(stringResource(R.string.ok), onExit, Modifier.testTag("closed-ok"))
                     }
                 }
@@ -133,6 +134,23 @@ fun LobbyScreen(vm: LobbyViewModel, onExit: () -> Unit) {
 private fun LobbyContent(s: LobbyState.Ready, vm: LobbyViewModel, onLeave: () -> Unit) {
     val lobby = s.lobby
     val tv by vm.tv.collectAsStateWithLifecycle()
+    var kickTarget by remember { mutableStateOf<Player?>(null) }
+    kickTarget?.let { target ->
+        AlertDialog(
+            onDismissRequest = { kickTarget = null },
+            containerColor = Ovr.Surface,
+            title = { Text(stringResource(R.string.lobby_kick_title, target.name), style = MaterialTheme.typography.titleLarge) },
+            text = { Text(stringResource(R.string.lobby_kick_text), style = MaterialTheme.typography.bodyLarge) },
+            confirmButton = {
+                androidx.compose.material3.TextButton({ vm.kick(target.uid); kickTarget = null }, Modifier.testTag("kick-confirm")) {
+                    Text(stringResource(R.string.lobby_kick_confirm), color = Ovr.Red)
+                }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton({ kickTarget = null }, Modifier.testTag("kick-cancel")) { Text(stringResource(R.string.cancel), color = Ovr.White) }
+            },
+        )
+    }
     StageScreen(
         title = stringResource(R.string.lobby_title),
         onBack = null,
@@ -178,7 +196,12 @@ private fun LobbyContent(s: LobbyState.Ready, vm: LobbyViewModel, onLeave: () ->
         }
         lobby.players.chunked(2).forEach { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                row.forEach { p -> PlayerCard(p, isMe = p.uid == lobby.myUid, modifier = Modifier.weight(1f)) }
+                row.forEach { p ->
+                    PlayerCard(
+                        p, isMe = p.uid == lobby.myUid, modifier = Modifier.weight(1f),
+                        onKick = if (lobby.amHost && p.uid != lobby.myUid) ({ kickTarget = p }) else null,
+                    )
+                }
                 if (row.size == 1) Box(Modifier.weight(1f))
             }
         }
@@ -201,7 +224,7 @@ private fun StatusLine(lobby: Lobby) {
 }
 
 @Composable
-private fun PlayerCard(p: Player, isMe: Boolean, modifier: Modifier = Modifier) {
+private fun PlayerCard(p: Player, isMe: Boolean, modifier: Modifier = Modifier, onKick: (() -> Unit)? = null) {
     Panel(modifier.testTag("player-${p.uid}"), padding = androidx.compose.foundation.layout.PaddingValues(12.dp)) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
             AvatarBadge(p.avatar, 76.dp, dimmed = !p.connected)
@@ -210,7 +233,13 @@ private fun PlayerCard(p: Player, isMe: Boolean, modifier: Modifier = Modifier) 
             Row(Modifier.height(24.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (p.isHost) Tag(stringResource(R.string.lobby_host), Ovr.Orange)
                 if (isMe) Tag(stringResource(R.string.lobby_you), Ovr.Purple)
-                if (!p.connected) Tag(stringResource(R.string.lobby_offline), Ovr.Red)
+                if (!p.connected) Tag(stringResource(if (p.away) R.string.lobby_away else R.string.lobby_offline), Ovr.Red)
+            }
+            // só o anfitrião vê: retirar alguém que entrou por engano
+            if (onKick != null) {
+                androidx.compose.material3.TextButton(onKick, Modifier.height(36.dp).testTag("kick-${p.uid}")) {
+                    Text(stringResource(R.string.lobby_kick), style = MaterialTheme.typography.labelLarge, color = Ovr.Red)
+                }
             }
         }
     }

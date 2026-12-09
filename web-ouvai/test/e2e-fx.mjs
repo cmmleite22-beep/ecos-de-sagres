@@ -189,6 +189,12 @@ try {
     // o vencedor só aparece depois do 3.º e do 2.º lugar
     const delays = await tv.evaluate(() => ['.s3 .block', '.s2 .block', '.s1 .block'].map((q) => parseFloat(getComputedStyle(document.querySelector(`.podium ${q}`)).animationDelay)));
     assert.ok(delays[0] < delays[1] && delays[1] < delays[2], `atrasos ${delays}`);
+    // prémios calculados pelo servidor: a Ana acertou todas as que jogou, por isso tem a maior sequência
+    const streak = tv.locator('#awards .award[data-kind="streak"]');
+    assert.equal(await streak.count(), 1);
+    assert.match(await streak.locator('.who').textContent(), /Ana/);
+    assert.match(await streak.locator('small').textContent(), /^\d+ certas seguidas$/);
+    assert.equal(await tv.locator('#awards .award[data-kind="bluffer"]').count(), 0, 'sem bluff não há prémio de bluff');
     await tv.waitForTimeout(3600);
     await shot(tv, 'tv-f2-podio');
   });
@@ -204,6 +210,9 @@ try {
     await carmen.waitForSelector('#place');
     assert.match(await carmen.textContent('#place strong'), /^Has quedado en el puesto \d$/);
     assert.ok((await buzzes(ana)).includes('[80,60,80,60,200]'));
+    // no comando, os meus prémios ficam em destaque e cada um vê os nomes na sua língua
+    assert.equal(await ana.locator('#awards .award.mine[data-kind="streak"]').count(), 1);
+    assert.equal(await bob.locator('#awards h2').textContent(), 'Awards');
     await shot(ana, 'comando-f1-ganhou');
     await shot(bob, 'comando-f2-lugar');
   });

@@ -7,12 +7,17 @@ import { HttpsError, onCall, type CallableRequest } from 'firebase-functions/v2/
 import { advance, finishTurn, pauseGame, playAgain, resumeGame, startGame, submitAnswer, submitBet, submitVote } from './game.js';
 import { createRoom, joinRoom, leaveRoom, type Ctx } from './rooms.js';
 import { attachTv, createTvInvite } from './tv.js';
+import { kickPlayer, sweepRoom } from './presence.js';
 import { GameError } from './validation.js';
 
 initializeApp();
 const db = getFirestore();
 
-const OPTIONS = { region: 'europe-west1', maxInstances: 10, memory: '256MiB' as const, timeoutSeconds: 20, invoker: 'public' };
+// App Check: a app Android (Play Integrity) e as páginas (reCAPTCHA Enterprise) enviam um atestado com cada pedido.
+// Enquanto OVR_ENFORCE_APPCHECK não for «true» (ficheiro functions-ouvai/.env), os pedidos sem atestado continuam a
+// ser aceites e só ficam registados: primeiro confirma-se na consola que os telemóveis verdadeiros passam.
+const ENFORCE_APP_CHECK = process.env.OVR_ENFORCE_APPCHECK === 'true';
+const OPTIONS = { region: 'europe-west1', maxInstances: 10, memory: '256MiB' as const, timeoutSeconds: 20, invoker: 'public', enforceAppCheck: ENFORCE_APP_CHECK };
 
 /** Liga uma operação a uma função chamável e traduz os erros de jogo para o formato que a app entende. */
 function callable<I, O>(op: (ctx: Ctx, input: I) => Promise<O>) {
@@ -42,6 +47,9 @@ export const ovrFinishTurn = callable(finishTurn);
 export const ovrPauseGame = callable(pauseGame);
 export const ovrResumeGame = callable(resumeGame);
 export const ovrPlayAgain = callable(playAgain);
+/** Presença: marcar ausentes e trocar de anfitrião; o anfitrião retirar um jogador. */
+export const ovrSweep = callable(sweepRoom);
+export const ovrKickPlayer = callable(kickPlayer);
 /** O anfitrião pede um convite para a TV; a TV usa-o para passar a poder ler a sala. */
 export const ovrCreateTvInvite = callable(createTvInvite);
 export const ovrAttachTv = callable(attachTv);

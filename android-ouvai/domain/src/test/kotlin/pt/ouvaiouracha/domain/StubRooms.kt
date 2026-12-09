@@ -28,6 +28,9 @@ open class StubRooms : RoomRepository {
     override suspend fun pauseGame(sessionId: String) = Unit
     override suspend fun resumeGame(sessionId: String) = Unit
     override suspend fun playAgain(sessionId: String) = Unit
+    override suspend fun beat(sessionId: String) = Unit
+    override suspend fun sweep(sessionId: String) = Unit
+    override suspend fun kickPlayer(sessionId: String, uid: String) = Unit
     override fun observeMine(sessionId: String, uid: String): Flow<MyRound?> = emptyFlow()
     override fun serverNow(): Long = 0
     override suspend fun syncClock() = Unit

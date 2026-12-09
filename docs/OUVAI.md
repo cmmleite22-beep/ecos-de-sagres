@@ -120,6 +120,29 @@ a seguinte que sirva).
 - **Menos movimento**: com «reduzir movimento» pedido no sistema, a TV e o comando web não animam. Na app Android as animações seguem a escala de animações do Android.
 - **Testes**: `web-ouvai/test/e2e-fx.mjs` (9 passos em Chromium, mede o sinal dos sons num OfflineAudioContext), `test/unit/fx.test.ts`, `FeelTest.kt` e 4 testes de interface no `AppUiTest.kt`.
 
+## Fase 6: qualidade e publicação
+
+- **Prémios do fim** (`awardsFor` em `functions-ouvai/src/engine.ts`): maior sequência de acertos, mais corajoso (VAI ganhos),
+  estrela dos desafios, mestre do papo (quantos enganou) e detetive (bluffs apanhados). Empates partilham o prémio;
+  sem mérito mínimo não há prémio. TV, comando web e app mostram-nos no fim.
+- **Roleta do modo** na TV no início de cada ronda (animação em código, sem Lottie; desliga-se com «menos movimento»).
+- **Presença**: cada telemóvel escreve o seu `lastSeen` a cada 25 s (as regras só deixam escrever esse campo, com a hora
+  do servidor). Quem não dá sinal há mais de 70 s fica «Sem sinal» (`away`) e, se for o anfitrião, o anfitrião passa para
+  o jogador presente com o lugar mais baixo. O servidor verifica isto em `ovrAdvance` (durante o jogo) e em `ovrSweep`,
+  que os telemóveis chamam fora do jogo quando veem alguém parado ou quando voltam depois de perder a rede.
+- **Retirar jogador** (`ovrKickPlayer`): só o anfitrião; o jogador sai da sala e não pode voltar a entrar nela.
+  Na app há o botão «Retirar» na sala de espera, com confirmação.
+- **Cenários de falha** testados de ponta a ponta (`test/e2e-falhas.mjs`, `test/e2e-presence.mjs`): Wi-Fi a cair num
+  comando, TV fechada e reaberta (retoma a sala sozinha), comando fechado e reaberto, anfitrião que desaparece.
+- **App Check** preparado mas não obrigatório (Play Integrity na app de lançamento, reCAPTCHA Enterprise no web se houver
+  `appCheckSiteKey`; o servidor só obriga com `OVR_ENFORCE_APPCHECK=true`).
+- **Medição no servidor verdadeiro** (`scripts/ouvai-carga.mjs`, workflow «Ou Vai, Ou Racha — medir o servidor verdadeiro»):
+  sala com 10 jogadores e 10 respostas ao mesmo tempo. Resultado de 9/12/2026: todas aceites; com o servidor já quente,
+  cada resposta demora entre 0,5 e 3 s (mediana 1,4 s), porque todas atualizam a mesma sala numa transação e esperam
+  pela vez; a revelação aparece logo a seguir à última resposta.
+- **Publicação**: política de privacidade em `public/ouvai/privacidade.html`, ficha e imagens em `android-ouvai/loja/`,
+  passos e respostas da Play Console em [OUVAI-PUBLICAR.md](OUVAI-PUBLICAR.md).
+
 ## Como testar
 
 ### Servidor (corre em qualquer computador com Node 22 e Java)

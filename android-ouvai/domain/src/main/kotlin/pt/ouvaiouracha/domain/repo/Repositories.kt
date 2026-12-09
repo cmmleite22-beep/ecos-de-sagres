@@ -36,6 +36,13 @@ interface RoomRepository {
     suspend fun pauseGame(sessionId: String)
     suspend fun resumeGame(sessionId: String)
     suspend fun playAgain(sessionId: String)
+    // ----- presença -----
+    /** «Continuo aqui»: escreve o meu lastSeen com a hora do servidor (as regras só deixam isto). */
+    suspend fun beat(sessionId: String)
+    /** Pede ao servidor que marque quem deixou de dar sinal (e troque de anfitrião se for preciso). */
+    suspend fun sweep(sessionId: String)
+    /** Só o anfitrião: retira um jogador da sala (não pode voltar a entrar com o mesmo telemóvel). */
+    suspend fun kickPlayer(sessionId: String, uid: String)
     /** A escolha e a resposta deste jogador na ronda em curso (mais ninguém as consegue ler). */
     fun observeMine(sessionId: String, uid: String): Flow<pt.ouvaiouracha.domain.model.MyRound?>
     /** Hora do servidor (ms), acertada a cada resposta do servidor. Os temporizadores contam por aqui. */

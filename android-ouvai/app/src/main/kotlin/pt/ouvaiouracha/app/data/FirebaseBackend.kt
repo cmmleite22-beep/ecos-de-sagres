@@ -2,10 +2,13 @@ package pt.ouvaiouracha.app.data
 
 import android.content.Context
 import com.google.firebase.FirebaseApp
+import com.google.firebase.appcheck.FirebaseAppCheck
+import com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderFactory
 import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.FirebaseOptions
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
 import com.google.firebase.functions.FirebaseFunctions
@@ -16,6 +19,8 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 import pt.ouvaiouracha.app.BuildConfig
 import pt.ouvaiouracha.domain.model.Avatar
+import pt.ouvaiouracha.domain.model.Award
+import pt.ouvaiouracha.domain.model.AwardKind
 import pt.ouvaiouracha.domain.model.Bet
 import pt.ouvaiouracha.domain.model.MyRound
 import pt.ouvaiouracha.domain.model.Paused
@@ -54,7 +59,13 @@ class FirebaseBackend(context: Context) {
                 ?: FirebaseApp.initializeApp(
                     context,
                     FirebaseOptions.Builder().setProjectId(projectId).setApplicationId(appId).setApiKey(apiKey).build(),
-                )
+                ).also { app ->
+                    // App Check: prova ao servidor que o pedido vem desta app, instalada pela Play Store (Play Integrity).
+                    // Só nas versões de loja; nas de teste não há atestado (o servidor ainda não o exige: ver docs/OUVAI-PUBLICAR.md).
+                    if (!BuildConfig.DEBUG) {
+                        FirebaseAppCheck.getInstance(app).installAppCheckProviderFactory(PlayIntegrityAppCheckProviderFactory.getInstance())
+                    }
+                }
         }
     }
 
@@ -140,6 +151,20 @@ class FirebaseRoomRepository(private val backend: FirebaseBackend) : RoomReposit
     override suspend fun resumeGame(sessionId: String) { call("ovrResumeGame", mapOf("sessionId" to sessionId)) }
     override suspend fun playAgain(sessionId: String) { call("ovrPlayAgain", mapOf("sessionId" to sessionId)) }
 
+    override suspend fun beat(sessionId: String) {
+        val uid = backend.auth.currentUser?.uid ?: return
+        try {
+            backend.firestore.collection(SESSIONS).document(sessionId).collection("players").document(uid)
+                .update("lastSeen", FieldValue.serverTimestamp()).await()
+        } catch (e: Exception) {
+            throw e.toGameException()
+        }
+    }
+
+    override suspend fun sweep(sessionId: String) { call("ovrSweep", mapOf("sessionId" to sessionId)) }
+
+    override suspend fun kickPlayer(sessionId: String, uid: String) { call("ovrKickPlayer", mapOf("sessionId" to sessionId, "uid" to uid)) }
+
     override fun observeMine(sessionId: String, uid: String): Flow<MyRound?> = callbackFlow {
         val reg = backend.firestore.collection(SESSIONS).document(sessionId).collection("private").document(uid)
             .addSnapshotListener { snap, error ->
@@ -218,6 +243,11 @@ class FirebaseRoomRepository(private val backend: FirebaseBackend) : RoomReposit
         playerCount = (getLong("playerCount") ?: 0L).toInt(),
         round = parseRound(get("round") as? Map<*, *>),
         paused = (get("paused") as? Map<*, *>)?.let { Paused(GameState.fromCode(it["state"] as? String), (it["remaining"] as? Number)?.toLong() ?: 0L) },
+        awards = (get("awards") as? List<*>).orEmpty().mapNotNull { a ->
+            val m = a as? Map<*, *> ?: return@mapNotNull null
+            val kind = AwardKind.fromCode(m["kind"] as? String) ?: return@mapNotNull null
+            Award(kind, (m["uids"] as? List<*>).orEmpty().filterIsInstance<String>(), (m["value"] as? Number)?.toInt() ?: 0)
+        },
     )
 
     private fun DocumentSnapshot.toPlayer() = Player(
@@ -228,6 +258,8 @@ class FirebaseRoomRepository(private val backend: FirebaseBackend) : RoomReposit
         isHost = getBoolean("isHost") == true,
         connected = getBoolean("connected") != false,
         score = (getLong("score") ?: 0L).toInt(),
+        lastSeen = getTimestamp("lastSeen")?.toDate()?.time ?: 0L,
+        away = getBoolean("away") == true,
     )
 
     private companion object {

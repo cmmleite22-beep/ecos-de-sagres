@@ -40,9 +40,16 @@ export interface Session {
   round: Round | null;
   /** Em pausa: quanto tempo faltava (ms) e em que estado estava o jogo. */
   paused: { state: string; remaining: number } | null;
+  /** Prémios do fim do jogo, calculados pelo servidor (só no estado FINISHED). */
+  awards: Award[];
 }
+/** Um prémio: o tipo, quem o ganhou (vários, num empate) e o valor que o deu. */
+export interface Award { kind: string; uids: string[]; value: number }
+export const AWARD_KINDS: readonly string[] = ['streak', 'daredevil', 'performer', 'bluffer', 'detective'];
 export interface Player {
   uid: string; name: string; avatar: string; seat: number; isHost: boolean; connected: boolean; score: number; lastDelta: number;
+  /** Último sinal do telemóvel (ms, hora do servidor) e se ficou ausente por deixar de dar sinal. */
+  lastSeen: number; away: boolean;
 }
 /** O que só o próprio jogador vê: a sua escolha e a sua resposta na ronda `n`. */
 export interface Mine {

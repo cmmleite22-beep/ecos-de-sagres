@@ -58,6 +58,8 @@ fun ErrorReason.message(): Int = when (this) {
     ErrorReason.PIN_NOT_FOUND -> R.string.error_pin_not_found
     ErrorReason.ROOM_FULL -> R.string.error_room_full
     ErrorReason.GAME_STARTED -> R.string.error_game_started
+    ErrorReason.KICKED -> R.string.error_kicked
+    ErrorReason.INVALID_PLAYER -> R.string.error_invalid_player
     ErrorReason.NAME_TAKEN -> R.string.error_name_taken
     ErrorReason.TOO_MANY_ATTEMPTS -> R.string.error_too_many_attempts
     ErrorReason.INVALID_MODES -> R.string.error_invalid_modes

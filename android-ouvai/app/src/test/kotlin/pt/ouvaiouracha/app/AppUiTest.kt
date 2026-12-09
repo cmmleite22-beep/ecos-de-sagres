@@ -663,4 +663,101 @@ class AppUiTest {
         compose.onNodeWithTag("place-text").assertTextEquals("Ficaste em 2.º lugar")
         compose.onNodeWithTag("podium-name-1", useUnmergedTree = true).assertTextEquals("Jogador 2")
     }
+
+    @Test fun fim_premiosComAMaiorSequenciaEmDestaque() {
+        val id = playFirstRound() // ronda 1: eu acerto
+        skipToRound(id, 2)
+        wait("question")
+        compose.onNodeWithTag("option-0").performScrollTo().performClick() // ronda 2: «Seis» lados, certo outra vez
+        wait("answer-sent")
+        while (server.rooms.value.getValue(id).session.state != pt.ouvaiouracha.domain.model.GameState.FINISHED) server.timeUp(id)
+        wait("awards")
+        compose.onNodeWithTag("award-streak").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("award-streak-who", useUnmergedTree = true).assertTextEquals("Carla")
+        compose.onNodeWithText("2 certas seguidas").assertIsDisplayed()
+    }
+
+    @Test fun fim_semMeritoNaoHaPremios() {
+        val id = playFirstRound() // só uma certa: uma sequência de 1 não é prémio
+        while (server.rooms.value.getValue(id).session.state != pt.ouvaiouracha.domain.model.GameState.FINISHED) server.timeUp(id)
+        wait("podium")
+        compose.onAllNodesWithTag("awards").assertCountEquals(0)
+    }
+
+    // ---------- fase 6: presença e anfitrião que retira jogadores ----------
+
+    /** Entra como convidado numa sala criada noutro telemóvel, com mais [n] jogadores. */
+    private fun joinAsGuest(n: Int = 2): String {
+        val pin = otherPhoneCreates()
+        others(pin, n)
+        launch()
+        compose.onNodeWithText("Entrar num jogo").performClick()
+        compose.onNodeWithTag("pin").performTextInput(pin)
+        compose.onNodeWithTag("name").performScrollTo().performTextInput("Carla")
+        compose.onNodeWithTag("submit").performClick()
+        wait("lobby-pin")
+        return server.rooms.value.values.single().session.id
+    }
+
+    @Test fun presenca_aAppDaSinalDeVidaNaSala() {
+        joinAsGuest()
+        compose.waitUntil(5_000) { "eu" in server.beats }
+        val me = server.rooms.value.values.single().players.single { it.uid == "eu" }
+        check(me.lastSeen == server.now) { me }
+    }
+
+    /**
+     * O anfitrião deixa de dar sinal: quando um telemóvel pede a limpeza (o pedido em si está testado em PresenceTest,
+     * no domínio), o anfitrião passa para outro jogador e a app mostra «Sem sinal» junto do nome.
+     */
+    @Test fun presenca_anfitriaoSemSinalPassaAOutroSozinho() {
+        val id = joinAsGuest()
+        server.now += 1_000_000
+        server.beat("anfitria", id) // o anfitrião deu sinal pela última vez agora
+        server.now += 80_000 // e depois desligou o telemóvel
+        server.sweep("p1", id) // outro telemóvel da sala pede ao servidor que veja quem desapareceu
+        val room = server.rooms.value.getValue(id)
+        check(room.session.hostUid == "p1") { room.session }
+        check(room.players.single { it.uid == "anfitria" }.let { !it.connected && it.away })
+        wait("player-anfitria")
+        compose.onNodeWithTag("player-anfitria").performScrollTo()
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("Sem sinal").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Sem sinal").assertIsDisplayed()
+    }
+
+    @Test fun anfitriao_retiraUmJogadorDepoisDeConfirmar() {
+        createAsHost()
+        val room = server.rooms.value.values.single()
+        others(room.session.pin, 3)
+        wait("player-p3")
+        compose.onNodeWithTag("kick-p2", useUnmergedTree = true).performScrollTo().performClick()
+        compose.onNodeWithText("Retirar Jogador 2 da sala?").assertIsDisplayed()
+        compose.onNodeWithTag("kick-cancel").performClick()
+        check("p2" !in server.banned)
+        compose.onNodeWithTag("kick-p2", useUnmergedTree = true).performScrollTo().performClick()
+        compose.onNodeWithTag("kick-confirm").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("player-p2").fetchSemanticsNodes().isEmpty() }
+        check("p2" in server.banned)
+        compose.onNodeWithTag("lobby-count").assertTextEquals("3 de 8 jogadores")
+        // não pode voltar a entrar com o mesmo telemóvel
+        val reason = runCatching { server.join("p2", room.session.pin, Profile("Outro", Avatar.GATA)) }.exceptionOrNull() as? pt.ouvaiouracha.domain.model.GameException
+        check(reason?.reason == pt.ouvaiouracha.domain.model.ErrorReason.KICKED)
+        // o anfitrião não tem botão para se retirar a si próprio
+        compose.onAllNodesWithTag("kick-eu", useUnmergedTree = true).assertCountEquals(0)
+    }
+
+    @Test fun convidado_naoTemBotaoParaRetirar() {
+        joinAsGuest()
+        compose.onAllNodesWithTag("kick-p1", useUnmergedTree = true).assertCountEquals(0)
+        compose.onAllNodesWithTag("kick-anfitria", useUnmergedTree = true).assertCountEquals(0)
+    }
+
+    @Test fun retirado_veQueSaiuDaSala() {
+        val id = joinAsGuest()
+        server.kick("anfitria", id, "eu")
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("closed-ok").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("O anfitrião saiu, retirou-te da sala ou o jogo acabou.").assertIsDisplayed()
+        compose.onNodeWithTag("closed-ok").performClick()
+        compose.onNodeWithText("Entrar num jogo").assertIsDisplayed()
+    }
 }

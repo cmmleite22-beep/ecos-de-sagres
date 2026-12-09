@@ -1,3 +1,4 @@
+import { Timestamp } from 'firebase-admin/firestore';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { GAME } from '../../src/config.js';
 import type { PreparedRound } from '../../src/engine.js';
@@ -28,6 +29,9 @@ async function started(count: number, modes: string[], over: Record<string, unkn
 async function timeUp(sessionId: string, who = 'host') {
   const r = (await session(sessionId)).round;
   t = r.deadline;
+  // os telemóveis ligados dão sinal de 25 em 25 s (presença): sem isto, saltar o relógio deixava toda a gente ausente
+  const ps = await db.collection(`ovr_sessions/${sessionId}/players`).get();
+  await Promise.all(ps.docs.map((p) => p.ref.update({ lastSeen: Timestamp.fromMillis(t) })));
   return advance(as(who), { sessionId, n: r.n, phase: r.phase });
 }
 
@@ -298,6 +302,10 @@ describe('jogo com os quatro modos', () => {
     expect(Object.values(sc).reduce((a, b) => a + b, 0)).toBe(total);
     expect(total).toBeGreaterThan(0);
     expect((await db.collection(`ovr_sessions/${sessionId}/rounds`).get()).size).toBe(10);
+    // todos votaram «cumpriu» em todos os desafios: quem atuou num desafio tem o prémio de artista
+    const performer = (s.awards as { kind: string; uids: string[]; value: number }[]).find((a) => a.kind === 'performer');
+    expect(performer?.value).toBe(1);
+    expect(performer?.uids.length).toBeGreaterThan(0);
   });
 
   it('quem atua perde a ligação: a ronda segue pelo relógio e a vez seguinte salta quem saiu', async () => {

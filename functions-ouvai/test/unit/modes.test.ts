@@ -152,3 +152,25 @@ describe('pontuação do «Quem É Que…?»', () => {
     expect(Object.values(r.results).every((x) => x.delta === 0)).toBe(true);
   });
 });
+
+describe('prémios do fim do jogo', () => {
+  it('cada prémio vai para quem tem mais, só acima do mínimo, e num empate é de todos', async () => {
+    const { awardsFor } = await import('../../src/engine.js');
+    const a = awardsFor([
+      { id: 'ana', stats: { bestStreak: 4, vaiWins: 1, challengesDone: 0, fooled: 3, caught: 1 } },
+      { id: 'bob', stats: { bestStreak: 4, vaiWins: 0, challengesDone: 1, fooled: 0, caught: 2 } },
+      { id: 'cat', stats: { bestStreak: 1 } },
+    ]);
+    expect(a).toEqual([
+      { kind: 'streak', value: 4, uids: ['ana', 'bob'] },
+      { kind: 'daredevil', value: 1, uids: ['ana'] },
+      { kind: 'performer', value: 1, uids: ['bob'] },
+      { kind: 'bluffer', value: 3, uids: ['ana'] },
+      { kind: 'detective', value: 2, uids: ['bob'] },
+    ]);
+  });
+  it('sem mérito não há prémio: sequência de 1 ou ninguém a apanhar dois bluffs', async () => {
+    const { awardsFor } = await import('../../src/engine.js');
+    expect(awardsFor([{ id: 'a', stats: { bestStreak: 1, caught: 1 } }, { id: 'b', stats: {} }])).toEqual([]);
+  });
+});

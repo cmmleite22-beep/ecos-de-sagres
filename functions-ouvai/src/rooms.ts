@@ -30,7 +30,7 @@ function newPlayer(uid: string, name: string, avatar: string, seat: number, isHo
   return {
     uid, name, nameKey: nameKey(name), avatar, seat, isHost,
     connected: true, joinedAt: t, lastSeen: t,
-    score: 0, streak: 0, bestStreak: 0, challengesDone: 0, votesWon: 0,
+    score: 0, streak: 0, bestStreak: 0, challengesDone: 0, vaiWins: 0, fooled: 0, caught: 0, votesWon: 0,
   };
 }
 
@@ -123,6 +123,7 @@ export async function joinRoom(ctx: Ctx, input: JoinRoomInput): Promise<{ sessio
     // validar nome e avatar só para quem é novo: quem volta não precisa de os reenviar
     const name = cleanName(input?.name);
     const avatar = checkAvatar(input?.avatar);
+    if (((s.get('bannedUids') as string[] | undefined) ?? []).includes(uid)) throw new GameError('permission-denied', 'kicked');
     if (state !== 'WAITING') throw new GameError('failed-precondition', 'game-started');
     if ((s.get('playerCount') as number) >= (s.get('maxPlayers') as number)) throw new GameError('resource-exhausted', 'room-full');
     const others = await tx.get(sessionRef.collection('players').where('nameKey', '==', nameKey(name)).limit(1));

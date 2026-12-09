@@ -230,4 +230,23 @@
     <string name="game_final_won">You won!</string>
     <string name="game_final_tied">Tied for first place!</string>
     <string name="game_final_place">You finished in place %1$d</string>
+    <string name="awards_title">Awards</string>
+    <string name="award_streak">Longest streak</string>
+    <string name="award_streak_d">%1$d right in a row</string>
+    <string name="award_daredevil">Daredevil</string>
+    <string name="award_daredevil_d">%1$d VAI wins</string>
+    <string name="award_performer">Challenge star</string>
+    <string name="award_performer_d">%1$d challenges done</string>
+    <string name="award_bluffer">Master bluffer</string>
+    <string name="award_bluffer_d">%1$d fooled</string>
+    <string name="award_detective">Detective</string>
+    <string name="award_detective_d">%1$d bluffs caught</string>
+    <string name="error_kicked">The host removed you from this room.</string>
+    <string name="error_invalid_player">That player is no longer in the room.</string>
+    <string name="lobby_closed_why">The host left, removed you from the room, or the game is over.</string>
+    <string name="lobby_kick">Remove</string>
+    <string name="lobby_kick_title">Remove %1$s from the room?</string>
+    <string name="lobby_kick_text">They will not be able to join this room again from the same phone.</string>
+    <string name="lobby_kick_confirm">Remove</string>
+    <string name="lobby_away">No signal</string>
 </resources>

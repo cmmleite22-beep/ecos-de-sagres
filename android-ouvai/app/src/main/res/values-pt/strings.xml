@@ -226,4 +226,23 @@
     <string name="game_final_won">Ganhaste!</string>
     <string name="game_final_tied">Empate no 1.º lugar!</string>
     <string name="game_final_place">Ficaste em %1$d.º lugar</string>
+    <string name="awards_title">Prémios</string>
+    <string name="award_streak">Maior sequência</string>
+    <string name="award_streak_d">%1$d certas seguidas</string>
+    <string name="award_daredevil">Mais corajoso</string>
+    <string name="award_daredevil_d">%1$d VAI ganhos</string>
+    <string name="award_performer">Estrela dos desafios</string>
+    <string name="award_performer_d">%1$d desafios cumpridos</string>
+    <string name="award_bluffer">Mestre do papo</string>
+    <string name="award_bluffer_d">%1$d enganados</string>
+    <string name="award_detective">Detetive</string>
+    <string name="award_detective_d">%1$d bluffs apanhados</string>
+    <string name="error_kicked">O anfitrião retirou-te desta sala.</string>
+    <string name="error_invalid_player">Esse jogador já não está na sala.</string>
+    <string name="lobby_closed_why">O anfitrião saiu, retirou-te da sala ou o jogo acabou.</string>
+    <string name="lobby_kick">Retirar</string>
+    <string name="lobby_kick_title">Retirar %1$s da sala?</string>
+    <string name="lobby_kick_text">Não vai poder voltar a entrar nesta sala com o mesmo telemóvel.</string>
+    <string name="lobby_kick_confirm">Retirar</string>
+    <string name="lobby_away">Sem sinal</string>
 </resources>

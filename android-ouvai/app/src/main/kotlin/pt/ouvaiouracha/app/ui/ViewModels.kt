@@ -203,7 +203,8 @@ class LobbyViewModel(private val container: AppContainer, private val sessionId:
                 .catch { emit(null) }
                 .collect { lobby ->
                     if (left) return@collect
-                    if (lobby == null) {
+                    if (lobby == null || (lobby.players.isNotEmpty() && lobby.me == null)) {
+                        // sala fechada, ou o anfitrião retirou-me (deixei de estar na lista de jogadores)
                         lobbies.value = null
                         container.prefs.setLastSessionId(null)
                         _state.value = LobbyState.Closed(byMe = false)
@@ -220,6 +221,8 @@ class LobbyViewModel(private val container: AppContainer, private val sessionId:
         }
         // quando o prazo de uma fase acaba, este telemóvel pede ao servidor para avançar
         viewModelScope.launch { container.advanceWhenDue(lobbies) }
+        // dar sinal de vida e pedir ao servidor que veja quem desapareceu (presença)
+        viewModelScope.launch { container.keepPresence(lobbies) }
         viewModelScope.launch { try { container.rooms.syncClock() } catch (e: Exception) { /* fica com o relógio do telemóvel */ } }
         viewModelScope.launch {
             try {
@@ -255,6 +258,8 @@ class LobbyViewModel(private val container: AppContainer, private val sessionId:
     fun pause() = action { container.rooms.pauseGame(sessionId) }
     fun resume() = action { container.rooms.resumeGame(sessionId) }
     fun playAgain() = action { container.rooms.playAgain(sessionId) }
+    /** Só o anfitrião: retira um jogador da sala. */
+    fun kick(uid: String) = action { container.rooms.kickPlayer(sessionId, uid) }
 
     fun bet(bet: Bet) {
         val n = (_state.value as? LobbyState.Ready)?.lobby?.session?.round?.n ?: return

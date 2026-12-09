@@ -1,0 +1,25 @@
+name: Ou Vai, Ou Racha — medir o servidor verdadeiro
+
+# 10 jogadores anónimos respondem ao mesmo tempo no servidor verdadeiro e mede-se quanto demora.
+# Corre à mão (Actions › este workflow › Run workflow) ou quando o script muda.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - scripts/ouvai-carga.mjs
+      - .github/workflows/ouvai-carga.yml
+
+permissions:
+  contents: read
+
+jobs:
+  medir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 10 respostas em simultâneo
+        run: node scripts/ouvai-carga.mjs

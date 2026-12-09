@@ -6,6 +6,8 @@ import { avatarUrl, h, mount } from '../shared/dom';
 import { errorText, t, type TextKey } from '../shared/i18n';
 import { Advancer } from '../shared/advance';
 import { buzzFor } from '../shared/feel';
+import { awardList } from '../shared/awards';
+import { Presence } from '../shared/presence';
 import { countdownEl, tickTimers, timerEl } from '../shared/timer';
 import { AVATARS, LANGS, MIN_PLAYERS, NAME_MAX, cleanName, formatPin, parsePin, pickLang, ranking, type Bet, type Lang, type Mine } from '../shared/model';
 
@@ -41,6 +43,7 @@ let sessionId: string | null = null;
 let stopWatch: (() => void) | null = null;
 const backend = config ? new Backend(config) : null;
 const advancer = backend ? new Advancer(backend) : null;
+const presence = backend ? new Presence(backend, () => uid) : null;
 let mine: Mine | null = null;
 let sent: Mine | null = null;
 let stopMine: (() => void) | null = null;
@@ -70,7 +73,7 @@ function header() {
 function render() {
   document.documentElement.lang = lang;
   document.title = `Ou Vai, Ou Racha · ${t(lang, 'joinTitle')}`;
-  const banner = online ? null : h('div', { class: 'banner', role: 'status' }, t(lang, 'reconnecting'));
+  const banner = online ? null : h('div', { class: 'banner', id: 'offline', role: 'status' }, t(lang, 'reconnecting'));
   const body =
     screen.kind === 'form' ? formView()
     : screen.kind === 'loading' ? h('main', { class: 'center' }, h('div', { class: 'spinner', role: 'progressbar' }))
@@ -203,7 +206,7 @@ function gameView(view: RoomView): HTMLElement {
     const placeBox = !mineRank ? null : h('div', { class: `placebox p${mineRank.place <= 3 ? mineRank.place : 'n'}`, id: 'place', 'data-place': String(mineRank.place) },
       h('b', {}, String(mineRank.place)),
       h('strong', {}, mineRank.place === 1 ? t(lang, shared ? 'finalTiedFirst' : 'finalWon') : t(lang, 'finalPlace', { n: mineRank.place })));
-    return card('screen-final', h('h1', {}, t(lang, 'finalTitle')), placeBox, scoreLine(view), h('ol', { class: 'players final', id: 'final' }, ...rows),
+    return card('screen-final', h('h1', {}, t(lang, 'finalTitle')), placeBox, scoreLine(view), awardList(lang, s.awards, view.players, uid), h('ol', { class: 'players final', id: 'final' }, ...rows),
       iAmHost ? actionButton('play-again', 'primary', t(lang, 'hostPlayAgain'), 'ovrPlayAgain') : h('p', { class: 'hint' }, t(lang, 'finalWait')));
   }
   if (!r) return card('screen-wait', h('h1', {}, t(lang, 'startingTitle')), h('p', { class: 'lead' }, t(lang, 'startingText')));
@@ -360,6 +363,7 @@ function watch(id: string) {
     const me = view.players.filter((p) => p.uid === uid)[0];
     if (!me) { forget(); show({ kind: 'closed' }); return; }
     if (advancer) advancer.update(s, me.seat);
+    if (presence) { presence.start(id); presence.update(view); }
     // um erro (por exemplo «o tempo acabou») só fica no ecrã até o jogo mudar de fase
     const phase = `${s.state}:${s.round ? `${s.round.n}:${s.round.phase}` : ''}`;
     if (phase !== lastPhase) {
@@ -375,6 +379,7 @@ function forget() {
   if (stopWatch) stopWatch();
   if (stopMine) stopMine();
   if (advancer) advancer.stop();
+  if (presence) presence.stop();
   stopWatch = null; stopMine = null; mine = null; sent = null;
   sessionId = null;
   confirmLeave = false;

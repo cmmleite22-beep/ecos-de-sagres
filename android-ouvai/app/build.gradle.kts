@@ -106,6 +106,7 @@ dependencies {
     implementation(libs.firebase.auth)
     implementation(libs.firebase.firestore)
     implementation(libs.firebase.functions)
+    implementation(libs.firebase.appcheck.playintegrity)
     implementation(libs.coroutines.play.services)
     implementation(libs.code.scanner)
     implementation(libs.cast.framework)

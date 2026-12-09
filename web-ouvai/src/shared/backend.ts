@@ -1,13 +1,14 @@
 // Ligação ao Firebase partilhada pela TV e pelo comando web: sessão anónima, funções chamáveis
 // e leitura em tempo real da vista pública da sala.
 import { initializeApp } from 'firebase/app';
+import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'firebase/app-check';
 import { connectAuthEmulator, getAuth, onAuthStateChanged, signInAnonymously, type Auth } from 'firebase/auth';
 import {
-  collection, connectFirestoreEmulator, doc, getFirestore, onSnapshot, orderBy, query, type Firestore,
+  collection, connectFirestoreEmulator, doc, getFirestore, onSnapshot, orderBy, query, serverTimestamp, updateDoc, type Firestore,
 } from 'firebase/firestore';
 import { connectFunctionsEmulator, getFunctions, httpsCallable, type Functions } from 'firebase/functions';
 import { emulatorHost, type OuvaiConfig } from './config';
-import { AVATARS, CATEGORIES, LANGS, MODES, type Bet, type Mode, type Lang, type Mine, type Phase, type Player, type PlayerResult, type Round, type Session } from './model';
+import { AVATARS, AWARD_KINDS, CATEGORIES, LANGS, MODES, type Bet, type Mode, type Lang, type Mine, type Phase, type Player, type PlayerResult, type Round, type Session } from './model';
 
 export class GameError extends Error {
   constructor(readonly reason: string) { super(reason); }
@@ -29,6 +30,12 @@ export class Backend {
     this.auth = getAuth(app);
     this.db = getFirestore(app);
     this.fns = getFunctions(app, config.functionsRegion);
+    // App Check (reCAPTCHA Enterprise): prova ao servidor que o pedido vem destas páginas. Nunca nos testes.
+    if (!emu && config.appCheckSiteKey) {
+      try {
+        initializeAppCheck(app, { provider: new ReCaptchaEnterpriseProvider(config.appCheckSiteKey), isTokenAutoRefreshEnabled: true });
+      } catch { /* sem atestado o jogo continua: o servidor só o exige quando se ligar a obrigatoriedade */ }
+    }
     if (emu) {
       connectAuthEmulator(this.auth, `http://${emu}:9099`, { disableWarnings: true });
       connectFirestoreEmulator(this.db, emu, 8080);
@@ -81,6 +88,11 @@ export class Backend {
    * Segue a sala em tempo real. `onChange` recebe session = null quando a sala deixa de existir
    * ou este aparelho deixa de ter acesso (saiu, sala fechada).
    */
+  /** «Continuo aqui»: as regras só deixam o próprio jogador escrever lastSeen, e só com a hora do servidor. */
+  async beat(sessionId: string, uid: string): Promise<void> {
+    await updateDoc(doc(this.db, 'ovr_sessions', sessionId, 'players', uid), { lastSeen: serverTimestamp() });
+  }
+
   watchRoom(sessionId: string, onChange: (view: RoomView) => void): () => void {
     const view: RoomView = { session: null, players: [] };
     let gotSession = false;
@@ -127,10 +139,15 @@ export function toSession(id: string, d: Data): Session {
     modes: Array.isArray(d.modes) ? d.modes.filter((m): m is string => typeof m === 'string') : [],
     round: toRound(d.round),
     paused: isObj(d.paused) ? { state: str(d.paused.state), remaining: num(d.paused.remaining) } : null,
+    awards: Array.isArray(d.awards) ? d.awards.filter(isObj).map((a) => ({
+      kind: str(a.kind), value: num(a.value), uids: Array.isArray(a.uids) ? a.uids.filter((u): u is string => typeof u === 'string') : [],
+    })).filter((a) => AWARD_KINDS.indexOf(a.kind) >= 0) : [],
   };
 }
 
 const isObj = (v: unknown): v is Data => !!v && typeof v === 'object';
+/** Hora do Firestore (Timestamp) em milissegundos. */
+const millis = (v: unknown): number => (isObj(v) && typeof v.toMillis === 'function' ? (v.toMillis as () => number)() : num(v));
 const toBet = (v: unknown): Bet | null => (v === 'vai' || v === 'racha' ? v : null);
 const PHASES: readonly string[] = ['countdown', 'bet', 'answer', 'show', 'tell', 'vote', 'reveal', 'over'];
 const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
@@ -176,5 +193,7 @@ export function toPlayer(uid: string, d: Data): Player {
     connected: d.connected !== false,
     score: num(d.score),
     lastDelta: num(d.lastDelta),
+    lastSeen: millis(d.lastSeen),
+    away: d.away === true,
   };
 }
