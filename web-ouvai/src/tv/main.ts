@@ -7,7 +7,9 @@ import { avatarUrl, h, mount } from '../shared/dom';
 import { t } from '../shared/i18n';
 import { MIN_PLAYERS, formatPin, joinLink, parseCastMessage, pickLang, type AttachMessage, type Lang } from '../shared/model';
 import { qrSvg } from '../shared/qr';
+import { tickTimers } from '../shared/timer';
 import { startCast, type CastLink } from './cast';
+import { gameView } from './game';
 
 type Screen =
   | { kind: 'idle' }
@@ -28,6 +30,7 @@ let currentSession: string | null = null;
 let qrFor = '';
 let qrNode: SVGSVGElement | null = null;
 const seen = new Set<string>();
+let clock: () => number = () => Date.now();
 
 function show(next: Screen) { screen = next; render(); }
 
@@ -46,15 +49,14 @@ function render() {
     case 'connecting': mount(root, message(t(lang, 'tvWaitingHost'), 'pulse'), banner); return;
     case 'error': mount(root, message(t(lang, 'tvError')), banner); return;
     case 'closed': mount(root, message(t(lang, 'tvClosed')), banner); return;
-    case 'room': mount(root, room(screen.view), banner); return;
+    case 'room': mount(root, room(screen.view), banner); break;
   }
+  tickTimers(clock());
 }
 
 function room(view: RoomView): HTMLElement {
   const s = view.session!;
-  if (s.state !== 'WAITING') {
-    return message(t(lang, s.state === 'STARTING' ? 'tvStarting' : 'tvInProgress'), 'pulse');
-  }
+  if (s.state !== 'WAITING') return gameView(lang, view);
   const link = joinLink(config!.joinUrl, s.pin);
   if (qrFor !== link) { qrFor = link; qrNode = qrSvg(link); }
   const missing = Math.max(0, MIN_PLAYERS - view.players.length);
@@ -92,7 +94,7 @@ function watch(backend: Backend, sessionId: string) {
   stopWatch = backend.watchRoom(sessionId, (view) => {
     if (currentSession !== sessionId) return;
     const s = view.session;
-    if (!s || s.state === 'CANCELLED' || s.state === 'FINISHED') {
+    if (!s || s.state === 'CANCELLED') {
       try { localStorage.removeItem(STORE_KEY); } catch { /* sem armazenamento */ }
       show({ kind: 'closed' });
       return;
@@ -123,6 +125,8 @@ function start() {
   window.addEventListener('offline', () => { online = false; render(); });
   if (!config) { show({ kind: 'unconfigured' }); return; }
   const backend = new Backend(config);
+  clock = () => backend.now();
+  setInterval(() => tickTimers(clock()), 200);
   render();
 
   const link = startCast(config.castNamespace, (m, senderId) => { void attach(backend, m, link, senderId); });
@@ -133,7 +137,7 @@ function start() {
   if (saved && /^[A-Za-z0-9]{10,40}$/.test(saved)) {
     const id = saved;
     show({ kind: 'connecting' });
-    backend.signIn().then(() => watch(backend, id), () => show({ kind: 'idle' }));
+    backend.signIn().then(() => { void backend.syncClock(); watch(backend, id); }, () => show({ kind: 'idle' }));
   }
 
   // só nos testes automáticos (localhost + emuladores): a mensagem que viria pelo canal Cast chega pelo endereço

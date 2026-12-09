@@ -51,13 +51,17 @@ export const TV_INVITE_TTL_MS = 2 * 60 * 1000;
 /** Quantos ecrãs de TV podem ficar com acesso de leitura a uma sala (quando a TV reinicia recebe outra identidade). */
 export const MAX_TVS = 3;
 
+// Só nos testes automáticos com o emulador das funções se pode acelerar o relógio (um jogo inteiro em segundos).
+// Em produção FUNCTIONS_EMULATOR não existe e o ritmo é sempre o normal.
+const SPEED = process.env.FUNCTIONS_EMULATOR === 'true' ? Math.max(1, Number(process.env.OVR_TEST_SPEED) || 1) : 1;
+
 /** Ritmo do jogo. Os temporizadores contam sempre pela hora do servidor. */
 export const GAME = {
   rounds: 8,
-  countdownMs: 5_000,
-  betMs: 12_000,
-  answerMs: 20_000,
-  revealMs: 10_000,
+  countdownMs: 5_000 / SPEED,
+  betMs: 12_000 / SPEED,
+  answerMs: 20_000 / SPEED,
+  revealMs: 10_000 / SPEED,
   /** De quantas em quantas rondas há VAI ou RACHA (3 = rondas 3, 6, …). */
   vaiEvery: 3,
 } as const;

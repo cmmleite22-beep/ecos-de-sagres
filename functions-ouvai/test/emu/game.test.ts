@@ -266,6 +266,21 @@ describe('jogo completo', () => {
     await pauseGame(as('p1'), { sessionId }); // o novo anfitrião já manda
   });
 
+  it('jogar outra vez: quem saiu a meio liberta o lugar e a sala volta a pedir 4 jogadores', async () => {
+    const { sessionId, pin } = await started(4);
+    await leaveRoom(as('host'), { sessionId }); // p1 herda a sala
+    for (let i = 0; i < 200 && (await session(sessionId)).state !== 'FINISHED'; i++) await timeUp(sessionId, 'p1');
+    expect((await session(sessionId)).state).toBe('FINISHED');
+    await playAgain(as('p1'), { sessionId });
+    const s = await session(sessionId);
+    expect(s).toMatchObject({ state: 'WAITING', hostUid: 'p1', playerCount: 3 });
+    expect(s.memberUids.sort()).toEqual(['p1', 'p2', 'p3']);
+    expect(Object.keys(await scores(sessionId)).sort()).toEqual(['p1', 'p2', 'p3']);
+    expect(await reasonOf(startGame(as('p1'), { sessionId }))).toBe('not-enough-players');
+    await joinRoom(as('host'), { pin, name: 'Volta', avatar: 'dino' }); // pode voltar a entrar pelo PIN
+    await startGame(as('p1'), { sessionId });
+  });
+
   it('pausa: o relógio para, não se responde, e ao retomar falta o mesmo tempo', async () => {
     const { sessionId, rounds } = await started(4);
     await timeUp(sessionId);

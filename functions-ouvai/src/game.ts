@@ -268,9 +268,17 @@ export async function playAgain(ctx: Ctx, input: { sessionId: unknown }): Promis
     if (s.get('hostUid') !== uid) throw new GameError('permission-denied', 'not-host');
     if (s.get('state') !== 'FINISHED') throw new GameError('failed-precondition', 'bad-state');
     const players = await tx.get(sessionRef.collection('players'));
-    for (const p of players.docs) tx.update(p.ref, { score: 0, streak: 0, bestStreak: 0, lastDelta: 0 });
+    // quem saiu a meio do jogo já não volta para a sala de espera: o lugar fica livre para outra pessoa
+    const gone = players.docs.filter((p) => p.get('connected') === false && p.id !== uid);
+    for (const p of players.docs) {
+      if (gone.includes(p)) tx.delete(p.ref);
+      else tx.update(p.ref, { score: 0, streak: 0, bestStreak: 0, lastDelta: 0 });
+    }
     tx.delete(secretGame(sessionRef));
-    tx.update(sessionRef, { state: 'WAITING' satisfies GameState, round: FieldValue.delete(), updatedAt: FieldValue.serverTimestamp(), version: FieldValue.increment(1) });
+    tx.update(sessionRef, {
+      state: 'WAITING' satisfies GameState, round: FieldValue.delete(), updatedAt: FieldValue.serverTimestamp(), version: FieldValue.increment(1),
+      ...(gone.length ? { memberUids: FieldValue.arrayRemove(...gone.map((p) => p.id)), playerCount: players.size - gone.length } : {}),
+    });
     return { state: 'WAITING' };
   });
 }

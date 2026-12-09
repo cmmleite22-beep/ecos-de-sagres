@@ -1,75 +1,11 @@
-// Teste de ponta a ponta da TV e do comando web, com browsers reais (Playwright) contra os emuladores do
-// Firebase (Auth, Firestore e as funções verdadeiras do servidor). O anfitrião é um cliente Firebase a
+// Teste de ponta a ponta da TV e do comando web (sala de espera), com browsers reais (Playwright) contra os
+// emuladores do Firebase (Auth, Firestore e as funções verdadeiras do servidor). O anfitrião é um cliente Firebase a
 // fazer o que a app Android faz: cria a sala e pede o convite da TV. Só o transporte Cast fica de fora:
 // o convite chega à TV pelo endereço, porque um Chromecast não corre aqui.
 import assert from 'node:assert/strict';
-import { createServer } from 'node:http';
-import { createRequire } from 'node:module';
-import { mkdirSync, readFileSync, existsSync, statSync } from 'node:fs';
-import { extname, join, normalize } from 'node:path';
-import { initializeApp, deleteApp } from 'firebase/app';
-import { connectAuthEmulator, getAuth, signInAnonymously } from 'firebase/auth';
-import { connectFunctionsEmulator, getFunctions, httpsCallable } from 'firebase/functions';
 import jsQR from 'jsqr';
 import { PNG } from 'pngjs';
-
-const require = createRequire(import.meta.url);
-const { chromium, devices } = require('playwright');
-
-const PUBLIC = new URL('../../public/', import.meta.url).pathname;
-const SHOTS = process.env.OUVAI_SHOTS || new URL('../shots/', import.meta.url).pathname;
-mkdirSync(SHOTS, { recursive: true });
-const PORT = 5055;
-const BASE = `http://localhost:${PORT}/ouvai`;
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.ttf': 'font/ttf', '.json': 'application/json' };
-
-const server = createServer((req, res) => {
-  let path = normalize(decodeURIComponent(new URL(req.url, BASE).pathname));
-  let file = join(PUBLIC, path);
-  if (!file.startsWith(PUBLIC)) { res.writeHead(403).end(); return; }
-  if (existsSync(file) && statSync(file).isDirectory()) file = join(file, 'index.html');
-  if (!existsSync(file)) { res.writeHead(404).end(); return; }
-  res.writeHead(200, { 'Content-Type': TYPES[extname(file)] || 'application/octet-stream' }).end(readFileSync(file));
-});
-await new Promise((r) => server.listen(PORT, r));
-
-// ---------- clientes Firebase (anfitrião e jogadores extra), como a app Android ----------
-const apps = [];
-async function client(name) {
-  const app = initializeApp({ apiKey: 'demo', projectId: 'demo-ouvai', appId: 'demo' }, name);
-  apps.push(app);
-  const auth = getAuth(app);
-  connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
-  const fns = getFunctions(app, 'europe-west1');
-  connectFunctionsEmulator(fns, '127.0.0.1', 5001);
-  await signInAnonymously(auth);
-  return {
-    call: async (fn, data) => (await httpsCallable(fns, fn)(data)).data,
-    reason: async (fn, data) => { try { await httpsCallable(fns, fn)(data); return 'ok'; } catch (e) { return e.details?.reason ?? e.code; } },
-  };
-}
-
-let passed = 0;
-async function step(name, fn) {
-  try { await fn(); passed++; console.log(`  ✓ ${name}`); } catch (e) { console.error(`  ✗ ${name}`); throw e; }
-}
-
-const browser = await chromium.launch();
-const errors = [];
-async function page(options, label) {
-  const ctx = await browser.newContext(options);
-  // nos testes não há Internet: o SDK da Google para a TV não é pedido (fora de um Chromecast também não arranca)
-  await ctx.route(/gstatic\.com/, (r) => r.abort());
-  const p = await ctx.newPage();
-  if (process.env.DEBUG_E2E) { p.on('console', (m) => console.log(label, m.type(), m.text())); p.on('requestfailed', (r) => console.log(label, 'FAILED', r.url(), r.failure()?.errorText)); }
-  p.on('pageerror', (e) => errors.push(`${label}: ${e.message}`));
-  // pedidos recusados pelo servidor (PIN errado, sala cheia) aparecem na consola do browser e são esperados
-  p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|gstatic|net::/.test(m.text())) errors.push(`${label}: ${m.text()}`); });
-  return p;
-}
-const TV = { viewport: { width: 1920, height: 1080 }, locale: 'en-US' };
-const phone = (locale) => ({ ...devices['iPhone 13'], locale });
-const shot = async (p, name) => { await p.waitForTimeout(700); return p.screenshot({ path: join(SHOTS, `${name}.png`) }); };
+import { BASE, TV, client, done, finish, page, phone, shot, step } from './harness.mjs';
 
 try {
   const host = await client('host');
@@ -238,7 +174,8 @@ try {
 
     // o anfitrião começa: a TV e o estado seguem o servidor
     await h2.call('ovrStartGame', { sessionId: small.sessionId });
-    await tvB.waitForFunction(() => /O jogo vai começar/.test(document.body.textContent));
+    await tvB.waitForSelector('#screen-countdown');
+    assert.match(await tvB.textContent('.slogan'), /Preparem-se/);
     await tvB.context().close();
   });
 
@@ -261,10 +198,7 @@ try {
     await tv.waitForFunction(() => !document.querySelector('#offline'));
   });
 
-  assert.deepEqual(errors, [], 'sem erros de JavaScript nas páginas');
-  console.log(`\n${passed} passos passaram. Capturas em ${SHOTS}`);
+  done();
 } finally {
-  await browser.close();
-  await Promise.all(apps.map((a) => deleteApp(a)));
-  server.close();
+  await finish();
 }
