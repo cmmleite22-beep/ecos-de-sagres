@@ -2,8 +2,9 @@
 // Em cada pergunta a PRIMEIRA opção é a certa; o servidor baralha as opções em cada ronda.
 // Acrescentar perguntas é só acrescentar linhas aqui e publicar as funções: não é preciso atualizar a app.
 import type { Lang } from '../config.js';
+import { QUIZ_MORE } from './quiz-more.js';
 
-export const CATEGORIES = ['geo', 'science', 'history', 'culture', 'sport', 'food', 'tech', 'nature'] as const;
+export const CATEGORIES = ['geo', 'science', 'history', 'culture', 'sport', 'food', 'tech', 'nature', 'music', 'film', 'curio', 'humor'] as const;
 export type Category = (typeof CATEGORIES)[number];
 
 export interface QuizText { q: string; o: [string, string, string, string] }
@@ -11,7 +12,7 @@ export interface QuizItem { id: string; cat: Category; adult?: boolean; t: Recor
 
 const q = (id: string, cat: Category, pt: QuizText, en: QuizText, es: QuizText): QuizItem => ({ id, cat, t: { 'pt-PT': pt, en, es } });
 
-export const QUIZ: QuizItem[] = [
+const BASE: QuizItem[] = [
   q('geo01', 'geo',
     { q: 'Qual é o maior oceano do mundo?', o: ['Pacífico', 'Atlântico', 'Índico', 'Ártico'] },
     { q: 'Which is the largest ocean in the world?', o: ['Pacific', 'Atlantic', 'Indian', 'Arctic'] },
@@ -157,3 +158,6 @@ export const QUIZ: QuizItem[] = [
     { q: 'Which is the longest river on the Iberian Peninsula?', o: ['Tagus', 'Douro', 'Ebro', 'Guadiana'] },
     { q: '¿Cuál es el río más largo de la península ibérica?', o: ['Tajo', 'Duero', 'Ebro', 'Guadiana'] }),
 ];
+
+/** Banco completo: as perguntas da fase 3 e as acrescentadas na fase 4. */
+export const QUIZ: QuizItem[] = [...BASE, ...QUIZ_MORE];
