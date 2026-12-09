@@ -12,6 +12,7 @@ import { awardsFor, prepareGame, scoreBluff, scoreChallenge, scoreRound, scoreWh
 
 const ZERO_STATS = { vaiWins: 0, challengesDone: 0, fooled: 0, caught: 0 };
 import type { Ctx } from './rooms.js';
+import { readAccess } from './access.js';
 import { GameError, checkSessionId } from './validation.js';
 
 export type Phase = 'countdown' | 'bet' | 'answer' | 'show' | 'tell' | 'vote' | 'reveal' | 'over';
@@ -212,6 +213,9 @@ export async function startGame(ctx: Ctx, input: { sessionId: unknown }): Promis
     const modes = (s.get('modes') as Mode[]).filter((m) => PLAYABLE_MODES.includes(m));
     if (!modes.length) throw new GameError('failed-precondition', 'modes-not-ready');
     const [players, seen] = await Promise.all([tx.get(sessionRef.collection('players')), tx.get(secretUsed(sessionRef))]);
+    // jogos grátis / compra: conta sempre para quem criou a sala, mesmo que o papel de anfitrião tenha passado a outro
+    const { consume } = await readAccess(tx, ctx, (s.get('ownerUid') as string | undefined) ?? uid);
+    consume();
     const t = nowOf(ctx);
     // a sala recorda o que já saiu («Jogar outra vez» não repete perguntas nem desafios enquanto houver novos)
     const used = ((seen.get('ids') as string[] | undefined) ?? []);

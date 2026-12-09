@@ -18,6 +18,8 @@ import pt.ouvaiouracha.app.ui.JoinViewModel
 import pt.ouvaiouracha.app.ui.LobbyState
 import pt.ouvaiouracha.app.ui.LobbyViewModel
 import pt.ouvaiouracha.app.ui.SettingsViewModel
+import pt.ouvaiouracha.app.ui.UnlockMessage
+import pt.ouvaiouracha.domain.model.StorePurchase
 import pt.ouvaiouracha.domain.model.Avatar
 import pt.ouvaiouracha.domain.model.Bet
 import pt.ouvaiouracha.domain.model.GameState
@@ -518,5 +520,86 @@ class ViewModelsTest {
         assertEquals(4, ready(b).lobby.players.size) // quem saiu continua na classificação, desligado
         a.pause()
         assertEquals(GameState.PAUSED, ready(b).lobby.session.state)
+    }
+
+    // ---------- jogos grátis e compra «Anfitrião» ----------
+
+    @Test fun gratis_oitoJogosDepoisAbreAJanelaEComprarComecaLogo() = runTest {
+        val vms = fourPhones()
+        val host = vms[0]
+        server.freeUsed["host"] = 7
+        host.start()
+        assertEquals("o 8.º jogo ainda é grátis", GameState.STARTING, ready(host).lobby.session.state)
+        assertEquals(0, host.access.value!!.freeLeft)
+        // volta à sala de espera e tenta o 9.º
+        val id = ready(host).lobby.session.id
+        server.rooms.value = server.rooms.value + (id to server.rooms.value.getValue(id).let { r -> r.copy(session = r.session.copy(state = GameState.FINISHED)) })
+        host.playAgain()
+        host.start()
+        assertNull("não é um erro: abre a janela", ready(host).error)
+        assertEquals(GameState.WAITING, ready(host).lobby.session.state)
+        assertEquals("3,99 €", host.unlock.value!!.price)
+        host.buyUnlock()
+        assertNull(host.unlock.value)
+        assertTrue(host.access.value!!.paid)
+        assertEquals("depois de comprar o jogo começa sozinho", GameState.STARTING, ready(host).lobby.session.state)
+        assertEquals(8, server.freeUsed["host"]) // jogos pagos já não contam
+    }
+
+    @Test fun gratis_cancelarPendenteERestaurar() = runTest {
+        val store = TestStore(server)
+        val (id, pin) = hostCreates(max = 8)
+        listOf("a" to "Ana", "b" to "Bruno", "c" to "Carla").forEach { (uid, name) -> join(uid, pin, name) }
+        val host = LobbyViewModel(testPhone(server, "host", store = store), id)
+        server.freeUsed["host"] = 8
+        host.start()
+        store.next = StorePurchase.Cancelled
+        host.buyUnlock()
+        assertEquals(UnlockMessage.CANCELLED, host.unlock.value!!.message)
+        assertFalse(host.unlock.value!!.working)
+        store.next = StorePurchase.Pending
+        host.buyUnlock()
+        assertEquals(UnlockMessage.PENDING, host.unlock.value!!.message)
+        host.restoreUnlock()
+        assertEquals(UnlockMessage.NOTHING_TO_RESTORE, host.unlock.value!!.message)
+        // compra feita noutro telemóvel com a mesma conta Google
+        server.playPurchases["comprado-antes"] = true
+        store.owned += "comprado-antes"
+        host.restoreUnlock()
+        assertNull(host.unlock.value)
+        assertEquals(GameState.STARTING, ready(host).lobby.session.state)
+    }
+
+    @Test fun gratis_convidadosNuncaPagamEContaQuemCriouASala() = runTest {
+        val vms = fourPhones()
+        server.freeUsed["a"] = 8 // a Ana já gastou os seus, mas aqui é convidada
+        vms[0].start()
+        assertEquals(GameState.STARTING, ready(vms[1]).lobby.session.state)
+        assertEquals(1, server.freeUsed["host"])
+        assertEquals(8, server.freeUsed["a"])
+        assertNull("o convidado não vê a linha dos jogos grátis", vms[1].access.value)
+    }
+
+    @Test fun gratis_compraUsadaEmDemasiadosTelemoveis() = runTest {
+        server.playPurchases["partilhada"] = true
+        (1..5).forEach { server.registerPurchase("t$it", "partilhada") }
+        val store = TestStore(server).apply { owned += "partilhada" }
+        val vm = SettingsViewModel(testPhone(server, "sexto", store = store))
+        vm.restore()
+        assertEquals(UnlockMessage.LIMIT, vm.state.value.restoreMessage)
+        assertFalse(vm.state.value.access!!.paid)
+    }
+
+    @Test fun definicoes_mostraJogosGratisERestauraCompra() = runTest {
+        server.freeUsed["a"] = 3
+        val store = TestStore(server)
+        val vm = SettingsViewModel(testPhone(server, "a", store = store))
+        assertEquals(5, vm.state.value.access!!.freeLeft)
+        vm.restore()
+        assertEquals(UnlockMessage.NOTHING_TO_RESTORE, vm.state.value.restoreMessage)
+        server.playPurchases["x"] = true; store.owned += "x"
+        vm.restore()
+        assertTrue(vm.state.value.restored)
+        assertTrue(vm.state.value.access!!.paid)
     }
 }

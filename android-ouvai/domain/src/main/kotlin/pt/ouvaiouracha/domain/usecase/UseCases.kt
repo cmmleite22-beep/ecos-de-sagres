@@ -1,5 +1,11 @@
 package pt.ouvaiouracha.domain.usecase
 
+import pt.ouvaiouracha.domain.model.HostAccess
+import pt.ouvaiouracha.domain.model.StorePurchase
+import pt.ouvaiouracha.domain.model.UnlockResult
+import pt.ouvaiouracha.domain.repo.AccessRepository
+import pt.ouvaiouracha.domain.repo.PlayStore
+
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
@@ -196,5 +202,43 @@ class KeepPresence(
 
     private companion object {
         val IDLE = setOf(GameState.WAITING, GameState.PAUSED, GameState.FINISHED)
+    }
+}
+
+/**
+ * Desbloquear o jogo: compra na Google Play, confirmação no servidor (só ele desbloqueia) e restauro de compras
+ * antigas. Um token que o servidor recusa nunca desbloqueia nada no telemóvel.
+ */
+class Unlock(private val access: AccessRepository, private val store: PlayStore) {
+    suspend fun status(): HostAccess = access.status()
+    suspend fun price(): String? = try { store.price() } catch (e: Exception) { null }
+
+    suspend fun buy(): UnlockResult = when (val p = store.buy()) {
+        is StorePurchase.Bought -> confirm(listOf(p.token))
+        StorePurchase.Pending -> UnlockResult.Pending
+        StorePurchase.Cancelled -> UnlockResult.Cancelled
+        StorePurchase.Unavailable -> UnlockResult.StoreUnavailable
+        StorePurchase.Failed -> UnlockResult.Failed(ErrorReason.UNKNOWN)
+    }
+
+    suspend fun restore(): UnlockResult {
+        val tokens = try { store.ownedTokens() } catch (e: Exception) { return UnlockResult.StoreUnavailable }
+        if (tokens.isEmpty()) return UnlockResult.NothingToRestore
+        return confirm(tokens)
+    }
+
+    private suspend fun confirm(tokens: List<String>): UnlockResult {
+        var last: UnlockResult = UnlockResult.Pending
+        for (t in tokens) {
+            last = try {
+                val a = access.registerPurchase(t)
+                if (a.paid) return UnlockResult.Unlocked(a) else UnlockResult.Pending
+            } catch (e: GameException) {
+                UnlockResult.Failed(e.reason)
+            } catch (e: Exception) {
+                UnlockResult.Failed(ErrorReason.UNKNOWN)
+            }
+        }
+        return last
     }
 }

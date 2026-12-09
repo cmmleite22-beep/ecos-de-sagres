@@ -73,6 +73,9 @@ fun ErrorReason.message(): Int = when (this) {
     ErrorReason.NOT_HOST -> R.string.error_not_host
     ErrorReason.NOT_ENOUGH_PLAYERS -> R.string.error_not_enough_players
     ErrorReason.MODES_NOT_READY -> R.string.error_modes_not_ready
+    ErrorReason.NEEDS_UNLOCK -> R.string.error_needs_unlock
+    ErrorReason.PURCHASE_LIMIT -> R.string.error_purchase_limit
+    ErrorReason.INVALID_PURCHASE -> R.string.error_invalid_purchase
     else -> R.string.error_unknown
 }
 

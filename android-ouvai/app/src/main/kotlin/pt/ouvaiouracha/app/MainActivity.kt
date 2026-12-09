@@ -17,6 +17,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import pt.ouvaiouracha.app.data.AppLocale
+import pt.ouvaiouracha.app.data.CurrentActivity
 import pt.ouvaiouracha.app.ui.CreateViewModel
 import pt.ouvaiouracha.app.ui.HomeViewModel
 import pt.ouvaiouracha.app.ui.JoinViewModel
@@ -45,6 +46,16 @@ class MainActivity : ComponentActivity() {
         val text = intent?.takeIf { it.action == Intent.ACTION_VIEW }?.dataString ?: return
         val hosts = (application as OuVaiApp).container.joinHosts
         Rules.pinFromQr(text, hosts)?.let { linkPin.value = it }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        CurrentActivity.set(this) // a janela de pagamento da Google Play abre por cima deste ecrã
+    }
+
+    override fun onPause() {
+        if (CurrentActivity.get() === this) CurrentActivity.set(null)
+        super.onPause()
     }
 
     override fun onNewIntent(intent: Intent) {

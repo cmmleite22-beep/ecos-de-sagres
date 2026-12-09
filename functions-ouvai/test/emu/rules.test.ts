@@ -69,4 +69,10 @@ describe('regras do Firestore', () => {
     await assertFails(getDoc(doc(as('p1'), 'farol-compras', 'x')));
     await assertFails(getDoc(doc(as('p1'), 'ovr_pins', '123456')));
   });
+  it('jogos grátis e compras só o servidor lê e escreve (nem o próprio telemóvel)', async () => {
+    await assertFails(getDoc(doc(as('p1'), 'ovr_hosts', 'p1')));
+    await assertFails(setDoc(doc(as('p1'), 'ovr_hosts', 'p1'), { paid: true }));
+    await assertFails(getDoc(doc(as('p1'), 'ovr_purchases', 'x')));
+    await assertFails(setDoc(doc(as('p1'), 'ovr_purchases', 'x'), { state: 'paid', uids: ['p1'] }));
+  });
 });

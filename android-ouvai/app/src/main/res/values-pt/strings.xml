@@ -245,4 +245,28 @@
     <string name="lobby_kick_text">Não vai poder voltar a entrar nesta sala com o mesmo telemóvel.</string>
     <string name="lobby_kick_confirm">Retirar</string>
     <string name="lobby_away">Sem sinal</string>
+    <string name="unlock_title">Desbloquear o jogo</string>
+    <string name="unlock_text">Já jogaste os teus jogos grátis. Desbloqueia jogos ilimitados neste telemóvel com uma compra única. Sem anúncios e sem subscrição.</string>
+    <string name="unlock_guests_free">Quem entra na tua sala nunca paga.</string>
+    <string name="unlock_buy_price">Desbloquear por %1$s</string>
+    <string name="unlock_buy">Desbloquear</string>
+    <string name="unlock_restore">Restaurar compra</string>
+    <string name="unlock_later">Agora não</string>
+    <string name="unlock_pending">O pagamento ainda está pendente. O jogo desbloqueia assim que a Google Play o confirmar.</string>
+    <string name="unlock_cancelled">Compra cancelada. Não foi cobrado nada.</string>
+    <string name="unlock_unavailable">A Google Play não está disponível neste telemóvel. Confirma que tens sessão iniciada na Play Store.</string>
+    <string name="unlock_nothing_to_restore">Não há nenhuma compra para restaurar nesta conta Google.</string>
+    <string name="unlock_limit">Esta compra já está a ser usada no número máximo de telemóveis.</string>
+    <string name="unlock_failed">Não conseguimos confirmar a compra. Verifica a ligação e tenta outra vez.</string>
+    <string name="unlock_free_none">Já não há jogos grátis</string>
+    <string name="settings_access">Jogos</string>
+    <string name="settings_access_paid">Desbloqueado: jogos ilimitados neste telemóvel.</string>
+    <string name="settings_restored">Compra restaurada!</string>
+    <string name="error_needs_unlock">Acabaram os jogos grátis de quem criou a sala.</string>
+    <string name="error_purchase_limit">Esta compra já está a ser usada no número máximo de telemóveis.</string>
+    <string name="error_invalid_purchase">Não conseguimos confirmar a compra.</string>
+    <plurals name="unlock_free_left">
+        <item quantity="one">Resta %1$d jogo grátis</item>
+        <item quantity="other">Restam %1$d jogos grátis</item>
+    </plurals>
 </resources>

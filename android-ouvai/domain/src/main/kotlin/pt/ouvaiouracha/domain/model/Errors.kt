@@ -27,6 +27,9 @@ enum class ErrorReason(val code: String) {
     INVALID_ANSWER("invalid-answer"),
     NOT_YOUR_TURN("not-your-turn"),
     PIN_EXHAUSTED("pin-exhausted"),
+    NEEDS_UNLOCK("needs-unlock"),
+    INVALID_PURCHASE("invalid-purchase"),
+    PURCHASE_LIMIT("purchase-limit"),
     NETWORK("network"),
     NOT_CONFIGURED("not-configured"),
     UNKNOWN("internal");

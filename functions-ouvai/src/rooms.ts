@@ -60,7 +60,7 @@ export async function createRoom(ctx: Ctx, input: CreateRoomInput): Promise<{ se
       const expiresAt = Timestamp.fromMillis(t + ROOM_TTL_MS);
       tx.set(pinRef, { sessionId: sessionRef.id, expiresAt });
       tx.set(sessionRef, {
-        pin, state: 'WAITING' satisfies GameState, hostUid: uid, lang, modes, maxPlayers, adultContent,
+        pin, state: 'WAITING' satisfies GameState, hostUid: uid, ownerUid: uid, lang, modes, maxPlayers, adultContent,
         memberUids: [uid], tvUids: [], playerCount: 1, nextSeat: 1,
         round: 0, createdAt: ts, updatedAt: ts, expiresAt, version: 1,
       });

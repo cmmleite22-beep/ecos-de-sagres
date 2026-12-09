@@ -9,6 +9,8 @@ import { createRoom, joinRoom, leaveRoom, type Ctx } from './rooms.js';
 import { attachTv, createTvInvite } from './tv.js';
 import { kickPlayer, sweepRoom } from './presence.js';
 import { GameError } from './validation.js';
+import { emulatorVerifier, googlePlayVerifier, hostStatus, registerPurchase } from './access.js';
+import { GoogleAuth } from 'google-auth-library';
 
 initializeApp();
 const db = getFirestore();
@@ -20,8 +22,8 @@ const ENFORCE_APP_CHECK = process.env.OVR_ENFORCE_APPCHECK === 'true';
 const OPTIONS = { region: 'europe-west1', maxInstances: 10, memory: '256MiB' as const, timeoutSeconds: 20, invoker: 'public', enforceAppCheck: ENFORCE_APP_CHECK };
 
 /** Liga uma operação a uma função chamável e traduz os erros de jogo para o formato que a app entende. */
-function callable<I, O>(op: (ctx: Ctx, input: I) => Promise<O>) {
-  return onCall(OPTIONS, async (req: CallableRequest<I>) => {
+function callable<I, O>(op: (ctx: Ctx, input: I) => Promise<O>, options: typeof OPTIONS & { serviceAccount?: string } = OPTIONS) {
+  return onCall(options, async (req: CallableRequest<I>) => {
     try {
       const result = await op({ db, uid: req.auth?.uid }, req.data);
       return { ...result, serverNow: Date.now() };
@@ -54,4 +56,11 @@ export const ovrKickPlayer = callable(kickPlayer);
 export const ovrCreateTvInvite = callable(createTvInvite);
 export const ovrAttachTv = callable(attachTv);
 /** Hora do servidor, para os telemóveis e a TV acertarem os temporizadores. */
+// Compra única «Anfitrião»: a confirmação com a Google Play corre com a conta de serviço risca-pagamentos, que tem de
+// ter acesso a esta app na Play Console (Utilizadores e autorizações). No emulador usa tokens de teste.
+const playAuth = new GoogleAuth({ scopes: ['https://www.googleapis.com/auth/androidpublisher'] });
+const play = process.env.FUNCTIONS_EMULATOR === 'true' ? emulatorVerifier : googlePlayVerifier(() => playAuth.getClient() as never);
+export const ovrHostStatus = callable((ctx) => hostStatus(ctx));
+export const ovrRegisterPurchase = callable((ctx, input: { purchaseToken: unknown }) => registerPurchase(ctx, input, play), { ...OPTIONS, serviceAccount: 'risca-pagamentos@' });
+
 export const ovrPing = callable(async () => ({ ok: true }));
