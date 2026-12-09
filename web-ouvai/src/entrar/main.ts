@@ -52,6 +52,9 @@ const calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-mo
 
 /** Vibração curta (só em telemóveis que a têm; o iPhone não deixa as páginas vibrar). */
 function buzz(pattern: number | number[]) {
+  // o browser só deixa vibrar depois de a pessoa tocar na página (antes disso, só avisava na consola)
+  const ua = (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation;
+  if (ua && !ua.hasBeenActive) return;
   try { if (typeof navigator.vibrate === 'function') navigator.vibrate(pattern); } catch { /* sem vibração */ }
 }
 
