@@ -180,7 +180,7 @@ class AppUiTest {
         check(!tv.discovering) { "só procura TVs com a lista aberta" }
 
         compose.onNodeWithTag("tv-connect").performScrollTo().performClick()
-        check(tv.discovering)
+        compose.waitUntil(5_000) { tv.discovering }
         compose.onNodeWithText("Quarto").assertIsDisplayed()
         compose.onNodeWithTag("tv-device-tv-sala").performClick()
         compose.waitUntil(5_000) { tv.showing == room.session.id }
@@ -208,7 +208,7 @@ class AppUiTest {
         compose.onNodeWithText("Não aparece? O telemóvel e a TV têm de estar na mesma rede Wi-Fi.").assertIsDisplayed()
         compose.onNodeWithText("Cancelar").performClick()
         compose.onAllNodesWithTag("tv-searching").assertCountEquals(0)
-        check(!tv.discovering)
+        compose.waitUntil(5_000) { !tv.discovering }
     }
 
     @Test fun tv_telemovelSemCastMostraASalaNoProprioEcra() {

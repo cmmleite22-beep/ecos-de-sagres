@@ -3,7 +3,7 @@
 Jogo de festa para 4 a 10 pessoas. A televisão é o palco (Google Cast) e cada telemóvel é um comando.
 Slogan: «Não vale ficar a assistir!»
 
-Estado: **Fase 1 de 6** (estrutura, identidade visual, navegação, criar e entrar numa sala, servidor básico).
+Estado: **Fase 2 de 6** (fase 1 mais Google Cast, recetor da TV, comando web pelo QR e sala de espera sincronizada).
 A configuração externa está em [OUVAI-CONFIGURACAO.md](OUVAI-CONFIGURACAO.md).
 
 ## Onde está cada coisa
@@ -16,13 +16,14 @@ A configuração externa está em [OUVAI-CONFIGURACAO.md](OUVAI-CONFIGURACAO.md)
 | `functions-ouvai/` | Servidor: Cloud Functions em TypeScript (codebase `ouvai`, região `europe-west1`) |
 | `firestore.rules` | Regras de segurança; as coleções `ovr_*` são as deste jogo |
 | `ouvai-assets/` | Identidade visual gerada por código: logótipo, ícone, 12 avatares, tipos de letra |
-| `public/ouvai/` | Ficheiros web: imagens agora; recetor da TV e comando web a partir da fase 2 |
+| `web-ouvai/` | Código-fonte TypeScript do recetor da TV e do comando web, com os seus testes |
+| `public/ouvai/` | O que é publicado: `tv/` (recetor Cast), `entrar/` (comando web), `config.js`, imagens e tipos de letra |
 | `.github/workflows/android-ouvai.yml` | Testes do servidor e da app, APK e AAB |
 
 ## Arquitetura em três frases
 
-1. Os telemóveis nunca escrevem o estado do jogo: chamam funções (`ovrCreateRoom`, `ovrJoinRoom`, `ovrLeaveRoom`, `ovrStartGame`) e o servidor valida tudo dentro de transações.
-2. Os telemóveis (e, na fase 2, a TV) leem em tempo real a vista pública da sala no Firestore; as regras só deixam ler quem é da sala.
+1. Os telemóveis nunca escrevem o estado do jogo: chamam funções (`ovrCreateRoom`, `ovrJoinRoom`, `ovrLeaveRoom`, `ovrStartGame`, `ovrCreateTvInvite`) e o servidor valida tudo dentro de transações.
+2. Os telemóveis e a TV leem em tempo real a vista pública da sala no Firestore; as regras só deixam ler quem é da sala.
 3. Respostas certas e respostas dos jogadores ficam em coleções que ninguém lê (`secret`, `actions`); só o servidor as usa.
 
 ### Dados (Firestore)
@@ -58,6 +59,19 @@ cd functions-ouvai
 npm ci
 npm test        # compila, testes unitários e testes de integração no emulador do Firestore
 ```
+
+### TV e comando web
+
+```bash
+cd functions-ouvai && npm ci && npm run build   # as funções verdadeiras correm no emulador
+cd ../web-ouvai && npm ci
+npm run build       # verifica os tipos e gera public/ouvai/tv/tv.js e public/ouvai/entrar/entrar.js
+npm run test:unit   # regras, mensagens do canal Cast, textos nas três línguas
+npm run test:e2e    # browsers reais (Playwright) contra os emuladores de Auth, Firestore e Functions
+```
+
+O teste de ponta a ponta abre a TV a 1920×1080 e iPhones em três línguas, lê o código QR da TV, enche uma sala com
+10 jogadores e guarda capturas em `web-ouvai/shots/`. Como a TV se liga a uma sala está em [OUVAI-CAST.md](OUVAI-CAST.md).
 
 ### App Android
 
