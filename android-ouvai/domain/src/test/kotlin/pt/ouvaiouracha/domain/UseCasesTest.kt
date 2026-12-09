@@ -36,7 +36,7 @@ private class FakeAuth : AuthRepository {
     override fun currentUid() = uid
 }
 
-private class FakeRooms : RoomRepository {
+private class FakeRooms : StubRooms() {
     val calls = mutableListOf<String>()
     val session = MutableStateFlow<GameSession?>(null)
     val players = MutableStateFlow<List<Player>>(emptyList())

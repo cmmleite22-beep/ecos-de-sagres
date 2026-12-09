@@ -24,6 +24,20 @@ interface RoomRepository {
     suspend fun startGame(sessionId: String)
     /** Só o anfitrião: pede ao servidor um convite de uso único para a TV. */
     suspend fun createTvInvite(sessionId: String): String
+    // ----- jogo: o servidor valida o estado, o prazo e quem pede -----
+    /** Pede para passar à fase seguinte quando o prazo acaba. Devolve false se a fase já tinha mudado. */
+    suspend fun advance(sessionId: String, round: Int, phase: pt.ouvaiouracha.domain.model.RoundPhase): Boolean
+    suspend fun submitBet(sessionId: String, round: Int, bet: pt.ouvaiouracha.domain.model.Bet)
+    suspend fun submitAnswer(sessionId: String, round: Int, answer: Int)
+    suspend fun pauseGame(sessionId: String)
+    suspend fun resumeGame(sessionId: String)
+    suspend fun playAgain(sessionId: String)
+    /** A escolha e a resposta deste jogador na ronda em curso (mais ninguém as consegue ler). */
+    fun observeMine(sessionId: String, uid: String): Flow<pt.ouvaiouracha.domain.model.MyRound?>
+    /** Hora do servidor (ms), acertada a cada resposta do servidor. Os temporizadores contam por aqui. */
+    fun serverNow(): Long
+    /** Acerta o relógio pelo servidor (para quem abre a app a meio de um jogo). */
+    suspend fun syncClock()
     fun observeSession(sessionId: String): Flow<GameSession?>
     fun observePlayers(sessionId: String): Flow<List<Player>>
 }

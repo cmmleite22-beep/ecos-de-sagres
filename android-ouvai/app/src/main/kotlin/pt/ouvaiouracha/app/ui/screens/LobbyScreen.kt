@@ -95,7 +95,7 @@ fun LobbyScreen(vm: LobbyViewModel, onExit: () -> Unit) {
         }
 
         is LobbyState.Ready -> {
-            LobbyContent(s, vm, onLeave = { confirmLeave = true })
+            if (s.lobby.inGame) GameContent(s, vm, onLeave = { confirmLeave = true }) else LobbyContent(s, vm, onLeave = { confirmLeave = true })
             if (confirmLeave) {
                 AlertDialog(
                     onDismissRequest = { confirmLeave = false },
@@ -103,7 +103,13 @@ fun LobbyScreen(vm: LobbyViewModel, onExit: () -> Unit) {
                     title = { Text(stringResource(R.string.lobby_leave_confirm_title), style = MaterialTheme.typography.titleLarge) },
                     text = {
                         Text(
-                            stringResource(if (s.lobby.amHost) R.string.lobby_leave_confirm_host else R.string.lobby_leave_confirm_player),
+                            stringResource(
+                                when {
+                                    s.lobby.inGame -> R.string.game_leave_confirm
+                                    s.lobby.amHost -> R.string.lobby_leave_confirm_host
+                                    else -> R.string.lobby_leave_confirm_player
+                                },
+                            ),
                             style = MaterialTheme.typography.bodyLarge,
                         )
                     },
@@ -133,6 +139,13 @@ private fun LobbyContent(s: LobbyState.Ready, vm: LobbyViewModel, onLeave: () ->
         bottom = {
             s.error?.let { ErrorBanner(stringResource(it.message())) }
             StatusLine(lobby)
+            if (lobby.amHost) {
+                NeonButton(
+                    stringResource(R.string.lobby_start), vm::start,
+                    Modifier.testTag("start"),
+                    color = Ovr.Orange, textColor = Ovr.Ink, enabled = lobby.canStart, loading = s.busy,
+                )
+            }
             NeonButton(
                 stringResource(R.string.lobby_leave), onLeave,
                 Modifier.testTag("leave"),
@@ -141,22 +154,22 @@ private fun LobbyContent(s: LobbyState.Ready, vm: LobbyViewModel, onLeave: () ->
         },
     ) {
         Panel {
+            // o número de jogadores fica na linha do título, para o PIN ter sempre a largura toda
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                Column {
-                    Text(stringResource(R.string.lobby_pin), style = MaterialTheme.typography.labelMedium, color = Ovr.Muted)
-                    Text(
-                        lobby.session.pin.chunked(3).joinToString(" "),
-                        style = MaterialTheme.typography.displayLarge.copy(letterSpacing = 2.sp),
-                        color = Ovr.Yellow,
-                        modifier = Modifier.testTag("lobby-pin"),
-                    )
-                }
+                Text(stringResource(R.string.lobby_pin), style = MaterialTheme.typography.labelMedium, color = Ovr.Muted)
                 Text(
                     stringResource(R.string.lobby_players, lobby.players.size, lobby.session.maxPlayers),
                     style = MaterialTheme.typography.titleMedium, color = Ovr.White,
                     modifier = Modifier.testTag("lobby-count"),
                 )
             }
+            Text(
+                lobby.session.pin.chunked(3).joinToString(" "),
+                style = MaterialTheme.typography.displayLarge.copy(letterSpacing = 2.sp),
+                color = Ovr.Yellow,
+                maxLines = 1,
+                modifier = Modifier.testTag("lobby-pin"),
+            )
         }
         if (lobby.amHost) {
             TvPanel(tv, vm)

@@ -109,4 +109,48 @@ class ScreenshotsTest {
         compose.onNodeWithText("Definições").performClick()
         shot("7-definicoes")
     }
+
+    @Test fun jogo() {
+        launch()
+        compose.onNodeWithText("Criar jogo").performClick()
+        compose.onNodeWithTag("name").performScrollTo().performTextInput("Carla")
+        compose.onNodeWithTag("submit").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("tv-status").fetchSemanticsNodes().isNotEmpty() }
+        val room = server.rooms.value.values.single()
+        val id = room.session.id
+        listOf("Zé" to Avatar.DINO, "Mariana" to Avatar.POLVO, "Tó" to Avatar.PIZZA).forEachIndexed { i, (n, a) -> server.join("p$i", room.session.pin, Profile(n, a)) }
+        fun wait(tag: String) = compose.waitUntil(5_000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
+        wait("player-p2")
+        shot("11-sala-com-botao-comecar")
+        compose.onNodeWithTag("start").performClick()
+        wait("countdown")
+        shot("12-contagem")
+        server.timeUp(id)
+        wait("question")
+        shot("13-pergunta")
+        compose.onNodeWithTag("option-1").performScrollTo().performClick()
+        wait("answer-sent")
+        server.now += 4_000
+        server.answer("p0", id, 1, 1); server.answer("p1", id, 1, 0); server.answer("p2", id, 1, 3)
+        wait("result")
+        shot("14-resultado")
+        server.timeUp(id) // ronda 2
+        server.timeUp(id); server.timeUp(id) // ronda 3: VAI ou RACHA
+        wait("bet-vai")
+        shot("15-vai-ou-racha")
+        compose.onNodeWithTag("bet-vai").performScrollTo().performClick()
+        wait("bet-chosen")
+        listOf("p0", "p1", "p2").forEach { server.bet(it, id, 3, pt.ouvaiouracha.domain.model.Bet.RACHA) }
+        wait("question")
+        compose.onNodeWithTag("option-0").performScrollTo().performClick()
+        wait("result")
+        shot("16-arriscou-e-falhou")
+        compose.onNodeWithTag("pause").performClick()
+        wait("paused")
+        shot("17-pausa")
+        compose.onNodeWithTag("resume").performClick()
+        while (server.rooms.value.getValue(id).session.state != pt.ouvaiouracha.domain.model.GameState.FINISHED) server.timeUp(id)
+        wait("play-again")
+        shot("18-fim")
+    }
 }

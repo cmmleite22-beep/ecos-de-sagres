@@ -64,7 +64,28 @@ fun ErrorReason.message(): Int = when (this) {
     ErrorReason.NOT_MEMBER -> R.string.error_not_member
     ErrorReason.NETWORK -> R.string.error_network
     ErrorReason.NOT_CONFIGURED -> R.string.error_not_configured
+    ErrorReason.TOO_LATE -> R.string.error_too_late
+    ErrorReason.ALREADY_ANSWERED -> R.string.error_already_answered
+    ErrorReason.NOT_YOUR_TURN -> R.string.error_not_your_turn
+    ErrorReason.BAD_STATE -> R.string.error_bad_state
+    ErrorReason.NOT_HOST -> R.string.error_not_host
+    ErrorReason.NOT_ENOUGH_PLAYERS -> R.string.error_not_enough_players
+    ErrorReason.MODES_NOT_READY -> R.string.error_modes_not_ready
     else -> R.string.error_unknown
+}
+
+/** Nome do tema de uma pergunta (os códigos são os do servidor). */
+@StringRes
+fun categoryLabel(code: String): Int? = when (code) {
+    "geo" -> R.string.cat_geo
+    "science" -> R.string.cat_science
+    "history" -> R.string.cat_history
+    "culture" -> R.string.cat_culture
+    "sport" -> R.string.cat_sport
+    "food" -> R.string.cat_food
+    "tech" -> R.string.cat_tech
+    "nature" -> R.string.cat_nature
+    else -> null
 }
 
 @StringRes

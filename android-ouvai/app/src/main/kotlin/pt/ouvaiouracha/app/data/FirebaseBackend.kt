@@ -16,6 +16,13 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 import pt.ouvaiouracha.app.BuildConfig
 import pt.ouvaiouracha.domain.model.Avatar
+import pt.ouvaiouracha.domain.model.Bet
+import pt.ouvaiouracha.domain.model.MyRound
+import pt.ouvaiouracha.domain.model.Paused
+import pt.ouvaiouracha.domain.model.PlayerResult
+import pt.ouvaiouracha.domain.model.Reveal
+import pt.ouvaiouracha.domain.model.Round
+import pt.ouvaiouracha.domain.model.RoundPhase
 import pt.ouvaiouracha.domain.model.ErrorReason
 import pt.ouvaiouracha.domain.model.GameException
 import pt.ouvaiouracha.domain.model.GameLanguage
@@ -92,10 +99,46 @@ class FirebaseAuthRepository(private val backend: FirebaseBackend) : AuthReposit
 
 class FirebaseRoomRepository(private val backend: FirebaseBackend) : RoomRepository {
 
+    /** Diferença entre o relógio do servidor e o deste telemóvel (ms), acertada a cada resposta do servidor. */
+    @Volatile private var clockOffset = 0L
+
     private suspend fun call(name: String, data: Map<String, Any?>): Map<*, *> = try {
-        backend.functions.getHttpsCallable(name).call(data).await().data as? Map<*, *> ?: emptyMap<String, Any>()
+        val sent = System.currentTimeMillis()
+        val result = backend.functions.getHttpsCallable(name).call(data).await().data as? Map<*, *> ?: emptyMap<String, Any>()
+        (result["serverNow"] as? Number)?.let { clockOffset = it.toLong() - (sent + System.currentTimeMillis()) / 2 }
+        result
     } catch (e: Exception) {
         throw e.toGameException()
+    }
+
+    override fun serverNow(): Long = System.currentTimeMillis() + clockOffset
+
+    override suspend fun syncClock() {
+        call("ovrPing", emptyMap())
+    }
+
+    override suspend fun advance(sessionId: String, round: Int, phase: RoundPhase): Boolean =
+        call("ovrAdvance", mapOf("sessionId" to sessionId, "n" to round, "phase" to phase.code))["advanced"] == true
+
+    override suspend fun submitBet(sessionId: String, round: Int, bet: Bet) {
+        call("ovrSubmitBet", mapOf("sessionId" to sessionId, "n" to round, "bet" to bet.code))
+    }
+
+    override suspend fun submitAnswer(sessionId: String, round: Int, answer: Int) {
+        call("ovrSubmitAnswer", mapOf("sessionId" to sessionId, "n" to round, "answer" to answer))
+    }
+
+    override suspend fun pauseGame(sessionId: String) { call("ovrPauseGame", mapOf("sessionId" to sessionId)) }
+    override suspend fun resumeGame(sessionId: String) { call("ovrResumeGame", mapOf("sessionId" to sessionId)) }
+    override suspend fun playAgain(sessionId: String) { call("ovrPlayAgain", mapOf("sessionId" to sessionId)) }
+
+    override fun observeMine(sessionId: String, uid: String): Flow<MyRound?> = callbackFlow {
+        val reg = backend.firestore.collection(SESSIONS).document(sessionId).collection("private").document(uid)
+            .addSnapshotListener { snap, error ->
+                val d = if (error == null) snap?.data else null
+                trySend(d?.let { MyRound((it["n"] as? Number)?.toInt() ?: 0, Bet.fromCode(it["bet"] as? String), (it["answer"] as? Number)?.toInt()) })
+            }
+        awaitClose { reg.remove() }
     }
 
     override suspend fun createRoom(options: RoomOptions, profile: Profile): CreatedRoom {
@@ -156,6 +199,8 @@ class FirebaseRoomRepository(private val backend: FirebaseBackend) : RoomReposit
         maxPlayers = (getLong("maxPlayers") ?: 10L).toInt(),
         adultContent = getBoolean("adultContent") == true,
         playerCount = (getLong("playerCount") ?: 0L).toInt(),
+        round = parseRound(get("round") as? Map<*, *>),
+        paused = (get("paused") as? Map<*, *>)?.let { Paused(GameState.fromCode(it["state"] as? String), (it["remaining"] as? Number)?.toLong() ?: 0L) },
     )
 
     private fun DocumentSnapshot.toPlayer() = Player(
@@ -171,4 +216,38 @@ class FirebaseRoomRepository(private val backend: FirebaseBackend) : RoomReposit
     private companion object {
         const val SESSIONS = "ovr_sessions"
     }
+}
+
+/** Lê a ronda que o servidor escreve no documento da sala. Tudo o que vier mal formado é ignorado. */
+internal fun parseRound(m: Map<*, *>?): Round? {
+    m ?: return null
+    val phase = RoundPhase.fromCode(m["phase"] as? String) ?: return null
+    fun int(key: String, from: Map<*, *> = m) = (from[key] as? Number)?.toInt() ?: 0
+    fun strings(key: String) = (m[key] as? List<*>).orEmpty().filterIsInstance<String>()
+    val reveal = (m["reveal"] as? Map<*, *>)?.let { r ->
+        val players = (r["players"] as? Map<*, *>).orEmpty().mapNotNull { (uid, v) ->
+            val p = v as? Map<*, *> ?: return@mapNotNull null
+            (uid as? String ?: return@mapNotNull null) to PlayerResult(
+                bet = Bet.fromCode(p["bet"] as? String),
+                answer = (p["answer"] as? Number)?.toInt(),
+                correct = p["correct"] == true,
+                delta = int("delta", p),
+                bonus = int("bonus", p),
+            )
+        }.toMap()
+        Reveal((r["correct"] as? Number)?.toInt() ?: -1, r["fastest"] as? String, players)
+    }
+    return Round(
+        n = int("n"),
+        total = int("total"),
+        phase = phase,
+        deadline = (m["deadline"] as? Number)?.toLong() ?: 0L,
+        startedAt = (m["startedAt"] as? Number)?.toLong() ?: 0L,
+        answered = strings("answered"),
+        vaiOrRacha = m["kind"] == "vai",
+        category = m["cat"] as? String ?: "",
+        question = m["q"] as? String ?: "",
+        options = strings("options"),
+        reveal = reveal,
+    )
 }

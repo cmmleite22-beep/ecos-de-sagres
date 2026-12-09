@@ -10,6 +10,7 @@ import pt.ouvaiouracha.domain.repo.AuthRepository
 import pt.ouvaiouracha.domain.repo.PreferencesRepository
 import pt.ouvaiouracha.domain.repo.RoomRepository
 import pt.ouvaiouracha.domain.repo.TvLink
+import pt.ouvaiouracha.domain.usecase.AdvanceWhenDue
 import pt.ouvaiouracha.domain.usecase.CreateRoom
 import pt.ouvaiouracha.domain.usecase.JoinRoom
 import pt.ouvaiouracha.domain.usecase.LeaveRoom
@@ -32,6 +33,7 @@ class AppContainer(
     val leaveRoom = LeaveRoom(rooms, prefs)
     val observeLobby = ObserveLobby(auth, rooms)
     val showOnTv = ShowOnTv(rooms, tv)
+    val advanceWhenDue = AdvanceWhenDue(rooms)
 }
 
 class OuVaiApp : Application() {

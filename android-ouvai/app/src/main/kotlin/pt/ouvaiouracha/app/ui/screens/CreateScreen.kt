@@ -120,6 +120,7 @@ internal fun Chip(text: String, selected: Boolean, color: Color, modifier: Modif
 
 @Composable
 private fun ModeRow(mode: GameMode, selected: Boolean, onClick: () -> Unit) {
+    val playable = mode in Rules.PLAYABLE_MODES
     val shape = RoundedCornerShape(16.dp)
     val color = mode.color()
     Row(
@@ -128,7 +129,7 @@ private fun ModeRow(mode: GameMode, selected: Boolean, onClick: () -> Unit) {
             .clip(shape)
             .background(if (selected) color.copy(alpha = 0.22f) else Ovr.SurfaceHigh)
             .border(2.dp, if (selected) color else Ovr.Outline, shape)
-            .clickable(role = Role.Checkbox, onClick = onClick)
+            .clickable(enabled = playable, role = Role.Checkbox, onClick = onClick)
             .semantics { this.selected = selected }
             .testTag("mode-${mode.code}")
             .padding(14.dp),
@@ -142,6 +143,13 @@ private fun ModeRow(mode: GameMode, selected: Boolean, onClick: () -> Unit) {
         Column(Modifier.weight(1f)) {
             Text(stringResource(mode.title()), style = MaterialTheme.typography.headlineSmall, color = Ovr.White)
             Text(stringResource(mode.description()), style = MaterialTheme.typography.bodyMedium, color = Ovr.Muted)
+        }
+        if (!playable) {
+            Text(
+                stringResource(R.string.mode_soon),
+                Modifier.clip(RoundedCornerShape(8.dp)).background(Ovr.Outline).padding(horizontal = 8.dp, vertical = 3.dp),
+                style = MaterialTheme.typography.labelMedium, color = Ovr.White,
+            )
         }
     }
 }

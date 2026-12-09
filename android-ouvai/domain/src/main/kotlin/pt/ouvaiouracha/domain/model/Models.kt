@@ -57,7 +57,58 @@ data class GameSession(
     val maxPlayers: Int,
     val adultContent: Boolean,
     val playerCount: Int,
+    /** Ronda em curso (vista pública escrita pelo servidor), ou null na sala de espera. */
+    val round: Round? = null,
+    /** Em pausa: o estado em que o jogo estava e o tempo que faltava. */
+    val paused: Paused? = null,
 )
+
+enum class RoundPhase(val code: String) {
+    COUNTDOWN("countdown"), BET("bet"), ANSWER("answer"), REVEAL("reveal"), OVER("over");
+
+    companion object {
+        fun fromCode(code: String?): RoundPhase? = entries.firstOrNull { it.code == code }
+    }
+}
+
+/** Escolha secreta nas rondas VAI ou RACHA. */
+enum class Bet(val code: String) {
+    VAI("vai"), RACHA("racha");
+
+    companion object {
+        fun fromCode(code: String?): Bet? = entries.firstOrNull { it.code == code }
+    }
+}
+
+/** O que um jogador fez e ganhou numa ronda, tal como o servidor o revela. */
+data class PlayerResult(val bet: Bet?, val answer: Int?, val correct: Boolean, val delta: Int, val bonus: Int)
+
+data class Reveal(val correct: Int, val fastest: String?, val players: Map<String, PlayerResult>)
+
+/**
+ * Ronda em curso. A pergunta e as opções só existem quando chega a vez; [reveal] só depois de o servidor pontuar.
+ * Os tempos são da hora do servidor (ms).
+ */
+data class Round(
+    val n: Int,
+    val total: Int,
+    val phase: RoundPhase,
+    val deadline: Long,
+    val startedAt: Long,
+    val answered: List<String> = emptyList(),
+    val vaiOrRacha: Boolean = false,
+    val category: String = "",
+    val question: String = "",
+    val options: List<String> = emptyList(),
+    val reveal: Reveal? = null,
+)
+
+data class Paused(val state: GameState, val remainingMs: Long)
+
+/** O que só este jogador vê: a sua escolha e a sua resposta na ronda [n]. */
+data class MyRound(val n: Int, val bet: Bet?, val answer: Int?)
+
+data class Ranked(val player: Player, val place: Int)
 
 /** Opções escolhidas pelo anfitrião ao criar o jogo. */
 data class RoomOptions(
@@ -76,4 +127,9 @@ data class Lobby(val session: GameSession, val players: List<Player>, val myUid:
     val amHost: Boolean get() = session.hostUid == myUid
     val canStart: Boolean get() = amHost && session.state == GameState.WAITING && players.size >= Rules.MIN_PLAYERS
     val missingPlayers: Int get() = (Rules.MIN_PLAYERS - players.size).coerceAtLeast(0)
+    val inGame: Boolean get() = session.state != GameState.WAITING && session.state != GameState.CANCELLED
+    /** Estado do jogo sem contar com a pausa (o que estava a acontecer quando o anfitrião pausou). */
+    val playState: GameState get() = if (session.state == GameState.PAUSED) session.paused?.state ?: GameState.PAUSED else session.state
+    val ranking: List<Ranked> get() = Rules.ranking(players)
+    val myPlace: Int? get() = ranking.firstOrNull { it.player.uid == myUid }?.place
 }

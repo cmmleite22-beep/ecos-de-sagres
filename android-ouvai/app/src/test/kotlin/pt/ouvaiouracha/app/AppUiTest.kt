@@ -286,4 +286,145 @@ class AppUiTest {
         compose.onNodeWithTag("save").assertTextContains("Guardado!")
         check(prefs.profile.value?.name == "Carla")
     }
+
+    // ---------- jogo ----------
+
+    private fun wait(tag: String) = compose.waitUntil(5_000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
+
+    /** Anfitrião neste telemóvel, mais três jogadores noutros; devolve a sala. */
+    private fun hostWithFour(): String {
+        createAsHost()
+        val room = server.rooms.value.values.single()
+        others(room.session.pin, 3)
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("player-p3").fetchSemanticsNodes().isNotEmpty() }
+        return room.session.id
+    }
+
+    /** Salta rondas inteiras sem ninguém responder, até à ronda [n] estar aberta. */
+    private fun skipToRound(id: String, n: Int) {
+        while (true) {
+            val r = server.rooms.value.getValue(id).session.round!!
+            if (r.n == n && r.phase != pt.ouvaiouracha.domain.model.RoundPhase.REVEAL && r.phase != pt.ouvaiouracha.domain.model.RoundPhase.COUNTDOWN) return
+            server.timeUp(id)
+        }
+    }
+
+    @Test fun jogo_botaoComecarSoComQuatroJogadores() {
+        createAsHost()
+        val room = server.rooms.value.values.single()
+        compose.onNodeWithTag("start").assertIsNotEnabled()
+        others(room.session.pin, 2)
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("player-p2").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("start").assertIsNotEnabled()
+        others(room.session.pin, 3)
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("player-p3").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("start").assertIsEnabled().performClick()
+        wait("countdown")
+        compose.onNodeWithText("Prepara-te!").assertIsDisplayed()
+        check(server.rooms.value.getValue(room.session.id).session.state == pt.ouvaiouracha.domain.model.GameState.STARTING)
+    }
+
+    @Test fun jogo_convidadoNaoTemBotoesDeAnfitriao() {
+        val pin = otherPhoneCreates()
+        others(pin, 2)
+        launch()
+        compose.onNodeWithText("Entrar num jogo").performClick()
+        compose.onNodeWithTag("pin").performTextInput(pin)
+        compose.onNodeWithTag("name").performScrollTo().performTextInput("Carla")
+        compose.onNodeWithTag("submit").performClick()
+        wait("lobby-pin")
+        compose.onAllNodesWithTag("start").assertCountEquals(0)
+        val id = server.rooms.value.values.single().session.id
+        server.start("anfitria", id)
+        wait("countdown")
+        compose.onAllNodesWithTag("pause").assertCountEquals(0)
+    }
+
+    @Test fun jogo_responderVerResultadoEClassificacao() {
+        val id = hostWithFour()
+        compose.onNodeWithTag("start").performClick()
+        wait("countdown")
+        server.timeUp(id) // acaba a contagem: outro telemóvel pede para avançar
+        wait("question")
+        compose.onNodeWithTag("question").assertTextEquals("Qual é a capital de Portugal?")
+        compose.onNodeWithTag("category").assertTextEquals("Geografia")
+        compose.onNodeWithText("Ronda 1 de 8").assertIsDisplayed()
+        compose.onNodeWithTag("option-1").performScrollTo().performClick()
+        wait("answer-sent")
+        // a resposta certa não aparece em lado nenhum antes de o servidor revelar
+        compose.onAllNodesWithTag("result").assertCountEquals(0)
+        server.now += 3_000
+        server.answer("p1", id, 1, 0)
+        server.answer("p2", id, 1, 1)
+        server.answer("p3", id, 1, 2) // já responderam todos: o servidor revela logo
+        wait("result")
+        compose.onNodeWithTag("result-title").assertTextEquals("Certo!")
+        compose.onNodeWithTag("result-delta").assertTextEquals("+125")
+        compose.onNodeWithTag("result-bonus").assertTextEquals("Foste o mais rápido: +25")
+        compose.onNodeWithTag("right-answer").performScrollTo().assertTextEquals("Resposta certa: Lisboa")
+        compose.onNodeWithTag("score-line").performScrollTo().assertTextEquals("125 pontos · Lugar 1 de 4")
+    }
+
+    @Test fun jogo_vaiOuRacha_quemJogaPeloSeguroSoAssiste() {
+        val id = hostWithFour()
+        compose.onNodeWithTag("start").performClick()
+        wait("countdown")
+        skipToRound(id, 3)
+        wait("bet-theme")
+        compose.onNodeWithTag("bet-theme").assertTextEquals("A próxima pergunta é de História")
+        compose.onAllNodesWithTag("question").assertCountEquals(0) // a pergunta ainda não se vê
+        compose.onNodeWithTag("bet-racha").performScrollTo().performClick()
+        wait("bet-chosen")
+        server.bet("p1", id, 3, pt.ouvaiouracha.domain.model.Bet.VAI)
+        server.bet("p2", id, 3, pt.ouvaiouracha.domain.model.Bet.VAI)
+        server.bet("p3", id, 3, pt.ouvaiouracha.domain.model.Bet.RACHA)
+        wait("sitting-out")
+        compose.onAllNodesWithTag("option-0").assertCountEquals(0)
+        server.answer("p1", id, 3, 2)
+        server.answer("p2", id, 3, 0)
+        wait("result")
+        compose.onNodeWithTag("result-title").assertTextEquals("Ficaste de fora, sem ganhar nem perder.")
+        compose.onNodeWithTag("result-delta").assertTextEquals("0")
+        val scores = server.rooms.value.getValue(id).players.associate { it.uid to it.score }
+        check(scores == mapOf("eu" to 0, "p1" to 225, "p2" to -100, "p3" to 0)) { scores }
+    }
+
+    @Test fun jogo_vaiOuRacha_arriscarEFalhar() {
+        val id = hostWithFour()
+        compose.onNodeWithTag("start").performClick()
+        wait("countdown")
+        skipToRound(id, 3)
+        wait("bet-vai")
+        compose.onNodeWithTag("bet-vai").performScrollTo().performClick()
+        wait("bet-chosen")
+        listOf("p1", "p2", "p3").forEach { server.bet(it, id, 3, pt.ouvaiouracha.domain.model.Bet.RACHA) }
+        wait("question")
+        compose.onNodeWithTag("option-0").performScrollTo().performClick()
+        wait("result")
+        compose.onNodeWithTag("result-title").assertTextEquals("Errado!")
+        compose.onNodeWithTag("result-delta").assertTextEquals("−100")
+    }
+
+    @Test fun jogo_pausaFimEJogarOutraVez() {
+        val id = hostWithFour()
+        compose.onNodeWithTag("start").performClick()
+        wait("countdown")
+        skipToRound(id, 1)
+        wait("question")
+        compose.onNodeWithTag("pause").performClick()
+        wait("paused")
+        check(server.rooms.value.getValue(id).session.state == pt.ouvaiouracha.domain.model.GameState.PAUSED)
+        compose.onNodeWithTag("option-1").performScrollTo().assertIsNotEnabled()
+        compose.onNodeWithTag("resume").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("paused").fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithTag("option-1").performScrollTo().assertIsEnabled()
+        while (server.rooms.value.getValue(id).session.state != pt.ouvaiouracha.domain.model.GameState.FINISHED) server.timeUp(id)
+        wait("play-again")
+        compose.onNodeWithText("Fim do jogo!").assertIsDisplayed()
+        compose.onNodeWithTag("rank-eu").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("play-again").performClick()
+        wait("lobby-pin")
+        compose.onNodeWithTag("lobby-count").assertTextEquals("4 de 8 jogadores")
+        compose.onNodeWithTag("start").assertIsEnabled()
+    }
 }
