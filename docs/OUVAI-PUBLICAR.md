@@ -62,7 +62,7 @@ Google Cloud › APIs e serviços › Credenciais, projeto `risca-e-arrisca`:
 2. **Ficha da loja** nas 3 línguas com os textos e imagens do ponto 1. Categoria: Jogos › Festa (Party) ou Trivia.
 3. **Conteúdo da app**:
    - Política de privacidade: o endereço acima.
-   - Anúncios: não. Compras na app: não.
+   - Anúncios: não. Compras na app: sim (produto único `anfitriao`, ver ponto 7).
    - Acesso: sem restrições (sem contas; a autenticação é anónima).
    - Público-alvo: **decisão do dono**. Sugestão 13+ como as outras apps; o conteúdo para adultos vem desligado e só o
      anfitrião o liga, mas existe, por isso não se recomenda incluir menores de 13.
@@ -81,6 +81,7 @@ Google Cloud › APIs e serviços › Credenciais, projeto `risca-e-arrisca`:
 | Alcunha e avatar escolhidos | sim (outras informações › nome) | não (só se mostram aos jogadores da mesma sala) | funcionalidade | sim |
 | Atividade no jogo (respostas, votos, pontos, último sinal de vida) | sim (atividade na app) | não | funcionalidade | sim |
 | Dados de integridade do dispositivo (App Check / Play Integrity) | sim (identificadores do dispositivo) | não | segurança, prevenção de fraude | sim |
+| Histórico de compras (hash do token da Google Play, n.º da encomenda, jogos grátis usados) | sim (informações financeiras › histórico de compras) | não | funcionalidade da app | sim |
 
 Encriptados em trânsito: sim. Pedido de eliminação: cada sala, com os jogadores e as jogadas, é apagada depois de 12 horas, na limpeza
 seguinte (o servidor limpa as salas antigas quando alguém cria uma sala nova); não há contas. Sem localização, contactos, fotografias, microfone nem anúncios.
@@ -90,3 +91,22 @@ seguinte (o servidor limpa as salas antigas quando alguém cria uma sala nova); 
 - [ ] Jogo verdadeiro com a TV (Chromecast/Google TV) e telemóveis, do princípio ao fim, sem falhas.
 - [ ] App Check registado (ponto 2, pelo menos em observação) e chaves restringidas (ponto 3).
 - [ ] Ficha revista pelo dono nas 3 línguas.
+
+## 7. Jogos grátis e compra «Anfitrião»
+
+Modelo (decisão do dono, 9/12/2026): quem cria a sala tem **8 jogos grátis** por telemóvel (identificador anónimo), com os 4
+modos; depois, compra única **«Anfitrião» a 3,99 €** desbloqueia jogos ilimitados. Convidados nunca pagam. Sem anúncios e sem
+subscrição.
+
+- Servidor: `functions-ouvai/src/access.ts`. Conta ao começar o jogo (`ovrStartGame`), sempre ao telemóvel que criou a sala
+  (`ownerUid`), mesmo que o papel de anfitrião passe a outro. `ovrHostStatus` diz quantos faltam; `ovrRegisterPurchase`
+  confirma o token com a Google Play Developer API (`purchases.products.get`), reconhece a compra (acknowledge) e marca o
+  telemóvel como pago. Cada compra serve no máximo 5 telemóveis (restaurar com a mesma conta Google). Coleções
+  `ovr_hosts` e `ovr_purchases` (id = SHA-256 do token), fechadas aos clientes nas regras.
+- A função corre com a conta de serviço `risca-pagamentos@risca-e-arrisca.iam.gserviceaccount.com` (a mesma do Risca e do
+  Farol). **Na Play Console, essa conta tem de ter acesso à app Ou Vai, Ou Racha** (ver informações da app, ver dados
+  financeiros, gerir encomendas); sem isso a verificação falha e a compra não desbloqueia.
+- App: `data/PlayBillingStore.kt` (Play Billing 9.2.1), janela «Desbloquear o jogo» quando o servidor responde
+  `needs-unlock`, e «Restaurar compra» nas Definições.
+- Play Console, depois de juntar: carregar um AAB com a biblioteca de faturação, criar o produto único `anfitriao`
+  (preço 3,99 € em Portugal), dar acesso à conta de serviço, e acrescentar o histórico de compras na segurança dos dados.

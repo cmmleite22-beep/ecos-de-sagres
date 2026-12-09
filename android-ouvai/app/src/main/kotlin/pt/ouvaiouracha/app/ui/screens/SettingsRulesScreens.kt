@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import pt.ouvaiouracha.app.BuildConfig
 import pt.ouvaiouracha.app.R
+import pt.ouvaiouracha.app.ui.FreeGamesLine
 import pt.ouvaiouracha.app.ui.ProfileEditor
 import pt.ouvaiouracha.app.ui.SettingsViewModel
 import pt.ouvaiouracha.app.ui.color
@@ -27,6 +28,7 @@ import pt.ouvaiouracha.app.ui.components.StageScreen
 import pt.ouvaiouracha.app.ui.description
 import pt.ouvaiouracha.app.ui.message
 import pt.ouvaiouracha.app.ui.theme.Ovr
+import pt.ouvaiouracha.app.ui.text
 import pt.ouvaiouracha.app.ui.title
 import pt.ouvaiouracha.domain.model.GameMode
 
@@ -59,6 +61,24 @@ fun SettingsScreen(vm: SettingsViewModel, currentLocale: String, onLocale: (Stri
             }
         }
         ProfileEditor(s.name, vm::setName, s.avatar, vm::setAvatar)
+        s.access?.let { a ->
+            Panel {
+                SectionTitle(stringResource(R.string.settings_access))
+                if (a.paid) {
+                    Text(
+                        stringResource(if (s.restored) R.string.settings_restored else R.string.settings_access_paid),
+                        Modifier.testTag("access-paid"), style = MaterialTheme.typography.bodyLarge, color = Ovr.Green,
+                    )
+                } else {
+                    FreeGamesLine(a)
+                    s.restoreMessage?.let { Text(stringResource(it.text()), Modifier.testTag("restore-message"), style = MaterialTheme.typography.bodyMedium, color = Ovr.Orange) }
+                    NeonButton(
+                        stringResource(R.string.unlock_restore), vm::restore, Modifier.testTag("restore"),
+                        color = Ovr.Purple, textColor = Ovr.White, loading = s.restoring,
+                    )
+                }
+            }
+        }
         Text(stringResource(R.string.settings_version, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.labelMedium, color = Ovr.Muted)
     }
 }

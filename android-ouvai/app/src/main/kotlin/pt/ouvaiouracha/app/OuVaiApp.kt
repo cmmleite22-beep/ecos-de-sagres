@@ -6,7 +6,11 @@ import pt.ouvaiouracha.app.data.DataStorePreferences
 import pt.ouvaiouracha.app.data.FirebaseAuthRepository
 import pt.ouvaiouracha.app.data.FirebaseBackend
 import pt.ouvaiouracha.app.data.FirebaseRoomRepository
+import pt.ouvaiouracha.app.data.PlayBillingStore
+import pt.ouvaiouracha.domain.repo.AccessRepository
 import pt.ouvaiouracha.domain.repo.AuthRepository
+import pt.ouvaiouracha.domain.repo.PlayStore
+import pt.ouvaiouracha.domain.usecase.Unlock
 import pt.ouvaiouracha.domain.repo.PreferencesRepository
 import pt.ouvaiouracha.domain.repo.RoomRepository
 import pt.ouvaiouracha.domain.repo.TvLink
@@ -28,9 +32,13 @@ class AppContainer(
     val tv: TvLink,
     /** Endereço que o código QR abre (comando web, ou a app se estiver instalada). */
     val joinUrl: String,
+    /** Jogos grátis e compra «Anfitrião» (servidor) e a loja da Google Play (telemóvel). */
+    access: AccessRepository,
+    store: PlayStore,
     /** De quanto em quanto tempo o telemóvel dá sinal de vida. Os testes usam «nunca mais» (um sinal só, ao entrar). */
     presenceBeatMs: Long = 25_000,
 ) {
+    val unlock = Unlock(access, store)
     val createRoom = CreateRoom(auth, rooms, prefs)
     val joinRoom = JoinRoom(auth, rooms, prefs)
     val leaveRoom = LeaveRoom(rooms, prefs)
@@ -46,14 +54,17 @@ class OuVaiApp : Application() {
     override fun onCreate() {
         super.onCreate()
         val backend = FirebaseBackend(this)
+        val rooms = FirebaseRoomRepository(backend)
         container = AppContainer(
             auth = FirebaseAuthRepository(backend),
-            rooms = FirebaseRoomRepository(backend),
+            rooms = rooms,
             prefs = DataStorePreferences(this),
             isConfigured = backend.isConfigured,
             joinHosts = setOf(BuildConfig.JOIN_HOST),
             tv = CastTvLink(this),
             joinUrl = "https://${BuildConfig.JOIN_HOST}/ouvai/entrar/",
+            access = rooms.access,
+            store = PlayBillingStore(this),
         )
     }
 }

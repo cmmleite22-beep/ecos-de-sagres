@@ -48,6 +48,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import pt.ouvaiouracha.app.R
 import pt.ouvaiouracha.app.ui.LobbyState
 import pt.ouvaiouracha.app.ui.LobbyViewModel
+import pt.ouvaiouracha.app.ui.UnlockDialog
+import pt.ouvaiouracha.app.ui.FreeGamesLine
 import pt.ouvaiouracha.app.ui.components.AvatarBadge
 import pt.ouvaiouracha.app.ui.components.ErrorBanner
 import pt.ouvaiouracha.app.ui.components.NeonButton
@@ -97,6 +99,8 @@ fun LobbyScreen(vm: LobbyViewModel, onExit: () -> Unit) {
 
         is LobbyState.Ready -> {
             if (s.lobby.inGame) GameContent(s, vm, onLeave = { confirmLeave = true }) else LobbyContent(s, vm, onLeave = { confirmLeave = true })
+            val unlock by vm.unlock.collectAsStateWithLifecycle()
+            unlock?.let { UnlockDialog(it, onBuy = vm::buyUnlock, onRestore = vm::restoreUnlock, onDismiss = vm::dismissUnlock) }
             if (confirmLeave) {
                 AlertDialog(
                     onDismissRequest = { confirmLeave = false },
@@ -158,6 +162,8 @@ private fun LobbyContent(s: LobbyState.Ready, vm: LobbyViewModel, onLeave: () ->
             s.error?.let { ErrorBanner(stringResource(it.message())) }
             StatusLine(lobby)
             if (lobby.amHost) {
+                val access by vm.access.collectAsStateWithLifecycle()
+                access?.takeIf { !it.paid }?.let { FreeGamesLine(it) }
                 NeonButton(
                     stringResource(R.string.lobby_start), vm::start,
                     Modifier.testTag("start"),

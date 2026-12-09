@@ -112,6 +112,8 @@ dependencies {
     implementation(libs.cast.framework)
     implementation(libs.mediarouter)
     implementation(libs.zxing.core)
+    // compra única «Anfitrião» na Google Play (a confirmação é feita no servidor)
+    implementation(libs.billing)
 
     testImplementation(libs.junit)
     testImplementation(libs.coroutines.test)

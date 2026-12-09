@@ -760,4 +760,52 @@ class AppUiTest {
         compose.onNodeWithTag("closed-ok").performClick()
         compose.onNodeWithText("Entrar num jogo").assertIsDisplayed()
     }
+
+    // ---------- jogos grátis e compra «Anfitrião» ----------
+
+    @Test fun gratis_anfitriaoVeQuantosFaltamEDesbloqueiaQuandoAcabam() {
+        hostWithFour()
+        wait("free-games")
+        compose.onNodeWithTag("free-games").assertTextEquals("Restam 8 jogos grátis")
+        server.freeUsed["eu"] = 8
+        compose.onNodeWithTag("start").performClick()
+        wait("unlock-dialog")
+        compose.onNodeWithText("Desbloquear o jogo").assertIsDisplayed()
+        compose.onNodeWithText("Quem entra na tua sala nunca paga.").assertIsDisplayed()
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("Desbloquear por 3,99 €").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("unlock-buy").performClick()
+        wait("countdown")
+        compose.onAllNodesWithTag("unlock-dialog").assertCountEquals(0)
+        check("eu" in server.paid)
+    }
+
+    @Test fun gratis_agoraNaoFechaAJanelaSemComecar() {
+        hostWithFour()
+        server.freeUsed["eu"] = 8
+        compose.onNodeWithTag("start").performClick()
+        wait("unlock-dialog")
+        compose.onNodeWithTag("unlock-restore").performClick()
+        wait("unlock-message")
+        compose.onNodeWithTag("unlock-message").assertTextEquals("Não há nenhuma compra para restaurar nesta conta Google.")
+        compose.onNodeWithTag("unlock-later").performClick()
+        compose.onAllNodesWithTag("unlock-dialog").assertCountEquals(0)
+        wait("free-games")
+        compose.onNodeWithTag("free-games").assertTextEquals("Já não há jogos grátis")
+        check(server.rooms.value.values.single().session.state == pt.ouvaiouracha.domain.model.GameState.WAITING)
+    }
+
+    @Test fun definicoes_jogosGratisERestaurarCompra() {
+        server.freeUsed["eu"] = 7
+        server.playPurchases["compra-antiga"] = true
+        val store = TestStore(server).apply { owned += "compra-antiga" }
+        ApplicationProvider.getApplicationContext<OuVaiApp>().container = testPhone(server, "eu", prefs, tv = tv, store = store)
+        launch()
+        compose.onNodeWithText("Definições").performClick()
+        wait("free-games")
+        compose.onNodeWithTag("free-games").performScrollTo().assertTextEquals("Resta 1 jogo grátis")
+        compose.onNodeWithTag("restore").performScrollTo().performClick()
+        wait("access-paid")
+        compose.onNodeWithTag("access-paid").performScrollTo().assertTextEquals("Compra restaurada!")
+        check("eu" in server.paid)
+    }
 }

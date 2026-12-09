@@ -2,6 +2,8 @@ package pt.ouvaiouracha.domain.repo
 
 import kotlinx.coroutines.flow.Flow
 import pt.ouvaiouracha.domain.model.GameSession
+import pt.ouvaiouracha.domain.model.HostAccess
+import pt.ouvaiouracha.domain.model.StorePurchase
 import pt.ouvaiouracha.domain.model.Player
 import pt.ouvaiouracha.domain.model.Profile
 import pt.ouvaiouracha.domain.model.RoomOptions
@@ -77,4 +79,21 @@ interface TvLink {
     fun disconnect()
     /** Envia a sala e o convite à TV. Devolve false se a mensagem não saiu. */
     suspend fun sendAttach(sessionId: String, invite: String): Boolean
+}
+
+/** Jogos grátis e compra «Anfitrião», guardados e confirmados no servidor. */
+interface AccessRepository {
+    suspend fun status(): HostAccess
+    /** Envia ao servidor o token da Google Play; o servidor confirma com a Google antes de desbloquear. */
+    suspend fun registerPurchase(token: String): HostAccess
+}
+
+/** A loja da Google Play no telemóvel (Play Billing). A app nunca vê dados de pagamento. */
+interface PlayStore {
+    /** Preço do desbloqueio na moeda do utilizador (por exemplo «3,99 €»), ou null se a loja não responder. */
+    suspend fun price(): String?
+    /** Abre a janela de pagamento da Google Play. */
+    suspend fun buy(): StorePurchase
+    /** Tokens das compras «anfitriao» que esta conta Google já fez (para restaurar noutro telemóvel). */
+    suspend fun ownedTokens(): List<String>
 }

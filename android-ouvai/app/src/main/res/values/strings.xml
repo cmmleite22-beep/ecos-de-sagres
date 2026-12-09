@@ -249,4 +249,28 @@
     <string name="lobby_kick_text">They will not be able to join this room again from the same phone.</string>
     <string name="lobby_kick_confirm">Remove</string>
     <string name="lobby_away">No signal</string>
+    <string name="unlock_title">Unlock the game</string>
+    <string name="unlock_text">You have played your free games. Unlock unlimited games on this phone with a one-time purchase. No ads and no subscription.</string>
+    <string name="unlock_guests_free">Players who join your room never pay.</string>
+    <string name="unlock_buy_price">Unlock for %1$s</string>
+    <string name="unlock_buy">Unlock</string>
+    <string name="unlock_restore">Restore purchase</string>
+    <string name="unlock_later">Not now</string>
+    <string name="unlock_pending">The payment is still pending. The game unlocks as soon as Google Play confirms it.</string>
+    <string name="unlock_cancelled">Purchase cancelled. Nothing was charged.</string>
+    <string name="unlock_unavailable">Google Play is not available on this phone. Check that you are signed in to the Play Store.</string>
+    <string name="unlock_nothing_to_restore">There is no purchase to restore on this Google account.</string>
+    <string name="unlock_limit">This purchase is already in use on the maximum number of phones.</string>
+    <string name="unlock_failed">We could not confirm the purchase. Check your connection and try again.</string>
+    <string name="unlock_free_none">No free games left</string>
+    <string name="settings_access">Games</string>
+    <string name="settings_access_paid">Unlocked: unlimited games on this phone.</string>
+    <string name="settings_restored">Purchase restored!</string>
+    <string name="error_needs_unlock">The free games of whoever created the room have run out.</string>
+    <string name="error_purchase_limit">This purchase is already in use on the maximum number of phones.</string>
+    <string name="error_invalid_purchase">We could not confirm the purchase.</string>
+    <plurals name="unlock_free_left">
+        <item quantity="one">%1$d free game left</item>
+        <item quantity="other">%1$d free games left</item>
+    </plurals>
 </resources>

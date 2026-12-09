@@ -24,6 +24,8 @@ import pt.ouvaiouracha.domain.model.ErrorReason
 import pt.ouvaiouracha.domain.model.GameException
 import pt.ouvaiouracha.domain.model.GameLanguage
 import pt.ouvaiouracha.domain.model.GameMode
+import pt.ouvaiouracha.domain.model.HostAccess
+import pt.ouvaiouracha.domain.model.UnlockResult
 import pt.ouvaiouracha.domain.model.Lobby
 import pt.ouvaiouracha.domain.model.Profile
 import pt.ouvaiouracha.domain.model.RoomOptions
@@ -146,6 +148,22 @@ class JoinViewModel(private val container: AppContainer, initialPin: String) : V
     fun consumed() = _state.update { it.copy(joinedSessionId = null) }
 }
 
+// ---------- Desbloquear (compra única «Anfitrião») ----------
+
+enum class UnlockMessage { PENDING, CANCELLED, UNAVAILABLE, NOTHING_TO_RESTORE, LIMIT, FAILED }
+
+/** Janela «Desbloquear o jogo»: preço da Google Play, se há um pedido a decorrer e o resultado do último. */
+data class UnlockUi(val price: String? = null, val working: Boolean = false, val message: UnlockMessage? = null)
+
+internal fun UnlockResult.message(): UnlockMessage? = when (this) {
+    is UnlockResult.Unlocked -> null
+    UnlockResult.Pending -> UnlockMessage.PENDING
+    UnlockResult.Cancelled -> UnlockMessage.CANCELLED
+    UnlockResult.StoreUnavailable -> UnlockMessage.UNAVAILABLE
+    UnlockResult.NothingToRestore -> UnlockMessage.NOTHING_TO_RESTORE
+    is UnlockResult.Failed -> if (reason == ErrorReason.PURCHASE_LIMIT) UnlockMessage.LIMIT else UnlockMessage.FAILED
+}
+
 // ---------- Sala de espera ----------
 
 sealed interface LobbyState {
@@ -197,6 +215,14 @@ class LobbyViewModel(private val container: AppContainer, private val sessionId:
 
     private val lobbies = MutableStateFlow<Lobby?>(null)
 
+    // ----- jogos grátis e compra «Anfitrião» (declarados antes do init, que já os usa) -----
+    private val _access = MutableStateFlow<HostAccess?>(null)
+    /** Jogos grátis que restam a este telemóvel (null enquanto não se sabe, ou se não sou o anfitrião). */
+    val access: StateFlow<HostAccess?> = _access.asStateFlow()
+    private val _unlock = MutableStateFlow<UnlockUi?>(null)
+    /** Janela «Desbloquear o jogo» aberta (null = fechada). */
+    val unlock: StateFlow<UnlockUi?> = _unlock.asStateFlow()
+
     init {
         viewModelScope.launch {
             container.observeLobby(sessionId)
@@ -224,6 +250,12 @@ class LobbyViewModel(private val container: AppContainer, private val sessionId:
         // dar sinal de vida e pedir ao servidor que veja quem desapareceu (presença)
         viewModelScope.launch { container.keepPresence(lobbies) }
         viewModelScope.launch { try { container.rooms.syncClock() } catch (e: Exception) { /* fica com o relógio do telemóvel */ } }
+        // quantos jogos grátis restam (mostrado ao anfitrião junto ao botão Começar)
+        viewModelScope.launch {
+            amHost.collect { host ->
+                if (host) refreshAccess() else { _access.value = null }
+            }
+        }
         viewModelScope.launch {
             try {
                 val uid = container.auth.ensureSignedIn()
@@ -249,15 +281,51 @@ class LobbyViewModel(private val container: AppContainer, private val sessionId:
         if (s.busy) return
         _state.value = s.copy(busy = true, error = null)
         viewModelScope.launch {
-            val error = try { block(); null } catch (e: Exception) { e.reason() }
+            var error = try { block(); null } catch (e: Exception) { e.reason() }
+            // acabaram os jogos grátis: em vez de um erro, abre a janela para desbloquear
+            if (error == ErrorReason.NEEDS_UNLOCK) { openUnlock(); refreshAccess(); error = null }
             _state.update { (it as? LobbyState.Ready)?.copy(busy = false, error = error) ?: it }
         }
     }
 
-    fun start() = action { container.rooms.startGame(sessionId) }
+    // ----- jogos grátis e compra «Anfitrião» (só interessa ao anfitrião) -----
+
+    private suspend fun refreshAccess() {
+        _access.value = try { container.unlock.status() } catch (e: Exception) { _access.value }
+    }
+
+    private fun openUnlock() {
+        _unlock.value = UnlockUi()
+        viewModelScope.launch {
+            val price = container.unlock.price()
+            _unlock.update { it?.copy(price = price) }
+        }
+    }
+
+    fun buyUnlock() = unlockWith { container.unlock.buy() }
+    fun restoreUnlock() = unlockWith { container.unlock.restore() }
+    fun dismissUnlock() { _unlock.value = null }
+
+    private fun unlockWith(block: suspend () -> UnlockResult) {
+        val u = _unlock.value ?: return
+        if (u.working) return
+        _unlock.value = u.copy(working = true, message = null)
+        viewModelScope.launch {
+            val r = try { block() } catch (e: Exception) { UnlockResult.Failed(e.reason()) }
+            if (r is UnlockResult.Unlocked) {
+                _access.value = r.access
+                _unlock.value = null
+                start() // desbloqueado: o jogo começa logo
+            } else {
+                _unlock.update { it?.copy(working = false, message = r.message()) }
+            }
+        }
+    }
+
+    fun start() = action { container.rooms.startGame(sessionId); refreshAccess() }
     fun pause() = action { container.rooms.pauseGame(sessionId) }
     fun resume() = action { container.rooms.resumeGame(sessionId) }
-    fun playAgain() = action { container.rooms.playAgain(sessionId) }
+    fun playAgain() = action { container.rooms.playAgain(sessionId); refreshAccess() }
     /** Só o anfitrião: retira um jogador da sala. */
     fun kick(uid: String) = action { container.rooms.kickPlayer(sessionId, uid) }
 
@@ -304,7 +372,17 @@ class LobbyViewModel(private val container: AppContainer, private val sessionId:
 
 // ---------- Definições ----------
 
-data class SettingsState(val name: String = "", val avatar: Avatar = Avatar.RAIO, val saved: Boolean = false, val error: ErrorReason? = null)
+data class SettingsState(
+    val name: String = "",
+    val avatar: Avatar = Avatar.RAIO,
+    val saved: Boolean = false,
+    val error: ErrorReason? = null,
+    /** Jogos grátis / compra deste telemóvel (null se o servidor não respondeu). */
+    val access: HostAccess? = null,
+    val restoring: Boolean = false,
+    val restoreMessage: UnlockMessage? = null,
+    val restored: Boolean = false,
+)
 
 class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     private val _state = MutableStateFlow(SettingsState())
@@ -313,6 +391,26 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     init {
         viewModelScope.launch {
             container.prefs.profile.first()?.let { p -> _state.update { it.copy(name = p.name, avatar = p.avatar) } }
+        }
+        viewModelScope.launch {
+            try {
+                container.auth.ensureSignedIn()
+                val a = container.unlock.status()
+                _state.update { it.copy(access = a) }
+            } catch (e: Exception) { /* sem rede: a linha dos jogos grátis não aparece */ }
+        }
+    }
+
+    /** «Restaurar compra»: para quem já comprou noutro telemóvel com a mesma conta Google. */
+    fun restore() {
+        if (_state.value.restoring) return
+        _state.update { it.copy(restoring = true, restoreMessage = null, restored = false) }
+        viewModelScope.launch {
+            val r = try { container.auth.ensureSignedIn(); container.unlock.restore() } catch (e: Exception) { UnlockResult.Failed(e.reason()) }
+            _state.update {
+                if (r is UnlockResult.Unlocked) it.copy(restoring = false, access = r.access, restored = true)
+                else it.copy(restoring = false, restoreMessage = r.message())
+            }
         }
     }
 

@@ -18,6 +18,8 @@ import pt.ouvaiouracha.domain.model.GameException
 import pt.ouvaiouracha.domain.model.GameMode
 import pt.ouvaiouracha.domain.model.GameSession
 import pt.ouvaiouracha.domain.model.GameState
+import pt.ouvaiouracha.domain.model.HostAccess
+import pt.ouvaiouracha.domain.model.StorePurchase
 import pt.ouvaiouracha.domain.model.Player
 import pt.ouvaiouracha.domain.model.Profile
 import pt.ouvaiouracha.domain.model.RoomOptions
@@ -25,9 +27,11 @@ import pt.ouvaiouracha.domain.model.Rules
 import pt.ouvaiouracha.domain.model.TvConnection
 import pt.ouvaiouracha.domain.model.TvDevice
 import pt.ouvaiouracha.domain.model.TvReply
+import pt.ouvaiouracha.domain.repo.AccessRepository
 import pt.ouvaiouracha.domain.repo.AuthRepository
 import pt.ouvaiouracha.domain.repo.CreatedRoom
 import pt.ouvaiouracha.domain.repo.JoinedRoom
+import pt.ouvaiouracha.domain.repo.PlayStore
 import pt.ouvaiouracha.domain.repo.PreferencesRepository
 import pt.ouvaiouracha.domain.repo.RoomRepository
 import pt.ouvaiouracha.domain.repo.TvLink
@@ -51,7 +55,36 @@ class TestServer {
         val pin = (123455 + counter).toString()
         val session = GameSession(id, pin, GameState.WAITING, uid, o.language, o.modes.toList(), o.maxPlayers, o.adultContent, 1)
         rooms.value += id to Room(session, listOf(Player(uid, p.name, p.avatar, 0, true, true, 0)))
+        owners[id] = uid
         return CreatedRoom(id, pin)
+    }
+
+    // ---------- jogos grátis e compra «Anfitrião»: as mesmas regras de functions-ouvai/src/access.ts ----------
+
+    val freeGames = 8
+    /** Quem criou cada sala: é a esse telemóvel que o jogo conta (mesmo que o anfitrião passe a outro). */
+    val owners = mutableMapOf<String, String>()
+    val freeUsed = mutableMapOf<String, Int>()
+    val paid = mutableSetOf<String>()
+    /** Compras que a «Google Play» de teste conhece: token → pago? ; e os telemóveis que já as usam. */
+    val playPurchases = mutableMapOf<String, Boolean>()
+    private val purchaseUids = mutableMapOf<String, MutableSet<String>>()
+
+    fun access(uid: String): HostAccess {
+        check()
+        val used = freeUsed[uid] ?: 0
+        return HostAccess(uid in paid, used, freeGames, maxOf(0, freeGames - used))
+    }
+
+    fun registerPurchase(uid: String, token: String): HostAccess {
+        check()
+        val state = playPurchases[token] ?: throw GameException(ErrorReason.INVALID_PURCHASE)
+        if (!state) return access(uid)
+        val uids = purchaseUids.getOrPut(token) { mutableSetOf() }
+        if (uid !in uids && uids.size >= 5) throw GameException(ErrorReason.PURCHASE_LIMIT)
+        uids += uid
+        paid += uid
+        return access(uid)
     }
 
     fun join(uid: String, pin: String, p: Profile?): JoinedRoom {
@@ -234,6 +267,12 @@ class TestServer {
         if (room.session.state != GameState.WAITING) throw GameException(ErrorReason.BAD_STATE)
         if (room.players.size < Rules.MIN_PLAYERS) throw GameException(ErrorReason.NOT_ENOUGH_PLAYERS)
         if (room.session.modes.none { it in Rules.PLAYABLE_MODES }) throw GameException(ErrorReason.MODES_NOT_READY)
+        val owner = owners[sessionId] ?: uid
+        if (owner !in paid) {
+            val used = freeUsed[owner] ?: 0
+            if (used >= freeGames) throw GameException(ErrorReason.NEEDS_UNLOCK)
+            freeUsed[owner] = used + 1
+        }
         val rounds = plan(room.session.modes)
         plans[sessionId] = rounds
         streaks.remove(sessionId)
@@ -523,6 +562,33 @@ class TestRooms(private val server: TestServer, private val uid: String) : RoomR
     override fun observePlayers(sessionId: String): Flow<List<Player>> = server.rooms.map { it[sessionId]?.players.orEmpty() }
 }
 
+class TestAccess(private val server: TestServer, private val uid: String) : AccessRepository {
+    override suspend fun status() = server.access(uid)
+    override suspend fun registerPurchase(token: String) = server.registerPurchase(uid, token)
+}
+
+/**
+ * Google Play de teste: o teste escolhe o que a janela de pagamento responde. Uma compra feita aqui fica
+ * conhecida do servidor de teste, como uma compra verdadeira fica conhecida da Google.
+ */
+class TestStore(private val server: TestServer) : PlayStore {
+    var priceText: String? = "3,99 €"
+    /** Resposta da próxima compra; null = compra feita com sucesso. */
+    var next: StorePurchase? = null
+    /** Compras desta conta Google (para «Restaurar compra»). */
+    val owned = mutableListOf<String>()
+    var bought = 0
+    override suspend fun price() = priceText
+    override suspend fun buy(): StorePurchase {
+        next?.let { return it }
+        val token = "token-${++bought}-${owned.size}"
+        server.playPurchases[token] = true
+        owned += token
+        return StorePurchase.Bought(token)
+    }
+    override suspend fun ownedTokens(): List<String> = owned.toList()
+}
+
 class TestPrefs : PreferencesRepository {
     override val profile = MutableStateFlow<Profile?>(null)
     override val lastSessionId = MutableStateFlow<String?>(null)
@@ -569,9 +635,12 @@ class TestTv(private val server: TestServer, available: Boolean = true) : TvLink
 /** Um telemóvel de teste ligado ao servidor de teste. */
 fun testPhone(
     server: TestServer, uid: String, prefs: TestPrefs = TestPrefs(), configured: Boolean = true, tv: TvLink = TestTv(server),
+    store: PlayStore = TestStore(server),
 ) = AppContainer(
     TestAuth(uid), TestRooms(server, uid), prefs, configured, setOf("risca-e-arrisca.web.app"), tv,
     "https://risca-e-arrisca.web.app/ouvai/entrar/",
+    access = TestAccess(server, uid),
+    store = store,
     // um sinal ao entrar e depois só quando a sala muda: um sinal periódico nunca deixava os testes ficarem parados
     presenceBeatMs = Long.MAX_VALUE,
 )

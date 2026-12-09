@@ -37,6 +37,8 @@ import pt.ouvaiouracha.domain.model.GameState
 import pt.ouvaiouracha.domain.model.Player
 import pt.ouvaiouracha.domain.model.Profile
 import pt.ouvaiouracha.domain.model.RoomOptions
+import pt.ouvaiouracha.domain.model.HostAccess
+import pt.ouvaiouracha.domain.repo.AccessRepository
 import pt.ouvaiouracha.domain.repo.AuthRepository
 import pt.ouvaiouracha.domain.repo.CreatedRoom
 import pt.ouvaiouracha.domain.repo.JoinedRoom
@@ -210,6 +212,19 @@ class FirebaseRoomRepository(private val backend: FirebaseBackend) : RoomReposit
     override suspend fun startGame(sessionId: String) {
         call("ovrStartGame", mapOf("sessionId" to sessionId))
     }
+
+    /** Jogos grátis e compra «Anfitrião» (as mesmas funções, por isso o mesmo tratamento de erros e de relógio). */
+    val access: AccessRepository = object : AccessRepository {
+        override suspend fun status() = call("ovrHostStatus", emptyMap()).toAccess()
+        override suspend fun registerPurchase(token: String) = call("ovrRegisterPurchase", mapOf("purchaseToken" to token)).toAccess()
+    }
+
+    private fun Map<*, *>.toAccess() = HostAccess(
+        paid = this["paid"] == true,
+        freeUsed = (this["freeUsed"] as? Number)?.toInt() ?: 0,
+        freeGames = (this["freeGames"] as? Number)?.toInt() ?: 0,
+        freeLeft = (this["freeLeft"] as? Number)?.toInt() ?: 0,
+    )
 
     override suspend fun createTvInvite(sessionId: String): String =
         call("ovrCreateTvInvite", mapOf("sessionId" to sessionId))["invite"] as? String ?: throw GameException(ErrorReason.UNKNOWN)

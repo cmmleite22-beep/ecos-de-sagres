@@ -41,6 +41,10 @@ export const COL = {
   sessions: 'ovr_sessions',
   pins: 'ovr_pins',
   users: 'ovr_users',
+  /** Jogos grátis usados e compra de cada anfitrião (só o servidor lê e escreve). */
+  hosts: 'ovr_hosts',
+  /** Compras «anfitriao» confirmadas na Google Play (identificadas pelo resumo do token). */
+  purchases: 'ovr_purchases',
 } as const;
 
 export const STATES = ['WAITING', 'STARTING', 'PLAYING', 'VOTING', 'RESULTS', 'PAUSED', 'FINISHED', 'CANCELLED'] as const;

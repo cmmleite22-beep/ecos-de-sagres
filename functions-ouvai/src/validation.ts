@@ -28,7 +28,10 @@ export type Reason =
   | 'too-late'
   | 'already-answered'
   | 'invalid-answer'
-  | 'not-your-turn';
+  | 'not-your-turn'
+  | 'needs-unlock'
+  | 'invalid-purchase'
+  | 'purchase-limit';
 
 /** Erro de jogo: `code` é o código HTTPS do Firebase, `reason` é o que a interface mostra. */
 export class GameError extends Error {
