@@ -271,15 +271,19 @@ try {
     assert.equal(everyone.length, 10);
     await h2.call('ovrStartGame', { sessionId: r2.sessionId });
     await tv2.waitForSelector('#screen-vote', { timeout: 30000 });
+    // Os nove votos dos outros seguem já (um de cada vez, como no teste do servidor) enquanto se verificam os ecrãs:
+    // feitos só no fim, numa máquina lenta, podiam chegar depois do prazo da votação.
+    const target = everyone.find((p) => p.name === 'Bernardete').uid;
+    const others = (async () => { for (const c of bots) await c.call('ovrSubmitVote', { sessionId: r2.sessionId, n: 1, vote: target }); })();
+    others.catch(() => {});
     assert.equal(await tv2.locator('#chips .chip').count(), 10);
     assert.ok(await fits(tv2));
     await web.waitForSelector('#picks');
     assert.equal(await web.locator('#picks .pick').count(), 9);
     await shot(web, 'comando-m7-quem-10');
-    const target = everyone.find((p) => p.name === 'Bernardete').uid;
     const other = everyone.find((p) => p.name === 'Jogadora 1').uid;
     await web.click(`[data-vote="${other}"]`);
-    for (const c of bots) await c.call('ovrSubmitVote', { sessionId: r2.sessionId, n: 1, vote: target }); // um de cada vez, como no teste do servidor
+    await others;
     await tv2.waitForSelector('#screen-reveal');
     assert.equal(await tv2.textContent('#verdict'), 'Más votado: Bernardete');
     assert.equal(await tv2.textContent('#bars li.top b'), '9');
