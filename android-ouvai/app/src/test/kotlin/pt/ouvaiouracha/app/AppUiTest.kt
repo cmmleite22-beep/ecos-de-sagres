@@ -105,7 +105,7 @@ class AppUiTest {
         check(server.roundsOf[room.session.id] == 5) { "a sala foi criada com 5 rondas" }
         others(room.session.pin, 1)
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("player-p1").fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithTag("start").performScrollTo().performClick()
+        compose.onNodeWithTag("start").performClick()
         wait("countdown")
         server.timeUp(room.session.id)
         wait("question")
