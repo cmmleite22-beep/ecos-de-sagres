@@ -74,17 +74,26 @@ s = await readSession(host, sessionId);
 const phase = val(field(s, 'round.phase'));
 if (phase !== 'answer') throw new Error(`fase inesperada: ${phase}`);
 
-// o momento que interessa: 10 respostas no mesmo instante
-const t0 = performance.now();
-const answers = await Promise.all(users.map((u, i) => call(u, 'ovrSubmitAnswer', { sessionId, n: 1, answer: i % 4 })));
-const wall = performance.now() - t0;
-const bad = answers.filter((a) => !a.ok);
-console.log(`10 respostas em simultâneo: ${answers.length - bad.length} aceites em ${Math.round(wall)} ms no total; cada uma: ${fmt(stats(answers.map((a) => a.ms)))}`);
-if (bad.length) console.log('recusadas:', bad.map((a) => a.reason));
-
-s = await readSession(host, sessionId);
-const after = { state: val(field(s, 'state')), phase: val(field(s, 'round.phase')) };
-console.log(`depois das 10 respostas: estado ${after.state}, fase ${after.phase} (esperado RESULTS / reveal, sem esperar pelo relógio)`);
+// o momento que interessa: 10 respostas no mesmo instante. Ronda 1 com as funções ainda frias, ronda 2 já quentes.
+async function burst(n) {
+  const t0 = performance.now();
+  const answers = await Promise.all(users.map((u, i) => call(u, 'ovrSubmitAnswer', { sessionId, n, answer: i % 4 })));
+  const wall = performance.now() - t0;
+  const bad = answers.filter((a) => !a.ok);
+  console.log(`ronda ${n}: 10 respostas em simultâneo, ${answers.length - bad.length} aceites em ${Math.round(wall)} ms no total; cada uma: ${fmt(stats(answers.map((a) => a.ms)))}`);
+  if (bad.length) console.log('recusadas:', bad.map((a) => a.reason));
+  const after = await readSession(host, sessionId);
+  const phase = val(field(after, 'round.phase'));
+  console.log(`  depois: estado ${val(field(after, 'state'))}, fase ${phase} (esperado RESULTS / reveal, sem esperar pelo relógio)`);
+  return { bad, phase, deadline: val(field(after, 'round.deadline')) };
+}
+const r1 = await burst(1);
+await sleep(Math.max(0, r1.deadline - Date.now()) + 1500);
+const adv2 = await call(guests[1], 'ovrAdvance', { sessionId, n: 1, phase: 'reveal' });
+if (!adv2.ok) throw new Error(`ovrAdvance ronda 2: ${adv2.reason}`);
+const r2 = await burst(2);
+const bad = [...r1.bad, ...r2.bad];
+const after = { phase: r1.phase === 'reveal' && r2.phase === 'reveal' ? 'reveal' : `${r1.phase}/${r2.phase}` };
 
 await Promise.all(users.map((u) => call(u, 'ovrLeaveRoom', { sessionId })));
 console.log('todos saíram da sala de teste');
