@@ -4,7 +4,7 @@ import type { Lang } from '../config.js';
 import type { Category, QuizItem } from './quiz.js';
 
 type Row = [string, string, string, string, string];
-const x = (id: string, cat: Category, pt: Row, en: Row, es: Row): QuizItem => {
+export const x = (id: string, cat: Category, pt: Row, en: Row, es: Row): QuizItem => {
   const text = (r: Row) => ({ q: r[0], o: [r[1], r[2], r[3], r[4]] as [string, string, string, string] });
   return { id, cat, t: { 'pt-PT': text(pt), en: text(en), es: text(es) } as Record<Lang, { q: string; o: [string, string, string, string] }> };
 };
