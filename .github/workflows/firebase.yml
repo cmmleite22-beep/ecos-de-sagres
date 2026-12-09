@@ -32,7 +32,7 @@ jobs:
       - name: Publicar
         run: npx --yes firebase-tools@14 deploy --only hosting --project "$FIREBASE_PROJECT" --non-interactive
 
-  # Funções «anfitriao» (Risca e Arrisca, functions/) e «farol» (Quem Apagou o Farol?, functions-farol/):
+  # Funções «anfitriao» (Risca e Arrisca, functions/), «farol» (Quem Apagou o Farol?, functions-farol/) e ovr* (Ou Vai, Ou Racha, functions-ouvai/):
   # compras na app e salas/partidas grátis. Só corre depois de o projeto Firebase
   # passar ao plano Blaze e de se correr scripts/configurar-pagamentos.sh uma vez; depois cria-se a variável
   # do repositório RISCA_FUNCOES = 1 (Settings → Secrets and variables → Actions → Variables).
@@ -44,10 +44,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
       - name: Testar as regras
         run: node tests/risca-anfitriao-logica.mjs && node tests/luz-compras-logica.mjs
       - name: Instalar
-        run: (cd functions && npm ci) && (cd functions-farol && npm ci)
+        run: (cd functions && npm ci) && (cd functions-farol && npm ci) && (cd functions-ouvai && npm ci)
+      - name: Testar o Ou Vai, Ou Racha (servidor e regras do Firestore no emulador)
+        run: cd functions-ouvai && npm test
       - uses: google-github-actions/auth@v2
         with:
           workload_identity_provider: projects/1027394540234/locations/global/workloadIdentityPools/github/providers/github-actions

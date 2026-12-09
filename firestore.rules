@@ -1,9 +1,60 @@
 rules_version = '2';
-// Ninguém lê nem escreve diretamente: só a função «anfitriao» (functions/index.js), que usa o Admin SDK.
+// Por omissão ninguém lê nem escreve diretamente: as funções «anfitriao» (functions/), «farol» (functions-farol/)
+// e as do Ou Vai, Ou Racha (functions-ouvai/) usam o Admin SDK, que não passa por estas regras.
+// A única exceção são as coleções ovr_* do Ou Vai, Ou Racha, que os telemóveis e a TV leem em tempo real.
 service cloud.firestore {
   match /databases/{database}/documents {
     match /{document=**} {
       allow read, write: if false;
+    }
+
+    // ---------- Ou Vai, Ou Racha ----------
+    function signedIn() {
+      return request.auth != null;
+    }
+    function ovrSession(sid) {
+      return get(/databases/$(database)/documents/ovr_sessions/$(sid)).data;
+    }
+    // jogador da sala ou TV ligada a ela
+    function ovrViewer(sid) {
+      let s = ovrSession(sid);
+      return signedIn() && (request.auth.uid in s.memberUids || request.auth.uid in s.tvUids);
+    }
+
+    match /ovr_sessions/{sid} {
+      // vista pública da sala: nunca contém respostas certas nem respostas de outros jogadores antes da revelação
+      allow read: if signedIn() && (request.auth.uid in resource.data.memberUids || request.auth.uid in resource.data.tvUids);
+      allow write: if false;
+
+      match /players/{uid} {
+        allow read: if ovrViewer(sid);
+        // o próprio jogador só pode marcar que continua ligado, com a hora do servidor
+        allow update: if signedIn() && request.auth.uid == uid
+          && request.auth.uid in ovrSession(sid).memberUids
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastSeen'])
+          && request.resource.data.lastSeen == request.time;
+        allow create, delete: if false;
+      }
+
+      // o que só um jogador pode ver (a sua afirmação no bluff, a sua própria resposta)
+      match /private/{uid} {
+        allow read: if signedIn() && request.auth.uid == uid;
+        allow write: if false;
+      }
+
+      // resultados já revelados de cada ronda
+      match /rounds/{roundId} {
+        allow read: if ovrViewer(sid);
+        allow write: if false;
+      }
+
+      // respostas, votos, escolhas VAI/RACHA e respostas certas: só o servidor
+      match /actions/{id} {
+        allow read, write: if false;
+      }
+      match /secret/{id} {
+        allow read, write: if false;
+      }
     }
   }
 }

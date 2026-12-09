@@ -1,3 +1,7 @@
 node_modules/
 shots/
 _site/
+functions-ouvai/lib/
+android-ouvai/**/build/
+android-ouvai/.gradle/
+android-ouvai/local.properties

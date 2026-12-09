@@ -1,0 +1,55 @@
+import { describe, expect, it } from 'vitest';
+import { checkAvatar, checkLang, checkMaxPlayers, checkModes, checkPin, cleanName, nameKey, randomPin, GameError } from '../../src/validation.js';
+
+const reason = (f: () => unknown) => { try { f(); } catch (e) { return (e as GameError).reason; } return 'ok'; };
+
+describe('nome', () => {
+  it('limpa espaços e caracteres de controlo', () => {
+    expect(cleanName('  Ana   Rita \u0007 ')).toBe('Ana Rita');
+    expect(cleanName('Jo​ão')).toBe('João');
+  });
+  it('recusa vazio, demasiado longo ou não texto', () => {
+    expect(reason(() => cleanName('   '))).toBe('invalid-name');
+    expect(reason(() => cleanName('x'.repeat(17)))).toBe('invalid-name');
+    expect(reason(() => cleanName(42))).toBe('invalid-name');
+    expect(cleanName('🙂'.repeat(16))).toHaveLength(32); // 16 emojis contam como 16 caracteres
+  });
+  it('compara sem maiúsculas nem acentos', () => {
+    expect(nameKey('JOÃO')).toBe(nameKey('joao'));
+  });
+});
+
+describe('opções da sala', () => {
+  it('aceita só as 3 línguas', () => {
+    expect(checkLang('pt-PT')).toBe('pt-PT');
+    expect(reason(() => checkLang('fr'))).toBe('invalid-lang');
+  });
+  it('modos: pelo menos um, sem repetidos, ordem fixa', () => {
+    expect(checkModes(['who', 'quiz', 'quiz'])).toEqual(['quiz', 'who']);
+    expect(reason(() => checkModes([]))).toBe('invalid-modes');
+    expect(reason(() => checkModes(['poker']))).toBe('invalid-modes');
+  });
+  it('máximo de jogadores entre 4 e 10', () => {
+    expect(checkMaxPlayers(4)).toBe(4);
+    expect(checkMaxPlayers(10)).toBe(10);
+    expect(reason(() => checkMaxPlayers(3))).toBe('invalid-max');
+    expect(reason(() => checkMaxPlayers(11))).toBe('invalid-max');
+    expect(reason(() => checkMaxPlayers(5.5))).toBe('invalid-max');
+  });
+  it('avatar só da lista', () => {
+    expect(checkAvatar('polvo')).toBe('polvo');
+    expect(reason(() => checkAvatar('../x'))).toBe('invalid-avatar');
+  });
+});
+
+describe('PIN', () => {
+  it('aceita 6 algarismos, mesmo com espaços', () => {
+    expect(checkPin('123 456')).toBe('123456');
+    expect(reason(() => checkPin('12345'))).toBe('invalid-pin');
+    expect(reason(() => checkPin(undefined))).toBe('invalid-pin');
+  });
+  it('gera sempre 6 algarismos sem zero à esquerda', () => {
+    expect(randomPin(() => 0)).toBe('100000');
+    expect(randomPin(() => 0.999999)).toBe('999999');
+  });
+});
