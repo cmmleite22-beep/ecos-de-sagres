@@ -712,7 +712,8 @@ class AppUiTest {
         server.beat("anfitria", id) // o anfitrião deu sinal pela última vez agora
         server.now += 80_000 // e depois desligou o telemóvel
         server.beat("p1", id) // os outros continuam a dar sinal: a sala muda e a app repara
-        compose.waitUntil(5_000) { "eu" in server.sweeps }
+        runCatching { compose.waitUntil(5_000) { "eu" in server.sweeps } }
+        check("eu" in server.sweeps) { "sem limpeza: agora=${server.now} sinais=${server.beats} jogadores=${server.rooms.value.getValue(id).players.map { "${it.uid}:${it.lastSeen}:${it.connected}:${it.away}" }}" }
         runCatching { compose.waitUntil(5_000) { server.rooms.value.getValue(id).session.hostUid != "anfitria" } }
         server.rooms.value.getValue(id).let { r -> check(r.session.hostUid != "anfitria") { "agora=${server.now} sweeps=${server.sweeps} jogadores=${r.players}" } }
         val room = server.rooms.value.getValue(id)
