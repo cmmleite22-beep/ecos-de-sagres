@@ -77,11 +77,39 @@ rondas uma resposta certa vale +100 e uma errada 0. A resposta certa mais rápid
 - **Pausa:** só o anfitrião; o relógio para e, ao retomar, falta o mesmo tempo.
 - **Ninguém é eliminado:** quem perde a ligação não trava a ronda e mantém os pontos; se o anfitrião sair a meio, o papel
   passa ao jogador ligado seguinte (que pode ser alguém no comando web). Em «jogar outra vez», quem saiu liberta o lugar.
-- **Conteúdo:** `functions-ouvai/src/content/quiz.ts` tem 36 perguntas escritas à mão em pt-PT, en e es (a fase 4 leva-as
-  para o Firestore e para as 100). Os modos que o motor ainda não joga aparecem como «Em breve» ao criar o jogo.
+- **Conteúdo:** ver a fase 4, a seguir.
 
 Funções: `ovrStartGame`, `ovrAdvance`, `ovrSubmitBet`, `ovrSubmitAnswer`, `ovrPauseGame`, `ovrResumeGame`, `ovrPlayAgain`,
 `ovrPing` (acerta o relógio).
+
+## Fase 4: os quatro modos e os conteúdos
+
+Com um só modo escolhido o jogo tem 8 rondas; com vários tem 10, e os modos alternam pela ordem quiz, desafio, bluff,
+votação. De 3 em 3 rondas há VAI ou RACHA, que só calha em quiz ou desafio (se a ronda for de outro modo, passa para
+a seguinte que sirva).
+
+| Modo | Fases | Quem age | Pontos |
+| --- | --- | --- | --- |
+| «Sabes ou Não Sabes?» (`quiz`) | `answer` (20 s) | todos respondem | certa +100, mais rápido +25; VAI certo +200, VAI errado −100 |
+| «Faz-te à Vida!» (`challenges`) | `show` (45 s) e `vote` (15 s) | um jogador atua (roda pelos lugares); os outros votam se cumpriu | cumprido +100 (o empate favorece quem atuou); votar não dá pontos |
+| desafio VAI ou RACHA | `bet` (12 s), depois `show` e `vote` | quem vai atuar só vê o tipo de desafio e escolhe | VAI cumprido +200, VAI falhado −100, RACHA passa a vez com 0 |
+| «Papo ou Verdade?» (`bluff`) | `tell` (30 s) e `vote` (15 s) | um jogador recebe a afirmação e apresenta-a; os outros votam verdade ou papo | quem acerta +50; quem apresenta +100 se enganar pelo menos metade de quem votou |
+| «Quem É Que…?» (`who`) | `vote` (20 s) | todos votam em segredo noutro jogador | +50 a quem votou no mais votado (num empate, a todos os que votaram nos primeiros) |
+
+- **Estado `VOTING`** durante as fases `vote`. Quem atua (ou o anfitrião) pode acabar `show` e `tell` antes do tempo
+  com `ovrFinishTurn`; os votos entram por `ovrSubmitVote` (`yes`, `no`, ou o identificador de outro jogador).
+- **Segredos.** No bluff, a afirmação e a verdade só vão para `private/{uid}` de quem apresenta; a afirmação só passa
+  para a vista pública na votação, e a verdade só na revelação. Os votos ficam em `actions/` até à revelação; no
+  «Quem É Que…?» a revelação mostra a contagem, nunca quem votou em quem. Um desafio que ninguém fez (RACHA) não é mostrado.
+- **Conteúdos** (em `functions-ouvai/src/content/`, escritos à mão em pt-PT, en e es, sem tradução automática):
+  128 perguntas de quiz em 12 temas (`quiz.ts` e `quiz-more.ts`), 54 desafios de 7 tipos (`challenges.ts`), 32 afirmações,
+  metade verdadeiras, com explicação (`bluff.ts`), e 38 perguntas sociais (`who.ts`). Os conteúdos marcados `adult`
+  só saem se o anfitrião ligar essa opção ao criar o jogo. Acrescentar conteúdos é acrescentar linhas e publicar as
+  funções; a app não precisa de ser atualizada. O objetivo combinado para o quiz são 1000 perguntas, por lotes.
+- **Sem repetições na mesma sala:** `secret/used` guarda o que já saiu; em «jogar outra vez» os conteúdos já vistos só
+  voltam quando os novos se esgotam.
+- **Regras dos conteúdos:** nada perigoso, humilhante ou discriminatório; as perguntas sociais nunca são sobre aparência,
+  dinheiro, saúde, origem ou vida íntima.
 
 ## Como testar
 
@@ -104,7 +132,8 @@ npm run test:e2e    # browsers reais (Playwright) contra os emuladores de Auth, 
 ```
 
 O teste de ponta a ponta abre a TV a 1920×1080 e iPhones em três línguas, lê o código QR da TV, enche uma sala com
-10 jogadores e joga dois jogos inteiros (4 e 10 jogadores) com as funções verdadeiras; guarda capturas em `web-ouvai/shots/`.
+10 jogadores, joga dois jogos inteiros de quiz (4 e 10 jogadores) e um jogo de 10 rondas com os quatro modos
+(`test/e2e-modes.mjs`), sempre com as funções verdadeiras; guarda capturas em `web-ouvai/shots/`.
 Nesses testes o relógio do servidor anda duas vezes mais depressa (`OVR_TEST_SPEED`, que só é aceite dentro do emulador). Como a TV se liga a uma sala está em [OUVAI-CAST.md](OUVAI-CAST.md).
 
 ### App Android
