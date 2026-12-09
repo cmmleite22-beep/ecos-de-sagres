@@ -66,6 +66,24 @@
     <string name="lobby_leave_confirm_player">Podes voltar com o mesmo PIN enquanto a sala estiver à espera.</string>
     <string name="lobby_closed">Esta sala foi fechada.</string>
     <string name="lobby_loading">A abrir a sala…</string>
+    <string name="tv_title">Televisão</string>
+    <string name="tv_connect">Ligar à TV</string>
+    <string name="tv_disconnect">Desligar da TV</string>
+    <string name="tv_retry">Tentar outra vez</string>
+    <string name="tv_disconnected">Mostra a sala na televisão com o Chromecast.</string>
+    <string name="tv_connecting">A ligar a %1$s…</string>
+    <string name="tv_connecting_unknown">A ligar à TV…</string>
+    <string name="tv_attaching">A abrir a sala em %1$s…</string>
+    <string name="tv_showing">A sala está na TV: %1$s</string>
+    <string name="tv_showing_unknown">A sala está na TV.</string>
+    <string name="tv_failed">A TV não respondeu. Confirma o Wi-Fi e tenta outra vez.</string>
+    <string name="tv_unavailable">Este telemóvel não consegue ligar a uma TV. Podem jogar com a sala neste ecrã.</string>
+    <string name="tv_pick_title">Escolhe a TV</string>
+    <string name="tv_searching">À procura de televisões na rede Wi-Fi…</string>
+    <string name="tv_none_hint">Não aparece? O telemóvel e a TV têm de estar na mesma rede Wi-Fi.</string>
+    <string name="stage_title">Sem TV? Joga-se na mesma</string>
+    <string name="stage_hint">Mostra este código aos teus amigos: basta apontar a câmara. Ou dita o PIN.</string>
+    <string name="stage_qr">Código QR para entrar na sala</string>
     <string name="cancel">Cancelar</string>
     <string name="ok">OK</string>
 

@@ -5,3 +5,6 @@ functions-ouvai/lib/
 android-ouvai/**/build/
 android-ouvai/.gradle/
 android-ouvai/local.properties
+*-debug.log
+web-ouvai/node_modules/
+web-ouvai/shots/

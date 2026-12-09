@@ -80,6 +80,24 @@ class ScreenshotsTest {
         shot("5-sala-de-espera")
     }
 
+    @Test fun salaDoAnfitriao() {
+        val tv = TestTv(server)
+        ApplicationProvider.getApplicationContext<OuVaiApp>().container = testPhone(server, "eu", prefs, tv = tv)
+        launch()
+        compose.onNodeWithText("Criar jogo").performClick()
+        compose.onNodeWithTag("name").performScrollTo().performTextInput("Carla")
+        compose.onNodeWithTag("submit").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("tv-connect").fetchSemanticsNodes().isNotEmpty() }
+        val pin = server.rooms.value.values.single().session.pin
+        listOf("Zé" to Avatar.DINO, "Mariana" to Avatar.POLVO).forEachIndexed { i, (n, a) -> server.join("p$i", pin, Profile(n, a)) }
+        shot("8-sala-anfitriao-sem-tv")
+        compose.onNodeWithTag("tv-connect").performClick()
+        shot("9-escolher-tv")
+        compose.onNodeWithTag("tv-device-tv-sala").performClick()
+        compose.waitUntil(5_000) { tv.showing != null }
+        shot("10-sala-na-tv")
+    }
+
     @Test fun regras() {
         launch()
         compose.onNodeWithText("Regras").performClick()

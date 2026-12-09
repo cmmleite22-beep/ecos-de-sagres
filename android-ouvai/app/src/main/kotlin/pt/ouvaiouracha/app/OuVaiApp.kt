@@ -1,6 +1,7 @@
 package pt.ouvaiouracha.app
 
 import android.app.Application
+import pt.ouvaiouracha.app.data.CastTvLink
 import pt.ouvaiouracha.app.data.DataStorePreferences
 import pt.ouvaiouracha.app.data.FirebaseAuthRepository
 import pt.ouvaiouracha.app.data.FirebaseBackend
@@ -8,10 +9,12 @@ import pt.ouvaiouracha.app.data.FirebaseRoomRepository
 import pt.ouvaiouracha.domain.repo.AuthRepository
 import pt.ouvaiouracha.domain.repo.PreferencesRepository
 import pt.ouvaiouracha.domain.repo.RoomRepository
+import pt.ouvaiouracha.domain.repo.TvLink
 import pt.ouvaiouracha.domain.usecase.CreateRoom
 import pt.ouvaiouracha.domain.usecase.JoinRoom
 import pt.ouvaiouracha.domain.usecase.LeaveRoom
 import pt.ouvaiouracha.domain.usecase.ObserveLobby
+import pt.ouvaiouracha.domain.usecase.ShowOnTv
 
 /** Tudo o que os ecrãs precisam, criado uma vez. Os testes trocam os repositórios por versões de teste. */
 class AppContainer(
@@ -20,11 +23,15 @@ class AppContainer(
     val prefs: PreferencesRepository,
     val isConfigured: Boolean,
     val joinHosts: Set<String>,
+    val tv: TvLink,
+    /** Endereço que o código QR abre (comando web, ou a app se estiver instalada). */
+    val joinUrl: String,
 ) {
     val createRoom = CreateRoom(auth, rooms, prefs)
     val joinRoom = JoinRoom(auth, rooms, prefs)
     val leaveRoom = LeaveRoom(rooms, prefs)
     val observeLobby = ObserveLobby(auth, rooms)
+    val showOnTv = ShowOnTv(rooms, tv)
 }
 
 class OuVaiApp : Application() {
@@ -39,6 +46,8 @@ class OuVaiApp : Application() {
             prefs = DataStorePreferences(this),
             isConfigured = backend.isConfigured,
             joinHosts = setOf(BuildConfig.JOIN_HOST),
+            tv = CastTvLink(this),
+            joinUrl = "https://${BuildConfig.JOIN_HOST}/ouvai/entrar/",
         )
     }
 }

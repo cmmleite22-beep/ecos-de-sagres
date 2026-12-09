@@ -1,11 +1,14 @@
 package pt.ouvaiouracha.app
 
 import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -28,18 +31,36 @@ import pt.ouvaiouracha.app.ui.screens.RulesScreen
 import pt.ouvaiouracha.app.ui.screens.SettingsScreen
 import pt.ouvaiouracha.app.ui.theme.OuVaiTheme
 import pt.ouvaiouracha.domain.model.GameLanguage
+import pt.ouvaiouracha.domain.model.Rules
 
 class MainActivity : ComponentActivity() {
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(AppLocale.wrap(newBase))
     }
 
+    /** PIN vindo do código QR da TV, quando o telemóvel abre a app pela ligação. */
+    private val linkPin = mutableStateOf<String?>(null)
+
+    private fun readLink(intent: Intent?) {
+        val text = intent?.takeIf { it.action == Intent.ACTION_VIEW }?.dataString ?: return
+        val hosts = (application as OuVaiApp).container.joinHosts
+        Rules.pinFromQr(text, hosts)?.let { linkPin.value = it }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        readLink(intent)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) readLink(intent)
         setContent {
             OuVaiTheme {
                 OuVaiNavHost(
+                    linkPin = linkPin.value,
+                    onLinkPinUsed = { linkPin.value = null },
                     currentLocale = AppLocale.get(this),
                     onLocale = { tag ->
                         AppLocale.set(this, tag)
@@ -75,8 +96,18 @@ fun OuVaiNavHost(
     currentLocale: String,
     onLocale: (String) -> Unit,
     nav: NavHostController = rememberNavController(),
+    linkPin: String? = null,
+    onLinkPinUsed: () -> Unit = {},
 ) {
     fun toLobby(sessionId: String) = nav.navigate(Routes.lobby(sessionId)) { popUpTo(Routes.HOME) }
+
+    // código QR lido fora da app: abre «Entrar num jogo» com o PIN já preenchido
+    LaunchedEffect(linkPin) {
+        if (linkPin != null) {
+            nav.navigate(Routes.join(linkPin)) { popUpTo(Routes.HOME) }
+            onLinkPinUsed()
+        }
+    }
 
     NavHost(nav, startDestination = Routes.HOME) {
         composable(Routes.HOME) {

@@ -108,6 +108,9 @@ dependencies {
     implementation(libs.firebase.functions)
     implementation(libs.coroutines.play.services)
     implementation(libs.code.scanner)
+    implementation(libs.cast.framework)
+    implementation(libs.mediarouter)
+    implementation(libs.zxing.core)
 
     testImplementation(libs.junit)
     testImplementation(libs.coroutines.test)

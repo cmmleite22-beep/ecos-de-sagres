@@ -1,0 +1,67 @@
+// Modelos e regras partilhados (os mesmos valores que o servidor valida em functions-ouvai/src/config.ts).
+export const LANGS = ['pt-PT', 'en', 'es'] as const;
+export type Lang = (typeof LANGS)[number];
+
+export const AVATARS: readonly string[] = [
+  'raio', 'cometa', 'polvo', 'cacto', 'robo', 'gata', 'coroa', 'fantasma', 'dino', 'astro', 'pizza', 'disco',
+];
+
+export const MIN_PLAYERS = 4;
+export const NAME_MAX = 16;
+
+export interface Session {
+  id: string; pin: string; state: string; hostUid: string; lang: Lang; maxPlayers: number; playerCount: number; modes: string[];
+}
+export interface Player {
+  uid: string; name: string; avatar: string; seat: number; isHost: boolean; connected: boolean; score: number;
+}
+
+const CONTROL = new RegExp('[\\u0000-\\u001f\\u007f-\\u009f\\u200b-\\u200f\\u2028-\\u202e\\u2066-\\u2069]', 'g');
+
+/** Nome limpo, ou null se for inválido (1 a 16 caracteres visíveis). O servidor volta a validar. */
+export function cleanName(raw: string): string | null {
+  const name = raw.replace(CONTROL, '').replace(/\s+/g, ' ').trim();
+  const len = Array.from(name).length;
+  return len >= 1 && len <= NAME_MAX ? name : null;
+}
+
+/** Aceita «123 456» ou «123456»; devolve os 6 algarismos, ou null. */
+export function parsePin(raw: string): string | null {
+  const digits = raw.replace(/\D/g, '');
+  return digits.length === 6 ? digits : null;
+}
+
+/** «123 456»: mais fácil de ler na TV e de ditar. */
+export function formatPin(pin: string): string {
+  return pin.length === 6 ? `${pin.slice(0, 3)} ${pin.slice(3)}` : pin;
+}
+
+/** Língua da interface a partir das línguas do aparelho: português, espanhol, ou inglês para as restantes. */
+export function pickLang(preferred: readonly string[]): Lang {
+  for (const p of preferred) {
+    const l = p.toLowerCase();
+    if (l.startsWith('pt')) return 'pt-PT';
+    if (l.startsWith('es')) return 'es';
+    if (l.startsWith('en')) return 'en';
+  }
+  return 'en';
+}
+
+/** Mensagem que a app do anfitrião envia à TV pelo canal Cast. Tudo o que não tiver este formato é ignorado. */
+export interface AttachMessage { type: 'attach'; sessionId: string; invite: string }
+
+export function parseCastMessage(raw: unknown): AttachMessage | null {
+  let m: unknown = raw;
+  if (typeof raw === 'string') {
+    try { m = JSON.parse(raw); } catch { return null; }
+  }
+  if (!m || typeof m !== 'object') return null;
+  const o = m as Record<string, unknown>;
+  if (o.type !== 'attach' || typeof o.sessionId !== 'string' || typeof o.invite !== 'string') return null;
+  if (!/^[A-Za-z0-9]{10,40}$/.test(o.sessionId) || !/^[a-f0-9]{32}$/.test(o.invite)) return null;
+  return { type: 'attach', sessionId: o.sessionId, invite: o.invite };
+}
+
+export function joinLink(base: string, pin: string): string {
+  return `${base}?pin=${pin}`;
+}

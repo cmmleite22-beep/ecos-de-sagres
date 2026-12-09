@@ -70,6 +70,24 @@
     <string name="lobby_leave_confirm_player">You can come back with the same PIN while the room is waiting.</string>
     <string name="lobby_closed">This room was closed.</string>
     <string name="lobby_loading">Opening the room…</string>
+    <string name="tv_title">TV</string>
+    <string name="tv_connect">Connect to TV</string>
+    <string name="tv_disconnect">Disconnect from TV</string>
+    <string name="tv_retry">Try again</string>
+    <string name="tv_disconnected">Show the room on your TV with Chromecast.</string>
+    <string name="tv_connecting">Connecting to %1$s…</string>
+    <string name="tv_connecting_unknown">Connecting to the TV…</string>
+    <string name="tv_attaching">Opening the room on %1$s…</string>
+    <string name="tv_showing">The room is on the TV: %1$s</string>
+    <string name="tv_showing_unknown">The room is on the TV.</string>
+    <string name="tv_failed">The TV did not answer. Check the Wi-Fi and try again.</string>
+    <string name="tv_unavailable">This phone cannot connect to a TV. You can play with the room on this screen.</string>
+    <string name="tv_pick_title">Pick the TV</string>
+    <string name="tv_searching">Looking for TVs on the Wi-Fi network…</string>
+    <string name="tv_none_hint">Not showing up? The phone and the TV must be on the same Wi-Fi network.</string>
+    <string name="stage_title">No TV? You can still play</string>
+    <string name="stage_hint">Show this code to your friends: they just point their camera at it. Or read out the PIN.</string>
+    <string name="stage_qr">QR code to join the room</string>
     <string name="cancel">Cancel</string>
     <string name="ok">OK</string>
 

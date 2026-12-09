@@ -1,7 +1,19 @@
 package pt.ouvaiouracha.app.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.runtime.DisposableEffect
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.EncodeHintType
+import com.google.zxing.qrcode.QRCodeWriter
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -46,6 +58,9 @@ import pt.ouvaiouracha.app.ui.message
 import pt.ouvaiouracha.app.ui.theme.Ovr
 import pt.ouvaiouracha.domain.model.Lobby
 import pt.ouvaiouracha.domain.model.Player
+import pt.ouvaiouracha.domain.model.TvDevice
+import pt.ouvaiouracha.domain.model.TvStage
+import pt.ouvaiouracha.domain.model.TvStatus
 
 @Composable
 fun LobbyScreen(vm: LobbyViewModel, onExit: () -> Unit) {
@@ -80,7 +95,7 @@ fun LobbyScreen(vm: LobbyViewModel, onExit: () -> Unit) {
         }
 
         is LobbyState.Ready -> {
-            LobbyContent(s, onLeave = { confirmLeave = true })
+            LobbyContent(s, vm, onLeave = { confirmLeave = true })
             if (confirmLeave) {
                 AlertDialog(
                     onDismissRequest = { confirmLeave = false },
@@ -109,8 +124,9 @@ fun LobbyScreen(vm: LobbyViewModel, onExit: () -> Unit) {
 }
 
 @Composable
-private fun LobbyContent(s: LobbyState.Ready, onLeave: () -> Unit) {
+private fun LobbyContent(s: LobbyState.Ready, vm: LobbyViewModel, onLeave: () -> Unit) {
     val lobby = s.lobby
+    val tv by vm.tv.collectAsStateWithLifecycle()
     StageScreen(
         title = stringResource(R.string.lobby_title),
         onBack = null,
@@ -141,6 +157,11 @@ private fun LobbyContent(s: LobbyState.Ready, onLeave: () -> Unit) {
                     modifier = Modifier.testTag("lobby-count"),
                 )
             }
+        }
+        if (lobby.amHost) {
+            TvPanel(tv, vm)
+            // modo de contingência: sem TV a mostrar a sala, o telemóvel do anfitrião faz de palco
+            if (tv.stage != TvStage.SHOWING) StagePanel(vm.joinUrl + "?pin=" + lobby.session.pin)
         }
         lobby.players.chunked(2).forEach { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -190,4 +211,114 @@ private fun Tag(text: String, color: Color) {
         style = MaterialTheme.typography.labelMedium,
         color = if (color == Ovr.Purple || color == Ovr.Red) Ovr.White else Ovr.Ink,
     )
+}
+
+/** Estado da TV e botões do anfitrião: ligar, tentar outra vez, desligar. */
+@Composable
+private fun TvPanel(tv: TvStatus, vm: LobbyViewModel) {
+    var picking by remember { mutableStateOf(false) }
+    val device = tv.deviceName
+    val (text, color) = when (tv.stage) {
+        TvStage.UNAVAILABLE -> stringResource(R.string.tv_unavailable) to Ovr.Muted
+        TvStage.DISCONNECTED -> stringResource(R.string.tv_disconnected) to Ovr.Muted
+        TvStage.CONNECTING ->
+            (if (device != null) stringResource(R.string.tv_connecting, device) else stringResource(R.string.tv_connecting_unknown)) to Ovr.Yellow
+        TvStage.ATTACHING ->
+            (if (device != null) stringResource(R.string.tv_attaching, device) else stringResource(R.string.tv_connecting_unknown)) to Ovr.Yellow
+        TvStage.SHOWING ->
+            (if (device != null) stringResource(R.string.tv_showing, device) else stringResource(R.string.tv_showing_unknown)) to Ovr.Green
+        TvStage.FAILED -> stringResource(R.string.tv_failed) to Ovr.Red
+    }
+    Panel(Modifier.testTag("tv-panel")) {
+        Text(stringResource(R.string.tv_title), style = MaterialTheme.typography.labelMedium, color = Ovr.Muted)
+        Text(text, Modifier.testTag("tv-status"), style = MaterialTheme.typography.titleMedium, color = color)
+        when (tv.stage) {
+            TvStage.DISCONNECTED ->
+                NeonButton(stringResource(R.string.tv_connect), { picking = true }, Modifier.testTag("tv-connect"), color = Ovr.Orange, textColor = Ovr.Ink, height = 52.dp)
+            TvStage.FAILED -> {
+                NeonButton(stringResource(R.string.tv_retry), vm::retryTv, Modifier.testTag("tv-retry"), color = Ovr.Orange, textColor = Ovr.Ink, height = 52.dp)
+                TextButton(onClick = vm::disconnectTv, modifier = Modifier.testTag("tv-disconnect")) {
+                    Text(stringResource(R.string.tv_disconnect), color = Ovr.White, style = MaterialTheme.typography.titleMedium)
+                }
+            }
+            TvStage.CONNECTING, TvStage.ATTACHING, TvStage.SHOWING ->
+                TextButton(onClick = vm::disconnectTv, modifier = Modifier.testTag("tv-disconnect")) {
+                    Text(stringResource(R.string.tv_disconnect), color = Ovr.White, style = MaterialTheme.typography.titleMedium)
+                }
+            TvStage.UNAVAILABLE -> Unit
+        }
+    }
+    // a lista fecha sozinha assim que a ligação começa
+    LaunchedEffect(tv.stage) { if (tv.stage != TvStage.DISCONNECTED) picking = false }
+    if (picking && tv.stage == TvStage.DISCONNECTED) TvPicker(vm, onClose = { picking = false })
+}
+
+/** Lista das televisões encontradas na rede. A procura só corre enquanto a lista está aberta. */
+@Composable
+private fun TvPicker(vm: LobbyViewModel, onClose: () -> Unit) {
+    val devices by vm.tvDevices.collectAsStateWithLifecycle()
+    DisposableEffect(Unit) {
+        vm.searchTvs()
+        onDispose { vm.stopSearchingTvs() }
+    }
+    AlertDialog(
+        onDismissRequest = onClose,
+        containerColor = Ovr.Surface,
+        title = { Text(stringResource(R.string.tv_pick_title), style = MaterialTheme.typography.titleLarge) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                devices.forEach { d -> TvRow(d) { vm.connectTv(d.id); onClose() } }
+                if (devices.isEmpty()) Text(stringResource(R.string.tv_searching), Modifier.testTag("tv-searching"), style = MaterialTheme.typography.bodyLarge, color = Ovr.White)
+                Text(stringResource(R.string.tv_none_hint), style = MaterialTheme.typography.bodyMedium, color = Ovr.Muted)
+            }
+        },
+        confirmButton = {},
+        dismissButton = {
+            TextButton(onClick = onClose) { Text(stringResource(R.string.cancel), color = Ovr.White, style = MaterialTheme.typography.titleMedium) }
+        },
+    )
+}
+
+@Composable
+private fun TvRow(device: TvDevice, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(14.dp)
+    Text(
+        device.name,
+        Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(Ovr.SurfaceHigh)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 14.dp)
+            .testTag("tv-device-${device.id}"),
+        style = MaterialTheme.typography.titleMedium, color = Ovr.White, maxLines = 1, overflow = TextOverflow.Ellipsis,
+    )
+}
+
+/** Sem TV, o telemóvel do anfitrião mostra o código para os outros entrarem. */
+@Composable
+private fun StagePanel(link: String) {
+    Panel(Modifier.testTag("stage-panel")) {
+        Text(stringResource(R.string.stage_title), style = MaterialTheme.typography.titleMedium, color = Ovr.White)
+        Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            QrCode(link, stringResource(R.string.stage_qr), Modifier.size(132.dp).testTag("stage-qr"))
+            Text(stringResource(R.string.stage_hint), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = Ovr.Muted)
+        }
+    }
+}
+
+/** Código QR desenhado na app (ZXing só calcula os módulos; nada sai do telemóvel). */
+@Composable
+private fun QrCode(text: String, description: String, modifier: Modifier = Modifier) {
+    val matrix = remember(text) { QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, 0, 0, mapOf(EncodeHintType.MARGIN to 2)) }
+    Canvas(
+        modifier.aspectRatio(1f).clip(RoundedCornerShape(10.dp)).background(Color.White).semantics { contentDescription = description },
+    ) {
+        val cell = size.width / matrix.width
+        for (y in 0 until matrix.height) {
+            for (x in 0 until matrix.width) {
+                if (matrix[x, y]) drawRect(Ovr.Ink, Offset(x * cell, y * cell), Size(cell + 0.5f, cell + 0.5f))
+            }
+        }
+    }
 }

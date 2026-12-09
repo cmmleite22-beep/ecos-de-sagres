@@ -37,9 +37,10 @@ class AppUiTest {
     private val server = TestServer()
     private val prefs = TestPrefs()
     private var locale = ""
+    private val tv = TestTv(server)
 
     @Before fun setUp() {
-        ApplicationProvider.getApplicationContext<OuVaiApp>().container = testPhone(server, "eu", prefs)
+        ApplicationProvider.getApplicationContext<OuVaiApp>().container = testPhone(server, "eu", prefs, tv = tv)
     }
 
     private fun launch() = compose.setContent {
@@ -70,7 +71,7 @@ class AppUiTest {
         compose.onNodeWithTag("lobby-pin").assertTextEquals(room.session.pin.chunked(3).joinToString(" "))
         compose.onNodeWithTag("lobby-count").assertTextEquals("1 de 8 jogadores")
         compose.onNodeWithTag("lobby-status").assertTextEquals("Faltam 3 jogadores para começar")
-        compose.onNodeWithText("Carla").assertIsDisplayed()
+        compose.onNodeWithText("Carla").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Anfitrião").assertIsDisplayed()
         compose.onNodeWithText("Tu").assertIsDisplayed()
     }
@@ -161,6 +162,83 @@ class AppUiTest {
         compose.onNodeWithText("Esta sala foi fechada.").assertIsDisplayed()
         compose.onNodeWithTag("closed-ok").performClick()
         compose.onNodeWithText("Criar jogo").assertIsDisplayed()
+    }
+
+    private fun createAsHost() {
+        launch()
+        compose.onNodeWithText("Criar jogo").performClick()
+        compose.onNodeWithTag("name").performScrollTo().performTextInput("Carla")
+        compose.onNodeWithTag("submit").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("tv-status").fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test fun tv_anfitriaoEscolheATvEASalaPassaParaLa() {
+        createAsHost()
+        val room = server.rooms.value.values.single()
+        compose.onNodeWithTag("tv-status").assertTextEquals("Mostra a sala na televisão com o Chromecast.")
+        compose.onNodeWithTag("stage-qr").performScrollTo().assertIsDisplayed() // sem TV, o telemóvel mostra o código
+        check(!tv.discovering) { "só procura TVs com a lista aberta" }
+
+        compose.onNodeWithTag("tv-connect").performScrollTo().performClick()
+        check(tv.discovering)
+        compose.onNodeWithText("Quarto").assertIsDisplayed()
+        compose.onNodeWithTag("tv-device-tv-sala").performClick()
+        compose.waitUntil(5_000) { tv.showing == room.session.id }
+        compose.onNodeWithTag("tv-status").assertTextEquals("A sala está na TV: TV da Sala")
+        compose.onAllNodesWithTag("stage-panel").assertCountEquals(0)
+        check(!tv.discovering)
+        check(server.invites.isEmpty()) { "o convite foi gasto pela TV" }
+
+        // o Wi-Fi cai e volta: a sala é reenviada sozinha, com um convite novo
+        tv.dropAndResume()
+        compose.waitUntil(5_000) { tv.showing == room.session.id }
+        compose.onNodeWithTag("tv-status").assertTextEquals("A sala está na TV: TV da Sala")
+
+        compose.onNodeWithTag("tv-disconnect").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("tv-connect").fetchSemanticsNodes().isNotEmpty() }
+        check(tv.showing == null)
+        compose.onNodeWithTag("stage-qr").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test fun tv_semTvsNaRedeExplicaOQueFazer() {
+        tv.found = emptyList()
+        createAsHost()
+        compose.onNodeWithTag("tv-connect").performScrollTo().performClick()
+        compose.onNodeWithTag("tv-searching").assertIsDisplayed()
+        compose.onNodeWithText("Não aparece? O telemóvel e a TV têm de estar na mesma rede Wi-Fi.").assertIsDisplayed()
+        compose.onNodeWithText("Cancelar").performClick()
+        compose.onAllNodesWithTag("tv-searching").assertCountEquals(0)
+        check(!tv.discovering)
+    }
+
+    @Test fun tv_telemovelSemCastMostraASalaNoProprioEcra() {
+        ApplicationProvider.getApplicationContext<OuVaiApp>().container = testPhone(server, "eu", prefs, tv = TestTv(server, available = false))
+        createAsHost()
+        compose.onNodeWithTag("tv-status").assertTextEquals("Este telemóvel não consegue ligar a uma TV. Podem jogar com a sala neste ecrã.")
+        compose.onAllNodesWithTag("tv-connect").assertCountEquals(0)
+        compose.onNodeWithTag("stage-qr").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test fun tv_soOAnfitriaoTemOsBotoesDaTv() {
+        val pin = otherPhoneCreates()
+        launch()
+        compose.onNodeWithText("Entrar num jogo").performClick()
+        compose.onNodeWithTag("pin").performTextInput(pin)
+        compose.onNodeWithTag("name").performScrollTo().performTextInput("Carla")
+        compose.onNodeWithTag("submit").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("lobby-pin").fetchSemanticsNodes().isNotEmpty() }
+        compose.onAllNodesWithTag("tv-panel").assertCountEquals(0)
+        compose.onAllNodesWithTag("stage-panel").assertCountEquals(0)
+    }
+
+    @Test fun qrLidoForaDaApp_abreEntrarComOPinPreenchido() {
+        val pin = otherPhoneCreates()
+        compose.setContent { OuVaiTheme { OuVaiNavHost(currentLocale = "", onLocale = {}, linkPin = pin) } }
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("pin").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("name").performScrollTo().performTextInput("Carla")
+        compose.onNodeWithTag("submit").performClick() // não foi preciso escrever o PIN
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("lobby-pin").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("lobby-count").assertTextEquals("2 de 10 jogadores")
     }
 
     @Test fun semConfiguracao_avisaNoInicio() {

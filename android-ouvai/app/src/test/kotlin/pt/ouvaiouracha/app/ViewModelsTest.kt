@@ -23,12 +23,15 @@ import pt.ouvaiouracha.domain.model.ErrorReason
 import pt.ouvaiouracha.domain.model.GameLanguage
 import pt.ouvaiouracha.domain.model.GameMode
 import pt.ouvaiouracha.domain.model.Profile
+import pt.ouvaiouracha.domain.model.TvStage
+import pt.ouvaiouracha.domain.model.TvStatus
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ViewModelsTest {
     private val server = TestServer()
 
-    @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
+    private val dispatcher = UnconfinedTestDispatcher()
+    @Before fun setUp() = Dispatchers.setMain(dispatcher)
     @After fun tearDown() = Dispatchers.resetMain()
 
     private fun hostCreates(max: Int = 10): Pair<String, String> {
@@ -159,6 +162,58 @@ class ViewModelsTest {
         val s = host.state.value as LobbyState.Ready
         assertEquals(ErrorReason.NETWORK, s.error)
         assertFalse(s.leaving)
+    }
+
+    @Test fun tv_anfitriaoLigaEASalaVaiParaATv() = runTest {
+        val (id, pin) = hostCreates()
+        val tv = TestTv(server)
+        val host = LobbyViewModel(testPhone(server, "host", tv = tv), id)
+        assertEquals(TvStage.DISCONNECTED, host.tv.value.stage)
+        host.searchTvs()
+        assertEquals(listOf("TV da Sala", "Quarto"), host.tvDevices.value.map { it.name })
+        host.connectTv("tv-sala")
+        assertEquals(TvStatus(TvStage.SHOWING, "TV da Sala"), host.tv.value)
+        assertEquals(id, tv.showing)
+        assertFalse(tv.discovering)
+
+        // um convidado nunca manda na TV, mesmo com o telemóvel ligado a uma
+        val guestTv = TestTv(server)
+        join("a", pin, "Ana")
+        val guest = LobbyViewModel(testPhone(server, "a", tv = guestTv), id)
+        guestTv.startDiscovery(); guestTv.connect("tv-quarto")
+        assertEquals(TvStage.UNAVAILABLE, guest.tv.value.stage)
+        assertNull(guestTv.showing)
+    }
+
+    @Test fun tv_naoRespondeFalhaEPodeTentarOutraVez() = runTest {
+        val (id, _) = hostCreates()
+        val tv = TestTv(server).apply { answers = false }
+        val host = LobbyViewModel(testPhone(server, "host", tv = tv), id)
+        host.searchTvs(); host.connectTv("tv-sala")
+        assertEquals(TvStage.ATTACHING, host.tv.value.stage)
+        dispatcher.scheduler.advanceTimeBy(16_000)
+        assertEquals(TvStage.FAILED, host.tv.value.stage)
+        tv.answers = true
+        host.retryTv()
+        assertEquals(TvStage.SHOWING, host.tv.value.stage)
+        assertEquals(id, tv.showing)
+    }
+
+    @Test fun tv_anfitriaoNovoPassaAMandarEQuemSaiDesligaASua() = runTest {
+        val (id, pin) = hostCreates()
+        join("a", pin, "Ana")
+        val hostTv = TestTv(server)
+        val guestTv = TestTv(server)
+        val host = LobbyViewModel(testPhone(server, "host", tv = hostTv), id)
+        val guest = LobbyViewModel(testPhone(server, "a", tv = guestTv), id)
+        host.searchTvs(); host.connectTv("tv-sala")
+        assertEquals(id, hostTv.showing)
+        host.leave()
+        assertNull("a TV do anfitrião que saiu fecha", hostTv.showing)
+        // a Ana passou a anfitriã: ao ligar-se a uma TV, a sala vai para lá
+        guestTv.startDiscovery(); guestTv.connect("tv-sala")
+        assertEquals(TvStage.SHOWING, guest.tv.value.stage)
+        assertEquals(id, guestTv.showing)
     }
 
     @Test fun definicoes_guardaNomeLimpoERecusaVazio() = runTest {

@@ -1,6 +1,7 @@
 package pt.ouvaiouracha.app
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import pt.ouvaiouracha.domain.model.ErrorReason
@@ -11,11 +12,15 @@ import pt.ouvaiouracha.domain.model.Player
 import pt.ouvaiouracha.domain.model.Profile
 import pt.ouvaiouracha.domain.model.RoomOptions
 import pt.ouvaiouracha.domain.model.Rules
+import pt.ouvaiouracha.domain.model.TvConnection
+import pt.ouvaiouracha.domain.model.TvDevice
+import pt.ouvaiouracha.domain.model.TvReply
 import pt.ouvaiouracha.domain.repo.AuthRepository
 import pt.ouvaiouracha.domain.repo.CreatedRoom
 import pt.ouvaiouracha.domain.repo.JoinedRoom
 import pt.ouvaiouracha.domain.repo.PreferencesRepository
 import pt.ouvaiouracha.domain.repo.RoomRepository
+import pt.ouvaiouracha.domain.repo.TvLink
 
 /**
  * Servidor de teste em memória, só para os testes da app: aplica as mesmas regras de sala que as funções
@@ -65,6 +70,15 @@ class TestServer {
         }
     }
 
+    /** Como no servidor: só o anfitrião recebe convites, e cada um só serve uma vez. */
+    val invites = mutableMapOf<String, String>()
+    fun invite(uid: String, sessionId: String): String {
+        check()
+        val room = rooms.value[sessionId] ?: throw GameException(ErrorReason.NOT_MEMBER)
+        if (room.session.hostUid != uid) throw GameException(ErrorReason.NOT_HOST)
+        return "convite${++counter}".also { invites[sessionId] = it }
+    }
+
     fun cancel(sessionId: String) {
         val room = rooms.value.getValue(sessionId)
         rooms.value += sessionId to Room(room.session.copy(state = GameState.CANCELLED), emptyList())
@@ -81,6 +95,7 @@ class TestRooms(private val server: TestServer, private val uid: String) : RoomR
     override suspend fun joinRoom(pin: String, profile: Profile?) = server.join(uid, pin, profile)
     override suspend fun leaveRoom(sessionId: String) = server.leave(uid, sessionId)
     override suspend fun startGame(sessionId: String) = Unit
+    override suspend fun createTvInvite(sessionId: String) = server.invite(uid, sessionId)
     /** Como nas regras do Firestore: quem não é da sala não a vê. */
     override fun observeSession(sessionId: String): Flow<GameSession?> =
         server.rooms.map { r -> r[sessionId]?.takeIf { room -> room.players.any { it.uid == uid } }?.session }
@@ -94,6 +109,46 @@ class TestPrefs : PreferencesRepository {
     override suspend fun setLastSessionId(id: String?) { lastSessionId.value = id }
 }
 
+/**
+ * Televisão de teste, só para os testes da app: comporta-se como o recetor verdadeiro (troca o convite no
+ * servidor de teste e responde pelo canal). A app real usa o Google Cast (CastTvLink).
+ */
+class TestTv(private val server: TestServer, available: Boolean = true) : TvLink {
+    override val connection = MutableStateFlow<TvConnection>(if (available) TvConnection.Disconnected else TvConnection.Unavailable)
+    override val devices = MutableStateFlow<List<TvDevice>>(emptyList())
+    override val replies = MutableSharedFlow<TvReply>(extraBufferCapacity = 8)
+    var found = listOf(TvDevice("tv-sala", "TV da Sala"), TvDevice("tv-quarto", "Quarto"))
+    var answers = true
+    var discovering = false
+    /** Sala que a TV está a mostrar. */
+    var showing: String? = null
+
+    override fun startDiscovery() { discovering = true; devices.value = found }
+    override fun stopDiscovery() { discovering = false }
+    override fun connect(deviceId: String) {
+        connection.value = TvConnection.Connected(found.first { it.id == deviceId }.name)
+    }
+    override fun disconnect() { showing = null; connection.value = TvConnection.Disconnected }
+    /** A ligação cai (Wi-Fi) e volta sozinha. */
+    fun dropAndResume() {
+        val c = connection.value
+        connection.value = TvConnection.Connecting((c as? TvConnection.Connected)?.deviceName)
+        showing = null
+        connection.value = c
+    }
+    override suspend fun sendAttach(sessionId: String, invite: String): Boolean {
+        if (!answers) return true
+        val ok = server.invites.remove(sessionId) == invite
+        if (ok) showing = sessionId
+        replies.emit(TvReply(sessionId, ok, if (ok) null else "invite-invalid"))
+        return true
+    }
+}
+
 /** Um telemóvel de teste ligado ao servidor de teste. */
-fun testPhone(server: TestServer, uid: String, prefs: TestPrefs = TestPrefs(), configured: Boolean = true) =
-    AppContainer(TestAuth(uid), TestRooms(server, uid), prefs, configured, setOf("risca-e-arrisca.web.app"))
+fun testPhone(
+    server: TestServer, uid: String, prefs: TestPrefs = TestPrefs(), configured: Boolean = true, tv: TvLink = TestTv(server),
+) = AppContainer(
+    TestAuth(uid), TestRooms(server, uid), prefs, configured, setOf("risca-e-arrisca.web.app"), tv,
+    "https://risca-e-arrisca.web.app/ouvai/entrar/",
+)
