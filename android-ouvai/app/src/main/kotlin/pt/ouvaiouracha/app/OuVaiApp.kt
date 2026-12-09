@@ -1,0 +1,44 @@
+package pt.ouvaiouracha.app
+
+import android.app.Application
+import pt.ouvaiouracha.app.data.DataStorePreferences
+import pt.ouvaiouracha.app.data.FirebaseAuthRepository
+import pt.ouvaiouracha.app.data.FirebaseBackend
+import pt.ouvaiouracha.app.data.FirebaseRoomRepository
+import pt.ouvaiouracha.domain.repo.AuthRepository
+import pt.ouvaiouracha.domain.repo.PreferencesRepository
+import pt.ouvaiouracha.domain.repo.RoomRepository
+import pt.ouvaiouracha.domain.usecase.CreateRoom
+import pt.ouvaiouracha.domain.usecase.JoinRoom
+import pt.ouvaiouracha.domain.usecase.LeaveRoom
+import pt.ouvaiouracha.domain.usecase.ObserveLobby
+
+/** Tudo o que os ecrãs precisam, criado uma vez. Os testes trocam os repositórios por versões de teste. */
+class AppContainer(
+    val auth: AuthRepository,
+    val rooms: RoomRepository,
+    val prefs: PreferencesRepository,
+    val isConfigured: Boolean,
+    val joinHosts: Set<String>,
+) {
+    val createRoom = CreateRoom(auth, rooms, prefs)
+    val joinRoom = JoinRoom(auth, rooms, prefs)
+    val leaveRoom = LeaveRoom(rooms, prefs)
+    val observeLobby = ObserveLobby(auth, rooms)
+}
+
+class OuVaiApp : Application() {
+    lateinit var container: AppContainer
+
+    override fun onCreate() {
+        super.onCreate()
+        val backend = FirebaseBackend(this)
+        container = AppContainer(
+            auth = FirebaseAuthRepository(backend),
+            rooms = FirebaseRoomRepository(backend),
+            prefs = DataStorePreferences(this),
+            isConfigured = backend.isConfigured,
+            joinHosts = setOf(BuildConfig.JOIN_HOST),
+        )
+    }
+}

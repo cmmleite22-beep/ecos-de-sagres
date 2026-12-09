@@ -1,0 +1,44 @@
+package pt.ouvaiouracha.domain.model
+
+import java.text.Normalizer
+
+/** As mesmas regras que o servidor aplica, para avisar o jogador logo ao escrever (o servidor volta a validar tudo). */
+object Rules {
+    const val MIN_PLAYERS = 4
+    const val MAX_PLAYERS = 10
+    const val NAME_MAX = 16
+    const val PIN_LENGTH = 6
+
+    private val control = Regex("[\\u0000-\\u001f\\u007f-\\u009f\\u200b-\\u200f\\u2028-\\u202e\\u2066-\\u2069]")
+    private val spaces = Regex("\\s+")
+
+    /** Devolve o nome limpo, ou null se for inválido. */
+    fun cleanName(raw: String): String? {
+        val name = raw.replace(control, "").replace(spaces, " ").trim()
+        val length = name.codePointCount(0, name.length)
+        return if (length in 1..NAME_MAX) name else null
+    }
+
+    fun nameKey(name: String): String =
+        Normalizer.normalize(name, Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "").lowercase()
+
+    /** Aceita "123 456" ou "123456"; devolve só os 6 algarismos, ou null. */
+    fun parsePin(raw: String): String? {
+        val digits = raw.filter { it.isDigit() }
+        return if (digits.length == PIN_LENGTH) digits else null
+    }
+
+    /**
+     * Lê o PIN de um código QR da TV: o endereço https://…/ouvai/entrar/?pin=123456 (ou só o número).
+     * Recusa endereços de outros sítios, para um QR qualquer não meter o jogador noutra sala.
+     */
+    fun pinFromQr(text: String, allowedHosts: Set<String>): String? {
+        val trimmed = text.trim()
+        parsePin(trimmed)?.let { if (trimmed.all { c -> c.isDigit() || c == ' ' }) return it }
+        val match = Regex("^https://([^/?#]+)/ouvai/entrar/?\\?(?:.*&)?pin=(\\d{6})(?:&.*)?$").find(trimmed) ?: return null
+        val host = match.groupValues[1].lowercase()
+        return if (host in allowedHosts) match.groupValues[2] else null
+    }
+
+    fun isValidMaxPlayers(n: Int) = n in MIN_PLAYERS..MAX_PLAYERS
+}

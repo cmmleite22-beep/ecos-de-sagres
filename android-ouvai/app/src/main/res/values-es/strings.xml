@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="slogan">¡No vale quedarse mirando!</string>
+
+    <string name="home_create">Crear partida</string>
+    <string name="home_join">Unirse a una partida</string>
+    <string name="home_settings">Ajustes</string>
+    <string name="home_rules">Reglas</string>
+    <string name="home_resume">Volver a tu partida</string>
+    <string name="home_not_configured">Esta versión aún no está conectada al servidor del juego. Crear y unirse a partidas está desactivado.</string>
+
+    <string name="back">Volver</string>
+    <string name="next">Siguiente</string>
+
+    <string name="create_title">Crear partida</string>
+    <string name="create_language">Idioma del juego</string>
+    <string name="create_language_hint">Las preguntas, los retos y la tele usan este idioma.</string>
+    <string name="create_modes">Modos de juego</string>
+    <string name="create_modes_hint">Elige al menos uno.</string>
+    <string name="create_max_players">Máximo de jugadores</string>
+    <string name="create_adult">Contenido para adultos</string>
+    <string name="create_adult_hint">Preguntas y retos picantes para mayores. Desactivado por defecto.</string>
+    <string name="create_button">Crear sala</string>
+    <string name="less">Menos</string>
+    <string name="more">Más</string>
+
+    <string name="mode_quiz">¿Te la sabes o no?</string>
+    <string name="mode_quiz_desc">Quiz con cuatro respuestas</string>
+    <string name="mode_challenges">¡Búscate la vida!</string>
+    <string name="mode_challenges_desc">Cantar, imitar, bailar, improvisar</string>
+    <string name="mode_bluff">¿Farol o verdad?</string>
+    <string name="mode_bluff_desc">Pilla a quien va de farol</string>
+    <string name="mode_who">¿Quién es más de…?</string>
+    <string name="mode_who_desc">Votos secretos sobre tus amigos</string>
+
+    <string name="lang_system">Idioma del móvil</string>
+
+    <string name="profile_title">¿Quién eres?</string>
+    <string name="profile_name">Tu nombre</string>
+    <string name="profile_avatar">Elige tu avatar</string>
+    <string name="avatar_desc">Avatar %1$s</string>
+
+    <string name="join_title">Unirse a una partida</string>
+    <string name="join_pin">PIN de la sala</string>
+    <string name="join_pin_hint">Los 6 números que salen en la tele</string>
+    <string name="join_scan">Escanear el código QR</string>
+    <string name="join_button">Entrar</string>
+    <string name="join_scan_failed">Ese código QR no es de una sala de Ou Vai, Ou Racha.</string>
+    <string name="join_scan_unavailable">El lector de QR no está disponible en este móvil. Escribe el PIN.</string>
+
+    <string name="lobby_title">Sala de espera</string>
+    <string name="lobby_pin">PIN</string>
+    <string name="lobby_players">%1$d de %2$d jugadores</string>
+    <string name="lobby_host">Anfitrión</string>
+    <string name="lobby_you">Tú</string>
+    <string name="lobby_offline">Sin conexión</string>
+    <plurals name="lobby_missing">
+        <item quantity="one">Falta %1$d jugador para empezar</item>
+        <item quantity="other">Faltan %1$d jugadores para empezar</item>
+    </plurals>
+    <string name="lobby_ready">Ya estáis todos. ¡Todo listo!</string>
+    <string name="lobby_wait_host">Esperando a que el anfitrión empiece…</string>
+    <string name="lobby_leave">Salir de la sala</string>
+    <string name="lobby_leave_confirm_title">¿Salir de esta sala?</string>
+    <string name="lobby_leave_confirm_host">Eres el anfitrión. El siguiente jugador pasa a ser el anfitrión; si estás solo, la sala se cierra.</string>
+    <string name="lobby_leave_confirm_player">Puedes volver con el mismo PIN mientras la sala esté esperando.</string>
+    <string name="lobby_closed">Esta sala se ha cerrado.</string>
+    <string name="lobby_loading">Abriendo la sala…</string>
+    <string name="cancel">Cancelar</string>
+    <string name="ok">Vale</string>
+
+    <string name="settings_title">Ajustes</string>
+    <string name="settings_language">Idioma de la app</string>
+    <string name="settings_language_hint">Solo en este móvil. El idioma del juego lo elige el anfitrión.</string>
+    <string name="settings_profile">Tu jugador</string>
+    <string name="settings_save">Guardar</string>
+    <string name="settings_saved">¡Guardado!</string>
+    <string name="settings_version">Versión %1$s</string>
+
+    <string name="rules_title">Reglas</string>
+    <string name="rules_intro">Un juego de fiesta para 4 a 10 personas. La tele es el escenario y cada móvil es un mando.</string>
+    <string name="rules_how_title">Cómo se juega</string>
+    <string name="rules_how">El anfitrión crea una sala y la muestra en la tele. Los demás entran con el PIN o con el código QR. Nadie queda eliminado: se juega hasta el final.</string>
+    <string name="rules_vai_title">VAI o RACHA</string>
+    <string name="rules_vai">En algunas rondas eliges en secreto. VAI: te la juegas. Si aciertas ganas el doble; si fallas pierdes puntos. RACHA: vas a lo seguro y no ganas puntos en esa ronda. Las decisiones de todos se revelan a la vez.</string>
+    <string name="rules_points_title">Puntos</string>
+    <string name="rules_points_correct">Respuesta correcta</string>
+    <string name="rules_points_wrong">Respuesta incorrecta</string>
+    <string name="rules_points_vai_correct">VAI y aciertas</string>
+    <string name="rules_points_vai_wrong">VAI y fallas</string>
+    <string name="rules_points_challenge">Reto cumplido</string>
+    <string name="rules_points_vote">Votación ganada</string>
+    <string name="rules_points_speed">Bonus de velocidad</string>
+    <string name="rules_modes_title">Modos de juego</string>
+
+    <string name="error_invalid_name">Escribe un nombre de 1 a 16 caracteres.</string>
+    <string name="error_invalid_pin">El PIN tiene 6 números.</string>
+    <string name="error_pin_not_found">No hay ninguna sala con ese PIN. Comprueba el número en la tele.</string>
+    <string name="error_room_full">Esta sala está llena.</string>
+    <string name="error_game_started">Esta partida ya ha empezado.</string>
+    <string name="error_name_taken">Ya hay alguien en la sala con ese nombre.</string>
+    <string name="error_too_many_attempts">Demasiados intentos. Espera un minuto y vuelve a probar.</string>
+    <string name="error_invalid_modes">Elige al menos un modo de juego.</string>
+    <string name="error_not_member">Ya no estás en esta sala.</string>
+    <string name="error_network">Sin conexión. Comprueba el wifi y vuelve a probar.</string>
+    <string name="error_not_configured">Esta versión aún no está conectada al servidor del juego.</string>
+    <string name="error_unknown">Algo ha ido mal. Vuelve a probar.</string>
+</resources>

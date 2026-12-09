@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ovr_bg">#11101C</color>
+    <style name="Theme.OuVai" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/ovr_bg</item>
+        <item name="android:statusBarColor">@color/ovr_bg</item>
+        <item name="android:navigationBarColor">@color/ovr_bg</item>
+    </style>
+</resources>
