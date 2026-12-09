@@ -708,6 +708,7 @@ class AppUiTest {
 
     @Test fun presenca_anfitriaoSemSinalPassaAOutroSozinho() {
         val id = joinAsGuest()
+        server.now += 1_000_000 // o relógio do servidor de teste começa em 0, e um sinal na hora 0 conta como «nunca deu sinal»
         server.beat("anfitria", id) // o anfitrião deu sinal pela última vez agora
         server.now += 80_000 // e depois desligou o telemóvel
         server.beat("p1", id) // os outros continuam a dar sinal: a sala muda e a app repara
