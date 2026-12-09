@@ -5,6 +5,7 @@ import { readConfig } from '../shared/config';
 import { avatarUrl, h, mount } from '../shared/dom';
 import { errorText, t, type TextKey } from '../shared/i18n';
 import { Advancer } from '../shared/advance';
+import { buzzFor } from '../shared/feel';
 import { countdownEl, tickTimers, timerEl } from '../shared/timer';
 import { AVATARS, LANGS, MIN_PLAYERS, NAME_MAX, cleanName, formatPin, parsePin, pickLang, ranking, type Bet, type Lang, type Mine } from '../shared/model';
 
@@ -44,6 +45,15 @@ let mine: Mine | null = null;
 let sent: Mine | null = null;
 let stopMine: (() => void) | null = null;
 let lastPhase = '';
+let freshPhase = false;
+let phaseAt = 0;
+// quem pediu ao sistema menos movimento (acessibilidade) vê os mesmos ecrãs sem animações
+const calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** Vibração curta (só em telemóveis que a têm; o iPhone não deixa as páginas vibrar). */
+function buzz(pattern: number | number[]) {
+  try { if (typeof navigator.vibrate === 'function') navigator.vibrate(pattern); } catch { /* sem vibração */ }
+}
 
 function show(next: Screen) { screen = next; render(); }
 
@@ -63,6 +73,10 @@ function render() {
     : screen.kind === 'loading' ? h('main', { class: 'center' }, h('div', { class: 'spinner', role: 'progressbar' }))
     : screen.kind === 'closed' ? closedView()
     : roomView(screen.view);
+  // a entrada de um ecrã só se anima quando o jogo muda de fase, não a cada novidade do servidor
+  // (a sala, a lista de jogadores e a minha escolha chegam em mensagens separadas, quase ao mesmo tempo)
+  if (screen.kind === 'room' && freshPhase && Date.now() - phaseAt > 250) freshPhase = false;
+  if (screen.kind === 'room' && freshPhase && !calm) body.classList.add('enter');
   mount(root, header(), banner, body);
   if (backend) tickTimers(backend.now());
 }
@@ -181,7 +195,12 @@ function gameView(view: RoomView): HTMLElement {
     const rows = ranking(view.players).map(({ player: p, place }) =>
       h('li', { class: p.uid === uid ? 'me' : '' }, h('span', { class: 'place' }, String(place)), h('img', { src: avatarUrl(p.avatar), alt: '' }),
         h('span', { class: 'name' }, p.name), h('span', { class: 'pts' }, t(lang, 'points', { n: p.score }))));
-    return card('screen-final', h('h1', {}, t(lang, 'finalTitle')), scoreLine(view), h('ol', { class: 'players final', id: 'final' }, ...rows),
+    const mineRank = ranking(view.players).filter((x) => x.player.uid === uid)[0];
+    const shared = mineRank ? ranking(view.players).filter((x) => x.place === mineRank.place).length > 1 : false;
+    const placeBox = !mineRank ? null : h('div', { class: `placebox p${mineRank.place <= 3 ? mineRank.place : 'n'}`, id: 'place', 'data-place': String(mineRank.place) },
+      h('b', {}, String(mineRank.place)),
+      h('strong', {}, mineRank.place === 1 ? t(lang, shared ? 'finalTiedFirst' : 'finalWon') : t(lang, 'finalPlace', { n: mineRank.place })));
+    return card('screen-final', h('h1', {}, t(lang, 'finalTitle')), placeBox, scoreLine(view), h('ol', { class: 'players final', id: 'final' }, ...rows),
       iAmHost ? actionButton('play-again', 'primary', t(lang, 'hostPlayAgain'), 'ovrPlayAgain') : h('p', { class: 'hint' }, t(lang, 'finalWait')));
   }
   if (!r) return card('screen-wait', h('h1', {}, t(lang, 'startingTitle')), h('p', { class: 'lead' }, t(lang, 'startingText')));
@@ -340,7 +359,10 @@ function watch(id: string) {
     if (advancer) advancer.update(s, me.seat);
     // um erro (por exemplo «o tempo acabou») só fica no ecrã até o jogo mudar de fase
     const phase = `${s.state}:${s.round ? `${s.round.n}:${s.round.phase}` : ''}`;
-    if (phase !== lastPhase) { lastPhase = phase; error = ''; }
+    if (phase !== lastPhase) {
+      lastPhase = phase; error = '';
+      if (s.state !== 'WAITING') { freshPhase = true; phaseAt = Date.now(); const pattern = buzzFor(view, uid); if (pattern !== null) buzz(pattern); }
+    }
     show({ kind: 'room', view });
   });
   stopMine = backend.watchMine(id, uid, (m) => { if (sessionId === id) { mine = m; render(); } });

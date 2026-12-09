@@ -3,7 +3,7 @@
 import type { RoomView } from '../shared/backend';
 import { avatarUrl, h } from '../shared/dom';
 import { t, type TextKey } from '../shared/i18n';
-import { ranking, type Lang, type Player, type Round, type Session } from '../shared/model';
+import { movement, ranking, type Lang, type Player, type Round, type Session } from '../shared/model';
 import { countdownEl, timerEl } from '../shared/timer';
 
 const LETTERS = ['A', 'B', 'C', 'D'];
@@ -33,11 +33,18 @@ function options(r: Round): HTMLElement {
 }
 
 function board(lang: Lang, players: Player[], r: Round | null, final: boolean): HTMLElement {
+  const deltas: Record<string, number> = {};
+  if (r && r.reveal) for (const uid of Object.keys(r.reveal.players)) deltas[uid] = r.reveal.players[uid].delta;
+  const moves = r && r.reveal ? movement(players, deltas) : {};
   const rows = ranking(players).map(({ player: p, place }) => {
     const res = r && r.reveal ? r.reveal.players[p.uid] : undefined;
     const delta = res ? res.delta : 0;
-    return h('li', { class: `row${final && place === 1 ? ' first' : ''}${p.connected ? '' : ' off'}`, 'data-uid': p.uid },
+    const m = moves[p.uid];
+    // quem subiu ou desceu de lugar com esta ronda
+    const move = m && m.after < m.before ? 'up' : m && m.after > m.before ? 'down' : '';
+    return h('li', { class: `row${final && place === 1 ? ' first' : ''}${p.connected ? '' : ' off'}`, 'data-uid': p.uid, 'data-move': move || undefined, 'data-score': t(lang, 'points', { n: p.score }) },
       h('span', { class: 'place' }, String(place)),
+      move ? h('span', { class: `move ${move}`, 'aria-hidden': 'true' }, move === 'up' ? '▲' : '▼') : r && r.reveal ? h('span', { class: 'move' }) : null,
       h('img', { src: avatarUrl(p.avatar), alt: '' }),
       h('span', { class: 'name' }, p.name),
       res && res.bet ? h('span', { class: `bet ${res.bet}` }, t(lang, res.bet)) : null,
@@ -160,6 +167,32 @@ function playing(lang: Lang, s: Session, players: Player[], state: string, froze
       h('section', { class: 'rank' }, h('h2', {}, t(lang, 'tvRanking')), board(lang, players, r, false))));
 }
 
+/** Pódio: os três primeiros da classificação. Com empates, o número de cada degrau é o lugar verdadeiro (pode haver dois 1.os). */
+function podium(lang: Lang, players: Player[]): HTMLElement {
+  const three = ranking(players).slice(0, 3);
+  const step = (i: number) => {
+    const x = three[i];
+    if (!x) return null;
+    return h('div', { class: `step s${i + 1}`, 'data-uid': x.player.uid, 'data-place': String(x.place) },
+      h('img', { src: avatarUrl(x.player.avatar), alt: '' }),
+      h('b', { class: 'name' }, x.player.name),
+      h('span', { class: 'pts' }, t(lang, 'points', { n: x.player.score })),
+      h('div', { class: 'block' }, String(x.place)));
+  };
+  // como num pódio a sério: o 2.º à esquerda, o 1.º ao centro e mais alto, o 3.º à direita
+  return h('div', { class: 'podium', id: 'podium' }, step(1), step(0), step(2));
+}
+
+const CONFETTI = ['var(--yellow)', 'var(--orange)', 'var(--violet)', 'var(--green)', 'var(--white)'];
+/** Papelinhos: poucos e só com transformações, para não pesar numa TV fraca. */
+function confetti(): HTMLElement {
+  const bits: HTMLElement[] = [];
+  for (let i = 0; i < 24; i++) {
+    bits.push(h('i', { style: `left:${(i * 41) % 100}%;background:${CONFETTI[i % CONFETTI.length]};animation-delay:${2.3 + ((i * 7) % 12) / 10}s;animation-duration:${2.4 + ((i * 5) % 9) / 10}s` }));
+  }
+  return h('div', { class: 'confetti', 'aria-hidden': 'true' }, ...bits);
+}
+
 export function gameView(lang: Lang, view: RoomView): HTMLElement {
   const s = view.session!;
   const players = view.players;
@@ -169,9 +202,10 @@ export function gameView(lang: Lang, view: RoomView): HTMLElement {
       h('header', { class: 'top' }, h('img', { class: 'logo', src: '../img/logo.svg', alt: 'Ou Vai, Ou Racha' }), h('span', { class: 'round' }, t(lang, 'tvFinalTitle'))),
       h('div', { class: 'split' },
         h('section', { class: 'winner' },
-          ...top.slice(0, 3).map((x) => h('img', { class: 'bigavatar', src: avatarUrl(x.player.avatar), alt: '' })),
           h('h1', { id: 'winner' }, top.length === 1 ? t(lang, 'tvWinner', { name: top[0].player.name }) : t(lang, 'tvTie')),
-          h('p', { class: 'note' }, t(lang, 'tvPlayAgainHint'))),
+          podium(lang, players),
+          h('p', { class: 'note' }, t(lang, 'tvPlayAgainHint')),
+          confetti()),
         h('section', { class: 'rank' }, h('h2', {}, t(lang, 'tvRanking')), board(lang, players, null, true))));
   }
   if (s.state === 'PAUSED' && s.paused && s.round) {

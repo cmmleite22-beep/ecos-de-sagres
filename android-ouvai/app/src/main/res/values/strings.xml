@@ -227,4 +227,7 @@
     <string name="game_who_top">Most voted: %1$s</string>
     <string name="game_who_tie">A tie at the top!</string>
     <string name="game_who_none">Nobody voted this time.</string>
+    <string name="game_final_won">You won!</string>
+    <string name="game_final_tied">Tied for first place!</string>
+    <string name="game_final_place">You finished in place %1$d</string>
 </resources>

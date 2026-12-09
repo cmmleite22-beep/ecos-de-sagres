@@ -1,5 +1,9 @@
 package pt.ouvaiouracha.app
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -44,8 +48,16 @@ class AppUiTest {
         ApplicationProvider.getApplicationContext<OuVaiApp>().container = testPhone(server, "eu", prefs, tv = tv)
     }
 
+    /** Regista as vibrações pedidas pela app, em vez de vibrar. */
+    private val buzzes = mutableListOf<HapticFeedbackType>()
+    private val recorder = object : HapticFeedback {
+        override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) { buzzes += hapticFeedbackType }
+    }
+
     private fun launch() = compose.setContent {
-        OuVaiTheme { OuVaiNavHost(currentLocale = locale, onLocale = { locale = it }) }
+        CompositionLocalProvider(LocalHapticFeedback provides recorder) {
+            OuVaiTheme { OuVaiNavHost(currentLocale = locale, onLocale = { locale = it }) }
+        }
     }
 
     private fun otherPhoneCreates(max: Int = 10): String {
@@ -563,5 +575,83 @@ class AppUiTest {
         server.timeUp(room.session.id)
         wait("question")
         compose.onNodeWithText("Ronda 1 de 10").assertIsDisplayed()
+    }
+
+    // ---------- fase 5: animações, classificação e pódio ----------
+
+    /** Ronda 1 jogada: eu acerto primeiro (125), p2 acerta (100), p1 e p3 falham. Devolve a sala. */
+    private fun playFirstRound(): String {
+        val id = hostWithFour()
+        compose.onNodeWithTag("start").performClick()
+        wait("countdown")
+        server.timeUp(id)
+        wait("question")
+        compose.onNodeWithTag("option-1").performScrollTo().performClick()
+        wait("answer-sent")
+        server.now += 3_000
+        server.answer("p1", id, 1, 0)
+        server.answer("p2", id, 1, 1)
+        server.answer("p3", id, 1, 2)
+        wait("result")
+        return id
+    }
+
+    @Test fun classificacao_setasDeQuemSubiuEDesceuEPontosAContar() {
+        playFirstRound()
+        compose.onNodeWithTag("rank-p3").performScrollTo()
+        // todos começaram empatados em 1.º: eu fico em 1.º (sem seta), quem falhou desce
+        compose.onNodeWithTag("move-eu", useUnmergedTree = true).assertTextEquals("")
+        compose.onNodeWithTag("move-p1", useUnmergedTree = true).assertTextEquals("▼")
+        compose.onNodeWithTag("move-p3", useUnmergedTree = true).assertTextEquals("▼")
+        // os pontos contam de 0 até ao valor novo e param no valor certo
+        compose.waitUntil(5_000) { runCatching { compose.onNodeWithTag("points-eu", useUnmergedTree = true).assertTextEquals("125 pts"); true }.getOrDefault(false) }
+        compose.onNodeWithTag("points-p2", useUnmergedTree = true).assertTextEquals("100 pts")
+    }
+
+    @Test fun vibracao_acertoVibraCelebrandoEErroVibraDiferente() {
+        val id = playFirstRound()
+        compose.waitForIdle()
+        check(HapticFeedbackType.Confirm in buzzes) { buzzes }
+        check(HapticFeedbackType.Reject !in buzzes) { buzzes }
+        check(buzzes.count { it == HapticFeedbackType.Confirm } == 1) { "o mesmo resultado só vibra uma vez: $buzzes" }
+        // ronda 3, VAI e falho: vibração de erro
+        skipToRound(id, 3)
+        wait("bet-vai")
+        compose.onNodeWithTag("bet-vai").performScrollTo().performClick()
+        wait("bet-chosen")
+        listOf("p1", "p2", "p3").forEach { server.bet(it, id, 3, pt.ouvaiouracha.domain.model.Bet.RACHA) }
+        wait("question")
+        compose.onNodeWithTag("option-0").performScrollTo().performClick()
+        wait("result")
+        compose.waitForIdle()
+        check(buzzes.last() == HapticFeedbackType.Reject) { buzzes }
+    }
+
+    @Test fun fim_mostraOMeuLugarEPodioComOVencedorAoCentro() {
+        val id = playFirstRound()
+        while (server.rooms.value.getValue(id).session.state != pt.ouvaiouracha.domain.model.GameState.FINISHED) server.timeUp(id)
+        wait("podium")
+        compose.onNodeWithTag("place-text").assertTextEquals("Ganhaste!")
+        compose.onNodeWithTag("podium-name-1", useUnmergedTree = true).assertTextEquals("Carla")
+        compose.onNodeWithTag("podium-name-2", useUnmergedTree = true).assertTextEquals("Jogador 2")
+        val x = (1..3).map { compose.onNodeWithTag("podium-$it").fetchSemanticsNode().boundsInRoot.left }
+        check(x[1] < x[0] && x[0] < x[2]) { "ordem do pódio: 2.º à esquerda, 1.º ao centro, 3.º à direita: $x" }
+        compose.waitForIdle()
+        check(buzzes.last() == HapticFeedbackType.Confirm) { buzzes }
+    }
+
+    @Test fun fim_quemNaoGanhaVeOLugar() {
+        val id = hostWithFour()
+        compose.onNodeWithTag("start").performClick()
+        wait("countdown")
+        server.timeUp(id)
+        wait("question")
+        compose.onNodeWithTag("option-0").performScrollTo().performClick() // erro
+        wait("answer-sent")
+        server.answer("p2", id, 1, 1) // o Jogador 2 acerta e fica sozinho à frente
+        while (server.rooms.value.getValue(id).session.state != pt.ouvaiouracha.domain.model.GameState.FINISHED) server.timeUp(id)
+        wait("place-text")
+        compose.onNodeWithTag("place-text").assertTextEquals("Ficaste em 2.º lugar")
+        compose.onNodeWithTag("podium-name-1", useUnmergedTree = true).assertTextEquals("Jogador 2")
     }
 }

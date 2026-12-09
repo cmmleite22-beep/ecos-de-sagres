@@ -124,3 +124,16 @@ export function parseCastMessage(raw: unknown): AttachMessage | null {
 export function joinLink(base: string, pin: string): string {
   return `${base}?pin=${pin}`;
 }
+
+export interface Move { before: number; after: number; prevScore: number }
+/** Quem subiu e quem desceu na classificação com os pontos desta ronda (`deltas`: pontos ganhos ou perdidos por jogador). */
+export function movement(players: readonly Player[], deltas: Record<string, number>): Record<string, Move> {
+  const before: Record<string, number> = {};
+  ranking(players.map((p) => ({ ...p, score: p.score - (deltas[p.uid] || 0) }))).forEach((x) => { before[x.player.uid] = x.place; });
+  const out: Record<string, Move> = {};
+  ranking(players).forEach((x) => {
+    const uid = x.player.uid;
+    out[uid] = { before: before[uid], after: x.place, prevScore: x.player.score - (deltas[uid] || 0) };
+  });
+  return out;
+}

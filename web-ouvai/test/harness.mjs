@@ -54,7 +54,8 @@ export async function step(name, fn) {
   try { await fn(); passed++; console.log(`  ✓ ${name}`); } catch (e) { console.error(`  ✗ ${name}`); throw e; }
 }
 
-const browser = await chromium.launch();
+// o som da TV é medido nos testes: o browser de teste não exige um toque antes de deixar tocar
+const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
 export const errors = [];
 export async function page(options, label) {
   const ctx = await browser.newContext(options);
@@ -67,8 +68,12 @@ export async function page(options, label) {
   p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|gstatic|net::/.test(m.text())) errors.push(`${label}: ${m.text()}`); });
   return p;
 }
-export const TV = { viewport: { width: 1920, height: 1080 }, locale: 'en-US' };
-export const phone = (locale) => ({ ...devices['iPhone 13'], locale });
+// Por omissão os testes pedem «menos movimento», como um utilizador pode pedir ao sistema: os ecrãs ficam logo no
+// estado final e as verificações não dependem do momento da animação. As animações têm o seu próprio teste (e2e-fx).
+export const TV = { viewport: { width: 1920, height: 1080 }, locale: 'en-US', reducedMotion: 'reduce' };
+export const phone = (locale) => ({ ...devices['iPhone 13'], locale, reducedMotion: 'reduce' });
+export const TV_LIVE = { ...TV, reducedMotion: 'no-preference' };
+export const phoneLive = (locale) => ({ ...phone(locale), reducedMotion: 'no-preference' });
 export const shot = async (p, name) => { await p.waitForTimeout(700); return p.screenshot({ path: join(SHOTS, `${name}.png`) }); };
 
 
