@@ -572,4 +572,6 @@ fun testPhone(
 ) = AppContainer(
     TestAuth(uid), TestRooms(server, uid), prefs, configured, setOf("risca-e-arrisca.web.app"), tv,
     "https://risca-e-arrisca.web.app/ouvai/entrar/",
+    // um sinal ao entrar e depois só quando a sala muda: um sinal periódico nunca deixava os testes ficarem parados
+    presenceBeatMs = Long.MAX_VALUE,
 )

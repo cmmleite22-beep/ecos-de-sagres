@@ -5,6 +5,8 @@ export interface OuvaiConfig {
   functionsRegion: string;
   castNamespace: string;
   joinUrl: string;
+  /** Chave do site reCAPTCHA Enterprise para o App Check (opcional; sem ela as páginas não enviam atestado). */
+  appCheckSiteKey?: string;
 }
 
 declare global {

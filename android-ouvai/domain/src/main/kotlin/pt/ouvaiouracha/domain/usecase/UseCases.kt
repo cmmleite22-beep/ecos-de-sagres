@@ -181,7 +181,7 @@ class KeepPresence(
                 while (true) {
                     try { rooms.beat(id) } catch (e: Exception) { /* sem rede: tenta no próximo */ }
                     lobby.value?.let { if (it.session.id == id) check(it) }
-                    kotlinx.coroutines.delay(beatMs)
+                    kotlinx.coroutines.delay(beatMs) // Long.MAX_VALUE: espera para sempre, sem agendar nada
                 }
             }
         }

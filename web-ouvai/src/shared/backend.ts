@@ -1,6 +1,7 @@
 // Ligação ao Firebase partilhada pela TV e pelo comando web: sessão anónima, funções chamáveis
 // e leitura em tempo real da vista pública da sala.
 import { initializeApp } from 'firebase/app';
+import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'firebase/app-check';
 import { connectAuthEmulator, getAuth, onAuthStateChanged, signInAnonymously, type Auth } from 'firebase/auth';
 import {
   collection, connectFirestoreEmulator, doc, getFirestore, onSnapshot, orderBy, query, serverTimestamp, updateDoc, type Firestore,
@@ -29,6 +30,12 @@ export class Backend {
     this.auth = getAuth(app);
     this.db = getFirestore(app);
     this.fns = getFunctions(app, config.functionsRegion);
+    // App Check (reCAPTCHA Enterprise): prova ao servidor que o pedido vem destas páginas. Nunca nos testes.
+    if (!emu && config.appCheckSiteKey) {
+      try {
+        initializeAppCheck(app, { provider: new ReCaptchaEnterpriseProvider(config.appCheckSiteKey), isTokenAutoRefreshEnabled: true });
+      } catch { /* sem atestado o jogo continua: o servidor só o exige quando se ligar a obrigatoriedade */ }
+    }
     if (emu) {
       connectAuthEmulator(this.auth, `http://${emu}:9099`, { disableWarnings: true });
       connectFirestoreEmulator(this.db, emu, 8080);

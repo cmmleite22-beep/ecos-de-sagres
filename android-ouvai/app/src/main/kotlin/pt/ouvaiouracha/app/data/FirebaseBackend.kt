@@ -2,6 +2,8 @@ package pt.ouvaiouracha.app.data
 
 import android.content.Context
 import com.google.firebase.FirebaseApp
+import com.google.firebase.appcheck.FirebaseAppCheck
+import com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderFactory
 import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.FirebaseOptions
 import com.google.firebase.auth.FirebaseAuth
@@ -57,7 +59,13 @@ class FirebaseBackend(context: Context) {
                 ?: FirebaseApp.initializeApp(
                     context,
                     FirebaseOptions.Builder().setProjectId(projectId).setApplicationId(appId).setApiKey(apiKey).build(),
-                )
+                ).also { app ->
+                    // App Check: prova ao servidor que o pedido vem desta app, instalada pela Play Store (Play Integrity).
+                    // Só nas versões de loja; nas de teste não há atestado (o servidor ainda não o exige: ver docs/OUVAI-PUBLICAR.md).
+                    if (!BuildConfig.DEBUG) {
+                        FirebaseAppCheck.getInstance(app).installAppCheckProviderFactory(PlayIntegrityAppCheckProviderFactory.getInstance())
+                    }
+                }
         }
     }
 

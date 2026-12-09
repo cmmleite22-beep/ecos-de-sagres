@@ -73,7 +73,7 @@ function header() {
 function render() {
   document.documentElement.lang = lang;
   document.title = `Ou Vai, Ou Racha · ${t(lang, 'joinTitle')}`;
-  const banner = online ? null : h('div', { class: 'banner', role: 'status' }, t(lang, 'reconnecting'));
+  const banner = online ? null : h('div', { class: 'banner', id: 'offline', role: 'status' }, t(lang, 'reconnecting'));
   const body =
     screen.kind === 'form' ? formView()
     : screen.kind === 'loading' ? h('main', { class: 'center' }, h('div', { class: 'spinner', role: 'progressbar' }))

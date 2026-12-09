@@ -13,7 +13,11 @@ import { GameError } from './validation.js';
 initializeApp();
 const db = getFirestore();
 
-const OPTIONS = { region: 'europe-west1', maxInstances: 10, memory: '256MiB' as const, timeoutSeconds: 20, invoker: 'public' };
+// App Check: a app Android (Play Integrity) e as páginas (reCAPTCHA Enterprise) enviam um atestado com cada pedido.
+// Enquanto OVR_ENFORCE_APPCHECK não for «true» (ficheiro functions-ouvai/.env), os pedidos sem atestado continuam a
+// ser aceites e só ficam registados: primeiro confirma-se na consola que os telemóveis verdadeiros passam.
+const ENFORCE_APP_CHECK = process.env.OVR_ENFORCE_APPCHECK === 'true';
+const OPTIONS = { region: 'europe-west1', maxInstances: 10, memory: '256MiB' as const, timeoutSeconds: 20, invoker: 'public', enforceAppCheck: ENFORCE_APP_CHECK };
 
 /** Liga uma operação a uma função chamável e traduz os erros de jogo para o formato que a app entende. */
 function callable<I, O>(op: (ctx: Ctx, input: I) => Promise<O>) {
