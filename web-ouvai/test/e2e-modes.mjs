@@ -66,6 +66,16 @@ try {
 
   await step('ronda 2, desafio: a TV mostra quem atua e o desafio; só quem atua tem o botão «Feito!»', async () => {
     await tvAt(tv, 2, 'screen-show');
+    // roleta do modo: roda pelos modos do jogo e para no desafio, sem tapar o ecrã
+    assert.equal(await tv.getAttribute('#roulette', 'data-mode'), 'challenges');
+    await tv.waitForTimeout(1500);
+    const landed = await tv.evaluate(() => {
+      const box = document.querySelector('#roulette').getBoundingClientRect();
+      const spans = [...document.querySelectorAll('#roulette .reel span')];
+      const seen = spans.filter((s) => { const r = s.getBoundingClientRect(); return r.top >= box.top - 1 && r.bottom <= box.bottom + 1; });
+      return seen.map((s) => s.textContent);
+    });
+    assert.deepEqual(landed, ['Faz-te à Vida!']);
     const actor = await actorOf();
     assert.equal(await tv.textContent('#question'), rounds[1].q);
     assert.equal(await tv.textContent('#actor b'), actor.name);
@@ -256,6 +266,12 @@ try {
     for (const p of final) assert.equal(await scoreOf(tv, p.name), p.score, `pontos de ${p.name} na TV`);
     assert.ok(final.reduce((a, p) => a + p.score, 0) > 0);
     await pages.Ana.waitForSelector('#screen-final');
+    // quem cumpriu um desafio tem o prémio de estrela dos desafios
+    assert.equal(await tv.locator('#awards .award[data-kind="performer"]').count(), 1);
+    assert.match(await tv.textContent('#awards .award[data-kind="performer"] .who'), new RegExp(actor.name));
+    assert.ok(await fits(tv), 'com prémios, o fim do jogo cabe no ecrã da TV');
+    await tv.waitForTimeout(3800);
+    await shot(tv, 'tv-m9-premios');
   });
 
   // ================= 10 jogadores =================

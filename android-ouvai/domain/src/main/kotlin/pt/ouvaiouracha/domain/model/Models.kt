@@ -61,7 +61,21 @@ data class GameSession(
     val round: Round? = null,
     /** Em pausa: o estado em que o jogo estava e o tempo que faltava. */
     val paused: Paused? = null,
+    /** Prémios do fim do jogo, calculados pelo servidor (só no estado FINISHED). */
+    val awards: List<Award> = emptyList(),
 )
+
+/** Tipos de prémio do fim do jogo: só elogios. */
+enum class AwardKind(val code: String) {
+    STREAK("streak"), DAREDEVIL("daredevil"), PERFORMER("performer"), BLUFFER("bluffer"), DETECTIVE("detective");
+
+    companion object {
+        fun fromCode(code: String?): AwardKind? = entries.firstOrNull { it.code == code }
+    }
+}
+
+/** Um prémio: quem o ganhou (vários, num empate) e o valor que o deu (por exemplo, 5 certas seguidas). */
+data class Award(val kind: AwardKind, val uids: List<String>, val value: Int)
 
 enum class RoundPhase(val code: String) {
     COUNTDOWN("countdown"), BET("bet"), ANSWER("answer"), SHOW("show"), TELL("tell"), VOTE("vote"), REVEAL("reveal"), OVER("over");

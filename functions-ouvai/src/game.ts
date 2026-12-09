@@ -7,7 +7,9 @@
 // ficam em `secret/` e `actions/`, que ninguém consegue ler, até o servidor as revelar.
 import { FieldValue, type DocumentReference, type DocumentSnapshot, type Transaction } from 'firebase-admin/firestore';
 import { COL, GAME, MIN_PLAYERS, PLAYABLE_MODES, type GameState, type Lang, type Mode } from './config.js';
-import { prepareGame, scoreBluff, scoreChallenge, scoreRound, scoreWho, type Bet, type PlayerAction, type PlayerResult, type PreparedRound } from './engine.js';
+import { awardsFor, prepareGame, scoreBluff, scoreChallenge, scoreRound, scoreWho, type Bet, type PlayerAction, type PlayerResult, type PlayerStats, type PreparedRound } from './engine.js';
+
+const ZERO_STATS = { vaiWins: 0, challengesDone: 0, fooled: 0, caught: 0 };
 import type { Ctx } from './rooms.js';
 import { GameError, checkSessionId } from './validation.js';
 
@@ -155,8 +157,12 @@ function reveal(tx: Transaction, sessionRef: DocumentReference, r: PublicRound, 
       const streak = res.correct ? ((p.get('streak') as number) ?? 0) + 1 : played ? 0 : ((p.get('streak') as number) ?? 0);
       update.streak = streak;
       update.bestStreak = Math.max((p.get('bestStreak') as number) ?? 0, streak);
+      if (prepared.kind === 'vai' && res.bet === 'vai' && res.correct) update.vaiWins = FieldValue.increment(1);
     } else if (mode === 'challenges' && p.id === actor && res.correct) {
       update.challengesDone = FieldValue.increment(1);
+    } else if (mode === 'bluff') {
+      if (p.id === actor) { if (shown.fooled) update.fooled = FieldValue.increment(shown.fooled as number); }
+      else if (res.correct) update.caught = FieldValue.increment(1);
     }
     tx.update(p.ref, update);
   }
@@ -170,9 +176,10 @@ function reveal(tx: Transaction, sessionRef: DocumentReference, r: PublicRound, 
   write(tx, sessionRef, 'RESULTS', round);
 }
 
-function finish(tx: Transaction, sessionRef: DocumentReference, r: PublicRound, t: number) {
+function finish(tx: Transaction, sessionRef: DocumentReference, r: PublicRound, loaded: Loaded, t: number) {
+  const awards = awardsFor(loaded.players.map((p) => ({ id: p.id, stats: p.data() as Partial<PlayerStats> })));
   tx.update(sessionRef, {
-    state: 'FINISHED' satisfies GameState, round: { n: r.n, total: r.total, phase: 'over', deadline: t, startedAt: t, answered: [] },
+    state: 'FINISHED' satisfies GameState, awards, round: { n: r.n, total: r.total, phase: 'over', deadline: t, startedAt: t, answered: [] },
     finishedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp(), version: FieldValue.increment(1),
   });
 }
@@ -185,7 +192,7 @@ function next(tx: Transaction, sessionRef: DocumentReference, r: PublicRound, lo
     case 'answer': reveal(tx, sessionRef, r, loaded, t, loaded.actions); return;
     case 'show': case 'tell': openVote(tx, sessionRef, r, loaded, t); return;
     case 'vote': reveal(tx, sessionRef, r, loaded, t, loaded.actions); return;
-    case 'reveal': if (r.n >= r.total) finish(tx, sessionRef, r, t); else beginRound(tx, sessionRef, r.n + 1, loaded, t); return;
+    case 'reveal': if (r.n >= r.total) finish(tx, sessionRef, r, loaded, t); else beginRound(tx, sessionRef, r.n + 1, loaded, t); return;
     case 'over': return;
   }
 }
@@ -209,10 +216,10 @@ export async function startGame(ctx: Ctx, input: { sessionId: unknown }): Promis
     const used = ((seen.get('ids') as string[] | undefined) ?? []);
     const rounds = prepareGame(s.get('lang') as Lang, s.get('adultContent') === true, modes, randOf(ctx), new Set(used));
     tx.set(secretUsed(sessionRef), { ids: [...used, ...rounds.map((r) => r.id)].slice(-GAME.rememberUsed) });
-    for (const p of players.docs) tx.update(p.ref, { score: 0, streak: 0, bestStreak: 0, lastDelta: 0, challengesDone: 0 });
+    for (const p of players.docs) tx.update(p.ref, { score: 0, streak: 0, bestStreak: 0, lastDelta: 0, ...ZERO_STATS });
     tx.set(secretGame(sessionRef), { rounds });
     tx.update(sessionRef, {
-      state: 'STARTING' satisfies GameState,
+      state: 'STARTING' satisfies GameState, awards: FieldValue.delete(),
       round: { n: 0, total: rounds.length, phase: 'countdown', startedAt: t, deadline: t + GAME.countdownMs, answered: [] },
       startedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp(), version: FieldValue.increment(1),
     });
@@ -403,11 +410,11 @@ export async function playAgain(ctx: Ctx, input: { sessionId: unknown }): Promis
     const gone = players.docs.filter((p) => p.get('connected') === false && p.id !== uid);
     for (const p of players.docs) {
       if (gone.includes(p)) tx.delete(p.ref);
-      else tx.update(p.ref, { score: 0, streak: 0, bestStreak: 0, lastDelta: 0, challengesDone: 0 });
+      else tx.update(p.ref, { score: 0, streak: 0, bestStreak: 0, lastDelta: 0, ...ZERO_STATS });
     }
     tx.delete(secretGame(sessionRef));
     tx.update(sessionRef, {
-      state: 'WAITING' satisfies GameState, round: FieldValue.delete(), updatedAt: FieldValue.serverTimestamp(), version: FieldValue.increment(1),
+      state: 'WAITING' satisfies GameState, round: FieldValue.delete(), awards: FieldValue.delete(), updatedAt: FieldValue.serverTimestamp(), version: FieldValue.increment(1),
       ...(gone.length ? { memberUids: FieldValue.arrayRemove(...gone.map((p) => p.id)), playerCount: players.size - gone.length } : {}),
     });
     return { state: 'WAITING' };

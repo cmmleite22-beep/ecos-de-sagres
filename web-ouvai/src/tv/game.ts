@@ -5,15 +5,43 @@ import { avatarUrl, h } from '../shared/dom';
 import { t, type TextKey } from '../shared/i18n';
 import { movement, ranking, type Lang, type Player, type Round, type Session } from '../shared/model';
 import { countdownEl, timerEl } from '../shared/timer';
+import { awardList } from '../shared/awards';
 
 const LETTERS = ['A', 'B', 'C', 'D'];
 const catName = (lang: Lang, cat: string) => (cat ? t(lang, `cat_${cat}` as TextKey) : '');
 const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
 
+/** Modos do jogo em curso (a roleta só aparece quando há mais de um). */
+let gameModes: string[] = [];
+/** Quando a TV viu cada ronda pela primeira vez: a roleta continua de onde ia mesmo que o ecrã seja redesenhado. */
+const firstSeen = new Map<number, number>();
+export const ROULETTE_MS = 1300;
+
+/**
+ * Roleta do modo: no começo de cada ronda, os nomes dos modos passam a rodar e param no modo da ronda.
+ * É só espetáculo: o servidor já escolheu o modo, e a roleta não tira tempo de resposta (fica no cabeçalho).
+ */
+function roulette(lang: Lang, r: Round): HTMLElement | null {
+  if (gameModes.length < 2) return null;
+  const now = performance.now();
+  if (!firstSeen.has(r.n)) {
+    firstSeen.set(r.n, now);
+    if (firstSeen.size > 30) firstSeen.delete(firstSeen.keys().next().value as number);
+  }
+  const elapsed = now - (firstSeen.get(r.n) as number);
+  const label = (m: string) => t(lang, `mode_${m}` as TextKey);
+  if (elapsed >= ROULETTE_MS) return h('span', { class: 'roulette done', id: 'roulette', 'data-mode': r.mode }, h('span', { class: 'reel' }, h('span', {}, label(r.mode))));
+  // duas voltas pelos modos do jogo e, no fim, o modo desta ronda
+  const reel = [...gameModes, ...gameModes, r.mode];
+  return h('span', { class: 'roulette spin', id: 'roulette', 'data-mode': r.mode, style: `--steps:${reel.length - 1}` },
+    h('span', { class: 'reel', style: `animation-delay:-${Math.round(elapsed)}ms` }, ...reel.map((m) => h('span', {}, label(m)))));
+}
+
 function topBar(lang: Lang, r: Round, frozen: number | null, withTimer: boolean): HTMLElement {
   return h('header', { class: 'top' },
     h('img', { class: 'logo', src: '../img/logo.svg', alt: 'Ou Vai, Ou Racha' }),
     h('span', { class: 'round', id: 'round' }, t(lang, 'roundOf', { n: r.n, total: r.total })),
+    r.phase === 'reveal' ? null : roulette(lang, r),
     r.cat ? h('span', { class: 'cat', id: 'cat' }, catName(lang, r.cat)) : null,
     r.kind === 'vai' ? h('span', { class: 'cat hot' }, t(lang, 'tvBetTitle')) : null,
     withTimer ? timerEl(r.deadline, r.startedAt, frozen) : null);
@@ -195,15 +223,17 @@ function confetti(): HTMLElement {
 
 export function gameView(lang: Lang, view: RoomView): HTMLElement {
   const s = view.session!;
+  gameModes = s.modes.slice();
   const players = view.players;
   if (s.state === 'FINISHED') {
     const top = ranking(players).filter((x) => x.place === 1);
     return h('main', { class: 'game final', id: 'screen-final' },
       h('header', { class: 'top' }, h('img', { class: 'logo', src: '../img/logo.svg', alt: 'Ou Vai, Ou Racha' }), h('span', { class: 'round' }, t(lang, 'tvFinalTitle'))),
       h('div', { class: 'split' },
-        h('section', { class: 'winner' },
+        h('section', { class: `winner${awardList(lang, s.awards, players, null) ? ' has-awards' : ''}` },
           h('h1', { id: 'winner' }, top.length === 1 ? t(lang, 'tvWinner', { name: top[0].player.name }) : t(lang, 'tvTie')),
           podium(lang, players),
+          awardList(lang, s.awards, players, null),
           h('p', { class: 'note' }, t(lang, 'tvPlayAgainHint')),
           confetti()),
         h('section', { class: 'rank' }, h('h2', {}, t(lang, 'tvRanking')), board(lang, players, null, true))));

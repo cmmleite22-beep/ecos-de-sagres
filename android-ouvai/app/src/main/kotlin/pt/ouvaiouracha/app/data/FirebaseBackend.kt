@@ -16,6 +16,8 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 import pt.ouvaiouracha.app.BuildConfig
 import pt.ouvaiouracha.domain.model.Avatar
+import pt.ouvaiouracha.domain.model.Award
+import pt.ouvaiouracha.domain.model.AwardKind
 import pt.ouvaiouracha.domain.model.Bet
 import pt.ouvaiouracha.domain.model.MyRound
 import pt.ouvaiouracha.domain.model.Paused
@@ -218,6 +220,11 @@ class FirebaseRoomRepository(private val backend: FirebaseBackend) : RoomReposit
         playerCount = (getLong("playerCount") ?: 0L).toInt(),
         round = parseRound(get("round") as? Map<*, *>),
         paused = (get("paused") as? Map<*, *>)?.let { Paused(GameState.fromCode(it["state"] as? String), (it["remaining"] as? Number)?.toLong() ?: 0L) },
+        awards = (get("awards") as? List<*>).orEmpty().mapNotNull { a ->
+            val m = a as? Map<*, *> ?: return@mapNotNull null
+            val kind = AwardKind.fromCode(m["kind"] as? String) ?: return@mapNotNull null
+            Award(kind, (m["uids"] as? List<*>).orEmpty().filterIsInstance<String>(), (m["value"] as? Number)?.toInt() ?: 0)
+        },
     )
 
     private fun DocumentSnapshot.toPlayer() = Player(

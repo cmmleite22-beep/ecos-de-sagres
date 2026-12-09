@@ -220,3 +220,31 @@ export function scoreWho(
   }
   return { results, counts, top };
 }
+
+// ---------- prémios do fim do jogo ----------
+
+/** Contadores que o servidor guarda em cada jogador ao longo do jogo. */
+export interface PlayerStats { bestStreak: number; vaiWins: number; challengesDone: number; fooled: number; caught: number }
+export type AwardKind = 'streak' | 'daredevil' | 'performer' | 'bluffer' | 'detective';
+export interface Award { kind: AwardKind; uids: string[]; value: number }
+
+/** Mínimo para cada prémio: abaixo disto ninguém o merece (uma sequência de 1 não é sequência). */
+const AWARD_MIN: Record<AwardKind, number> = { streak: 2, daredevil: 1, performer: 1, bluffer: 1, detective: 2 };
+const AWARD_STAT: Record<AwardKind, keyof PlayerStats> = {
+  streak: 'bestStreak', daredevil: 'vaiWins', performer: 'challengesDone', bluffer: 'fooled', detective: 'caught',
+};
+
+/**
+ * Prémios do fim do jogo, só elogios: maior sequência de acertos, mais VAI ganhos, mais desafios cumpridos,
+ * quem enganou mais gente no bluff e quem apanhou mais bluffs. Num empate o prémio é de todos os empatados.
+ */
+export function awardsFor(players: readonly { id: string; stats: Partial<PlayerStats> }[]): Award[] {
+  const out: Award[] = [];
+  for (const kind of Object.keys(AWARD_STAT) as AwardKind[]) {
+    const stat = AWARD_STAT[kind];
+    const value = Math.max(0, ...players.map((p) => p.stats[stat] ?? 0));
+    if (value < AWARD_MIN[kind]) continue;
+    out.push({ kind, value, uids: players.filter((p) => (p.stats[stat] ?? 0) === value).map((p) => p.id) });
+  }
+  return out;
+}

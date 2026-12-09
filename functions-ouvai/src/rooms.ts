@@ -30,7 +30,7 @@ function newPlayer(uid: string, name: string, avatar: string, seat: number, isHo
   return {
     uid, name, nameKey: nameKey(name), avatar, seat, isHost,
     connected: true, joinedAt: t, lastSeen: t,
-    score: 0, streak: 0, bestStreak: 0, challengesDone: 0, votesWon: 0,
+    score: 0, streak: 0, bestStreak: 0, challengesDone: 0, vaiWins: 0, fooled: 0, caught: 0, votesWon: 0,
   };
 }
 

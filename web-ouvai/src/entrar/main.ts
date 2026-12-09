@@ -6,6 +6,7 @@ import { avatarUrl, h, mount } from '../shared/dom';
 import { errorText, t, type TextKey } from '../shared/i18n';
 import { Advancer } from '../shared/advance';
 import { buzzFor } from '../shared/feel';
+import { awardList } from '../shared/awards';
 import { countdownEl, tickTimers, timerEl } from '../shared/timer';
 import { AVATARS, LANGS, MIN_PLAYERS, NAME_MAX, cleanName, formatPin, parsePin, pickLang, ranking, type Bet, type Lang, type Mine } from '../shared/model';
 
@@ -203,7 +204,7 @@ function gameView(view: RoomView): HTMLElement {
     const placeBox = !mineRank ? null : h('div', { class: `placebox p${mineRank.place <= 3 ? mineRank.place : 'n'}`, id: 'place', 'data-place': String(mineRank.place) },
       h('b', {}, String(mineRank.place)),
       h('strong', {}, mineRank.place === 1 ? t(lang, shared ? 'finalTiedFirst' : 'finalWon') : t(lang, 'finalPlace', { n: mineRank.place })));
-    return card('screen-final', h('h1', {}, t(lang, 'finalTitle')), placeBox, scoreLine(view), h('ol', { class: 'players final', id: 'final' }, ...rows),
+    return card('screen-final', h('h1', {}, t(lang, 'finalTitle')), placeBox, scoreLine(view), awardList(lang, s.awards, view.players, uid), h('ol', { class: 'players final', id: 'final' }, ...rows),
       iAmHost ? actionButton('play-again', 'primary', t(lang, 'hostPlayAgain'), 'ovrPlayAgain') : h('p', { class: 'hint' }, t(lang, 'finalWait')));
   }
   if (!r) return card('screen-wait', h('h1', {}, t(lang, 'startingTitle')), h('p', { class: 'lead' }, t(lang, 'startingText')));

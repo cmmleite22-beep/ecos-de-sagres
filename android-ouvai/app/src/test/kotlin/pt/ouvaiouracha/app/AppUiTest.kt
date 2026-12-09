@@ -663,4 +663,24 @@ class AppUiTest {
         compose.onNodeWithTag("place-text").assertTextEquals("Ficaste em 2.º lugar")
         compose.onNodeWithTag("podium-name-1", useUnmergedTree = true).assertTextEquals("Jogador 2")
     }
+
+    @Test fun fim_premiosComAMaiorSequenciaEmDestaque() {
+        val id = playFirstRound() // ronda 1: eu acerto
+        skipToRound(id, 2)
+        wait("question")
+        compose.onNodeWithTag("option-0").performScrollTo().performClick() // ronda 2: «Seis» lados, certo outra vez
+        wait("answer-sent")
+        while (server.rooms.value.getValue(id).session.state != pt.ouvaiouracha.domain.model.GameState.FINISHED) server.timeUp(id)
+        wait("awards")
+        compose.onNodeWithTag("award-streak").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("award-streak-who", useUnmergedTree = true).assertTextEquals("Carla")
+        compose.onNodeWithText("2 certas seguidas").assertIsDisplayed()
+    }
+
+    @Test fun fim_semMeritoNaoHaPremios() {
+        val id = playFirstRound() // só uma certa: uma sequência de 1 não é prémio
+        while (server.rooms.value.getValue(id).session.state != pt.ouvaiouracha.domain.model.GameState.FINISHED) server.timeUp(id)
+        wait("podium")
+        compose.onAllNodesWithTag("awards").assertCountEquals(0)
+    }
 }

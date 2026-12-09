@@ -57,6 +57,7 @@ import pt.ouvaiouracha.app.ui.components.StageScreen
 import pt.ouvaiouracha.app.ui.message
 import pt.ouvaiouracha.app.ui.theme.Ovr
 import pt.ouvaiouracha.domain.model.Bet
+import pt.ouvaiouracha.domain.model.AwardKind
 import pt.ouvaiouracha.domain.model.Buzz
 import pt.ouvaiouracha.domain.model.Feel
 import pt.ouvaiouracha.domain.model.GameMode
@@ -338,6 +339,7 @@ private fun Final(lobby: Lobby) {
     val mine = lobby.ranking.firstOrNull { it.player.uid == lobby.myUid }
     if (mine != null) PlaceBox(mine.place, shared = lobby.ranking.count { it.place == mine.place } > 1)
     Podium(lobby)
+    Awards(lobby)
     if (!lobby.amHost) {
         Text(stringResource(R.string.game_over_wait), Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyLarge, color = Ovr.Muted, textAlign = TextAlign.Center)
     }
@@ -402,6 +404,44 @@ private fun PodiumStep(p: pt.ouvaiouracha.domain.model.Player, place: Int, index
             contentAlignment = Alignment.TopCenter,
         ) {
             Text(place.toString(), Modifier.padding(top = 6.dp), style = MaterialTheme.typography.headlineMedium, color = Ovr.Ink)
+        }
+    }
+}
+
+/** Prémios do fim do jogo, calculados pelo servidor; os meus ficam com contorno amarelo. */
+@Composable
+private fun Awards(lobby: Lobby) {
+    val shown = lobby.session.awards.mapNotNull { a ->
+        val winners = a.uids.mapNotNull { u -> lobby.players.firstOrNull { it.uid == u } }
+        if (winners.isEmpty()) null else a to winners
+    }
+    if (shown.isEmpty()) return
+    Panel(Modifier.testTag("awards")) {
+        Text(stringResource(R.string.awards_title), style = MaterialTheme.typography.titleLarge, color = Ovr.Yellow)
+        shown.forEachIndexed { i, (a, winners) ->
+            val mine = lobby.myUid in a.uids
+            val (icon, title, detail) = when (a.kind) {
+                AwardKind.STREAK -> Triple("🔥", R.string.award_streak, R.string.award_streak_d)
+                AwardKind.DAREDEVIL -> Triple("⚡", R.string.award_daredevil, R.string.award_daredevil_d)
+                AwardKind.PERFORMER -> Triple("🎭", R.string.award_performer, R.string.award_performer_d)
+                AwardKind.BLUFFER -> Triple("🃏", R.string.award_bluffer, R.string.award_bluffer_d)
+                AwardKind.DETECTIVE -> Triple("🔍", R.string.award_detective, R.string.award_detective_d)
+            }
+            val names = winners.take(3).joinToString(", ") { it.name } + if (winners.size > 3) " +${winners.size - 3}" else ""
+            val shape = RoundedCornerShape(16.dp)
+            Row(
+                Modifier.fillMaxWidth().popIn("award-$i").clip(shape).background(Ovr.Surface)
+                    .border(2.dp, if (mine) Ovr.Yellow else Ovr.Outline, shape).padding(10.dp).testTag("award-${a.kind.code}"),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text(icon, style = MaterialTheme.typography.headlineSmall)
+                AvatarBadge(winners.first().avatar, 36.dp)
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(title), style = MaterialTheme.typography.labelLarge, color = Ovr.Yellow)
+                    Text(names, Modifier.testTag("award-${a.kind.code}-who"), style = MaterialTheme.typography.titleMedium, color = Ovr.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(stringResource(detail, a.value), style = MaterialTheme.typography.bodyMedium, color = Ovr.Muted)
+                }
+            }
         }
     }
 }

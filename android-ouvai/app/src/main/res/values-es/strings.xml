@@ -226,4 +226,15 @@
     <string name="game_final_won">¡Has ganado!</string>
     <string name="game_final_tied">¡Empate en el primer puesto!</string>
     <string name="game_final_place">Has quedado en el puesto %1$d</string>
+    <string name="awards_title">Premios</string>
+    <string name="award_streak">Mejor racha</string>
+    <string name="award_streak_d">%1$d aciertos seguidos</string>
+    <string name="award_daredevil">El más valiente</string>
+    <string name="award_daredevil_d">%1$d VAI ganados</string>
+    <string name="award_performer">Estrella de los retos</string>
+    <string name="award_performer_d">%1$d retos cumplidos</string>
+    <string name="award_bluffer">Maestro del farol</string>
+    <string name="award_bluffer_d">%1$d engañados</string>
+    <string name="award_detective">Detective</string>
+    <string name="award_detective_d">%1$d faroles pillados</string>
 </resources>

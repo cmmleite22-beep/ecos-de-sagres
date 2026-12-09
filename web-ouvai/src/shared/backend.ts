@@ -7,7 +7,7 @@ import {
 } from 'firebase/firestore';
 import { connectFunctionsEmulator, getFunctions, httpsCallable, type Functions } from 'firebase/functions';
 import { emulatorHost, type OuvaiConfig } from './config';
-import { AVATARS, CATEGORIES, LANGS, MODES, type Bet, type Mode, type Lang, type Mine, type Phase, type Player, type PlayerResult, type Round, type Session } from './model';
+import { AVATARS, AWARD_KINDS, CATEGORIES, LANGS, MODES, type Bet, type Mode, type Lang, type Mine, type Phase, type Player, type PlayerResult, type Round, type Session } from './model';
 
 export class GameError extends Error {
   constructor(readonly reason: string) { super(reason); }
@@ -127,6 +127,9 @@ export function toSession(id: string, d: Data): Session {
     modes: Array.isArray(d.modes) ? d.modes.filter((m): m is string => typeof m === 'string') : [],
     round: toRound(d.round),
     paused: isObj(d.paused) ? { state: str(d.paused.state), remaining: num(d.paused.remaining) } : null,
+    awards: Array.isArray(d.awards) ? d.awards.filter(isObj).map((a) => ({
+      kind: str(a.kind), value: num(a.value), uids: Array.isArray(a.uids) ? a.uids.filter((u): u is string => typeof u === 'string') : [],
+    })).filter((a) => AWARD_KINDS.indexOf(a.kind) >= 0) : [],
   };
 }
 

@@ -298,6 +298,10 @@ describe('jogo com os quatro modos', () => {
     expect(Object.values(sc).reduce((a, b) => a + b, 0)).toBe(total);
     expect(total).toBeGreaterThan(0);
     expect((await db.collection(`ovr_sessions/${sessionId}/rounds`).get()).size).toBe(10);
+    // todos votaram «cumpriu» em todos os desafios: quem atuou num desafio tem o prémio de artista
+    const performer = (s.awards as { kind: string; uids: string[]; value: number }[]).find((a) => a.kind === 'performer');
+    expect(performer?.value).toBe(1);
+    expect(performer?.uids.length).toBeGreaterThan(0);
   });
 
   it('quem atua perde a ligação: a ronda segue pelo relógio e a vez seguinte salta quem saiu', async () => {

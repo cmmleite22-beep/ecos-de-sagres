@@ -224,6 +224,15 @@ describe('jogo completo', () => {
     expect(s.round.phase).toBe('over');
     expect(await scores(sessionId)).toEqual(expected);
     expect((await db.collection(`ovr_sessions/${sessionId}/rounds`).get()).size).toBe(GAME.rounds);
+    // prémios: quem acertou sempre tem a maior sequência; quem disse VAI e acertou tem o prémio dos corajosos
+    const knowers = ids.filter((_, i) => i % 2 === 0);
+    const awards = s.awards as { kind: string; uids: string[]; value: number }[];
+    const vaiRounds = rounds.filter((r) => r.kind === 'vai').length;
+    expect(vaiRounds).toBeGreaterThan(0);
+    // quem jogou pelo seguro no VAI ou RACHA não perde a sequência, mas também não a aumenta (p6 e p8 ficam com menos)
+    expect(awards.find((a) => a.kind === 'streak')).toEqual({ kind: 'streak', value: GAME.rounds, uids: knowers.filter((u) => ids.indexOf(u) < 6) });
+    expect(awards.find((a) => a.kind === 'daredevil')).toEqual({ kind: 'daredevil', value: vaiRounds, uids: knowers.filter((u) => ids.indexOf(u) < 6) });
+    expect(awards.map((a) => a.kind)).not.toContain('bluffer'); // só houve quiz
 
     // jogar outra vez: volta à sala de espera com os pontos a zero
     expect(await reasonOf(playAgain(as('p1'), { sessionId }))).toBe('not-host');
@@ -231,6 +240,7 @@ describe('jogo completo', () => {
     const again = await session(sessionId);
     expect(again.state).toBe('WAITING');
     expect(again.round).toBeUndefined();
+    expect(again.awards).toBeUndefined();
     expect(Object.values(await scores(sessionId)).every((v) => v === 0)).toBe(true);
     await startGame(as('host'), { sessionId });
   });

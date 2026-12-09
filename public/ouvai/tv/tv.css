@@ -192,3 +192,43 @@ footer { display: flex; flex-direction: column; gap: 1.2vh; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ---------- prémios e roleta do modo ---------- */
+.roulette { display: inline-block; height: 2.3rem; overflow: hidden; border-radius: 10vw; background: var(--orange); color: var(--night); padding: 0 1.4vw; font-size: 1.5rem; font-weight: 900; }
+.roulette .reel { display: flex; flex-direction: column; }
+.roulette .reel span { height: 2.3rem; line-height: 2.3rem; white-space: nowrap; }
+.roulette.spin .reel { animation: reel 1.3s cubic-bezier(.12, .7, .2, 1) both; }
+@keyframes reel { from { transform: translateY(0); } to { transform: translateY(calc(var(--steps) * -2.3rem)); } }
+.awards { width: 100%; }
+.awards h2 { font-size: 1.6rem; color: var(--yellow); margin: 0 0 .8vh; }
+.awards ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: .8vh .8vw; }
+.award { display: flex; align-items: center; gap: .6vw; background: var(--panel); border: 2px solid var(--line); border-radius: 1.2rem; padding: .6vh 1vw; text-align: left; }
+.award .icon { font-size: 1.8rem; }
+.award img { width: 2.6rem; height: 2.6rem; }
+.award .what { display: flex; flex-direction: column; line-height: 1.15; }
+.award b { font-size: 1.1rem; color: var(--yellow); }
+.award .who { font-size: 1.25rem; font-weight: 900; }
+.award small { font-size: .95rem; color: var(--soft); font-weight: 700; }
+.enter.final .award { animation: zoom .5s cubic-bezier(.2, 1.4, .4, 1) both; animation-delay: 2.6s; }
+.enter.final .award:nth-child(2) { animation-delay: 2.8s; }
+.enter.final .award:nth-child(3) { animation-delay: 3s; }
+.enter.final .award:nth-child(4) { animation-delay: 3.2s; }
+.enter.final .award:nth-child(5) { animation-delay: 3.4s; }
+@media (prefers-reduced-motion: reduce) {
+  .roulette.spin .reel { transform: translateY(calc(var(--steps) * -2.3rem)); }
+}
+/* com prémios, o pódio encolhe para tudo caber sem tapar o título */
+.final .winner.has-awards { gap: 1.2vh; }
+.has-awards h1 { font-size: 3rem; }
+.has-awards .podium .step img { width: 6vw; height: 6vw; }
+.has-awards .podium .s1 img { width: 8vw; height: 8vw; }
+.has-awards .podium .name { font-size: 1.6rem; }
+.has-awards .podium .s1 .name { font-size: 1.9rem; }
+.has-awards .podium .block { font-size: 3rem; }
+.has-awards .podium .s1 .block { height: 14vh; }
+.has-awards .podium .s2 .block { height: 9vh; }
+.has-awards .podium .s3 .block { height: 6vh; }
+.has-awards .note { font-size: 1.3rem; margin: 0; }
+/* na TV os prémios ficam três por linha: o ícone chega, a cara já está no pódio e na classificação */
+.final .award img { display: none; }
+.final .award { padding: .5vh .8vw; }

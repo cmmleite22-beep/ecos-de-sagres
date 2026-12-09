@@ -4,6 +4,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
+import pt.ouvaiouracha.domain.model.Award
+import pt.ouvaiouracha.domain.model.AwardKind
 import pt.ouvaiouracha.domain.model.Bet
 import pt.ouvaiouracha.domain.model.ErrorReason
 import pt.ouvaiouracha.domain.model.MyRound
@@ -174,6 +176,8 @@ class TestServer {
 
     private class Action(var bet: Bet? = null, var answer: Int? = null, var ms: Long = 0, var vote: String? = null)
     private val actions = mutableMapOf<String, MutableMap<String, Action>>()
+    /** Sequência de acertos no quiz (atual e melhor), como o servidor guarda para o prémio «Maior sequência». */
+    private val streaks = mutableMapOf<String, MutableMap<String, Pair<Int, Int>>>()
     /** O que cada jogador pode ler de si próprio: chave «sala/jogador». */
     val mine = MutableStateFlow<Map<String, MyRound>>(emptyMap())
 
@@ -193,8 +197,9 @@ class TestServer {
         if (room.session.modes.none { it in Rules.PLAYABLE_MODES }) throw GameException(ErrorReason.MODES_NOT_READY)
         val rounds = plan(room.session.modes)
         plans[sessionId] = rounds
+        streaks.remove(sessionId)
         val round = Round(0, rounds.size, RoundPhase.COUNTDOWN, now + 5_000, now)
-        put(Room(room.session.copy(state = GameState.STARTING, round = round), room.players.map { it.copy(score = 0) }))
+        put(Room(room.session.copy(state = GameState.STARTING, round = round, awards = emptyList()), room.players.map { it.copy(score = 0) }))
     }
 
     private fun begin(room: Room, n: Int) {
@@ -277,6 +282,13 @@ class TestServer {
                 }
                 fastest?.let { f -> results[f] = results.getValue(f).let { it.copy(delta = it.delta + 25, bonus = 25) } }
                 shown = Reveal(p.correct, fastest, results)
+                val st = streaks.getOrPut(room.session.id) { mutableMapOf() }
+                for (pl in room.players) {
+                    val res = results.getValue(pl.uid)
+                    val (cur, best) = st[pl.uid] ?: (0 to 0)
+                    val next = if (res.correct) cur + 1 else if (res.answer != null) 0 else cur
+                    st[pl.uid] = next to maxOf(best, next)
+                }
             }
             GameMode.CHALLENGES -> {
                 for (v in voters) acts[v.uid]?.vote?.let { results[v.uid] = blank.copy(vote = it) }
@@ -323,7 +335,10 @@ class TestServer {
             RoundPhase.ANSWER, RoundPhase.VOTE -> reveal(room)
             RoundPhase.SHOW, RoundPhase.TELL -> openVote(room)
             RoundPhase.REVEAL -> if (r.n >= r.total) {
-                put(Room(room.session.copy(state = GameState.FINISHED, round = Round(r.n, r.total, RoundPhase.OVER, now, now)), room.players))
+                val best = streaks[room.session.id].orEmpty()
+                val top = best.values.maxOfOrNull { it.second } ?: 0
+                val awards = if (top >= 2) listOf(Award(AwardKind.STREAK, room.players.map { it.uid }.filter { best[it]?.second == top }, top)) else emptyList()
+                put(Room(room.session.copy(state = GameState.FINISHED, round = Round(r.n, r.total, RoundPhase.OVER, now, now), awards = awards), room.players))
             } else {
                 begin(room, r.n + 1)
             }
@@ -429,7 +444,7 @@ class TestServer {
         val room = host(uid, sessionId)
         if (room.session.state != GameState.FINISHED) throw GameException(ErrorReason.BAD_STATE)
         val stay = room.players.filter { it.connected }.map { it.copy(score = 0) }
-        put(Room(room.session.copy(state = GameState.WAITING, round = null, playerCount = stay.size), stay))
+        put(Room(room.session.copy(state = GameState.WAITING, round = null, playerCount = stay.size, awards = emptyList()), stay))
     }
 
     fun cancel(sessionId: String) {
