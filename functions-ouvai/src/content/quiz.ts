@@ -3,6 +3,7 @@
 // Acrescentar perguntas é só acrescentar linhas aqui e publicar as funções: não é preciso atualizar a app.
 import type { Lang } from '../config.js';
 import { QUIZ_LOTE2 } from './quiz-lote2.js';
+import { QUIZ_LOTE3 } from './quiz-lote3.js';
 import { QUIZ_MORE } from './quiz-more.js';
 
 export const CATEGORIES = ['geo', 'science', 'history', 'culture', 'sport', 'food', 'tech', 'nature', 'music', 'film', 'curio', 'humor'] as const;
@@ -161,4 +162,4 @@ const BASE: QuizItem[] = [
 ];
 
 /** Banco completo: as perguntas da fase 3 e as acrescentadas na fase 4. */
-export const QUIZ: QuizItem[] = [...BASE, ...QUIZ_MORE, ...QUIZ_LOTE2];
+export const QUIZ: QuizItem[] = [...BASE, ...QUIZ_MORE, ...QUIZ_LOTE2, ...QUIZ_LOTE3];
