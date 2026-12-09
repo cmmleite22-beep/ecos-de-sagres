@@ -84,7 +84,7 @@ Funções: `ovrStartGame`, `ovrAdvance`, `ovrSubmitBet`, `ovrSubmitAnswer`, `ovr
 
 ## Fase 4: os quatro modos e os conteúdos
 
-Com um só modo escolhido o jogo tem 8 rondas; com vários tem 10, e os modos alternam pela ordem quiz, desafio, bluff,
+O anfitrião escolhe o número de rondas ao criar o jogo (5, 8, 10, 15 ou 20; o servidor aceita de 3 a 20). Sem escolha (apps antigas), com um só modo o jogo tem 8 rondas e com vários tem 10. Os modos alternam pela ordem quiz, desafio, bluff,
 votação. De 3 em 3 rondas há VAI ou RACHA, que só calha em quiz ou desafio (se a ronda for de outro modo, passa para
 a seguinte que sirva).
 

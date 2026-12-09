@@ -39,6 +39,15 @@ class RulesTest {
         assertEquals(false, Rules.isValidMaxPlayers(11))
     }
 
+    @Test fun rondasEntreTresEVinte() {
+        assertEquals(true, Rules.isValidRounds(null))
+        assertEquals(false, Rules.isValidRounds(2))
+        assertEquals(true, Rules.isValidRounds(3))
+        assertEquals(true, Rules.isValidRounds(20))
+        assertEquals(false, Rules.isValidRounds(21))
+        assertEquals(true, Rules.ROUND_CHOICES.all { Rules.isValidRounds(it) } && Rules.DEFAULT_ROUNDS in Rules.ROUND_CHOICES)
+    }
+
     @Test fun jogadoresMinimos_doisNoQuizEDesafiosQuatroNoBluffEVotacao() {
         assertEquals(2, Rules.minPlayersFor(setOf(GameMode.QUIZ)))
         assertEquals(2, Rules.minPlayersFor(setOf(GameMode.CHALLENGES, GameMode.WHO)))

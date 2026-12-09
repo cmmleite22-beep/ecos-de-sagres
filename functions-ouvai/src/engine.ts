@@ -107,9 +107,9 @@ const CAN_VAI: readonly Mode[] = ['quiz', 'challenges'];
  * Ordem dos modos e das rondas VAI ou RACHA: os modos escolhidos alternam pela ordem fixa do jogo;
  * de 3 em 3 rondas há um VAI ou RACHA, que passa para a ronda seguinte de quiz ou desafio se calhar noutro modo.
  */
-export function planGame(modes: readonly Mode[]): { mode: Mode; kind: RoundKind }[] {
+export function planGame(modes: readonly Mode[], rounds: number | null = null): { mode: Mode; kind: RoundKind }[] {
   const chosen = MODES.filter((m) => modes.includes(m));
-  const total = chosen.length > 1 ? GAME.roundsMixed : GAME.rounds;
+  const total = rounds ?? (chosen.length > 1 ? GAME.roundsMixed : GAME.rounds);
   const plan: { mode: Mode; kind: RoundKind }[] = [];
   let owed = 0;
   for (let n = 1; n <= total; n++) {
@@ -126,8 +126,8 @@ export function planGame(modes: readonly Mode[]): { mode: Mode; kind: RoundKind 
  * Prepara um jogo inteiro: conteúdos sem repetições, na língua da sessão e com o filtro de adultos do anfitrião.
  * `used` são os conteúdos que a sala já viu em jogos anteriores: só voltam a sair quando os novos se esgotam.
  */
-export function prepareGame(lang: Lang, adultContent: boolean, modes: readonly Mode[], rand: Rand, used: ReadonlySet<string> = NONE): PreparedRound[] {
-  const plan = planGame(modes);
+export function prepareGame(lang: Lang, adultContent: boolean, modes: readonly Mode[], rand: Rand, used: ReadonlySet<string> = NONE, rounds: number | null = null): PreparedRound[] {
+  const plan = planGame(modes, rounds);
   const allowed = <T extends { id: string; adult?: boolean }>(items: readonly T[]) => freshFirst(shuffle(items.filter((i) => adultContent || !i.adult), rand), used);
   const quiz = prepareRounds(lang, adultContent, plan.filter((p) => p.mode === 'quiz').length, rand, QUIZ, used);
   const challenges = allowed(CHALLENGES);

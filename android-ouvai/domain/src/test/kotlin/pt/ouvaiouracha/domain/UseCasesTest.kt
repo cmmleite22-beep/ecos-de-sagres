@@ -77,6 +77,8 @@ class UseCasesTest {
         assertEquals(ErrorReason.INVALID_NAME, reasonOf { create(options, Profile(" ", Avatar.GATA)) })
         assertEquals(ErrorReason.INVALID_MODES, reasonOf { create(options.copy(modes = emptySet()), Profile("Rita", Avatar.GATA)) })
         assertEquals(ErrorReason.INVALID_MAX, reasonOf { create(options.copy(maxPlayers = 11), Profile("Rita", Avatar.GATA)) })
+        assertEquals(ErrorReason.INVALID_ROUNDS, reasonOf { create(options.copy(rounds = 2), Profile("Rita", Avatar.GATA)) })
+        assertEquals(ErrorReason.INVALID_ROUNDS, reasonOf { create(options.copy(rounds = 21), Profile("Rita", Avatar.GATA)) })
         assertTrue(rooms.calls.isEmpty())
     }
 

@@ -39,9 +39,10 @@ class ViewModelsTest {
     @Before fun setUp() = Dispatchers.setMain(dispatcher)
     @After fun tearDown() = Dispatchers.resetMain()
 
-    private fun hostCreates(max: Int = 10, modes: Set<GameMode> = setOf(GameMode.QUIZ)): Pair<String, String> {
+    private fun hostCreates(max: Int = 10, modes: Set<GameMode> = setOf(GameMode.QUIZ), rounds: Int? = null): Pair<String, String> {
         val vm = CreateViewModel(testPhone(server, "host"), GameLanguage.PT_PT)
         vm.setName("Rita")
+        rounds?.let(vm::setRounds)
         GameMode.entries.filter { it !in modes }.forEach(vm::toggleMode) // por omissão vêm os quatro modos escolhidos
         repeat(10) { vm.changeMax(if (max > 8) 1 else -1) }
         vm.submit()
@@ -245,8 +246,8 @@ class ViewModelsTest {
     private fun round(vm: LobbyViewModel) = ready(vm).lobby.session.round!!
 
     /** Anfitrião e três convidados, cada um com o seu telemóvel. */
-    private fun fourPhones(modes: Set<GameMode> = setOf(GameMode.QUIZ)): List<LobbyViewModel> {
-        val (id, pin) = hostCreates(max = 8, modes = modes)
+    private fun fourPhones(modes: Set<GameMode> = setOf(GameMode.QUIZ), rounds: Int? = null): List<LobbyViewModel> {
+        val (id, pin) = hostCreates(max = 8, modes = modes, rounds = rounds)
         listOf("a" to "Ana", "b" to "Bruno", "c" to "Carla").forEach { (uid, name) -> join(uid, pin, name) }
         return listOf("host", "a", "b", "c").map { LobbyViewModel(testPhone(server, it), id) }
     }
@@ -370,7 +371,7 @@ class ViewModelsTest {
     }
 
     @Test fun jogo_inteiroAteAoFim_eJogarOutraVez() = runTest {
-        val (host, a, b, c) = fourPhones()
+        val (host, a, b, c) = fourPhones(rounds = 8) // o anfitrião escolhe 8 rondas (uma pergunta de teste para cada)
         host.start()
         var guard = 0
         while (ready(host).lobby.session.state != GameState.FINISHED && guard++ < 2_000) {

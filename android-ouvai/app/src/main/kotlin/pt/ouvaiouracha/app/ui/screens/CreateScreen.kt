@@ -88,6 +88,14 @@ fun CreateScreen(vm: CreateViewModel, onBack: () -> Unit, onCreated: (String) ->
             }
         }
         Panel {
+            SectionTitle(stringResource(R.string.create_rounds), stringResource(R.string.create_rounds_hint))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Rules.ROUND_CHOICES.forEach { n ->
+                    Chip(n.toString(), n == s.rounds, Ovr.Yellow, Modifier.weight(1f).testTag("rounds-$n")) { vm.setRounds(n) }
+                }
+            }
+        }
+        Panel {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f).padding(end = 12.dp)) { SectionTitle(stringResource(R.string.create_adult), stringResource(R.string.create_adult_hint)) }
                 Switch(

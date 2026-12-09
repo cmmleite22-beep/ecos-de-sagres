@@ -56,6 +56,7 @@ class TestServer {
         val session = GameSession(id, pin, GameState.WAITING, uid, o.language, o.modes.toList(), o.maxPlayers, o.adultContent, 1)
         rooms.value += id to Room(session, listOf(Player(uid, p.name, p.avatar, 0, true, true, 0)))
         owners[id] = uid
+        o.rounds?.let { roundsOf[id] = it }
         return CreatedRoom(id, pin)
     }
 
@@ -222,11 +223,13 @@ class TestServer {
         val options: List<String> = emptyList(), val correct: Int = -1, val truth: Boolean = false, val why: String = "", val turn: Int = 0,
     )
     private val plans = mutableMapOf<String, List<Planned>>()
+    /** Rondas escolhidas pelo anfitrião ao criar a sala. */
+    val roundsOf = mutableMapOf<String, Int>()
 
     /** O mesmo plano do servidor: os modos alternam; de 3 em 3 rondas há VAI ou RACHA, só em quiz ou desafio. */
-    private fun plan(modes: List<GameMode>): List<Planned> {
+    private fun plan(modes: List<GameMode>, rounds: Int?): List<Planned> {
         val chosen = GameMode.entries.filter { it in modes }
-        val total = if (chosen.size > 1) 10 else 8
+        val total = rounds ?: if (chosen.size > 1) 10 else 8
         var owed = 0
         var turn = 0
         val used = mutableMapOf<GameMode, Int>()
@@ -238,10 +241,10 @@ class TestServer {
             val i = used.getOrDefault(mode, 0)
             used[mode] = i + 1
             when (mode) {
-                GameMode.QUIZ -> questions[i].let { q -> Planned(mode, vai, q.category, q.text, q.options, q.correct) }
-                GameMode.CHALLENGES -> challenges[i].let { (type, text) -> Planned(mode, vai, type, text, turn = turn++) }
-                GameMode.BLUFF -> bluffs[i].let { b -> Planned(mode, false, "bluff", b.text, truth = b.truth, why = b.why, turn = turn++) }
-                GameMode.WHO -> Planned(mode, false, "who", whoQuestions[i])
+                GameMode.QUIZ -> questions[i % questions.size].let { q -> Planned(mode, vai, q.category, q.text, q.options, q.correct) }
+                GameMode.CHALLENGES -> challenges[i % challenges.size].let { (type, text) -> Planned(mode, vai, type, text, turn = turn++) }
+                GameMode.BLUFF -> bluffs[i % bluffs.size].let { b -> Planned(mode, false, "bluff", b.text, truth = b.truth, why = b.why, turn = turn++) }
+                GameMode.WHO -> Planned(mode, false, "who", whoQuestions[i % whoQuestions.size])
             }
         }
     }
@@ -274,7 +277,7 @@ class TestServer {
             freeUsed[owner] = used + 1
         }
         val modes = room.session.modes.filter { room.players.size >= Rules.GROUP_MIN_PLAYERS || it !in Rules.GROUP_MODES }
-        val rounds = plan(modes)
+        val rounds = plan(modes, roundsOf[sessionId])
         plans[sessionId] = rounds
         streaks.remove(sessionId)
         val round = Round(0, rounds.size, RoundPhase.COUNTDOWN, now + 5_000, now)

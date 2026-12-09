@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { minPlayersFor, modesFor } from '../../src/config.js';
-import { checkAvatar, checkLang, checkMaxPlayers, checkModes, checkPin, cleanName, nameKey, randomPin, GameError } from '../../src/validation.js';
+import { checkAvatar, checkLang, checkMaxPlayers, checkModes, checkPin, checkRounds, cleanName, nameKey, randomPin, GameError } from '../../src/validation.js';
 
 const reason = (f: () => unknown) => { try { f(); } catch (e) { return (e as GameError).reason; } return 'ok'; };
 
@@ -36,6 +36,13 @@ describe('opções da sala', () => {
     expect(reason(() => checkMaxPlayers(3))).toBe('invalid-max');
     expect(reason(() => checkMaxPlayers(11))).toBe('invalid-max');
     expect(reason(() => checkMaxPlayers(5.5))).toBe('invalid-max');
+  });
+  it('rondas entre 3 e 20; sem valor fica a habitual', () => {
+    expect(checkRounds(undefined)).toBeNull();
+    expect(checkRounds(null)).toBeNull();
+    expect(checkRounds(3)).toBe(3);
+    expect(checkRounds(20)).toBe(20);
+    for (const bad of [2, 21, 7.5, '10', true]) expect(reason(() => checkRounds(bad))).toBe('invalid-rounds');
   });
   it('avatar só da lista', () => {
     expect(checkAvatar('polvo')).toBe('polvo');

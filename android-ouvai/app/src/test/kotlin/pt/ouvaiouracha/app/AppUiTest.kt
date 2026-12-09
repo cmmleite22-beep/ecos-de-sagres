@@ -8,6 +8,8 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasTestTag
@@ -87,6 +89,27 @@ class AppUiTest {
         compose.onNodeWithText("Carla").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Anfitrião").assertIsDisplayed()
         compose.onNodeWithText("Tu").assertIsDisplayed()
+    }
+
+    @Test fun criarJogo_anfitriaoEscolheONumeroDeRondas() {
+        launch()
+        compose.onNodeWithText("Criar jogo").performClick()
+        compose.onNodeWithText("Rondas").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("rounds-10").performScrollTo().assertIsSelected() // 10 por omissão
+        compose.onNodeWithTag("rounds-5").performScrollTo().performClick().assertIsSelected()
+        compose.onNodeWithTag("rounds-10").assertIsNotSelected()
+        compose.onNodeWithTag("name").performScrollTo().performTextInput("Carla")
+        compose.onNodeWithTag("submit").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("lobby-pin").fetchSemanticsNodes().isNotEmpty() }
+        val room = server.rooms.value.values.single()
+        check(server.roundsOf[room.session.id] == 5) { "a sala foi criada com 5 rondas" }
+        others(room.session.pin, 1)
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("player-p1").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("start").performClick()
+        wait("countdown")
+        server.timeUp(room.session.id)
+        wait("question")
+        compose.onNodeWithText("Ronda 1 de 5").assertIsDisplayed()
     }
 
     @Test fun criarJogo_semModosNaoDeixaCriar() {
@@ -374,7 +397,7 @@ class AppUiTest {
         wait("question")
         compose.onNodeWithTag("question").assertTextEquals("Qual é a capital de Portugal?")
         compose.onNodeWithTag("category").assertTextEquals("Geografia")
-        compose.onNodeWithText("Ronda 1 de 8").assertIsDisplayed()
+        compose.onNodeWithText("Ronda 1 de 10").assertIsDisplayed() // 10 rondas por omissão no ecrã «Criar jogo»
         compose.onNodeWithTag("option-1").performScrollTo().performClick()
         wait("answer-sent")
         // a resposta certa não aparece em lado nenhum antes de o servidor revelar

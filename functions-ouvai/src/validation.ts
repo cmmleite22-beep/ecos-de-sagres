@@ -1,5 +1,5 @@
 // Validação pura (sem Firebase) de tudo o que chega dos telemóveis. Nada do que o telemóvel envia é aceite sem passar aqui.
-import { AVATARS, LANGS, MAX_PLAYERS, MODES, ROOM_MIN_PLAYERS, NAME_MAX, type Lang, type Mode } from './config.js';
+import { AVATARS, LANGS, MAX_PLAYERS, MAX_ROUNDS, MIN_ROUNDS, MODES, ROOM_MIN_PLAYERS, NAME_MAX, type Lang, type Mode } from './config.js';
 
 /** Códigos de erro que a app e o comando web traduzem para a língua de cada jogador. */
 export type Reason =
@@ -9,6 +9,7 @@ export type Reason =
   | 'invalid-lang'
   | 'invalid-modes'
   | 'invalid-max'
+  | 'invalid-rounds'
   | 'invalid-pin'
   | 'pin-not-found'
   | 'room-full'
@@ -82,6 +83,13 @@ export function checkModes(raw: unknown): Mode[] {
 
 export function checkMaxPlayers(raw: unknown): number {
   if (typeof raw !== 'number' || !Number.isInteger(raw) || raw < ROOM_MIN_PLAYERS || raw > MAX_PLAYERS) throw new GameError('invalid-argument', 'invalid-max');
+  return raw;
+}
+
+/** Rondas escolhidas pelo anfitrião; sem valor (apps antigas) fica o número habitual. */
+export function checkRounds(raw: unknown): number | null {
+  if (raw === undefined || raw === null) return null;
+  if (typeof raw !== 'number' || !Number.isInteger(raw) || raw < MIN_ROUNDS || raw > MAX_ROUNDS) throw new GameError('invalid-argument', 'invalid-rounds');
   return raw;
 }
 

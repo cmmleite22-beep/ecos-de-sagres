@@ -217,15 +217,22 @@ export async function startGame(ctx: Ctx, input: { sessionId: unknown }): Promis
     const count = s.get('playerCount') as number;
     if (count < minPlayersFor(chosen)) throw new GameError('failed-precondition', 'not-enough-players');
     const modes = modesFor(chosen, count);
-    const [players, seen] = await Promise.all([tx.get(sessionRef.collection('players')), tx.get(secretUsed(sessionRef))]);
+    const [players, seen, oldActions, oldPrivate] = await Promise.all([
+      tx.get(sessionRef.collection('players')), tx.get(secretUsed(sessionRef)),
+      tx.get(sessionRef.collection('actions')), tx.get(sessionRef.collection('private')),
+    ]);
     // jogos grátis / compra: conta sempre para quem criou a sala, mesmo que o papel de anfitrião tenha passado a outro
     const { consume } = await readAccess(tx, ctx, (s.get('ownerUid') as string | undefined) ?? uid);
     consume();
     const t = nowOf(ctx);
     // a sala recorda o que já saiu («Jogar outra vez» não repete perguntas nem desafios enquanto houver novos)
     const used = ((seen.get('ids') as string[] | undefined) ?? []);
-    const rounds = prepareGame(s.get('lang') as Lang, s.get('adultContent') === true, modes, randOf(ctx), new Set(used));
+    const rounds = prepareGame(s.get('lang') as Lang, s.get('adultContent') === true, modes, randOf(ctx), new Set(used), (s.get('rounds') as number | undefined) ?? null);
     tx.set(secretUsed(sessionRef), { ids: [...used, ...rounds.map((r) => r.id)].slice(-GAME.rememberUsed) });
+    // as respostas e votos do jogo anterior («Jogar outra vez») usam os mesmos números de ronda: sem isto,
+    // o servidor achava que toda a gente já tinha respondido
+    // (e cada telemóvel mostrava a sua resposta antiga na ronda com o mesmo número)
+    for (const d of [...oldActions.docs, ...oldPrivate.docs]) tx.delete(d.ref);
     for (const p of players.docs) tx.update(p.ref, { score: 0, streak: 0, bestStreak: 0, lastDelta: 0, ...ZERO_STATS });
     tx.set(secretGame(sessionRef), { rounds });
     tx.update(sessionRef, {
