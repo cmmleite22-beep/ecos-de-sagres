@@ -4,7 +4,13 @@ import java.text.Normalizer
 
 /** As mesmas regras que o servidor aplica, para avisar o jogador logo ao escrever (o servidor volta a validar tudo). */
 object Rules {
-    const val MIN_PLAYERS = 4
+    /** Com 2 ou 3 jogadores só se jogam o quiz e os desafios. */
+    const val MIN_PLAYERS = 2
+    /** Bluff e «Quem É Que…?» vivem da votação da sala: só entram com pelo menos 4 jogadores. */
+    const val GROUP_MIN_PLAYERS = 4
+    val GROUP_MODES: Set<GameMode> = setOf(GameMode.BLUFF, GameMode.WHO)
+    /** Lotação mínima que o anfitrião pode escolher ao criar a sala. */
+    const val ROOM_MIN_PLAYERS = 4
     const val MAX_PLAYERS = 10
     const val NAME_MAX = 16
     const val PIN_LENGTH = 6
@@ -40,7 +46,15 @@ object Rules {
         return if (host in allowedHosts) match.groupValues[2] else null
     }
 
-    fun isValidMaxPlayers(n: Int) = n in MIN_PLAYERS..MAX_PLAYERS
+    fun isValidMaxPlayers(n: Int) = n in ROOM_MIN_PLAYERS..MAX_PLAYERS
+
+    /** Jogadores precisos para começar com estes modos: 2 se houver quiz ou desafios, senão 4 (como no servidor). */
+    fun minPlayersFor(modes: Collection<GameMode>): Int =
+        if (modes.any { it !in GROUP_MODES }) MIN_PLAYERS else GROUP_MIN_PLAYERS
+
+    /** O anfitrião escolheu bluff ou votação mas a sala ainda não tem 4: esses modos ficam de fora deste jogo. */
+    fun groupModesLeftOut(modes: Collection<GameMode>, count: Int): Boolean =
+        count < GROUP_MIN_PLAYERS && count >= minPlayersFor(modes) && modes.any { it in GROUP_MODES }
 
     /** Modos que o motor do servidor sabe jogar (desde a fase 4, todos). */
     val PLAYABLE_MODES: Set<GameMode> = GameMode.entries.toSet()

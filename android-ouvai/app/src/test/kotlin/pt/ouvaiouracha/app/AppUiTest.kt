@@ -83,7 +83,7 @@ class AppUiTest {
         val room = server.rooms.value.values.single()
         compose.onNodeWithTag("lobby-pin").assertTextEquals(room.session.pin.chunked(3).joinToString(" "))
         compose.onNodeWithTag("lobby-count").assertTextEquals("1 de 8 jogadores")
-        compose.onNodeWithTag("lobby-status").assertTextEquals("Faltam 3 jogadores para começar")
+        compose.onNodeWithTag("lobby-status").assertTextEquals("Falta 1 jogador para começar") // com quiz bastam 2
         compose.onNodeWithText("Carla").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Anfitrião").assertIsDisplayed()
         compose.onNodeWithText("Tu").assertIsDisplayed()

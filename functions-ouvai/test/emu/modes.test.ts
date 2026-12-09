@@ -37,6 +37,39 @@ async function timeUp(sessionId: string, who = 'host') {
 
 beforeEach(async () => { t = 1_000_000; await clearDb(); });
 
+describe('poucos jogadores', () => {
+  it('com 3 jogadores o bluff e a votação ficam de fora; com 4 voltam', async () => {
+    const small = await started(3, ['quiz', 'challenges', 'bluff', 'who']);
+    expect(new Set(small.rounds.map((r) => r.mode))).toEqual(new Set(['quiz', 'challenges']));
+    await clearDb();
+    const full = await started(4, ['quiz', 'challenges', 'bluff', 'who']);
+    expect(new Set(full.rounds.map((r) => r.mode))).toEqual(new Set(['quiz', 'challenges', 'bluff', 'who']));
+  });
+
+  it('só bluff e votação com 3 jogadores: não começa', async () => {
+    const { sessionId, pin } = await createRoom(as('host'), roomInput({ modes: ['bluff', 'who'] }));
+    for (const n of [1, 2]) await joinRoom(as(`p${n}`), { pin, name: `J${n}`, avatar: 'dino' });
+    expect(await reasonOf(startGame(as('host'), { sessionId }))).toBe('not-enough-players');
+  });
+
+  it('desafios a 2: um atua, o outro vota, e o jogo chega ao fim', async () => {
+    const { sessionId, ids } = await started(2, ['challenges']);
+    await timeUp(sessionId);
+    let s = await session(sessionId);
+    const actor = s.round.actor as string;
+    const other = ids.find((i) => i !== actor)!;
+    await finishTurn(as(actor), { sessionId, n: 1 });
+    await submitVote(as(other), { sessionId, n: 1, vote: 'yes' }); // o único voto revela logo
+    s = await session(sessionId);
+    expect(s.state).toBe('RESULTS');
+    expect(s.round.reveal).toMatchObject({ yes: 1, no: 0, approved: true });
+    await timeUp(sessionId);
+    expect((await session(sessionId)).round.actor).toBe(other); // a vez passa ao outro
+    for (let i = 0; i < 200 && (await session(sessionId)).state !== 'FINISHED'; i++) await timeUp(sessionId);
+    expect((await session(sessionId)).state).toBe('FINISHED');
+  });
+});
+
 describe('Faz-te à Vida! (desafios)', () => {
   it('um jogador atua, os outros votam, e quem atua roda pelos lugares', async () => {
     const { sessionId, ids, rounds } = await started(4, ['challenges']);

@@ -1,5 +1,5 @@
 // Validação pura (sem Firebase) de tudo o que chega dos telemóveis. Nada do que o telemóvel envia é aceite sem passar aqui.
-import { AVATARS, LANGS, MAX_PLAYERS, MIN_PLAYERS, MODES, NAME_MAX, type Lang, type Mode } from './config.js';
+import { AVATARS, LANGS, MAX_PLAYERS, MODES, ROOM_MIN_PLAYERS, NAME_MAX, type Lang, type Mode } from './config.js';
 
 /** Códigos de erro que a app e o comando web traduzem para a língua de cada jogador. */
 export type Reason =
@@ -81,7 +81,7 @@ export function checkModes(raw: unknown): Mode[] {
 }
 
 export function checkMaxPlayers(raw: unknown): number {
-  if (typeof raw !== 'number' || !Number.isInteger(raw) || raw < MIN_PLAYERS || raw > MAX_PLAYERS) throw new GameError('invalid-argument', 'invalid-max');
+  if (typeof raw !== 'number' || !Number.isInteger(raw) || raw < ROOM_MIN_PLAYERS || raw > MAX_PLAYERS) throw new GameError('invalid-argument', 'invalid-max');
   return raw;
 }
 

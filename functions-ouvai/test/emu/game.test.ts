@@ -44,11 +44,10 @@ async function answerAll(sessionId: string, ids: string[], pick: (uid: string) =
 beforeEach(async () => { t = 1_000_000; await clearDb(); });
 
 describe('começar', () => {
-  it('só o anfitrião, com 4 jogadores, e só uma vez', async () => {
+  it('só o anfitrião, com 2 jogadores no quiz, e só uma vez', async () => {
     const { sessionId, pin } = await createRoom(as('host'), roomInput({ modes: ['quiz'] }));
-    for (const n of [1, 2]) await joinRoom(as(`p${n}`), { pin, name: `J${n}`, avatar: 'dino' });
-    expect(await reasonOf(startGame(as('host'), { sessionId }))).toBe('not-enough-players');
-    await joinRoom(as('p3'), { pin, name: 'J3', avatar: 'dino' });
+    expect(await reasonOf(startGame(as('host'), { sessionId }))).toBe('not-enough-players'); // sozinho não
+    await joinRoom(as('p1'), { pin, name: 'J1', avatar: 'dino' });
     expect(await reasonOf(startGame(as('p1'), { sessionId }))).toBe('not-host');
     await startGame(as('host'), { sessionId });
     expect(await reasonOf(startGame(as('host'), { sessionId }))).toBe('bad-state');
@@ -277,7 +276,7 @@ describe('jogo completo', () => {
     await pauseGame(as('p1'), { sessionId }); // o novo anfitrião já manda
   });
 
-  it('jogar outra vez: quem saiu a meio liberta o lugar e a sala volta a pedir 4 jogadores', async () => {
+  it('jogar outra vez: quem saiu a meio liberta o lugar e o jogo seguinte conta só quem ficou', async () => {
     const { sessionId, pin } = await started(4);
     await leaveRoom(as('host'), { sessionId }); // p1 herda a sala
     for (let i = 0; i < 200 && (await session(sessionId)).state !== 'FINISHED'; i++) await timeUp(sessionId, 'p1');
@@ -287,8 +286,8 @@ describe('jogo completo', () => {
     expect(s).toMatchObject({ state: 'WAITING', hostUid: 'p1', playerCount: 3 });
     expect(s.memberUids.sort()).toEqual(['p1', 'p2', 'p3']);
     expect(Object.keys(await scores(sessionId)).sort()).toEqual(['p1', 'p2', 'p3']);
-    expect(await reasonOf(startGame(as('p1'), { sessionId }))).toBe('not-enough-players');
     await joinRoom(as('host'), { pin, name: 'Volta', avatar: 'dino' }); // pode voltar a entrar pelo PIN
+    expect((await session(sessionId)).playerCount).toBe(4);
     await startGame(as('p1'), { sessionId });
   });
 

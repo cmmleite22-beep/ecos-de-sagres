@@ -124,7 +124,7 @@ class ViewModelsTest {
     }
 
     @Test fun salaDeEspera_atualizaQuandoEntramESoComecaComQuatro() = runTest {
-        val (id, pin) = hostCreates()
+        val (id, pin) = hostCreates(modes = setOf(GameMode.BLUFF, GameMode.WHO))
         val lobby = LobbyViewModel(testPhone(server, "host"), id)
         fun ready() = (lobby.state.value as LobbyState.Ready).lobby
         assertEquals(1, ready().players.size)
@@ -251,8 +251,23 @@ class ViewModelsTest {
         return listOf("host", "a", "b", "c").map { LobbyViewModel(testPhone(server, it), id) }
     }
 
+    @Test fun salaDeEspera_quizComecaADoisEAvisaQueOBluffFicaDeFora() = runTest {
+        val (id, pin) = hostCreates(modes = setOf(GameMode.QUIZ, GameMode.WHO))
+        val lobby = LobbyViewModel(testPhone(server, "host"), id)
+        fun ready() = (lobby.state.value as LobbyState.Ready).lobby
+        assertEquals(1, ready().missingPlayers)
+        assertFalse(ready().canStart)
+        join("a", pin, "Ana")
+        assertEquals(0, ready().missingPlayers)
+        assertTrue(ready().canStart)
+        assertTrue(ready().groupModesLeftOut)
+        lobby.start()
+        assertNull((lobby.state.value as LobbyState.Ready).error)
+        assertEquals(GameState.STARTING, ready().session.state)
+    }
+
     @Test fun jogo_soOAnfitriaoComecaEPrecisaDeQuatro() = runTest {
-        val (id, pin) = hostCreates(max = 8)
+        val (id, pin) = hostCreates(max = 8, modes = setOf(GameMode.WHO))
         join("a", pin, "Ana")
         val host = LobbyViewModel(testPhone(server, "host"), id)
         val guest = LobbyViewModel(testPhone(server, "a"), id)

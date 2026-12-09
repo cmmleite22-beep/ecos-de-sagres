@@ -6,8 +6,18 @@ export const AVATARS: readonly string[] = [
   'raio', 'cometa', 'polvo', 'cacto', 'robo', 'gata', 'coroa', 'fantasma', 'dino', 'astro', 'pizza', 'disco',
 ];
 
-export const MIN_PLAYERS = 4;
 export const NAME_MAX = 16;
+/** Com 2 ou 3 jogadores só se jogam o quiz e os desafios; o bluff e a votação precisam de 4 (como no servidor). */
+export const MIN_PLAYERS = 2;
+export const GROUP_MODES: readonly string[] = ['bluff', 'who'];
+export const GROUP_MIN_PLAYERS = 4;
+export function minPlayersFor(modes: readonly string[]): number {
+  return modes.some((m) => !GROUP_MODES.includes(m)) ? MIN_PLAYERS : GROUP_MIN_PLAYERS;
+}
+/** Verdadeiro quando o anfitrião escolheu bluff ou votação mas a sala ainda não tem 4 (esses modos ficam de fora). */
+export function groupModesLeftOut(modes: readonly string[], count: number): boolean {
+  return count < GROUP_MIN_PLAYERS && count >= minPlayersFor(modes) && modes.some((m) => GROUP_MODES.includes(m));
+}
 
 export type Phase = 'countdown' | 'bet' | 'answer' | 'show' | 'tell' | 'vote' | 'reveal' | 'over';
 export type Mode = 'quiz' | 'challenges' | 'bluff' | 'who';

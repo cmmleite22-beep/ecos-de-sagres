@@ -265,7 +265,7 @@ class TestServer {
     fun start(uid: String, sessionId: String) {
         val room = host(uid, sessionId)
         if (room.session.state != GameState.WAITING) throw GameException(ErrorReason.BAD_STATE)
-        if (room.players.size < Rules.MIN_PLAYERS) throw GameException(ErrorReason.NOT_ENOUGH_PLAYERS)
+        if (room.players.size < Rules.minPlayersFor(room.session.modes)) throw GameException(ErrorReason.NOT_ENOUGH_PLAYERS)
         if (room.session.modes.none { it in Rules.PLAYABLE_MODES }) throw GameException(ErrorReason.MODES_NOT_READY)
         val owner = owners[sessionId] ?: uid
         if (owner !in paid) {
@@ -273,7 +273,8 @@ class TestServer {
             if (used >= freeGames) throw GameException(ErrorReason.NEEDS_UNLOCK)
             freeUsed[owner] = used + 1
         }
-        val rounds = plan(room.session.modes)
+        val modes = room.session.modes.filter { room.players.size >= Rules.GROUP_MIN_PLAYERS || it !in Rules.GROUP_MODES }
+        val rounds = plan(modes)
         plans[sessionId] = rounds
         streaks.remove(sessionId)
         val round = Round(0, rounds.size, RoundPhase.COUNTDOWN, now + 5_000, now)

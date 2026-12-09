@@ -5,7 +5,7 @@ import { Backend, GameError, type RoomView } from '../shared/backend';
 import { emulatorHost, readConfig } from '../shared/config';
 import { avatarUrl, h, mount } from '../shared/dom';
 import { t } from '../shared/i18n';
-import { MIN_PLAYERS, formatPin, joinLink, parseCastMessage, pickLang, type AttachMessage, type Lang } from '../shared/model';
+import { formatPin, groupModesLeftOut, minPlayersFor, joinLink, parseCastMessage, pickLang, type AttachMessage, type Lang } from '../shared/model';
 import { qrSvg } from '../shared/qr';
 import { tickTimers } from '../shared/timer';
 import { startCast, type CastLink } from './cast';
@@ -73,8 +73,8 @@ function room(view: RoomView): HTMLElement {
   if (s.state !== 'WAITING') return gameView(lang, view);
   const link = joinLink(config!.joinUrl, s.pin);
   if (qrFor !== link) { qrFor = link; qrNode = qrSvg(link); }
-  const missing = Math.max(0, MIN_PLAYERS - view.players.length);
-  const status = missing === 0 ? t(lang, 'tvReady') : missing === 1 ? t(lang, 'tvMissingOne') : t(lang, 'tvMissingMany', { n: missing });
+  const missing = Math.max(0, minPlayersFor(s.modes) - view.players.length);
+  const status = missing === 0 ? t(lang, groupModesLeftOut(s.modes, view.players.length) ? 'tvFewModes' : 'tvReady') : missing === 1 ? t(lang, 'tvMissingOne') : t(lang, 'tvMissingMany', { n: missing });
 
   const cards = view.players.map((p) => {
     const fresh = !seen.has(p.uid);

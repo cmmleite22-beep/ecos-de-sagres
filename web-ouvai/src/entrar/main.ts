@@ -9,7 +9,7 @@ import { buzzFor } from '../shared/feel';
 import { awardList } from '../shared/awards';
 import { Presence } from '../shared/presence';
 import { countdownEl, tickTimers, timerEl } from '../shared/timer';
-import { AVATARS, LANGS, MIN_PLAYERS, NAME_MAX, cleanName, formatPin, parsePin, pickLang, ranking, type Bet, type Lang, type Mine } from '../shared/model';
+import { AVATARS, LANGS, NAME_MAX, groupModesLeftOut, minPlayersFor, cleanName, formatPin, parsePin, pickLang, ranking, type Bet, type Lang, type Mine } from '../shared/model';
 
 type Screen =
   | { kind: 'form' }
@@ -140,7 +140,8 @@ function actionButton(id: string, cls: string, label: string, fn: string, extra:
 function roomView(view: RoomView): HTMLElement {
   const s = view.session!;
   if (s.state !== 'WAITING') return gameView(view);
-  const missing = Math.max(0, MIN_PLAYERS - view.players.length);
+  const missing = Math.max(0, minPlayersFor(s.modes) - view.players.length);
+  const fewModes = groupModesLeftOut(s.modes, view.players.length);
   const iAmHost = s.hostUid === uid;
   const list = h('ul', { class: 'players', id: 'players' }, ...view.players.map((p) =>
     h('li', { class: `${p.uid === uid ? 'me' : ''}${p.connected ? '' : ' off'}` },
@@ -154,6 +155,7 @@ function roomView(view: RoomView): HTMLElement {
     h('p', { class: 'pinline' }, `${t(lang, 'roomPin')} `, h('strong', {}, formatPin(s.pin))),
     list,
     missing > 0 ? h('p', { class: 'hint', id: 'missing' }, missing === 1 ? t(lang, 'lobbyMissingOne') : t(lang, 'lobbyMissingMany', { n: missing })) : null,
+    fewModes ? h('p', { class: 'hint', id: 'few-modes' }, t(lang, 'lobbyFewModes')) : null,
     errorLine(),
     // o anfitrião joga na app Android; só fica com este botão quem herda a sala porque o anfitrião saiu a meio
     iAmHost ? actionButton('start', 'primary', t(lang, 'hostStart'), 'ovrStartGame', {}, missing > 0) : null,

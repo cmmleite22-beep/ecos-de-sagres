@@ -62,6 +62,7 @@
         <item quantity="one">%1$d more player needed to start</item>
         <item quantity="other">%1$d more players needed to start</item>
     </plurals>
+    <string name="lobby_few_modes">Ready to play! With fewer than 4 players, only quiz and dares are played.</string>
     <string name="lobby_ready">Everyone is in. Ready to play!</string>
     <string name="lobby_wait_host">Waiting for the host to start…</string>
     <string name="lobby_leave">Leave room</string>
@@ -100,7 +101,7 @@
     <string name="settings_version">Version %1$s</string>
 
     <string name="rules_title">Rules</string>
-    <string name="rules_intro">A party game for 4 to 10 people. The TV is the stage and each phone is a controller.</string>
+    <string name="rules_intro">A party game for 2 to 10 people (bluff and voting from 4). The TV is the stage and each phone is a controller.</string>
     <string name="rules_how_title">How to play</string>
     <string name="rules_how">The host creates a room and shows it on the TV. Everyone else joins with the PIN or the QR code. Nobody is ever knocked out: you play until the end.</string>
     <string name="rules_vai_title">VAI or RACHA</string>
@@ -174,7 +175,7 @@
     <string name="error_not_your_turn">It’s not your turn right now.</string>
     <string name="error_bad_state">That is no longer possible.</string>
     <string name="error_not_host">Only the host can do that.</string>
-    <string name="error_not_enough_players">You need at least 4 players.</string>
+    <string name="error_not_enough_players">Not enough players for these modes yet.</string>
     <string name="error_modes_not_ready">The modes chosen for this room are not available yet.</string>
     <string name="cat_music">Music</string>
     <string name="cat_film">Film and TV</string>

@@ -13,8 +13,24 @@ export const AVATARS = [
   'coroa', 'fantasma', 'dino', 'astro', 'pizza', 'disco',
 ] as const;
 
-export const MIN_PLAYERS = 4;
+/** Lotação mínima que o anfitrião pode escolher ao criar a sala. */
+export const ROOM_MIN_PLAYERS = 4;
 export const MAX_PLAYERS = 10;
+/** Com 2 ou 3 jogadores só se jogam o quiz e os desafios. */
+export const MIN_PLAYERS = 2;
+/** Bluff e «Quem É Que…?» vivem da votação da sala: só entram com pelo menos 4 jogadores. */
+export const GROUP_MODES: readonly Mode[] = ['bluff', 'who'];
+export const GROUP_MIN_PLAYERS = 4;
+
+/** Quantos jogadores são precisos para começar com estes modos (2 se houver quiz ou desafios, senão 4). */
+export function minPlayersFor(modes: readonly Mode[]): number {
+  return modes.some((m) => !GROUP_MODES.includes(m)) ? MIN_PLAYERS : GROUP_MIN_PLAYERS;
+}
+
+/** Os modos que de facto se jogam com `count` jogadores (abaixo de 4 ficam de fora o bluff e a votação). */
+export function modesFor(modes: readonly Mode[], count: number): Mode[] {
+  return count >= GROUP_MIN_PLAYERS ? [...modes] : modes.filter((m) => !GROUP_MODES.includes(m));
+}
 export const NAME_MAX = 16;
 
 /** Uma sala esquecida apaga-se ao fim deste tempo (limpeza feita sempre que se cria uma sala nova). */

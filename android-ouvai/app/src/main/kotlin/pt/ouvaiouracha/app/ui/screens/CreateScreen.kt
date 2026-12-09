@@ -82,7 +82,7 @@ fun CreateScreen(vm: CreateViewModel, onBack: () -> Unit, onCreated: (String) ->
         Panel {
             SectionTitle(stringResource(R.string.create_max_players))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                RoundButton("−", stringResource(R.string.less), s.maxPlayers > Rules.MIN_PLAYERS) { vm.changeMax(-1) }
+                RoundButton("−", stringResource(R.string.less), s.maxPlayers > Rules.ROOM_MIN_PLAYERS) { vm.changeMax(-1) }
                 Text(s.maxPlayers.toString(), style = MaterialTheme.typography.displayLarge, color = Ovr.Yellow, modifier = Modifier.testTag("max"))
                 RoundButton("+", stringResource(R.string.more), s.maxPlayers < Rules.MAX_PLAYERS) { vm.changeMax(1) }
             }
