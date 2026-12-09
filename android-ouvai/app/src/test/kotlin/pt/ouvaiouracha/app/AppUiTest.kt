@@ -713,7 +713,8 @@ class AppUiTest {
         server.now += 80_000 // e depois desligou o telemóvel
         server.beat("p1", id) // os outros continuam a dar sinal: a sala muda e a app repara
         compose.waitUntil(5_000) { "eu" in server.sweeps }
-        compose.waitUntil(5_000) { server.rooms.value.getValue(id).session.hostUid != "anfitria" }
+        runCatching { compose.waitUntil(5_000) { server.rooms.value.getValue(id).session.hostUid != "anfitria" } }
+        server.rooms.value.getValue(id).let { r -> check(r.session.hostUid != "anfitria") { "agora=${server.now} sweeps=${server.sweeps} jogadores=${r.players}" } }
         val room = server.rooms.value.getValue(id)
         check(room.players.single { it.uid == "anfitria" }.let { !it.connected && it.away })
         compose.onNodeWithTag("player-anfitria").performScrollTo()
