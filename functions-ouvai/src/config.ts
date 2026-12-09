@@ -70,6 +70,8 @@ export const GAME = {
   /** Votação sim ou não (desafio e bluff) e votação num jogador («Quem É Que…?»). */
   voteMs: 15_000 / SPEED,
   whoMs: 20_000 / SPEED,
+  /** Quantos conteúdos já vistos a sala recorda, para não os repetir nos jogos seguintes. */
+  rememberUsed: 600,
   /** De quantas em quantas rondas há VAI ou RACHA (3 = rondas 3, 6, …). */
   vaiEvery: 3,
 } as const;

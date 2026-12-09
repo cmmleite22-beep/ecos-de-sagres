@@ -37,6 +37,7 @@ async function member(tx: Transaction, ctx: Ctx, sessionId: string, uid: string)
 }
 
 const secretGame = (sessionRef: DocumentReference) => sessionRef.collection('secret').doc('game');
+const secretUsed = (sessionRef: DocumentReference) => sessionRef.collection('secret').doc('used');
 const actionRef = (sessionRef: DocumentReference, n: number, uid: string) => sessionRef.collection('actions').doc(`${n}_${uid}`);
 const privateRef = (sessionRef: DocumentReference, uid: string) => sessionRef.collection('private').doc(uid);
 
@@ -202,9 +203,12 @@ export async function startGame(ctx: Ctx, input: { sessionId: unknown }): Promis
     if ((s.get('playerCount') as number) < MIN_PLAYERS) throw new GameError('failed-precondition', 'not-enough-players');
     const modes = (s.get('modes') as Mode[]).filter((m) => PLAYABLE_MODES.includes(m));
     if (!modes.length) throw new GameError('failed-precondition', 'modes-not-ready');
-    const players = await tx.get(sessionRef.collection('players'));
+    const [players, seen] = await Promise.all([tx.get(sessionRef.collection('players')), tx.get(secretUsed(sessionRef))]);
     const t = nowOf(ctx);
-    const rounds = prepareGame(s.get('lang') as Lang, s.get('adultContent') === true, modes, randOf(ctx));
+    // a sala recorda o que já saiu («Jogar outra vez» não repete perguntas nem desafios enquanto houver novos)
+    const used = ((seen.get('ids') as string[] | undefined) ?? []);
+    const rounds = prepareGame(s.get('lang') as Lang, s.get('adultContent') === true, modes, randOf(ctx), new Set(used));
+    tx.set(secretUsed(sessionRef), { ids: [...used, ...rounds.map((r) => r.id)].slice(-GAME.rememberUsed) });
     for (const p of players.docs) tx.update(p.ref, { score: 0, streak: 0, bestStreak: 0, lastDelta: 0, challengesDone: 0 });
     tx.set(secretGame(sessionRef), { rounds });
     tx.update(sessionRef, {

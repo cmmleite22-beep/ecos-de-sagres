@@ -38,12 +38,20 @@ export function shuffle<T>(items: readonly T[], rand: Rand): T[] {
   return a;
 }
 
+const NONE: ReadonlySet<string> = new Set();
+/** Põe à frente os conteúdos que esta sala ainda não viu (a ordem ao acaso mantém-se dentro de cada grupo). */
+function freshFirst<T extends { id: string }>(items: T[], used: ReadonlySet<string>): T[] {
+  return used.size ? [...items.filter((i) => !used.has(i.id)), ...items.filter((i) => used.has(i.id))] : items;
+}
+
 export const roundKind = (n: number): RoundKind => (n % GAME.vaiEvery === 0 ? 'vai' : 'normal');
 
 /** Escolhe as perguntas de um jogo: sem repetições, na língua da sessão, sem conteúdos de adultos se o filtro estiver ligado. */
-export function prepareRounds(lang: Lang, adultContent: boolean, count: number, rand: Rand, bank: readonly QuizItem[] = QUIZ): PreparedRound[] {
+export function prepareRounds(
+  lang: Lang, adultContent: boolean, count: number, rand: Rand, bank: readonly QuizItem[] = QUIZ, used: ReadonlySet<string> = NONE,
+): PreparedRound[] {
   const pool = bank.filter((item) => adultContent || !item.adult);
-  return shuffle(pool, rand).slice(0, count).map((item, i) => {
+  return freshFirst(shuffle(pool, rand), used).slice(0, count).map((item, i) => {
     const text = item.t[lang];
     const order = shuffle([0, 1, 2, 3], rand);
     return { mode: 'quiz' as Mode, id: item.id, cat: item.cat, kind: roundKind(i + 1), q: text.q, options: order.map((k) => text.o[k]), correct: order.indexOf(0) };
@@ -114,11 +122,14 @@ export function planGame(modes: readonly Mode[]): { mode: Mode; kind: RoundKind 
   return plan;
 }
 
-/** Prepara um jogo inteiro: conteúdos sem repetições, na língua da sessão e com o filtro de adultos do anfitrião. */
-export function prepareGame(lang: Lang, adultContent: boolean, modes: readonly Mode[], rand: Rand): PreparedRound[] {
+/**
+ * Prepara um jogo inteiro: conteúdos sem repetições, na língua da sessão e com o filtro de adultos do anfitrião.
+ * `used` são os conteúdos que a sala já viu em jogos anteriores: só voltam a sair quando os novos se esgotam.
+ */
+export function prepareGame(lang: Lang, adultContent: boolean, modes: readonly Mode[], rand: Rand, used: ReadonlySet<string> = NONE): PreparedRound[] {
   const plan = planGame(modes);
-  const allowed = <T extends { adult?: boolean }>(items: readonly T[]) => shuffle(items.filter((i) => adultContent || !i.adult), rand);
-  const quiz = prepareRounds(lang, adultContent, plan.filter((p) => p.mode === 'quiz').length, rand);
+  const allowed = <T extends { id: string; adult?: boolean }>(items: readonly T[]) => freshFirst(shuffle(items.filter((i) => adultContent || !i.adult), rand), used);
+  const quiz = prepareRounds(lang, adultContent, plan.filter((p) => p.mode === 'quiz').length, rand, QUIZ, used);
   const challenges = allowed(CHALLENGES);
   // bluff: verdades e mentiras alternadas ao acaso, para não se adivinhar pelo padrão
   const bluffs = allowed(BLUFFS);

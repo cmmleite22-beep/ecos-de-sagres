@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { GAME } from '../../src/config.js';
 import type { PreparedRound } from '../../src/engine.js';
-import { advance, finishTurn, pauseGame, resumeGame, startGame, submitAnswer, submitBet, submitVote } from '../../src/game.js';
+import { advance, finishTurn, pauseGame, playAgain, resumeGame, startGame, submitAnswer, submitBet, submitVote } from '../../src/game.js';
 import { createRoom, joinRoom, leaveRoom } from '../../src/rooms.js';
 import { clearDb, ctx, db, reasonOf, roomInput } from './helpers.js';
 
@@ -235,6 +235,22 @@ describe('Quem É Que…? (votação)', () => {
     expect(s.round.reveal).toMatchObject({ counts: {}, top: [] });
     await timeUp(sessionId);
     expect((await session(sessionId)).round).toMatchObject({ n: 2, phase: 'vote' });
+  });
+});
+
+describe('jogar outra vez', () => {
+  it('a sala não repete perguntas nem desafios nos jogos seguintes', async () => {
+    const { sessionId, rounds } = await started(4, ['quiz', 'challenges', 'bluff', 'who']);
+    const seen = new Set(rounds.map((r) => r.id));
+    for (let game = 2; game <= 3; game++) {
+      await timeUp(sessionId);
+      for (let guard = 0; (await session(sessionId)).state !== 'FINISHED' && guard < 60; guard++) await timeUp(sessionId);
+      await playAgain(as('host'), { sessionId });
+      await startGame(as('host'), { sessionId });
+      const next = await secret(sessionId);
+      for (const r of next) { expect(seen.has(r.id), `jogo ${game}: ${r.id} repetido`).toBe(false); seen.add(r.id); }
+    }
+    expect(seen.size).toBe(30);
   });
 });
 

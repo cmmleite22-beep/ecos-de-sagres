@@ -80,6 +80,23 @@ describe('plano do jogo', () => {
 
 const ids = ['a', 'b', 'c', 'd'];
 
+describe('sem repetições entre jogos da mesma sala', () => {
+  it('o que a sala já viu só volta a sair quando os conteúdos novos se esgotam', () => {
+    const used = new Set<string>();
+    for (let game = 1; game <= 6; game++) {
+      const rounds = prepareGame('pt-PT', false, [...MODES], seeded(game), used);
+      for (const r of rounds) expect(used.has(r.id), `jogo ${game}: ${r.id} repetido`).toBe(false);
+      for (const r of rounds) used.add(r.id);
+    }
+    // 16 jogos só de quiz gastam as 128 perguntas sem repetir nenhuma
+    const seen = new Set<string>();
+    for (let game = 1; game <= QUIZ.length / GAME.rounds; game++) for (const r of prepareGame('en', true, ['quiz'], seeded(game), seen)) seen.add(r.id);
+    expect(seen.size).toBe(Math.floor(QUIZ.length / GAME.rounds) * GAME.rounds);
+    // esgotadas as novas, o jogo continua com as já vistas
+    expect(prepareGame('en', true, ['quiz'], seeded(99), new Set(QUIZ.map((q) => q.id)))).toHaveLength(GAME.rounds);
+  });
+});
+
 describe('pontuação dos desafios', () => {
   it('cumprido +100, não cumprido 0; empate e falta de votos favorecem quem atuou', () => {
     expect(scoreChallenge('normal', 'a', ids, { b: { vote: 'yes' }, c: { vote: 'yes' }, d: { vote: 'no' } }).results.a).toMatchObject({ correct: true, delta: 100 });
