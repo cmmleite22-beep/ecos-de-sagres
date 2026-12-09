@@ -147,7 +147,10 @@ const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
 function myRound(n: number): Mine {
   const saved = mine && mine.n === n ? mine : null;
   const local = sent && sent.n === n ? sent : null;
-  return { n, bet: (saved && saved.bet) || (local && local.bet) || null, answer: saved && saved.answer !== null ? saved.answer : local ? local.answer : null };
+  return {
+    n, bet: (saved && saved.bet) || (local && local.bet) || null, answer: saved && saved.answer !== null ? saved.answer : local ? local.answer : null,
+    vote: (saved && saved.vote) || (local && local.vote) || null, text: saved ? saved.text : '', truth: saved ? saved.truth : null,
+  };
 }
 
 function scoreLine(view: RoomView): HTMLElement | null {
@@ -186,6 +189,82 @@ function gameView(view: RoomView): HTMLElement {
     return card('screen-countdown', pauseNote, h('h1', {}, t(lang, 'getReady')), countdownEl(r.deadline, frozen), h('p', { class: 'lead' }, t(lang, 'startingText')));
   }
   const my = myRound(r.n);
+  const timer = () => timerEl(r.deadline, r.startedAt, frozen);
+  const actor = view.players.filter((p) => p.uid === r.actor)[0];
+  const actorName = actor ? actor.name : '…';
+  const iAct = r.actor === uid;
+  const catLabel = r.cat ? t(lang, `cat_${r.cat}` as TextKey) : '';
+  const voteButton = (id: string, cls: string, label: string, vote: string) => {
+    const b = h('button', { type: 'button', class: cls, id, 'data-vote': vote, disabled: busy || pausedNow }, label);
+    b.addEventListener('click', () => { void act('ovrSubmitVote', { n: r.n, vote }, { n: r.n, bet: my.bet, answer: null, vote }); });
+    return b;
+  };
+  const doneButton = (label: string) => actionButton('done', 'primary', label, 'ovrFinishTurn', { n: r.n }, pausedNow);
+  const votedCard = () => card('screen-voted', pauseNote, head, h('h1', { id: 'voted' }, t(lang, 'voteSent')), h('p', { class: 'hint' }, t(lang, 'waitingOthers')), timer());
+
+  if (r.mode === 'challenges' && r.phase === 'bet') {
+    if (!iAct) return card('screen-wait-bet', pauseNote, head, h('h1', {}, t(lang, 'tvBetTitle')), h('p', { class: 'lead', id: 'wait' }, t(lang, 'chWaitBet', { name: actorName })), timer());
+    const bet = (which: Bet, hint: TextKey) => {
+      const b = h('button', { type: 'button', class: `betbtn ${which}`, id: `bet-${which}`, disabled: busy || pausedNow }, h('b', {}, t(lang, which)), h('span', {}, t(lang, hint)));
+      b.addEventListener('click', () => { void act('ovrSubmitBet', { n: r.n, bet: which }, { n: r.n, bet: which, answer: null }); });
+      return b;
+    };
+    return card('screen-bet', pauseNote, head, h('h1', {}, t(lang, 'chYourTurn')), h('p', { class: 'lead' }, t(lang, 'chYourBet', { cat: catLabel })),
+      timer(), bet('vai', 'chBetVaiHint'), bet('racha', 'chBetRachaHint'));
+  }
+  if (r.phase === 'show') {
+    if (iAct) return card('screen-show', pauseNote, head, h('h1', {}, t(lang, 'chYourTurn')), h('p', { class: 'bigtext', id: 'challenge' }, r.q), timer(), doneButton(t(lang, 'done')));
+    return card('screen-watch', pauseNote, head, h('h1', {}, actorName), h('p', { class: 'lead', id: 'wait' }, t(lang, 'chWatch', { name: actorName })), timer(),
+      iAmHost ? doneButton(t(lang, 'hostEndTurn')) : null);
+  }
+  if (r.phase === 'tell') {
+    if (iAct) {
+      return card('screen-tell', pauseNote, head, h('h1', {}, t(lang, 'blYourTurn')), h('p', { class: 'bigtext', id: 'statement' }, my.text || '…'),
+        my.truth === null || my.truth === undefined ? null : h('p', { class: `truthbox ${my.truth ? 'yes' : 'no'}`, id: 'truth' }, t(lang, my.truth ? 'blItIsTrue' : 'blItIsFalse')),
+        timer(), doneButton(t(lang, 'blTold')));
+    }
+    return card('screen-listen', pauseNote, head, h('h1', {}, actorName), h('p', { class: 'lead', id: 'wait' }, t(lang, 'blListen', { name: actorName })), timer(),
+      iAmHost ? doneButton(t(lang, 'hostEndTurn')) : null);
+  }
+  if (r.phase === 'vote') {
+    if (r.mode !== 'who' && iAct) return card('screen-judged', pauseNote, head, h('h1', {}, t(lang, 'chBeingJudged')), timer());
+    if (my.vote) return votedCard();
+    if (r.mode === 'who') {
+      const others = view.players.filter((p) => p.uid !== uid).map((p) => {
+        const b = h('button', { type: 'button', class: 'pick', 'data-vote': p.uid, disabled: busy || pausedNow }, h('img', { src: avatarUrl(p.avatar), alt: '' }), h('span', {}, p.name));
+        b.addEventListener('click', () => { void act('ovrSubmitVote', { n: r.n, vote: p.uid }, { n: r.n, bet: null, answer: null, vote: p.uid }); });
+        return b;
+      });
+      return card('screen-who', pauseNote, head, h('h2', { id: 'question' }, r.q), timer(), h('p', { class: 'hint' }, t(lang, 'whoPick')), h('div', { class: 'picks', id: 'picks' }, ...others));
+    }
+    const ch = r.mode === 'challenges';
+    return card('screen-vote', pauseNote, head,
+      h('h2', { id: 'question' }, ch ? t(lang, 'chVoteQuestion', { name: actorName }) : r.q),
+      ch ? null : h('p', { class: 'lead' }, t(lang, 'blVoteQuestion')), timer(),
+      voteButton('vote-yes', 'votebtn yes', t(lang, ch ? 'chVoteYes' : 'blVoteYes'), 'yes'),
+      voteButton('vote-no', 'votebtn no', t(lang, ch ? 'chVoteNo' : 'blVoteNo'), 'no'));
+  }
+  if (r.phase === 'reveal' && r.mode !== 'quiz') {
+    const rev = r.reveal;
+    const res = rev ? rev.players[uid] : undefined;
+    let title: TextKey;
+    let tone = 'neutral';
+    if (r.mode === 'challenges') {
+      if (iAct) { title = rev && rev.skipped ? 'resChallengeSkipped' : rev && rev.approved ? 'resChallengeDone' : 'resChallengeFailed'; tone = rev && rev.skipped ? 'neutral' : rev && rev.approved ? 'ok' : 'bad'; }
+      else title = rev && rev.skipped ? 'tvChallengeSkipped' : res && res.vote ? 'resWatched' : 'resNoVote';
+    } else if (r.mode === 'bluff') {
+      if (iAct) { title = res && res.correct ? 'resFooled' : 'resNotFooled'; tone = res && res.correct ? 'ok' : 'bad'; }
+      else if (res && res.vote) { title = res.correct ? 'resGuessRight' : 'resGuessWrong'; tone = res.correct ? 'ok' : 'bad'; }
+      else title = 'resNoVote';
+    } else if (!my.vote && !(res && res.correct)) title = 'resNoVote';
+    else { title = res && res.correct ? 'resWhoWon' : 'resWhoLost'; tone = res && res.correct ? 'ok' : 'neutral'; }
+    const extra = r.mode === 'bluff' && rev ? `${t(lang, rev.truth ? 'tvBluffTrue' : 'tvBluffFalse')} ${rev.why}`
+      : r.mode === 'challenges' && rev && !rev.skipped ? t(lang, 'tvVotesYesNo', { yes: rev.yes, no: rev.no }) : '';
+    return card('screen-reveal', pauseNote, head,
+      h('div', { class: `result ${tone}`, id: 'result' }, h('strong', {}, t(lang, title, { name: actorName })), res ? h('b', { id: 'delta' }, signed(res.delta)) : null),
+      extra ? h('p', { class: 'lead', id: 'correct' }, extra) : null,
+      scoreLine(view));
+  }
   if (r.phase === 'bet') {
     if (my.bet) {
       return card('screen-bet-done', pauseNote, head, h('h1', { id: 'chosen', class: my.bet }, t(lang, my.bet)),

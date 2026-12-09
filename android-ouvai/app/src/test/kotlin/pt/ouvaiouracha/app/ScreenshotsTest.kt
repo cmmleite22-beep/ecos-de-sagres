@@ -114,6 +114,7 @@ class ScreenshotsTest {
         launch()
         compose.onNodeWithText("Criar jogo").performClick()
         compose.onNodeWithTag("name").performScrollTo().performTextInput("Carla")
+        listOf("challenges", "bluff", "who").forEach { compose.onNodeWithTag("mode-$it").performScrollTo().performClick() } // só quiz
         compose.onNodeWithTag("submit").performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("tv-status").fetchSemanticsNodes().isNotEmpty() }
         val room = server.rooms.value.values.single()
@@ -152,5 +153,50 @@ class ScreenshotsTest {
         while (server.rooms.value.getValue(id).session.state != pt.ouvaiouracha.domain.model.GameState.FINISHED) server.timeUp(id)
         wait("play-again")
         shot("18-fim")
+    }
+
+    /** Fase 4: um jogo com os quatro modos, visto no telemóvel do anfitrião. */
+    @Test fun modos() {
+        launch()
+        compose.onNodeWithText("Criar jogo").performClick()
+        compose.onNodeWithTag("name").performScrollTo().performTextInput("Carla")
+        shot("19-criar-com-quatro-modos")
+        compose.onNodeWithTag("submit").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("tv-status").fetchSemanticsNodes().isNotEmpty() }
+        val room = server.rooms.value.values.single()
+        val id = room.session.id
+        listOf("Zé" to Avatar.DINO, "Mariana" to Avatar.POLVO, "Tó" to Avatar.PIZZA).forEachIndexed { i, (n, a) -> server.join("p$i", room.session.pin, Profile(n, a)) }
+        fun wait(tag: String) = compose.waitUntil(5_000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
+        wait("player-p2")
+        compose.onNodeWithTag("start").performClick()
+        wait("countdown")
+        server.timeUp(id) // ronda 1: quiz
+        wait("question")
+        server.timeUp(id); server.timeUp(id) // ronda 2: desafio, atua o anfitrião
+        wait("challenge")
+        shot("20-desafio-a-minha-vez")
+        compose.onNodeWithTag("done").performScrollTo().performClick()
+        wait("judged")
+        listOf("p0" to "yes", "p1" to "yes", "p2" to "no").forEach { (uid, v) -> server.vote(uid, id, 2, v) }
+        wait("result")
+        shot("21-desafio-cumprido")
+        server.timeUp(id) // ronda 3: bluff, apresenta o Zé
+        wait("listen")
+        server.finishTurn("p0", id, 3)
+        wait("vote-yes")
+        shot("22-bluff-votar")
+        compose.onNodeWithTag("vote-no").performScrollTo().performClick()
+        wait("voted")
+        server.vote("p1", id, 3, "no"); server.vote("p2", id, 3, "yes")
+        wait("result")
+        shot("23-bluff-revelacao")
+        server.timeUp(id) // ronda 4: «Quem É Que…?»
+        wait("pick-p0")
+        shot("24-quem-votar")
+        compose.onNodeWithTag("pick-p1").performScrollTo().performClick()
+        wait("voted")
+        server.vote("p0", id, 4, "p1"); server.vote("p1", id, 4, "p0"); server.vote("p2", id, 4, "p1")
+        wait("result")
+        shot("25-quem-revelacao")
     }
 }

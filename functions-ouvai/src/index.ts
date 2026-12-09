@@ -4,7 +4,7 @@
 import { initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { HttpsError, onCall, type CallableRequest } from 'firebase-functions/v2/https';
-import { advance, pauseGame, playAgain, resumeGame, startGame, submitAnswer, submitBet } from './game.js';
+import { advance, finishTurn, pauseGame, playAgain, resumeGame, startGame, submitAnswer, submitBet, submitVote } from './game.js';
 import { createRoom, joinRoom, leaveRoom, type Ctx } from './rooms.js';
 import { attachTv, createTvInvite } from './tv.js';
 import { GameError } from './validation.js';
@@ -36,6 +36,9 @@ export const ovrStartGame = callable(startGame);
 export const ovrAdvance = callable(advance);
 export const ovrSubmitBet = callable(submitBet);
 export const ovrSubmitAnswer = callable(submitAnswer);
+/** Modos novos: votar (desafio, bluff e «Quem É Que…?») e acabar a atuação antes do tempo. */
+export const ovrSubmitVote = callable(submitVote);
+export const ovrFinishTurn = callable(finishTurn);
 export const ovrPauseGame = callable(pauseGame);
 export const ovrResumeGame = callable(resumeGame);
 export const ovrPlayAgain = callable(playAgain);

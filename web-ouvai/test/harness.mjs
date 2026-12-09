@@ -92,3 +92,12 @@ export function done() {
   assert.deepEqual(errors, [], 'sem erros de JavaScript nas páginas');
   console.log(`\n${passed} passos passaram. Capturas em ${SHOTS}`);
 }
+
+/** Jogadores de uma sala (uid, nome, pontos), lidos com a credencial de dono do emulador. */
+export async function playersOf(sessionId) {
+  const res = await fetch(`http://127.0.0.1:8080/v1/projects/demo-ouvai/databases/(default)/documents/ovr_sessions/${sessionId}/players?pageSize=50`, { headers: { Authorization: 'Bearer owner' } });
+  if (!res.ok) throw new Error(`playersOf: ${res.status}`);
+  return ((await res.json()).documents || []).map((d) => ({
+    uid: d.name.split('/').pop(), name: d.fields.name.stringValue, score: Number(d.fields.score?.integerValue ?? 0),
+  }));
+}

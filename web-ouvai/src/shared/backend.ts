@@ -7,7 +7,7 @@ import {
 } from 'firebase/firestore';
 import { connectFunctionsEmulator, getFunctions, httpsCallable, type Functions } from 'firebase/functions';
 import { emulatorHost, type OuvaiConfig } from './config';
-import { AVATARS, CATEGORIES, LANGS, type Bet, type Lang, type Mine, type Phase, type Player, type PlayerResult, type Round, type Session } from './model';
+import { AVATARS, CATEGORIES, LANGS, MODES, type Bet, type Mode, type Lang, type Mine, type Phase, type Player, type PlayerResult, type Round, type Session } from './model';
 
 export class GameError extends Error {
   constructor(readonly reason: string) { super(reason); }
@@ -48,7 +48,10 @@ export class Backend {
   watchMine(sessionId: string, uid: string, onChange: (mine: Mine | null) => void): () => void {
     return onSnapshot(doc(this.db, 'ovr_sessions', sessionId, 'private', uid), (snap) => {
       const d = snap.data();
-      onChange(d ? { n: num(d.n), bet: toBet(d.bet), answer: typeof d.answer === 'number' ? d.answer : null } : null);
+      onChange(d ? {
+        n: num(d.n), bet: toBet(d.bet), answer: typeof d.answer === 'number' ? d.answer : null,
+        vote: typeof d.vote === 'string' ? d.vote : null, text: str(d.text), truth: typeof d.truth === 'boolean' ? d.truth : null,
+      } : null);
     }, () => onChange(null));
   }
 
@@ -129,7 +132,7 @@ export function toSession(id: string, d: Data): Session {
 
 const isObj = (v: unknown): v is Data => !!v && typeof v === 'object';
 const toBet = (v: unknown): Bet | null => (v === 'vai' || v === 'racha' ? v : null);
-const PHASES: readonly string[] = ['countdown', 'bet', 'answer', 'reveal', 'over'];
+const PHASES: readonly string[] = ['countdown', 'bet', 'answer', 'show', 'tell', 'vote', 'reveal', 'over'];
 const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
 
 export function toRound(v: unknown): Round | null {
@@ -141,15 +144,24 @@ export function toRound(v: unknown): Round | null {
     for (const uid of Object.keys(raw)) {
       const r = raw[uid];
       if (!isObj(r)) continue;
-      players[uid] = { bet: toBet(r.bet), answer: typeof r.answer === 'number' ? r.answer : null, correct: r.correct === true, delta: num(r.delta), bonus: num(r.bonus) };
+      players[uid] = { bet: toBet(r.bet), answer: typeof r.answer === 'number' ? r.answer : null, correct: r.correct === true, delta: num(r.delta), bonus: num(r.bonus), vote: r.vote === 'yes' || r.vote === 'no' ? r.vote : null };
     }
-    reveal = { correct: num(v.reveal.correct, -1), fastest: typeof v.reveal.fastest === 'string' ? v.reveal.fastest : null, players };
+    const rv = v.reveal;
+    const counts: Record<string, number> = {};
+    if (isObj(rv.counts)) for (const uid of Object.keys(rv.counts)) counts[uid] = num(rv.counts[uid]);
+    reveal = {
+      players, correct: num(rv.correct, -1), fastest: typeof rv.fastest === 'string' ? rv.fastest : null,
+      yes: num(rv.yes), no: num(rv.no), approved: rv.approved === true, skipped: rv.skipped === true,
+      truth: typeof rv.truth === 'boolean' ? rv.truth : null, why: str(rv.why), fooled: num(rv.fooled),
+      counts, top: strings(rv.top),
+    };
   }
   const cat = str(v.cat);
   return {
     n: num(v.n), total: num(v.total), phase: str(v.phase) as Phase, deadline: num(v.deadline), startedAt: num(v.startedAt),
     answered: strings(v.answered), kind: v.kind === 'vai' ? 'vai' : 'normal', cat: CATEGORIES.indexOf(cat) >= 0 ? cat : '',
     q: str(v.q), options: strings(v.options), reveal,
+    mode: MODES.indexOf(str(v.mode) as Mode) >= 0 ? (str(v.mode) as Mode) : 'quiz', actor: str(v.actor),
   };
 }
 

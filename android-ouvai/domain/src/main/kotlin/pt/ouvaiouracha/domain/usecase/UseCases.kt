@@ -148,7 +148,7 @@ class AdvanceWhenDue(private val rooms: RoomRepository) {
     private data class Due(val sessionId: String, val n: Int, val phase: pt.ouvaiouracha.domain.model.RoundPhase, val deadline: Long, val seat: Int)
 
     private companion object {
-        val ACTIVE = setOf(GameState.STARTING, GameState.PLAYING, GameState.RESULTS)
+        val ACTIVE = setOf(GameState.STARTING, GameState.PLAYING, GameState.VOTING, GameState.RESULTS)
         const val MAX_TRIES = 8
     }
 }

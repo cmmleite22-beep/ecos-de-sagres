@@ -40,7 +40,7 @@ async function answerAll(sessionId: string, ids: string[], pick: (uid: string) =
 beforeEach(async () => { t = 1_000_000; await clearDb(); });
 
 describe('começar', () => {
-  it('só o anfitrião, com 4 jogadores, e com um modo que o motor saiba jogar', async () => {
+  it('só o anfitrião, com 4 jogadores, e só uma vez', async () => {
     const { sessionId, pin } = await createRoom(as('host'), roomInput({ modes: ['quiz'] }));
     for (const n of [1, 2]) await joinRoom(as(`p${n}`), { pin, name: `J${n}`, avatar: 'dino' });
     expect(await reasonOf(startGame(as('host'), { sessionId }))).toBe('not-enough-players');
@@ -49,9 +49,6 @@ describe('começar', () => {
     await startGame(as('host'), { sessionId });
     expect(await reasonOf(startGame(as('host'), { sessionId }))).toBe('bad-state');
 
-    const other = await createRoom(as('h2'), roomInput({ modes: ['who', 'bluff'] }));
-    for (const n of [1, 2, 3]) await joinRoom(as(`q${n}`), { pin: other.pin, name: `J${n}`, avatar: 'dino' });
-    expect(await reasonOf(startGame(as('h2'), { sessionId: other.sessionId }))).toBe('modes-not-ready');
   });
 
   it('contagem inicial; a vista pública nunca tem a resposta certa', async () => {

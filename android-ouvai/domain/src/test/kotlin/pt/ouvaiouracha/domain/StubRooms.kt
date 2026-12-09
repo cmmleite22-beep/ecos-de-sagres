@@ -23,6 +23,8 @@ open class StubRooms : RoomRepository {
     override suspend fun advance(sessionId: String, round: Int, phase: RoundPhase) = true
     override suspend fun submitBet(sessionId: String, round: Int, bet: Bet) = Unit
     override suspend fun submitAnswer(sessionId: String, round: Int, answer: Int) = Unit
+    override suspend fun submitVote(sessionId: String, round: Int, vote: String) = Unit
+    override suspend fun finishTurn(sessionId: String, round: Int) = Unit
     override suspend fun pauseGame(sessionId: String) = Unit
     override suspend fun resumeGame(sessionId: String) = Unit
     override suspend fun playAgain(sessionId: String) = Unit

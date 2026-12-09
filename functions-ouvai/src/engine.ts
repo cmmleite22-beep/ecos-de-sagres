@@ -1,7 +1,10 @@
 // Regras puras do jogo (sem Firebase): escolher perguntas, baralhar opções e calcular a pontuação de uma ronda.
 // Tudo o que dá ou tira pontos passa por aqui, e só o servidor chama estas funções.
-import { DEFAULT_SCORING, GAME, type Lang } from './config.js';
-import { QUIZ, type Category, type QuizItem } from './content/quiz.js';
+import { DEFAULT_SCORING, GAME, MODES, type Lang, type Mode } from './config.js';
+import { BLUFFS } from './content/bluff.js';
+import { CHALLENGES } from './content/challenges.js';
+import { QUIZ, type QuizItem } from './content/quiz.js';
+import { WHO } from './content/who.js';
 
 export type Rand = () => number;
 export type Bet = 'vai' | 'racha';
@@ -9,12 +12,21 @@ export type RoundKind = 'normal' | 'vai';
 
 /** Uma ronda preparada: guardada em segredo até chegar a sua vez (a resposta certa nunca sai antes da revelação). */
 export interface PreparedRound {
+  /** Modo da ronda (as rondas antigas, só de quiz, não tinham este campo). */
+  mode?: Mode;
   id: string;
-  cat: Category;
+  /** Tema do quiz, tipo de desafio, ou o nome do modo. */
+  cat: string;
   kind: RoundKind;
+  /** Pergunta, desafio ou afirmação. */
   q: string;
-  options: string[];
-  correct: number;
+  options?: string[];
+  correct?: number;
+  /** Bluff: se a afirmação é verdadeira e a explicação que aparece na revelação. */
+  truth?: boolean;
+  why?: string;
+  /** Desafio e bluff: a vez (0, 1, 2, …) que decide quem atua, rodando pelos lugares. */
+  turn?: number;
 }
 
 export function shuffle<T>(items: readonly T[], rand: Rand): T[] {
@@ -26,20 +38,28 @@ export function shuffle<T>(items: readonly T[], rand: Rand): T[] {
   return a;
 }
 
+const NONE: ReadonlySet<string> = new Set();
+/** Põe à frente os conteúdos que esta sala ainda não viu (a ordem ao acaso mantém-se dentro de cada grupo). */
+function freshFirst<T extends { id: string }>(items: T[], used: ReadonlySet<string>): T[] {
+  return used.size ? [...items.filter((i) => !used.has(i.id)), ...items.filter((i) => used.has(i.id))] : items;
+}
+
 export const roundKind = (n: number): RoundKind => (n % GAME.vaiEvery === 0 ? 'vai' : 'normal');
 
 /** Escolhe as perguntas de um jogo: sem repetições, na língua da sessão, sem conteúdos de adultos se o filtro estiver ligado. */
-export function prepareRounds(lang: Lang, adultContent: boolean, count: number, rand: Rand, bank: readonly QuizItem[] = QUIZ): PreparedRound[] {
+export function prepareRounds(
+  lang: Lang, adultContent: boolean, count: number, rand: Rand, bank: readonly QuizItem[] = QUIZ, used: ReadonlySet<string> = NONE,
+): PreparedRound[] {
   const pool = bank.filter((item) => adultContent || !item.adult);
-  return shuffle(pool, rand).slice(0, count).map((item, i) => {
+  return freshFirst(shuffle(pool, rand), used).slice(0, count).map((item, i) => {
     const text = item.t[lang];
     const order = shuffle([0, 1, 2, 3], rand);
-    return { id: item.id, cat: item.cat, kind: roundKind(i + 1), q: text.q, options: order.map((k) => text.o[k]), correct: order.indexOf(0) };
+    return { mode: 'quiz' as Mode, id: item.id, cat: item.cat, kind: roundKind(i + 1), q: text.q, options: order.map((k) => text.o[k]), correct: order.indexOf(0) };
   });
 }
 
-export interface PlayerAction { bet?: Bet; answer?: number; answerMs?: number }
-export interface PlayerResult { bet: Bet | null; answer: number | null; correct: boolean; delta: number; bonus: number }
+export interface PlayerAction { bet?: Bet; answer?: number; answerMs?: number; vote?: string }
+export interface PlayerResult { bet: Bet | null; answer: number | null; correct: boolean; delta: number; bonus: number; vote?: string }
 
 /**
  * Pontuação de uma ronda de quiz.
@@ -76,4 +96,127 @@ export function scoreRound(
     results[fastest].delta += scoring.speedBonus;
   }
   return { results, fastest };
+}
+
+// ---------- jogo com vários modos ----------
+
+/** Só o quiz e os desafios têm VAI ou RACHA (no bluff e na votação não há nada para arriscar). */
+const CAN_VAI: readonly Mode[] = ['quiz', 'challenges'];
+
+/**
+ * Ordem dos modos e das rondas VAI ou RACHA: os modos escolhidos alternam pela ordem fixa do jogo;
+ * de 3 em 3 rondas há um VAI ou RACHA, que passa para a ronda seguinte de quiz ou desafio se calhar noutro modo.
+ */
+export function planGame(modes: readonly Mode[]): { mode: Mode; kind: RoundKind }[] {
+  const chosen = MODES.filter((m) => modes.includes(m));
+  const total = chosen.length > 1 ? GAME.roundsMixed : GAME.rounds;
+  const plan: { mode: Mode; kind: RoundKind }[] = [];
+  let owed = 0;
+  for (let n = 1; n <= total; n++) {
+    const mode = chosen[(n - 1) % chosen.length];
+    if (n % GAME.vaiEvery === 0) owed++;
+    const vai = owed > 0 && CAN_VAI.includes(mode);
+    if (vai) owed--;
+    plan.push({ mode, kind: vai ? 'vai' : 'normal' });
+  }
+  return plan;
+}
+
+/**
+ * Prepara um jogo inteiro: conteúdos sem repetições, na língua da sessão e com o filtro de adultos do anfitrião.
+ * `used` são os conteúdos que a sala já viu em jogos anteriores: só voltam a sair quando os novos se esgotam.
+ */
+export function prepareGame(lang: Lang, adultContent: boolean, modes: readonly Mode[], rand: Rand, used: ReadonlySet<string> = NONE): PreparedRound[] {
+  const plan = planGame(modes);
+  const allowed = <T extends { id: string; adult?: boolean }>(items: readonly T[]) => freshFirst(shuffle(items.filter((i) => adultContent || !i.adult), rand), used);
+  const quiz = prepareRounds(lang, adultContent, plan.filter((p) => p.mode === 'quiz').length, rand, QUIZ, used);
+  const challenges = allowed(CHALLENGES);
+  // bluff: verdades e mentiras alternadas ao acaso, para não se adivinhar pelo padrão
+  const bluffs = allowed(BLUFFS);
+  const who = allowed(WHO);
+  let turn = Math.floor(rand() * 1000);
+  return plan.map(({ mode, kind }): PreparedRound => {
+    switch (mode) {
+      case 'quiz': return { ...quiz.shift()!, kind };
+      case 'challenges': { const c = challenges.shift()!; return { mode, id: c.id, cat: c.type, kind, q: c.t[lang], turn: turn++ }; }
+      case 'bluff': { const b = bluffs.shift()!; return { mode, id: b.id, cat: 'bluff', kind, q: b.t[lang].s, truth: b.truth, why: b.t[lang].why, turn: turn++ }; }
+      case 'who': { const w = who.shift()!; return { mode, id: w.id, cat: 'who', kind, q: w.t[lang] }; }
+    }
+  });
+}
+
+export type Vote = 'yes' | 'no';
+const blank = (ids: readonly string[]): Record<string, PlayerResult> =>
+  Object.fromEntries(ids.map((id) => [id, { bet: null, answer: null, correct: false, delta: 0, bonus: 0 }]));
+const tally = (voters: readonly string[], actions: Readonly<Record<string, PlayerAction | undefined>>) => {
+  let yes = 0, no = 0;
+  for (const id of voters) { const v = actions[id]?.vote; if (v === 'yes') yes++; else if (v === 'no') no++; }
+  return { yes, no };
+};
+
+/**
+ * «Faz-te à Vida!»: os outros votam se o desafio foi cumprido (o empate e a falta de votos favorecem quem atuou).
+ *  • ronda normal: cumprido +100, não cumprido 0;
+ *  • VAI ou RACHA: VAI e cumpre +200, VAI e não cumpre −100, RACHA (ou sem escolha) passa a vez com 0.
+ */
+export function scoreChallenge(
+  kind: RoundKind, actor: string | null, playerIds: readonly string[], actions: Readonly<Record<string, PlayerAction | undefined>>,
+  scoring: typeof DEFAULT_SCORING = DEFAULT_SCORING,
+): { results: Record<string, PlayerResult>; yes: number; no: number; approved: boolean; skipped: boolean } {
+  const results = blank(playerIds);
+  const { yes, no } = tally(playerIds.filter((id) => id !== actor), actions);
+  for (const id of playerIds) if (id !== actor && actions[id]?.vote) results[id].vote = actions[id]!.vote;
+  const bet: Bet | null = kind === 'vai' ? (actor && actions[actor]?.bet === 'vai' ? 'vai' : 'racha') : null;
+  const skipped = bet === 'racha' || !actor || !(actor in results);
+  const approved = !skipped && yes >= no;
+  if (actor && actor in results) {
+    const delta = skipped ? 0 : kind === 'vai' ? (approved ? scoring.vaiCorrect : scoring.vaiWrong) : approved ? scoring.challengeDone : 0;
+    results[actor] = { ...results[actor], bet, correct: approved, delta };
+  }
+  return { results, yes, no, approved, skipped };
+}
+
+/**
+ * «Papo ou Verdade?»: quem acerta se a afirmação é verdade ganha +50;
+ * quem a apresentou ganha +100 se enganou pelo menos metade de quem votou.
+ */
+export function scoreBluff(
+  truth: boolean, actor: string | null, playerIds: readonly string[], actions: Readonly<Record<string, PlayerAction | undefined>>,
+  scoring: typeof DEFAULT_SCORING = DEFAULT_SCORING,
+): { results: Record<string, PlayerResult>; yes: number; no: number; fooled: number } {
+  const results = blank(playerIds);
+  const voters = playerIds.filter((id) => id !== actor);
+  const { yes, no } = tally(voters, actions);
+  const right: Vote = truth ? 'yes' : 'no';
+  for (const id of voters) {
+    const v = actions[id]?.vote;
+    if (v !== 'yes' && v !== 'no') continue;
+    results[id] = { ...results[id], vote: v, correct: v === right, delta: v === right ? scoring.voteWon : 0 };
+  }
+  const fooled = truth ? no : yes;
+  if (actor && actor in results) {
+    const won = yes + no > 0 && fooled * 2 >= yes + no;
+    results[actor] = { ...results[actor], correct: won, delta: won ? scoring.challengeDone : 0 };
+  }
+  return { results, yes, no, fooled };
+}
+
+/** «Quem É Que…?»: cada um vota em segredo noutro jogador; quem votou no mais votado ganha +50 (num empate ganham todos os que votaram nos primeiros). */
+export function scoreWho(
+  playerIds: readonly string[], actions: Readonly<Record<string, PlayerAction | undefined>>,
+  scoring: typeof DEFAULT_SCORING = DEFAULT_SCORING,
+): { results: Record<string, PlayerResult>; counts: Record<string, number>; top: string[] } {
+  const results = blank(playerIds);
+  const counts: Record<string, number> = {};
+  for (const id of playerIds) {
+    const v = actions[id]?.vote;
+    if (typeof v === 'string' && v !== id && playerIds.includes(v)) counts[v] = (counts[v] ?? 0) + 1;
+  }
+  const max = Math.max(0, ...Object.values(counts));
+  const top = max > 0 ? playerIds.filter((id) => counts[id] === max) : [];
+  for (const id of playerIds) {
+    const v = actions[id]?.vote;
+    if (typeof v === 'string' && top.includes(v)) results[id] = { ...results[id], correct: true, delta: scoring.voteWon };
+  }
+  return { results, counts, top };
 }

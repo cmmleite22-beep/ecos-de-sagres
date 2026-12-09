@@ -235,7 +235,7 @@ class LobbyViewModel(private val container: AppContainer, private val sessionId:
         val cur = ready.mine
         val merged = when {
             cur == null || m.n > cur.n -> m
-            m.n == cur.n -> MyRound(m.n, m.bet ?: cur.bet, m.answer ?: cur.answer)
+            m.n == cur.n -> MyRound(m.n, m.bet ?: cur.bet, m.answer ?: cur.answer, m.vote ?: cur.vote, m.text.ifEmpty { cur.text }, m.truth ?: cur.truth)
             else -> cur
         }
         ready.copy(mine = merged)
@@ -264,6 +264,18 @@ class LobbyViewModel(private val container: AppContainer, private val sessionId:
     fun answer(option: Int) {
         val n = (_state.value as? LobbyState.Ready)?.lobby?.session?.round?.n ?: return
         action { container.rooms.submitAnswer(sessionId, n, option); remember(MyRound(n, null, option)) }
+    }
+
+    /** Voto secreto: «yes», «no», ou o identificador do jogador escolhido. */
+    fun vote(vote: String) {
+        val n = (_state.value as? LobbyState.Ready)?.lobby?.session?.round?.n ?: return
+        action { container.rooms.submitVote(sessionId, n, vote); remember(MyRound(n, null, null, vote)) }
+    }
+
+    /** «Feito!»: acaba a atuação ou a apresentação e abre a votação. */
+    fun finishTurn() {
+        val n = (_state.value as? LobbyState.Ready)?.lobby?.session?.round?.n ?: return
+        action { container.rooms.finishTurn(sessionId, n) }
     }
 
     fun leave() {

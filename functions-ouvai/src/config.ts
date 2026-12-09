@@ -58,13 +58,23 @@ const SPEED = process.env.FUNCTIONS_EMULATOR === 'true' ? Math.max(1, Number(pro
 /** Ritmo do jogo. Os temporizadores contam sempre pela hora do servidor. */
 export const GAME = {
   rounds: 8,
+  /** Com mais de um modo o jogo tem mais rondas, para cada modo aparecer várias vezes. */
+  roundsMixed: 10,
   countdownMs: 5_000 / SPEED,
   betMs: 12_000 / SPEED,
   answerMs: 20_000 / SPEED,
   revealMs: 10_000 / SPEED,
+  /** Desafio: tempo para atuar. Bluff: tempo para apresentar a afirmação. Quem atua pode acabar antes. */
+  showMs: 45_000 / SPEED,
+  tellMs: 30_000 / SPEED,
+  /** Votação sim ou não (desafio e bluff) e votação num jogador («Quem É Que…?»). */
+  voteMs: 15_000 / SPEED,
+  whoMs: 20_000 / SPEED,
+  /** Quantos conteúdos já vistos a sala recorda, para não os repetir nos jogos seguintes. */
+  rememberUsed: 600,
   /** De quantas em quantas rondas há VAI ou RACHA (3 = rondas 3, 6, …). */
   vaiEvery: 3,
 } as const;
 
-/** Modos que o motor já sabe jogar. Os restantes chegam na fase 4. */
-export const PLAYABLE_MODES: readonly Mode[] = ['quiz'];
+/** Modos que o motor sabe jogar (desde a fase 4, todos). */
+export const PLAYABLE_MODES: readonly Mode[] = MODES;

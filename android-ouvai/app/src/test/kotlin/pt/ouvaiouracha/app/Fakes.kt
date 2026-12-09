@@ -13,6 +13,7 @@ import pt.ouvaiouracha.domain.model.Reveal
 import pt.ouvaiouracha.domain.model.Round
 import pt.ouvaiouracha.domain.model.RoundPhase
 import pt.ouvaiouracha.domain.model.GameException
+import pt.ouvaiouracha.domain.model.GameMode
 import pt.ouvaiouracha.domain.model.GameSession
 import pt.ouvaiouracha.domain.model.GameState
 import pt.ouvaiouracha.domain.model.Player
@@ -108,7 +109,70 @@ class TestServer {
         Question("Quantas cordas tem um violino?", listOf("Seis", "Cinco", "Quatro", "Três"), 2, "culture"),
         Question("Qual é o animal terrestre mais rápido?", listOf("Leão", "Cavalo", "Gazela", "Chita"), 3, "nature"),
     )
-    private class Action(var bet: Bet? = null, var answer: Int? = null, var ms: Long = 0)
+    /** Conteúdos de teste dos modos novos (os verdadeiros vivem no servidor). */
+    val challenges = listOf(
+        "sing" to "Canta os parabéns como se fosses um cantor de ópera.",
+        "mime" to "Imita um pinguim a escorregar no gelo.",
+        "dance" to "Dança como um robô durante dez segundos.",
+        "act" to "Faz de apresentador do telejornal a dar uma notícia boa.",
+        "accent" to "Pede um café com sotaque de outro país.",
+        "story" to "Conta a tua manhã como se fosse um filme de ação.",
+        "improv" to "Vende a almofada do sofá como se fosse um carro de luxo.",
+        "sing" to "Canta uma canção de embalar para o comando da televisão.",
+    )
+    data class Statement(val text: String, val truth: Boolean, val why: String)
+    val bluffs = listOf(
+        Statement("Os polvos têm três corações.", true, "Dois bombeiam o sangue pelas brânquias e o terceiro pelo resto do corpo."),
+        Statement("Os morcegos são cegos.", false, "Veem bem e ainda se orientam pelo eco."),
+        Statement("O mel nunca se estraga.", true, "Tem tão pouca água que as bactérias não sobrevivem."),
+        Statement("Os peixes-dourados só têm três segundos de memória.", false, "Lembram-se de coisas durante meses."),
+        Statement("As bananas são bagas.", true, "Em botânica a banana é uma baga."),
+        Statement("A Grande Muralha da China vê-se a olho nu do espaço.", false, "É estreita de mais para se distinguir sem ajuda."),
+        Statement("Os flamingos nascem cinzentos.", true, "Ficam cor-de-rosa por causa do que comem."),
+        Statement("Os touros ficam furiosos com a cor vermelha.", false, "Reagem ao movimento da capa, não à cor."),
+    )
+    val whoQuestions = listOf(
+        "Quem é mais provável que se perca numa viagem?",
+        "Quem é que come a última fatia sem perguntar a ninguém?",
+        "Quem chegaria atrasado ao próprio casamento?",
+        "Quem é que fala mais durante um filme?",
+        "Quem sobreviveria mais tempo numa ilha deserta?",
+        "Quem é que ri primeiro numa situação séria?",
+        "Quem é que adormece primeiro numa festa?",
+        "Quem é que canta mais alto no carro?",
+    )
+
+    /** Uma ronda preparada (o que o servidor guarda em segredo). */
+    private class Planned(
+        val mode: GameMode, val vai: Boolean, val category: String, val text: String,
+        val options: List<String> = emptyList(), val correct: Int = -1, val truth: Boolean = false, val why: String = "", val turn: Int = 0,
+    )
+    private val plans = mutableMapOf<String, List<Planned>>()
+
+    /** O mesmo plano do servidor: os modos alternam; de 3 em 3 rondas há VAI ou RACHA, só em quiz ou desafio. */
+    private fun plan(modes: List<GameMode>): List<Planned> {
+        val chosen = GameMode.entries.filter { it in modes }
+        val total = if (chosen.size > 1) 10 else 8
+        var owed = 0
+        var turn = 0
+        val used = mutableMapOf<GameMode, Int>()
+        return (1..total).map { n ->
+            val mode = chosen[(n - 1) % chosen.size]
+            if (n % 3 == 0) owed++
+            val vai = owed > 0 && (mode == GameMode.QUIZ || mode == GameMode.CHALLENGES)
+            if (vai) owed--
+            val i = used.getOrDefault(mode, 0)
+            used[mode] = i + 1
+            when (mode) {
+                GameMode.QUIZ -> questions[i].let { q -> Planned(mode, vai, q.category, q.text, q.options, q.correct) }
+                GameMode.CHALLENGES -> challenges[i].let { (type, text) -> Planned(mode, vai, type, text, turn = turn++) }
+                GameMode.BLUFF -> bluffs[i].let { b -> Planned(mode, false, "bluff", b.text, truth = b.truth, why = b.why, turn = turn++) }
+                GameMode.WHO -> Planned(mode, false, "who", whoQuestions[i])
+            }
+        }
+    }
+
+    private class Action(var bet: Bet? = null, var answer: Int? = null, var ms: Long = 0, var vote: String? = null)
     private val actions = mutableMapOf<String, MutableMap<String, Action>>()
     /** O que cada jogador pode ler de si próprio: chave «sala/jogador». */
     val mine = MutableStateFlow<Map<String, MyRound>>(emptyMap())
@@ -120,71 +184,144 @@ class TestServer {
     }
     private fun host(uid: String, sessionId: String): Room =
         room(uid, sessionId).also { if (it.session.hostUid != uid) throw GameException(ErrorReason.NOT_HOST) }
+    private fun planned(room: Room, n: Int): Planned = plans.getValue(room.session.id)[n - 1]
 
     fun start(uid: String, sessionId: String) {
         val room = host(uid, sessionId)
         if (room.session.state != GameState.WAITING) throw GameException(ErrorReason.BAD_STATE)
         if (room.players.size < Rules.MIN_PLAYERS) throw GameException(ErrorReason.NOT_ENOUGH_PLAYERS)
         if (room.session.modes.none { it in Rules.PLAYABLE_MODES }) throw GameException(ErrorReason.MODES_NOT_READY)
-        val round = Round(0, questions.size, RoundPhase.COUNTDOWN, now + 5_000, now)
+        val rounds = plan(room.session.modes)
+        plans[sessionId] = rounds
+        val round = Round(0, rounds.size, RoundPhase.COUNTDOWN, now + 5_000, now)
         put(Room(room.session.copy(state = GameState.STARTING, round = round), room.players.map { it.copy(score = 0) }))
     }
 
     private fun begin(room: Room, n: Int) {
         actions[room.session.id] = mutableMapOf()
-        val q = questions[n - 1]
-        val vai = n % 3 == 0
-        val round = if (vai) {
-            Round(n, questions.size, RoundPhase.BET, now + 12_000, now, vaiOrRacha = true, category = q.category)
-        } else {
-            Round(n, questions.size, RoundPhase.ANSWER, now + 20_000, now, category = q.category, question = q.text, options = q.options)
+        val p = planned(room, n)
+        val total = plans.getValue(room.session.id).size
+        val base = Round(n, total, RoundPhase.ANSWER, now, now, vaiOrRacha = p.vai, category = p.category, mode = p.mode)
+        val seats = room.players.filter { it.connected }.sortedBy { it.seat }
+        val actor = if (seats.isEmpty()) "" else seats[p.turn % seats.size].uid
+        var state = GameState.PLAYING
+        val round = when (p.mode) {
+            GameMode.QUIZ ->
+                if (p.vai) base.copy(phase = RoundPhase.BET, deadline = now + 12_000)
+                else base.copy(deadline = now + 20_000, question = p.text, options = p.options)
+            GameMode.WHO -> { state = GameState.VOTING; base.copy(phase = RoundPhase.VOTE, deadline = now + 20_000, question = p.text) }
+            GameMode.CHALLENGES ->
+                if (p.vai) base.copy(phase = RoundPhase.BET, deadline = now + 12_000, actor = actor)
+                else base.copy(phase = RoundPhase.SHOW, deadline = now + 45_000, actor = actor, question = p.text)
+            GameMode.BLUFF -> {
+                // só quem apresenta recebe a afirmação e a verdade
+                if (actor.isNotEmpty()) mine.value += "${room.session.id}/$actor" to MyRound(n, null, null, null, p.text, p.truth)
+                base.copy(phase = RoundPhase.TELL, deadline = now + 30_000, actor = actor)
+            }
         }
-        put(Room(room.session.copy(state = GameState.PLAYING, round = round), room.players))
+        put(Room(room.session.copy(state = state, round = round), room.players))
     }
 
     private fun open(room: Room) {
         val r = room.session.round!!
-        val q = questions[r.n - 1]
+        val p = planned(room, r.n)
         val anyVai = actions[room.session.id].orEmpty().values.any { it.bet == Bet.VAI }
-        val round = r.copy(phase = RoundPhase.ANSWER, startedAt = now, deadline = now + if (anyVai) 20_000 else 5_000, answered = emptyList(), question = q.text, options = q.options)
+        val round = r.copy(phase = RoundPhase.ANSWER, startedAt = now, deadline = now + if (anyVai) 20_000 else 5_000, answered = emptyList(), question = p.text, options = p.options)
         put(Room(room.session.copy(round = round), room.players))
+    }
+
+    /** Desafio VAI ou RACHA: com VAI atua-se; com RACHA (ou sem escolha) passa-se logo aos resultados. */
+    private fun afterChallengeBet(room: Room) {
+        val r = room.session.round!!
+        if (actions[room.session.id].orEmpty()[r.actor]?.bet == Bet.VAI) {
+            val round = r.copy(phase = RoundPhase.SHOW, startedAt = now, deadline = now + 45_000, answered = emptyList(), question = planned(room, r.n).text)
+            put(Room(room.session.copy(round = round), room.players))
+        } else {
+            reveal(room)
+        }
+    }
+
+    private fun openVote(room: Room) {
+        val r = room.session.round!!
+        val round = r.copy(phase = RoundPhase.VOTE, startedAt = now, deadline = now + 15_000, answered = emptyList(), question = planned(room, r.n).text)
+        put(Room(room.session.copy(state = GameState.VOTING, round = round), room.players))
     }
 
     private fun reveal(room: Room) {
         val r = room.session.round!!
-        val q = questions[r.n - 1]
+        val p = planned(room, r.n)
         val acts = actions[room.session.id].orEmpty()
-        var fastest: String? = null
-        var best = Long.MAX_VALUE
-        val results = room.players.associate { p ->
-            val a = acts[p.uid]
-            val right = a?.answer == q.correct
-            val bet = if (r.vaiOrRacha) (if (a?.bet == Bet.VAI) Bet.VAI else Bet.RACHA) else null
-            val delta = when {
-                !r.vaiOrRacha -> if (right) 100 else 0
-                bet == Bet.RACHA -> 0
-                right -> 200
-                else -> -100
+        val blank = PlayerResult(null, null, false, 0, 0)
+        val results = room.players.associate { it.uid to blank }.toMutableMap()
+        val voters = room.players.filter { it.uid != r.actor }
+        val yes = voters.count { acts[it.uid]?.vote == "yes" }
+        val no = voters.count { acts[it.uid]?.vote == "no" }
+        val shown: Reveal
+        when (p.mode) {
+            GameMode.QUIZ -> {
+                var fastest: String? = null
+                var best = Long.MAX_VALUE
+                for (pl in room.players) {
+                    val a = acts[pl.uid]
+                    val right = a?.answer == p.correct
+                    val bet = if (r.vaiOrRacha) (if (a?.bet == Bet.VAI) Bet.VAI else Bet.RACHA) else null
+                    val delta = when {
+                        !r.vaiOrRacha -> if (right) 100 else 0
+                        bet == Bet.RACHA -> 0
+                        right -> 200
+                        else -> -100
+                    }
+                    val counts = right && delta > 0
+                    if (counts && a!!.ms < best) { best = a.ms; fastest = pl.uid }
+                    results[pl.uid] = PlayerResult(bet, if (bet == Bet.RACHA) null else a?.answer, counts, delta, 0)
+                }
+                fastest?.let { f -> results[f] = results.getValue(f).let { it.copy(delta = it.delta + 25, bonus = 25) } }
+                shown = Reveal(p.correct, fastest, results)
             }
-            val counts = right && delta > 0
-            if (counts && a!!.ms < best) { best = a.ms; fastest = p.uid }
-            p.uid to PlayerResult(bet, if (bet == Bet.RACHA) null else a?.answer, counts, delta, 0)
-        }.toMutableMap()
-        fastest?.let { f -> results[f] = results.getValue(f).let { it.copy(delta = it.delta + 25, bonus = 25) } }
-        val round = r.copy(phase = RoundPhase.REVEAL, startedAt = now, deadline = now + 10_000, reveal = Reveal(q.correct, fastest, results))
+            GameMode.CHALLENGES -> {
+                for (v in voters) acts[v.uid]?.vote?.let { results[v.uid] = blank.copy(vote = it) }
+                val bet = if (r.vaiOrRacha) (if (acts[r.actor]?.bet == Bet.VAI) Bet.VAI else Bet.RACHA) else null
+                val skipped = bet == Bet.RACHA
+                val approved = !skipped && yes >= no
+                val delta = if (skipped) 0 else if (r.vaiOrRacha) (if (approved) 200 else -100) else if (approved) 100 else 0
+                if (r.actor in results) results[r.actor] = PlayerResult(bet, null, approved, delta, 0)
+                shown = Reveal(-1, null, results, yes = yes, no = no, approved = approved, skipped = skipped)
+            }
+            GameMode.BLUFF -> {
+                val right = if (p.truth) "yes" else "no"
+                for (v in voters) acts[v.uid]?.vote?.let { results[v.uid] = PlayerResult(null, null, it == right, if (it == right) 50 else 0, 0, it) }
+                val fooled = if (p.truth) no else yes
+                val won = yes + no > 0 && fooled * 2 >= yes + no
+                if (r.actor in results) results[r.actor] = PlayerResult(null, null, won, if (won) 100 else 0, 0)
+                shown = Reveal(-1, null, results, yes = yes, no = no, truth = p.truth, why = p.why, fooled = fooled)
+            }
+            GameMode.WHO -> {
+                val counts = mutableMapOf<String, Int>()
+                for (pl in room.players) acts[pl.uid]?.vote?.let { counts[it] = counts.getOrDefault(it, 0) + 1 }
+                val max = counts.values.maxOrNull() ?: 0
+                val top = room.players.map { it.uid }.filter { max > 0 && counts[it] == max }
+                for (pl in room.players) if (acts[pl.uid]?.vote?.let { it in top } == true) results[pl.uid] = PlayerResult(null, null, true, 50, 0)
+                shown = Reveal(-1, null, results, counts = counts, top = top)
+            }
+        }
+        val skippedChallenge = p.mode == GameMode.CHALLENGES && shown.skipped
+        val round = r.copy(phase = RoundPhase.REVEAL, startedAt = now, deadline = now + 10_000, reveal = shown, question = if (skippedChallenge) "" else p.text)
         put(Room(room.session.copy(state = GameState.RESULTS, round = round), room.players.map { it.copy(score = it.score + results.getValue(it.uid).delta) }))
     }
+
+    private val running = setOf(GameState.STARTING, GameState.PLAYING, GameState.VOTING, GameState.RESULTS)
 
     fun advance(uid: String, sessionId: String, n: Int, phase: RoundPhase): Boolean {
         val room = room(uid, sessionId)
         val r = room.session.round
-        if (r == null || room.session.state !in setOf(GameState.STARTING, GameState.PLAYING, GameState.RESULTS)) return false
+        if (r == null || room.session.state !in running) return false
         if (r.n != n || r.phase != phase) return false
         if (now < r.deadline) throw GameException(ErrorReason.TOO_EARLY)
         when (r.phase) {
             RoundPhase.COUNTDOWN -> begin(room, 1)
-            RoundPhase.BET -> open(room)
-            RoundPhase.ANSWER -> reveal(room)
+            RoundPhase.BET -> if (r.mode == GameMode.CHALLENGES) afterChallengeBet(room) else open(room)
+            RoundPhase.ANSWER, RoundPhase.VOTE -> reveal(room)
+            RoundPhase.SHOW, RoundPhase.TELL -> openVote(room)
             RoundPhase.REVEAL -> if (r.n >= r.total) {
                 put(Room(room.session.copy(state = GameState.FINISHED, round = Round(r.n, r.total, RoundPhase.OVER, now, now)), room.players))
             } else {
@@ -203,21 +340,24 @@ class TestServer {
         advance(room.session.hostUid, sessionId, r.n, r.phase)
     }
 
-    private fun openRound(uid: String, sessionId: String, n: Int, phase: RoundPhase): Room {
+    private fun openRound(uid: String, sessionId: String, n: Int, vararg phases: RoundPhase): Room {
         val room = room(uid, sessionId)
         val r = room.session.round
-        if (room.session.state != GameState.PLAYING || r == null || r.phase != phase || r.n != n) throw GameException(ErrorReason.BAD_STATE)
+        val playing = room.session.state == GameState.PLAYING || room.session.state == GameState.VOTING
+        if (!playing || r == null || r.phase !in phases || r.n != n) throw GameException(ErrorReason.BAD_STATE)
         if (now > r.deadline) throw GameException(ErrorReason.TOO_LATE)
         return room
     }
 
     fun bet(uid: String, sessionId: String, n: Int, bet: Bet) {
         val room = openRound(uid, sessionId, n, RoundPhase.BET)
+        val r = room.session.round!!
         val acts = actions.getOrPut(sessionId) { mutableMapOf() }
         if (acts[uid]?.bet != null) throw GameException(ErrorReason.ALREADY_ANSWERED)
+        if (r.mode == GameMode.CHALLENGES && r.actor != uid) throw GameException(ErrorReason.NOT_YOUR_TURN)
         acts.getOrPut(uid) { Action() }.bet = bet
         mine.value += "$sessionId/$uid" to MyRound(n, bet, null)
-        val r = room.session.round!!
+        if (r.mode == GameMode.CHALLENGES) { afterChallengeBet(room); return }
         val updated = Room(room.session.copy(round = r.copy(answered = r.answered + uid)), room.players)
         put(updated)
         if (room.players.filter { it.connected }.all { acts[it.uid]?.bet != null }) open(updated)
@@ -240,10 +380,38 @@ class TestServer {
         if (expected.all { acts[it.uid]?.answer != null }) reveal(updated)
     }
 
+    /** Voto secreto: «yes» ou «no» no desafio e no bluff (quem atua não vota); outro jogador no «Quem É Que…?». */
+    fun vote(uid: String, sessionId: String, n: Int, vote: String) {
+        val room = openRound(uid, sessionId, n, RoundPhase.VOTE)
+        val r = room.session.round!!
+        if (r.mode == GameMode.WHO) {
+            if (vote == uid || room.players.none { it.uid == vote }) throw GameException(ErrorReason.INVALID_ANSWER)
+        } else {
+            if (vote != "yes" && vote != "no") throw GameException(ErrorReason.INVALID_ANSWER)
+            if (r.actor == uid) throw GameException(ErrorReason.NOT_YOUR_TURN)
+        }
+        val acts = actions.getOrPut(sessionId) { mutableMapOf() }
+        val a = acts.getOrPut(uid) { Action() }
+        if (a.vote != null) throw GameException(ErrorReason.ALREADY_ANSWERED)
+        a.vote = vote
+        mine.value += "$sessionId/$uid" to MyRound(n, a.bet, null, vote)
+        val updated = Room(room.session.copy(round = r.copy(answered = r.answered + uid)), room.players)
+        put(updated)
+        val expected = room.players.filter { it.connected && (r.mode == GameMode.WHO || it.uid != r.actor) }
+        if (expected.all { acts[it.uid]?.vote != null }) reveal(updated)
+    }
+
+    /** «Feito!»: quem atua (ou o anfitrião) abre a votação antes do tempo. */
+    fun finishTurn(uid: String, sessionId: String, n: Int) {
+        val room = openRound(uid, sessionId, n, RoundPhase.SHOW, RoundPhase.TELL)
+        if (room.session.round!!.actor != uid && room.session.hostUid != uid) throw GameException(ErrorReason.NOT_YOUR_TURN)
+        openVote(room)
+    }
+
     fun pause(uid: String, sessionId: String) {
         val room = host(uid, sessionId)
         val r = room.session.round
-        if (r == null || room.session.state !in setOf(GameState.STARTING, GameState.PLAYING, GameState.RESULTS)) throw GameException(ErrorReason.BAD_STATE)
+        if (r == null || room.session.state !in running) throw GameException(ErrorReason.BAD_STATE)
         pausedElapsed[sessionId] = now - r.startedAt
         put(Room(room.session.copy(state = GameState.PAUSED, paused = Paused(room.session.state, (r.deadline - now).coerceAtLeast(0))), room.players))
     }
@@ -284,6 +452,8 @@ class TestRooms(private val server: TestServer, private val uid: String) : RoomR
     override suspend fun advance(sessionId: String, round: Int, phase: RoundPhase) = server.advance(uid, sessionId, round, phase)
     override suspend fun submitBet(sessionId: String, round: Int, bet: Bet) = server.bet(uid, sessionId, round, bet)
     override suspend fun submitAnswer(sessionId: String, round: Int, answer: Int) = server.answer(uid, sessionId, round, answer)
+    override suspend fun submitVote(sessionId: String, round: Int, vote: String) = server.vote(uid, sessionId, round, vote)
+    override suspend fun finishTurn(sessionId: String, round: Int) = server.finishTurn(uid, sessionId, round)
     override suspend fun pauseGame(sessionId: String) = server.pause(uid, sessionId)
     override suspend fun resumeGame(sessionId: String) = server.resume(uid, sessionId)
     override suspend fun playAgain(sessionId: String) = server.playAgain(uid, sessionId)

@@ -9,6 +9,7 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -164,10 +165,12 @@ class AppUiTest {
         compose.onNodeWithText("Criar jogo").assertIsDisplayed()
     }
 
-    private fun createAsHost() {
+    /** Cria uma sala neste telemóvel só com os modos pedidos (por omissão vêm os quatro escolhidos). */
+    private fun createAsHost(modes: Set<GameMode> = setOf(GameMode.QUIZ)) {
         launch()
         compose.onNodeWithText("Criar jogo").performClick()
         compose.onNodeWithTag("name").performScrollTo().performTextInput("Carla")
+        GameMode.entries.filter { it !in modes }.forEach { compose.onNodeWithTag("mode-${it.code}").performScrollTo().performClick() }
         compose.onNodeWithTag("submit").performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("tv-status").fetchSemanticsNodes().isNotEmpty() }
     }
@@ -292,8 +295,8 @@ class AppUiTest {
     private fun wait(tag: String) = compose.waitUntil(5_000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
 
     /** Anfitrião neste telemóvel, mais três jogadores noutros; devolve a sala. */
-    private fun hostWithFour(): String {
-        createAsHost()
+    private fun hostWithFour(modes: Set<GameMode> = setOf(GameMode.QUIZ)): String {
+        createAsHost(modes)
         val room = server.rooms.value.values.single()
         others(room.session.pin, 3)
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("player-p3").fetchSemanticsNodes().isNotEmpty() }
@@ -426,5 +429,139 @@ class AppUiTest {
         wait("lobby-pin")
         compose.onNodeWithTag("lobby-count").assertTextEquals("4 de 8 jogadores")
         compose.onNodeWithTag("start").assertIsEnabled()
+    }
+
+    // ---------- fase 4: desafios, bluff e votação ----------
+
+    private fun text(value: String) = compose.onAllNodesWithText(value).fetchSemanticsNodes().size
+
+    @Test fun desafio_atuoCarregoEmFeitoEVejoOQueOsOutrosVotaram() {
+        val id = hostWithFour(setOf(GameMode.CHALLENGES))
+        compose.onNodeWithTag("start").performClick()
+        wait("countdown")
+        server.timeUp(id)
+        wait("challenge") // a primeira vez é do anfitrião (lugar 1)
+        compose.onNodeWithTag("challenge").assertTextEquals("Canta os parabéns como se fosses um cantor de ópera.")
+        compose.onNodeWithTag("category").assertTextEquals("Cantar")
+        compose.onNodeWithTag("done").performScrollTo().performClick()
+        wait("judged")
+        compose.onAllNodesWithTag("vote-yes").assertCountEquals(0) // quem atua não vota
+        server.vote("p1", id, 1, "yes"); server.vote("p2", id, 1, "yes"); server.vote("p3", id, 1, "no")
+        wait("result")
+        compose.onNodeWithTag("result-title").assertTextEquals("Desafio cumprido!")
+        compose.onNodeWithTag("result-delta").assertTextEquals("+100")
+        compose.onNodeWithTag("detail").performScrollTo().assertTextEquals("Sim: 2 · Não: 1")
+        compose.onNodeWithTag("score-line").performScrollTo().assertTextEquals("100 pontos · Lugar 1 de 4")
+    }
+
+    @Test fun desafio_outroAtuaEEuVotoEmSegredo() {
+        val id = hostWithFour(setOf(GameMode.CHALLENGES))
+        compose.onNodeWithTag("start").performClick()
+        wait("countdown")
+        server.timeUp(id)
+        wait("challenge")
+        skipToRound(id, 2) // ronda 2: atua o Jogador 1
+        wait("watch")
+        compose.onAllNodesWithTag("challenge").assertCountEquals(0)
+        compose.onNodeWithTag("done").performScrollTo().performClick() // o anfitrião pode abrir a votação
+        wait("vote-yes")
+        compose.onNodeWithTag("question").assertTextEquals("Jogador 1 cumpriu o desafio?")
+        compose.onNodeWithTag("vote-no").performScrollTo().performClick()
+        wait("voted")
+        compose.onAllNodesWithTag("result").assertCountEquals(0) // sem resultado antes de todos votarem
+        server.vote("p2", id, 2, "no"); server.vote("p3", id, 2, "yes")
+        wait("result")
+        compose.onNodeWithTag("result-title").assertTextEquals("Obrigado pelo teu voto!")
+        compose.onNodeWithTag("result-delta").assertTextEquals("0")
+        compose.onNodeWithTag("detail").performScrollTo().assertTextEquals("Sim: 1 · Não: 2")
+    }
+
+    @Test fun desafio_vaiOuRacha_jogoPeloSeguroEPassoAVez() {
+        val id = hostWithFour(setOf(GameMode.CHALLENGES))
+        compose.onNodeWithTag("start").performClick()
+        wait("countdown")
+        server.timeUp(id)
+        wait("challenge")
+        skipToRound(id, 3) // ronda 3 é VAI ou RACHA e atua o Jogador 2
+        wait("wait-bet")
+        compose.onAllNodesWithTag("bet-vai").assertCountEquals(0) // só quem atua escolhe
+        server.bet("p2", id, 3, pt.ouvaiouracha.domain.model.Bet.RACHA)
+        wait("result")
+        compose.onNodeWithTag("result-title").assertTextEquals("Jogador 2 jogou pelo seguro e passou a vez.")
+        compose.onAllNodesWithTag("detail").assertCountEquals(0)
+    }
+
+    @Test fun bluff_apresentoAAfirmacaoESoEuSeiSeEVerdade() {
+        val id = hostWithFour(setOf(GameMode.BLUFF))
+        compose.onNodeWithTag("start").performClick()
+        wait("countdown")
+        server.timeUp(id)
+        wait("statement")
+        compose.onNodeWithTag("statement").assertTextEquals("Os polvos têm três corações.")
+        compose.onNodeWithTag("truth").assertTextEquals("É VERDADE. Convence-os como quiseres!")
+        compose.onNodeWithTag("done").performScrollTo().performClick()
+        wait("judged")
+        server.vote("p1", id, 1, "no"); server.vote("p2", id, 1, "no"); server.vote("p3", id, 1, "yes")
+        wait("result")
+        compose.onNodeWithTag("result-title").assertTextEquals("Enganaste-os bem!")
+        compose.onNodeWithTag("result-delta").assertTextEquals("+100")
+        compose.onNodeWithTag("detail").performScrollTo().assertTextContains("É VERDADE!", substring = true)
+    }
+
+    @Test fun bluff_ouvoVotoEVejoAVerdadeSoNoFim() {
+        val id = hostWithFour(setOf(GameMode.BLUFF))
+        compose.onNodeWithTag("start").performClick()
+        wait("countdown")
+        server.timeUp(id)
+        wait("statement")
+        skipToRound(id, 2) // ronda 2: apresenta o Jogador 1, e a afirmação é mentira
+        wait("listen")
+        check(text("Os morcegos são cegos.") == 0) { "a afirmação só aparece na votação" }
+        server.finishTurn("p1", id, 2)
+        wait("vote-no")
+        compose.onNodeWithTag("question").assertTextEquals("Os morcegos são cegos.")
+        compose.onAllNodesWithTag("truth").assertCountEquals(0)
+        compose.onNodeWithTag("vote-no").performScrollTo().performClick()
+        wait("voted")
+        server.vote("p2", id, 2, "yes"); server.vote("p3", id, 2, "yes")
+        wait("result")
+        compose.onNodeWithTag("result-title").assertTextEquals("Acertaste!")
+        compose.onNodeWithTag("result-delta").assertTextEquals("+50")
+        compose.onNodeWithTag("detail").performScrollTo().assertTextContains("É PAPO!", substring = true)
+    }
+
+    @Test fun quemEQue_votoNoutroJogadorEVejoOMaisVotado() {
+        val id = hostWithFour(setOf(GameMode.WHO))
+        compose.onNodeWithTag("start").performClick()
+        wait("countdown")
+        server.timeUp(id)
+        wait("pick-p1")
+        compose.onNodeWithTag("question").assertTextEquals("Quem é mais provável que se perca numa viagem?")
+        compose.onAllNodesWithTag("pick-eu").assertCountEquals(0) // ninguém vota em si próprio
+        compose.onNodeWithTag("pick-p2").performScrollTo().performClick()
+        wait("voted")
+        server.vote("p1", id, 1, "p2"); server.vote("p2", id, 1, "p1"); server.vote("p3", id, 1, "p2")
+        wait("result")
+        compose.onNodeWithTag("result-title").assertTextEquals("Votaste no mais votado!")
+        compose.onNodeWithTag("result-delta").assertTextEquals("+50")
+        compose.onNodeWithTag("detail").performScrollTo().assertTextEquals("Mais votado: Jogador 2")
+    }
+
+    @Test fun criarJogo_osQuatroModosVemEscolhidosEJogamSe() {
+        launch()
+        compose.onNodeWithText("Criar jogo").performClick()
+        compose.onNodeWithTag("name").performScrollTo().performTextInput("Carla")
+        check(text("Em breve") == 0) { "já não há modos por chegar" }
+        compose.onNodeWithTag("submit").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("tv-status").fetchSemanticsNodes().isNotEmpty() }
+        val room = server.rooms.value.values.single()
+        check(room.session.modes.toSet() == GameMode.entries.toSet())
+        others(room.session.pin, 3)
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("player-p3").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("start").performClick()
+        wait("countdown")
+        server.timeUp(room.session.id)
+        wait("question")
+        compose.onNodeWithText("Ronda 1 de 10").assertIsDisplayed()
     }
 }

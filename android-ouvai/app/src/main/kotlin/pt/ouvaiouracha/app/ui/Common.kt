@@ -85,6 +85,19 @@ fun categoryLabel(code: String): Int? = when (code) {
     "food" -> R.string.cat_food
     "tech" -> R.string.cat_tech
     "nature" -> R.string.cat_nature
+    "music" -> R.string.cat_music
+    "film" -> R.string.cat_film
+    "curio" -> R.string.cat_curio
+    "humor" -> R.string.cat_humor
+    "sing" -> R.string.cat_sing
+    "mime" -> R.string.cat_mime
+    "dance" -> R.string.cat_dance
+    "act" -> R.string.cat_act
+    "accent" -> R.string.cat_accent
+    "story" -> R.string.cat_story
+    "improv" -> R.string.cat_improv
+    "bluff" -> R.string.mode_bluff
+    "who" -> R.string.mode_who
     else -> null
 }
 
