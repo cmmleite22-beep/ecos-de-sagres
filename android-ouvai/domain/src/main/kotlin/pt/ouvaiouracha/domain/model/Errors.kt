@@ -8,6 +8,7 @@ enum class ErrorReason(val code: String) {
     INVALID_LANG("invalid-lang"),
     INVALID_MODES("invalid-modes"),
     INVALID_MAX("invalid-max"),
+    INVALID_ROUNDS("invalid-rounds"),
     INVALID_PIN("invalid-pin"),
     PIN_NOT_FOUND("pin-not-found"),
     ROOM_FULL("room-full"),

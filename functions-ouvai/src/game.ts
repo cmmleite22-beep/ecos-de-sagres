@@ -227,7 +227,7 @@ export async function startGame(ctx: Ctx, input: { sessionId: unknown }): Promis
     const t = nowOf(ctx);
     // a sala recorda o que já saiu («Jogar outra vez» não repete perguntas nem desafios enquanto houver novos)
     const used = ((seen.get('ids') as string[] | undefined) ?? []);
-    const rounds = prepareGame(s.get('lang') as Lang, s.get('adultContent') === true, modes, randOf(ctx), new Set(used));
+    const rounds = prepareGame(s.get('lang') as Lang, s.get('adultContent') === true, modes, randOf(ctx), new Set(used), (s.get('rounds') as number | undefined) ?? null);
     tx.set(secretUsed(sessionRef), { ids: [...used, ...rounds.map((r) => r.id)].slice(-GAME.rememberUsed) });
     // as respostas e votos do jogo anterior («Jogar outra vez») usam os mesmos números de ronda: sem isto,
     // o servidor achava que toda a gente já tinha respondido

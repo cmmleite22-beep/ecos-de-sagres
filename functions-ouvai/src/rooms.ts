@@ -7,7 +7,7 @@ import {
   CLEANUP_BATCH, COL, JOIN_MAX_ATTEMPTS, JOIN_WINDOW_MS, ROOM_TTL_MS, type GameState,
 } from './config.js';
 import {
-  GameError, checkAvatar, checkLang, checkMaxPlayers, checkModes, checkPin, checkSessionId, cleanName, nameKey, randomPin,
+  GameError, checkAvatar, checkLang, checkMaxPlayers, checkModes, checkPin, checkRounds, checkSessionId, cleanName, nameKey, randomPin,
 } from './validation.js';
 
 export interface Ctx {
@@ -34,7 +34,7 @@ function newPlayer(uid: string, name: string, avatar: string, seat: number, isHo
   };
 }
 
-export interface CreateRoomInput { lang: unknown; modes: unknown; maxPlayers: unknown; adultContent: unknown; name: unknown; avatar: unknown }
+export interface CreateRoomInput { lang: unknown; modes: unknown; maxPlayers: unknown; adultContent: unknown; rounds?: unknown; name: unknown; avatar: unknown }
 
 export async function createRoom(ctx: Ctx, input: CreateRoomInput): Promise<{ sessionId: string; pin: string }> {
   const uid = requireUid(ctx);
@@ -42,6 +42,7 @@ export async function createRoom(ctx: Ctx, input: CreateRoomInput): Promise<{ se
   const modes = checkModes(input?.modes);
   const maxPlayers = checkMaxPlayers(input?.maxPlayers);
   const adultContent = input?.adultContent === true;
+  const rounds = checkRounds(input?.rounds);
   const name = cleanName(input?.name);
   const avatar = checkAvatar(input?.avatar);
   const { db } = ctx;
@@ -61,6 +62,7 @@ export async function createRoom(ctx: Ctx, input: CreateRoomInput): Promise<{ se
       tx.set(pinRef, { sessionId: sessionRef.id, expiresAt });
       tx.set(sessionRef, {
         pin, state: 'WAITING' satisfies GameState, hostUid: uid, ownerUid: uid, lang, modes, maxPlayers, adultContent,
+        ...(rounds === null ? {} : { rounds }),
         memberUids: [uid], tvUids: [], playerCount: 1, nextSeat: 1,
         round: 0, createdAt: ts, updatedAt: ts, expiresAt, version: 1,
       });

@@ -51,6 +51,7 @@ data class CreateState(
     val modes: Set<GameMode> = Rules.PLAYABLE_MODES,
     val maxPlayers: Int = 8,
     val adultContent: Boolean = false,
+    val rounds: Int = Rules.DEFAULT_ROUNDS,
     val name: String = "",
     val avatar: Avatar = Avatar.RAIO,
     val loading: Boolean = false,
@@ -77,6 +78,7 @@ class CreateViewModel(private val container: AppContainer, defaultLanguage: Game
     }
     fun changeMax(delta: Int) = _state.update { it.copy(maxPlayers = (it.maxPlayers + delta).coerceIn(Rules.ROOM_MIN_PLAYERS, Rules.MAX_PLAYERS)) }
     fun setAdult(on: Boolean) = _state.update { it.copy(adultContent = on) }
+    fun setRounds(n: Int) = _state.update { if (Rules.isValidRounds(n)) it.copy(rounds = n) else it }
     fun setName(n: String) = _state.update { it.copy(name = n, error = null) }
     fun setAvatar(a: Avatar) = _state.update { it.copy(avatar = a) }
 
@@ -86,7 +88,7 @@ class CreateViewModel(private val container: AppContainer, defaultLanguage: Game
         _state.update { it.copy(loading = true, error = null) }
         viewModelScope.launch {
             try {
-                val room = container.createRoom(RoomOptions(s.language, s.modes, s.maxPlayers, s.adultContent), Profile(s.name, s.avatar))
+                val room = container.createRoom(RoomOptions(s.language, s.modes, s.maxPlayers, s.adultContent, s.rounds), Profile(s.name, s.avatar))
                 _state.update { it.copy(loading = false, createdSessionId = room.sessionId) }
             } catch (e: Exception) {
                 _state.update { it.copy(loading = false, error = e.reason()) }

@@ -18,6 +18,8 @@
     <string name="create_modes">Modos de jogo</string>
     <string name="create_modes_hint">Escolhe pelo menos um.</string>
     <string name="create_max_players">Máximo de jogadores</string>
+    <string name="create_rounds">Rondas</string>
+    <string name="create_rounds_hint">Quanto tempo dura o jogo. De 3 em 3 rondas há um VAI ou RACHA.</string>
     <string name="create_adult">Conteúdos para adultos</string>
     <string name="create_adult_hint">Perguntas e desafios atrevidos para gente crescida. Desligado por omissão.</string>
     <string name="create_button">Criar sala</string>
@@ -119,6 +121,7 @@
     <string name="error_game_started">Este jogo já começou.</string>
     <string name="error_name_taken">Já há alguém na sala com esse nome.</string>
     <string name="error_too_many_attempts">Demasiadas tentativas. Espera um minuto e tenta outra vez.</string>
+    <string name="error_invalid_rounds">Escolhe entre 3 e 20 rondas.</string>
     <string name="error_invalid_modes">Escolhe pelo menos um modo de jogo.</string>
     <string name="error_not_member">Já não estás nesta sala.</string>
     <string name="error_network">Sem ligação. Confirma o Wi-Fi e tenta outra vez.</string>

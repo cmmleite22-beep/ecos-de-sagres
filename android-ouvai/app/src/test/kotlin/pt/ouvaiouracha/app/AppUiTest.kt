@@ -8,6 +8,8 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasTestTag
@@ -87,6 +89,27 @@ class AppUiTest {
         compose.onNodeWithText("Carla").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Anfitrião").assertIsDisplayed()
         compose.onNodeWithText("Tu").assertIsDisplayed()
+    }
+
+    @Test fun criarJogo_anfitriaoEscolheONumeroDeRondas() {
+        launch()
+        compose.onNodeWithText("Criar jogo").performClick()
+        compose.onNodeWithText("Rondas").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("rounds-10").performScrollTo().assertIsSelected() // 10 por omissão
+        compose.onNodeWithTag("rounds-5").performScrollTo().performClick().assertIsSelected()
+        compose.onNodeWithTag("rounds-10").assertIsNotSelected()
+        compose.onNodeWithTag("name").performScrollTo().performTextInput("Carla")
+        compose.onNodeWithTag("submit").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("lobby-pin").fetchSemanticsNodes().isNotEmpty() }
+        val room = server.rooms.value.values.single()
+        check(server.roundsOf[room.session.id] == 5) { "a sala foi criada com 5 rondas" }
+        others(room.session.pin, 1)
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("player-p1").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("start").performScrollTo().performClick()
+        wait("countdown")
+        server.timeUp(room.session.id)
+        wait("question")
+        compose.onNodeWithText("Ronda 1 de 5").assertIsDisplayed()
     }
 
     @Test fun criarJogo_semModosNaoDeixaCriar() {

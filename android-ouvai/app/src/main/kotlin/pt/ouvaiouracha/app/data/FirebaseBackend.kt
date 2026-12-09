@@ -195,7 +195,7 @@ class FirebaseRoomRepository(private val backend: FirebaseBackend) : RoomReposit
                 "adultContent" to options.adultContent,
                 "name" to profile.name,
                 "avatar" to profile.avatar.id,
-            ),
+            ) + (options.rounds?.let { mapOf("rounds" to it) } ?: emptyMap()),
         )
         return CreatedRoom(r["sessionId"] as String, r["pin"] as String)
     }

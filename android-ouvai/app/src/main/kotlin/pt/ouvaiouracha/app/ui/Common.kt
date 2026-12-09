@@ -63,6 +63,7 @@ fun ErrorReason.message(): Int = when (this) {
     ErrorReason.NAME_TAKEN -> R.string.error_name_taken
     ErrorReason.TOO_MANY_ATTEMPTS -> R.string.error_too_many_attempts
     ErrorReason.INVALID_MODES -> R.string.error_invalid_modes
+    ErrorReason.INVALID_ROUNDS -> R.string.error_invalid_rounds
     ErrorReason.NOT_MEMBER -> R.string.error_not_member
     ErrorReason.NETWORK -> R.string.error_network
     ErrorReason.NOT_CONFIGURED -> R.string.error_not_configured

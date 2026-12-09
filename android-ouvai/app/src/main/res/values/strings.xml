@@ -19,6 +19,8 @@
     <string name="create_modes">Game modes</string>
     <string name="create_modes_hint">Pick at least one.</string>
     <string name="create_max_players">Maximum players</string>
+    <string name="create_rounds">Rounds</string>
+    <string name="create_rounds_hint">How long the game lasts. Every 3 rounds there is a VAI or RACHA round.</string>
     <string name="create_adult">Adult content</string>
     <string name="create_adult_hint">Cheeky questions and challenges for grown-ups. Off by default.</string>
     <string name="create_button">Create room</string>
@@ -123,6 +125,7 @@
     <string name="error_game_started">This game has already started.</string>
     <string name="error_name_taken">Someone in the room already has that name.</string>
     <string name="error_too_many_attempts">Too many tries. Wait a minute and try again.</string>
+    <string name="error_invalid_rounds">Choose between 3 and 20 rounds.</string>
     <string name="error_invalid_modes">Pick at least one game mode.</string>
     <string name="error_not_member">You are no longer in this room.</string>
     <string name="error_network">No connection. Check your Wi-Fi and try again.</string>

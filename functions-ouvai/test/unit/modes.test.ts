@@ -48,6 +48,16 @@ describe('plano do jogo', () => {
     expect(all.map((p) => (p.kind === 'vai' ? p.mode : '-'))).toEqual(['-', '-', '-', '-', 'quiz', 'challenges', '-', '-', 'quiz', '-']);
   });
 
+  it('com o número de rondas escolhido pelo anfitrião', () => {
+    expect(planGame(['quiz'], 3).map((p) => p.kind)).toEqual(['normal', 'normal', 'vai']);
+    expect(planGame([...MODES], 20)).toHaveLength(20);
+    expect(planGame(['quiz', 'challenges'], 5).map((p) => p.mode)).toEqual(['quiz', 'challenges', 'quiz', 'challenges', 'quiz']);
+    for (const adult of [false, true]) for (const m of MODES) {
+      const g = prepareGame('pt-PT', adult, [m], seeded(3), undefined, 20);
+      expect(new Set(g.map((r) => r.id)).size).toBe(20); // há conteúdo para 20 rondas de qualquer modo, sem repetir
+    }
+  });
+
   it('o VAI ou RACHA só calha em quiz ou desafio, em qualquer combinação de modos', () => {
     for (let mask = 1; mask < 16; mask++) {
       const modes = MODES.filter((_, i) => mask & (1 << i)) as Mode[];

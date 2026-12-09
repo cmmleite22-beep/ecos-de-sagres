@@ -45,6 +45,7 @@ class CreateRoom(
         val name = Rules.cleanName(profile.name) ?: throw GameException(ErrorReason.INVALID_NAME)
         if (options.modes.isEmpty()) throw GameException(ErrorReason.INVALID_MODES)
         if (!Rules.isValidMaxPlayers(options.maxPlayers)) throw GameException(ErrorReason.INVALID_MAX)
+        if (!Rules.isValidRounds(options.rounds)) throw GameException(ErrorReason.INVALID_ROUNDS)
         auth.ensureSignedIn()
         val clean = profile.copy(name = name)
         val room = rooms.createRoom(options, clean)

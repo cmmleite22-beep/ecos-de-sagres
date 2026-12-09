@@ -16,6 +16,9 @@ export const AVATARS = [
 /** Lotação mínima que o anfitrião pode escolher ao criar a sala. */
 export const ROOM_MIN_PLAYERS = 4;
 export const MAX_PLAYERS = 10;
+/** Número de rondas que o anfitrião pode escolher ao criar a sala (sem escolha: GAME.rounds ou GAME.roundsMixed). */
+export const MIN_ROUNDS = 3;
+export const MAX_ROUNDS = 20;
 /** Com 2 ou 3 jogadores só se jogam o quiz e os desafios. */
 export const MIN_PLAYERS = 2;
 /** Bluff e «Quem É Que…?» vivem da votação da sala: só entram com pelo menos 4 jogadores. */

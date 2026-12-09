@@ -54,6 +54,21 @@ describe('começar', () => {
 
   });
 
+  it('o anfitrião escolhe o número de rondas; sem escolha ficam as habituais; fora de 3 a 20 recusa', async () => {
+    const five = await started(2, { rounds: 5 });
+    expect(five.rounds).toHaveLength(5);
+    expect((await session(five.sessionId)).round.total).toBe(5);
+    await clearDb();
+    const mixed = await started(4, { modes: ['quiz', 'challenges'], rounds: 20 });
+    expect(mixed.rounds).toHaveLength(20);
+    expect(new Set(mixed.rounds.map((r) => r.id)).size).toBe(20);
+    await clearDb();
+    expect((await started(2)).rounds).toHaveLength(GAME.rounds);
+    expect(await reasonOf(createRoom(as('host'), roomInput({ rounds: 2 })))).toBe('invalid-rounds');
+    expect(await reasonOf(createRoom(as('host'), roomInput({ rounds: 21 })))).toBe('invalid-rounds');
+    expect(await reasonOf(createRoom(as('host'), roomInput({ rounds: '8' })))).toBe('invalid-rounds');
+  });
+
   it('contagem inicial; a vista pública nunca tem a resposta certa', async () => {
     const { sessionId, rounds } = await started(4);
     let s = await session(sessionId);

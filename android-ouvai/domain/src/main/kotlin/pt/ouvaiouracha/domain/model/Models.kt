@@ -166,6 +166,8 @@ data class RoomOptions(
     val modes: Set<GameMode>,
     val maxPlayers: Int,
     val adultContent: Boolean,
+    /** Número de rondas escolhido pelo anfitrião; null = o habitual do servidor (8, ou 10 com vários modos). */
+    val rounds: Int? = null,
 )
 
 /** Perfil local do jogador (nome e avatar), guardado no telemóvel para não ter de o escrever outra vez. */

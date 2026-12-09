@@ -12,6 +12,11 @@ object Rules {
     /** Lotação mínima que o anfitrião pode escolher ao criar a sala. */
     const val ROOM_MIN_PLAYERS = 4
     const val MAX_PLAYERS = 10
+    /** Rondas que o anfitrião pode escolher (o servidor aceita de 3 a 20). */
+    const val MIN_ROUNDS = 3
+    const val MAX_ROUNDS = 20
+    val ROUND_CHOICES: List<Int> = listOf(5, 8, 10, 15, 20)
+    const val DEFAULT_ROUNDS = 10
     const val NAME_MAX = 16
     const val PIN_LENGTH = 6
 
@@ -47,6 +52,8 @@ object Rules {
     }
 
     fun isValidMaxPlayers(n: Int) = n in ROOM_MIN_PLAYERS..MAX_PLAYERS
+
+    fun isValidRounds(n: Int?) = n == null || n in MIN_ROUNDS..MAX_ROUNDS
 
     /** Jogadores precisos para começar com estes modos: 2 se houver quiz ou desafios, senão 4 (como no servidor). */
     fun minPlayersFor(modes: Collection<GameMode>): Int =
