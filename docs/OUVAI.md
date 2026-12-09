@@ -113,7 +113,7 @@ a seguinte que sirva).
 
 ## Fase 5: animações, sons, classificação e pódio
 
-- **TV** (`web-ouvai/src/tv/fx.ts`, `sound.ts`): cada ecrã novo entra animado (classe `.enter`) e com som. Os nove sons (entrada, começo, tique, pergunta, VAI ou RACHA, resposta, revelação, fim, pausa) são sintetizados com Web Audio: não há ficheiros de áudio. Como o Chromecast pode bloquear o som até haver um gesto, o recetor tenta desbloquear à primeira mensagem e a cada toque.
+- **TV** (`web-ouvai/src/tv/fx.ts`, `sound.ts`): cada ecrã novo entra animado (classe `.enter`) e com som. Os nove sons (entrada, começo, tique, pergunta, VAI ou RACHA, resposta, revelação, fim, pausa) são sintetizados com Web Audio: não há ficheiros de áudio. Como o Chromecast pode bloquear o som até haver um gesto, cada som tenta retomar o áudio e qualquer toque ou tecla desbloqueia-o; se continuar bloqueado, o jogo segue sem som. Ainda não foi ouvido num Chromecast verdadeiro.
 - **Classificação**: na revelação, a TV mostra primeiro a classificação como estava, depois as linhas deslizam para o lugar novo, os pontos contam até ao valor novo e aparecem setas ▲/▼ de quem subiu ou desceu. Na 1.ª ronda, com todos a zero, não há setas.
 - **Fim do jogo**: pódio (2.º à esquerda, 1.º ao centro, 3.º à direita, sobem do 3.º para o 1.º), papelinhos e som de festa na TV; no comando web e na app, o meu lugar em destaque («Ganhaste!», «Empate no 1.º lugar!», «Ficaste em N.º lugar») e o mesmo pódio na app.
 - **Telemóveis**: não tocam sons (dez telemóveis a tocar era barulho); vibram. Regras iguais no comando web (`shared/feel.ts`) e na app (`domain/model/Feel.kt`): é a minha vez (toque), ganhei pontos (dois toques), perdi pontos (toque longo), fim do jogo (festa).
