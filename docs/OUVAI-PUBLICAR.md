@@ -26,9 +26,11 @@ cd web-ouvai && OUVAI_LANG=en OUVAI_SHOTS=/tmp/loja/en OVR_TEST_SPEED=2 npx fire
 node android-ouvai/loja/graficos-loja.mjs <pasta-do-capturas.zip> /tmp/loja
 ```
 
-## 2. App Check (por fazer na consola)
+## 2. App Check
 
-O código já está preparado, mas **ainda não obriga**: as funções aceitam pedidos sem App Check até se ligar a variável.
+Registado a 9/12/2026: app Android com Play Integrity (SHA-256 da chave de assinatura da Play e da chave de upload) e
+app Web com reCAPTCHA Enterprise (chave do site em `public/ouvai/config.js`). **Ainda não obriga**: as funções aceitam
+pedidos sem App Check até se ligar a variável (ponto 4). Os passos ficam para referência.
 
 1. Firebase › App Check › Apps › app Android `pt.ouvaiouracha.app` › **Play Integrity** › registar com a SHA-256 da
    chave de assinatura da Play (Play Console › Integridade da app › Assinatura de apps) e com a da chave de upload.

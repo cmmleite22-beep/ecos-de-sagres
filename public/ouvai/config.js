@@ -8,6 +8,8 @@ window.OUVAI_CONFIG = {
     appId: '1:1027394540234:web:b6055586893aa624209a33',
   },
   functionsRegion: 'europe-west1',
+  // App Check: chave do site reCAPTCHA Enterprise (pública; só aceita risca-e-arrisca.web.app e cmmleite22-beep.github.io)
+  appCheckSiteKey: '6LdKdEMuAAAAAI119hH6_ytJ-UBA6sVdy6JC__wi',
   // Google Cast: ID da app registada na consola Cast e canal de mensagens do jogo
   castAppId: '877F0ADB',
   castNamespace: 'urn:x-cast:pt.ouvaiouracha.game',
