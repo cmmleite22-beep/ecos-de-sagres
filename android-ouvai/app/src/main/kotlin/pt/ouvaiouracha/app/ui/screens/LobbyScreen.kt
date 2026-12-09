@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
@@ -171,7 +172,8 @@ private fun PlayerCard(p: Player, isMe: Boolean, modifier: Modifier = Modifier) 
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
             AvatarBadge(p.avatar, 76.dp, dimmed = !p.connected)
             Text(p.name, style = MaterialTheme.typography.titleMedium, color = Ovr.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            // altura fixa, para os cartões ficarem todos iguais com ou sem etiquetas
+            Row(Modifier.height(24.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (p.isHost) Tag(stringResource(R.string.lobby_host), Ovr.Orange)
                 if (isMe) Tag(stringResource(R.string.lobby_you), Ovr.Purple)
                 if (!p.connected) Tag(stringResource(R.string.lobby_offline), Ovr.Red)

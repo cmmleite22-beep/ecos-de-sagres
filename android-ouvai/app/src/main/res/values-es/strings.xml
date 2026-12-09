@@ -33,7 +33,7 @@
     <string name="mode_who">¿Quién es más de…?</string>
     <string name="mode_who_desc">Votos secretos sobre tus amigos</string>
 
-    <string name="lang_system">Idioma del móvil</string>
+    <string name="lang_system">Automático</string>
 
     <string name="profile_title">¿Quién eres?</string>
     <string name="profile_name">Tu nombre</string>

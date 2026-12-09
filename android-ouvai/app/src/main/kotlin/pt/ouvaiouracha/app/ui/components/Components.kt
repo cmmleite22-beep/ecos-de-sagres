@@ -2,6 +2,7 @@ package pt.ouvaiouracha.app.ui.components
 
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -40,6 +41,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -99,7 +101,14 @@ fun StageScreen(
                             .clickable(role = Role.Button, onClick = onBack)
                             .semantics { contentDescription = back },
                         contentAlignment = Alignment.Center,
-                    ) { Text("‹", style = MaterialTheme.typography.headlineMedium, color = Ovr.White) }
+                    ) {
+                        // seta desenhada (o tipo de letra dos títulos não tem este símbolo)
+                        Canvas(Modifier.size(16.dp)) {
+                            val w = 3.dp.toPx()
+                            drawLine(Ovr.White, Offset(size.width * 0.7f, 0f), Offset(size.width * 0.2f, size.height / 2), w, StrokeCap.Round)
+                            drawLine(Ovr.White, Offset(size.width * 0.2f, size.height / 2), Offset(size.width * 0.7f, size.height), w, StrokeCap.Round)
+                        }
+                    }
                     Spacer(Modifier.width(12.dp))
                 }
                 Text(title, style = MaterialTheme.typography.headlineMedium, color = Ovr.Yellow)

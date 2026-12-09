@@ -89,7 +89,7 @@ fun CreateScreen(vm: CreateViewModel, onBack: () -> Unit, onCreated: (String) ->
         }
         Panel {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) { SectionTitle(stringResource(R.string.create_adult), stringResource(R.string.create_adult_hint)) }
+                Column(Modifier.weight(1f).padding(end = 12.dp)) { SectionTitle(stringResource(R.string.create_adult), stringResource(R.string.create_adult_hint)) }
                 Switch(
                     checked = s.adultContent, onCheckedChange = vm::setAdult,
                     colors = SwitchDefaults.colors(checkedTrackColor = Ovr.Red, checkedThumbColor = Ovr.White),

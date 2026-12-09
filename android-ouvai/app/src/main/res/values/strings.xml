@@ -37,7 +37,7 @@
     <string name="lang_pt" translatable="false">Português</string>
     <string name="lang_en" translatable="false">English</string>
     <string name="lang_es" translatable="false">Español</string>
-    <string name="lang_system">Phone language</string>
+    <string name="lang_system">Automatic</string>
 
     <string name="profile_title">Who are you?</string>
     <string name="profile_name">Your name</string>
