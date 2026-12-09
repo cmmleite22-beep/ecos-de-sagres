@@ -706,19 +706,22 @@ class AppUiTest {
         check(me.lastSeen == server.now) { me }
     }
 
+    /**
+     * O anfitrião deixa de dar sinal: quando um telemóvel pede a limpeza (o pedido em si está testado em PresenceTest,
+     * no domínio), o anfitrião passa para outro jogador e a app mostra «Sem sinal» junto do nome.
+     */
     @Test fun presenca_anfitriaoSemSinalPassaAOutroSozinho() {
         val id = joinAsGuest()
-        server.now += 1_000_000 // o relógio do servidor de teste começa em 0, e um sinal na hora 0 conta como «nunca deu sinal»
+        server.now += 1_000_000
         server.beat("anfitria", id) // o anfitrião deu sinal pela última vez agora
         server.now += 80_000 // e depois desligou o telemóvel
-        server.beat("p1", id) // os outros continuam a dar sinal: a sala muda e a app repara
-        runCatching { compose.waitUntil(5_000) { "eu" in server.sweeps } }
-        check("eu" in server.sweeps) { "sem limpeza: agora=${server.now} sinais=${server.beats} jogadores=${server.rooms.value.getValue(id).players.map { "${it.uid}:${it.lastSeen}:${it.connected}:${it.away}" }}" }
-        runCatching { compose.waitUntil(5_000) { server.rooms.value.getValue(id).session.hostUid != "anfitria" } }
-        server.rooms.value.getValue(id).let { r -> check(r.session.hostUid != "anfitria") { "agora=${server.now} sweeps=${server.sweeps} jogadores=${r.players}" } }
+        server.sweep("p1", id) // outro telemóvel da sala pede ao servidor que veja quem desapareceu
         val room = server.rooms.value.getValue(id)
+        check(room.session.hostUid == "p1") { room.session }
         check(room.players.single { it.uid == "anfitria" }.let { !it.connected && it.away })
+        wait("player-anfitria")
         compose.onNodeWithTag("player-anfitria").performScrollTo()
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("Sem sinal").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Sem sinal").assertIsDisplayed()
     }
 
