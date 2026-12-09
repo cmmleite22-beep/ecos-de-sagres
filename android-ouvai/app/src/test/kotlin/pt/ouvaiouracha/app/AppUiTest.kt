@@ -397,7 +397,7 @@ class AppUiTest {
         wait("question")
         compose.onNodeWithTag("question").assertTextEquals("Qual é a capital de Portugal?")
         compose.onNodeWithTag("category").assertTextEquals("Geografia")
-        compose.onNodeWithText("Ronda 1 de 8").assertIsDisplayed()
+        compose.onNodeWithText("Ronda 1 de 10").assertIsDisplayed() // 10 rondas por omissão no ecrã «Criar jogo»
         compose.onNodeWithTag("option-1").performScrollTo().performClick()
         wait("answer-sent")
         // a resposta certa não aparece em lado nenhum antes de o servidor revelar

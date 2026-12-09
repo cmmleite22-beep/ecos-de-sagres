@@ -241,10 +241,10 @@ class TestServer {
             val i = used.getOrDefault(mode, 0)
             used[mode] = i + 1
             when (mode) {
-                GameMode.QUIZ -> questions[i].let { q -> Planned(mode, vai, q.category, q.text, q.options, q.correct) }
-                GameMode.CHALLENGES -> challenges[i].let { (type, text) -> Planned(mode, vai, type, text, turn = turn++) }
-                GameMode.BLUFF -> bluffs[i].let { b -> Planned(mode, false, "bluff", b.text, truth = b.truth, why = b.why, turn = turn++) }
-                GameMode.WHO -> Planned(mode, false, "who", whoQuestions[i])
+                GameMode.QUIZ -> questions[i % questions.size].let { q -> Planned(mode, vai, q.category, q.text, q.options, q.correct) }
+                GameMode.CHALLENGES -> challenges[i % challenges.size].let { (type, text) -> Planned(mode, vai, type, text, turn = turn++) }
+                GameMode.BLUFF -> bluffs[i % bluffs.size].let { b -> Planned(mode, false, "bluff", b.text, truth = b.truth, why = b.why, turn = turn++) }
+                GameMode.WHO -> Planned(mode, false, "who", whoQuestions[i % whoQuestions.size])
             }
         }
     }
