@@ -26,9 +26,11 @@ cd web-ouvai && OUVAI_LANG=en OUVAI_SHOTS=/tmp/loja/en OVR_TEST_SPEED=2 npx fire
 node android-ouvai/loja/graficos-loja.mjs <pasta-do-capturas.zip> /tmp/loja
 ```
 
-## 2. App Check (por fazer na consola)
+## 2. App Check
 
-O código já está preparado, mas **ainda não obriga**: as funções aceitam pedidos sem App Check até se ligar a variável.
+Registado a 9/12/2026: app Android com Play Integrity (SHA-256 da chave de assinatura da Play e da chave de upload) e
+app Web com reCAPTCHA Enterprise (chave do site em `public/ouvai/config.js`). **Ainda não obriga**: as funções aceitam
+pedidos sem App Check até se ligar a variável (ponto 4). Os passos ficam para referência.
 
 1. Firebase › App Check › Apps › app Android `pt.ouvaiouracha.app` › **Play Integrity** › registar com a SHA-256 da
    chave de assinatura da Play (Play Console › Integridade da app › Assinatura de apps) e com a da chave de upload.
@@ -40,14 +42,18 @@ O código já está preparado, mas **ainda não obriga**: as funções aceitam p
    `functions-ouvai/.env`) e publicar. A partir daí, quem não tiver App Check é recusado pelo servidor.
    Atenção: o APK de depuração e o comando web sem a chave do site deixam de conseguir jogar.
 
-## 3. Restringir a chave de API (por fazer na consola)
+## 3. Chaves de API
 
 Google Cloud › APIs e serviços › Credenciais, projeto `risca-e-arrisca`:
 
-- chave da app Android: restrição «Apps Android», pacote `pt.ouvaiouracha.app` + SHA-1 da chave da Play e da de upload;
-  APIs: Identity Toolkit, Token Service, Cloud Firestore, Firebase App Check, Firebase Installations;
-- chave da app Web: restrição «Referenciadores HTTP» `https://risca-e-arrisca.web.app/*` e `https://cmmleite22-beep.github.io/*`.
-  Verificar antes que os outros jogos (Risca, Farol) não usam a mesma chave Web; se usarem, juntar só os referenciadores deles.
+- **Feito a 9/12/2026:** «Android key (auto created by Firebase)» restrita a «Apps Android», pacote `pt.ouvaiouracha.app`
+  com a SHA-1 da Play App Signing (`03:B4:0E:…:72:31`) e a da chave de upload (`D7:FC:CF:…:8C:A2`). As APIs permitidas
+  já incluíam Identity Toolkit, Token Service, Cloud Firestore, Firebase App Check e Firebase Installations.
+  A app Android passou a usar esta chave (`android-ouvai/firebase.properties`); até aí usava a chave do browser.
+  Um APK assinado com outra chave (por exemplo de depuração local) deixa de conseguir falar com o Firebase.
+- **Por fazer, com cuidado:** «Browser key» (27/11) é partilhada com o comando web do Ou Vai e com os outros jogos
+  que usam o Firebase. Só se deve restringir a referenciadores HTTP depois de confirmar todos os sítios que a usam
+  (`https://risca-e-arrisca.web.app/*`, `https://cmmleite22-beep.github.io/*` e eventuais outros domínios).
 
 ## 4. Play Console (por fazer, com o sim do dono)
 
