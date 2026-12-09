@@ -20,7 +20,10 @@ fun Properties.str(key: String) = "\"${getProperty(key, "").trim()}\""
 
 android {
     namespace = "pt.ouvaiouracha.app"
-    compileSdk = 36
+    // as bibliotecas Compose atuais pedem a API 37.1 ou mais recente para compilar
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
 
     defaultConfig {
         applicationId = "pt.ouvaiouracha.app"

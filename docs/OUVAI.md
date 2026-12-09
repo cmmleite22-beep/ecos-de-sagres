@@ -4,7 +4,7 @@ Jogo de festa para 4 a 10 pessoas. A televisão é o palco (Google Cast) e cada 
 Slogan: «Não vale ficar a assistir!»
 
 Estado: **Fase 1 de 6** (estrutura, identidade visual, navegação, criar e entrar numa sala, servidor básico).
-O plano completo está em [OUVAI-PLANO.md](OUVAI-PLANO.md) e a configuração externa em [OUVAI-CONFIGURACAO.md](OUVAI-CONFIGURACAO.md).
+A configuração externa está em [OUVAI-CONFIGURACAO.md](OUVAI-CONFIGURACAO.md).
 
 ## Onde está cada coisa
 
@@ -67,7 +67,7 @@ gradle :domain:test :app:testDebugUnitTest   # domínio, ViewModels e interface 
 gradle :app:assembleDebug                    # APK de depuração
 ```
 
-Precisa de JDK 21, Gradle 9.6 e do Android SDK 36. No GitHub Actions isto corre sozinho a cada push
+Precisa de JDK 21, Gradle 9.6 e do Android SDK 37. No GitHub Actions isto corre sozinho a cada push
 (workflow «App Android Ou Vai, Ou Racha») e o APK fica na release `ouvai-android` (ou `ouvai-android-<ramo>`).
 
 ### Identidade visual
