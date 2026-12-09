@@ -4,7 +4,8 @@
 import { initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { HttpsError, onCall, type CallableRequest } from 'firebase-functions/v2/https';
-import { createRoom, joinRoom, leaveRoom, startGame, type Ctx } from './rooms.js';
+import { advance, pauseGame, playAgain, resumeGame, startGame, submitAnswer, submitBet } from './game.js';
+import { createRoom, joinRoom, leaveRoom, type Ctx } from './rooms.js';
 import { attachTv, createTvInvite } from './tv.js';
 import { GameError } from './validation.js';
 
@@ -31,6 +32,13 @@ export const ovrCreateRoom = callable(createRoom);
 export const ovrJoinRoom = callable(joinRoom);
 export const ovrLeaveRoom = callable(leaveRoom);
 export const ovrStartGame = callable(startGame);
+/** Jogo: avançar quando o tempo acaba, escolher VAI ou RACHA, responder, pausar, retomar e jogar outra vez. */
+export const ovrAdvance = callable(advance);
+export const ovrSubmitBet = callable(submitBet);
+export const ovrSubmitAnswer = callable(submitAnswer);
+export const ovrPauseGame = callable(pauseGame);
+export const ovrResumeGame = callable(resumeGame);
+export const ovrPlayAgain = callable(playAgain);
 /** O anfitrião pede um convite para a TV; a TV usa-o para passar a poder ler a sala. */
 export const ovrCreateTvInvite = callable(createTvInvite);
 export const ovrAttachTv = callable(attachTv);

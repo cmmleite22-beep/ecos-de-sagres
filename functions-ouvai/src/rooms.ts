@@ -4,7 +4,7 @@
 import { randomInt } from 'node:crypto';
 import { FieldValue, Timestamp, type Firestore, type Transaction } from 'firebase-admin/firestore';
 import {
-  CLEANUP_BATCH, COL, JOIN_MAX_ATTEMPTS, JOIN_WINDOW_MS, MIN_PLAYERS, ROOM_TTL_MS, type GameState,
+  CLEANUP_BATCH, COL, JOIN_MAX_ATTEMPTS, JOIN_WINDOW_MS, ROOM_TTL_MS, type GameState,
 } from './config.js';
 import {
   GameError, checkAvatar, checkLang, checkMaxPlayers, checkModes, checkPin, checkSessionId, cleanName, nameKey, randomPin,
@@ -14,6 +14,8 @@ export interface Ctx {
   db: Firestore;
   uid: string | undefined;
   now?: () => number;
+  /** Só nos testes: gerador de números aleatórios previsível. */
+  rand?: () => number;
 }
 
 function requireUid(ctx: Ctx): string {
@@ -161,8 +163,16 @@ export async function leaveRoom(ctx: Ctx, input: { sessionId: unknown }): Promis
     const playerRef = sessionRef.collection('players').doc(uid);
 
     if (state !== 'WAITING') {
-      tx.update(playerRef, { connected: false, lastSeen: ts });
-      tx.update(sessionRef, { updatedAt: ts });
+      // anfitrião perdido a meio do jogo: o papel passa ao jogador ligado que entrou a seguir, para o jogo não ficar sem dono
+      const others = s.get('hostUid') === uid ? await tx.get(sessionRef.collection('players').orderBy('seat')) : null;
+      const heir = others?.docs.find((d) => d.id !== uid && d.get('connected') !== false);
+      tx.update(playerRef, { connected: false, lastSeen: ts, ...(heir ? { isHost: false } : {}) });
+      if (heir) {
+        tx.update(heir.ref, { isHost: true });
+        tx.update(sessionRef, { hostUid: heir.id, updatedAt: ts, version: FieldValue.increment(1) });
+      } else {
+        tx.update(sessionRef, { updatedAt: ts });
+      }
       return { state };
     }
 
@@ -189,21 +199,6 @@ export async function leaveRoom(ctx: Ctx, input: { sessionId: unknown }): Promis
     }
     tx.update(sessionRef, update);
     return { state };
-  });
-}
-
-/** O anfitrião começa o jogo: só na sala de espera e com pelo menos 4 jogadores. O motor (fase 3) continua daqui. */
-export async function startGame(ctx: Ctx, input: { sessionId: unknown }): Promise<{ state: GameState }> {
-  const uid = requireUid(ctx);
-  const sessionId = checkSessionId(input?.sessionId);
-  return ctx.db.runTransaction(async (tx) => {
-    const { sessionRef, s } = await readMember(tx, ctx, sessionId, uid);
-    if (s.get('hostUid') !== uid) throw new GameError('permission-denied', 'not-host');
-    if (s.get('state') !== 'WAITING') throw new GameError('failed-precondition', 'bad-state');
-    if ((s.get('playerCount') as number) < MIN_PLAYERS) throw new GameError('failed-precondition', 'not-enough-players');
-    const ts = Timestamp.fromMillis(nowOf(ctx));
-    tx.update(sessionRef, { state: 'STARTING' satisfies GameState, startedAt: ts, updatedAt: ts, version: FieldValue.increment(1) });
-    return { state: 'STARTING' };
   });
 }
 

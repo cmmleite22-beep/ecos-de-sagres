@@ -20,7 +20,13 @@ export type Reason =
   | 'not-enough-players'
   | 'bad-state'
   | 'pin-exhausted'
-  | 'invite-invalid';
+  | 'invite-invalid'
+  | 'modes-not-ready'
+  | 'too-early'
+  | 'too-late'
+  | 'already-answered'
+  | 'invalid-answer'
+  | 'not-your-turn';
 
 /** Erro de jogo: `code` é o código HTTPS do Firebase, `reason` é o que a interface mostra. */
 export class GameError extends Error {

@@ -50,3 +50,17 @@ export type GameState = (typeof STATES)[number];
 export const TV_INVITE_TTL_MS = 2 * 60 * 1000;
 /** Quantos ecrãs de TV podem ficar com acesso de leitura a uma sala (quando a TV reinicia recebe outra identidade). */
 export const MAX_TVS = 3;
+
+/** Ritmo do jogo. Os temporizadores contam sempre pela hora do servidor. */
+export const GAME = {
+  rounds: 8,
+  countdownMs: 5_000,
+  betMs: 12_000,
+  answerMs: 20_000,
+  revealMs: 10_000,
+  /** De quantas em quantas rondas há VAI ou RACHA (3 = rondas 3, 6, …). */
+  vaiEvery: 3,
+} as const;
+
+/** Modos que o motor já sabe jogar. Os restantes chegam na fase 4. */
+export const PLAYABLE_MODES: readonly Mode[] = ['quiz'];

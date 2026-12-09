@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { cleanupOldRooms, createRoom, joinRoom, leaveRoom, startGame } from '../../src/rooms.js';
+import { startGame } from '../../src/game.js';
+import { cleanupOldRooms, createRoom, joinRoom, leaveRoom } from '../../src/rooms.js';
 import { ROOM_TTL_MS } from '../../src/config.js';
 import { clearDb, ctx, db, reasonOf, roomInput } from './helpers.js';
 

@@ -7,7 +7,7 @@ if (!process.env.FIRESTORE_EMULATOR_HOST) throw new Error('Estes testes correm n
 if (!getApps().length) initializeApp({ projectId: PROJECT });
 export const db = getFirestore();
 
-export const ctx = (uid: string | undefined, now?: () => number): Ctx => ({ db, uid, now });
+export const ctx = (uid: string | undefined, now?: () => number, rand?: () => number): Ctx => ({ db, uid, now, rand });
 
 export async function clearDb() {
   await fetch(`http://${process.env.FIRESTORE_EMULATOR_HOST}/emulator/v1/projects/${PROJECT}/databases/(default)/documents`, { method: 'DELETE' });
