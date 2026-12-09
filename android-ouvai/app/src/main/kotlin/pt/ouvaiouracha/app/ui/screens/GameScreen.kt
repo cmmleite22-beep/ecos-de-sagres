@@ -1,5 +1,8 @@
 package pt.ouvaiouracha.app.ui.screens
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -18,12 +21,20 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -33,6 +44,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import kotlin.math.roundToInt
 import pt.ouvaiouracha.app.R
 import pt.ouvaiouracha.app.ui.LobbyState
 import pt.ouvaiouracha.app.ui.LobbyViewModel
@@ -45,6 +57,8 @@ import pt.ouvaiouracha.app.ui.components.StageScreen
 import pt.ouvaiouracha.app.ui.message
 import pt.ouvaiouracha.app.ui.theme.Ovr
 import pt.ouvaiouracha.domain.model.Bet
+import pt.ouvaiouracha.domain.model.Buzz
+import pt.ouvaiouracha.domain.model.Feel
 import pt.ouvaiouracha.domain.model.GameMode
 import pt.ouvaiouracha.domain.model.MyRound
 import pt.ouvaiouracha.domain.model.GameState
@@ -72,6 +86,16 @@ fun GameContent(s: LobbyState.Ready, vm: LobbyViewModel, onLeave: () -> Unit) {
     val paused = lobby.session.state == GameState.PAUSED
     val finished = lobby.session.state == GameState.FINISHED
     val frozen = if (paused) lobby.session.paused?.remainingMs else null
+    // vibra uma vez por ecrã novo (a vez de jogar, como correu a ronda, o fim); rodar o ecrã não volta a vibrar
+    val haptics = LocalHapticFeedback.current
+    val buzzKey = "${lobby.session.state}:${round?.n}:${round?.phase}"
+    var lastBuzz by rememberSaveable { mutableStateOf("") }
+    LaunchedEffect(buzzKey) {
+        if (lastBuzz != buzzKey) {
+            lastBuzz = buzzKey
+            Feel.buzzFor(lobby)?.let { haptics.performHapticFeedback(it.feedback()) }
+        }
+    }
     val title = when {
         finished -> stringResource(R.string.game_over)
         round != null && round.n > 0 -> stringResource(R.string.game_round, round.n, round.total)
@@ -111,6 +135,33 @@ fun GameContent(s: LobbyState.Ready, vm: LobbyViewModel, onLeave: () -> Unit) {
             else -> RevealPhase(lobby, round)
         }
     }
+}
+
+/** Vibrações do sistema (respeitam a opção de vibração do telemóvel e não precisam de autorização). */
+private fun Buzz.feedback(): HapticFeedbackType = when (this) {
+    Buzz.TURN, Buzz.STAGE -> HapticFeedbackType.LongPress
+    Buzz.WON, Buzz.CELEBRATE -> HapticFeedbackType.Confirm
+    Buzz.LOST -> HapticFeedbackType.Reject
+}
+
+/** O cartão do resultado entra a crescer, com um pequeno ressalto (uma vez por ronda). */
+@Composable
+private fun Modifier.popIn(key: Any?): Modifier {
+    val k = remember(key) { Animatable(0.6f) }
+    LaunchedEffect(key) { k.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = 380f)) }
+    return graphicsLayer {
+        scaleX = k.value
+        scaleY = k.value
+        alpha = ((k.value - 0.6f) / 0.4f).coerceIn(0f, 1f)
+    }
+}
+
+/** Pontos a subir (ou a descer) dos que o jogador tinha antes da ronda até aos que tem agora. */
+@Composable
+private fun animatedScore(score: Int, from: Int?, key: Any?): Int {
+    val k = remember(key) { Animatable((from ?: score).toFloat()) }
+    LaunchedEffect(key, score) { k.animateTo(score.toFloat(), tween(durationMillis = 700, delayMillis = 900)) }
+    return k.value.roundToInt()
 }
 
 /** Segundos que faltam até ao prazo do servidor (ou o tempo parado, em pausa). */
@@ -268,7 +319,7 @@ private fun RevealPhase(lobby: Lobby, round: Round) {
     val onColor = if (color == Ovr.Green) Ovr.Ink else Ovr.White
     val shape = RoundedCornerShape(22.dp)
     Column(
-        Modifier.fillMaxWidth().clip(shape).background(color).padding(18.dp).testTag("result"),
+        Modifier.fillMaxWidth().popIn(round.n).clip(shape).background(color).padding(18.dp).testTag("result"),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(stringResource(title), Modifier.testTag("result-title"), style = MaterialTheme.typography.headlineSmall, color = onColor, textAlign = TextAlign.Center)
@@ -284,10 +335,75 @@ private fun RevealPhase(lobby: Lobby, round: Round) {
 
 @Composable
 private fun Final(lobby: Lobby) {
+    val mine = lobby.ranking.firstOrNull { it.player.uid == lobby.myUid }
+    if (mine != null) PlaceBox(mine.place, shared = lobby.ranking.count { it.place == mine.place } > 1)
+    Podium(lobby)
     if (!lobby.amHost) {
         Text(stringResource(R.string.game_over_wait), Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyLarge, color = Ovr.Muted, textAlign = TextAlign.Center)
     }
     Ranking(lobby, null)
+}
+
+private val Silver = Color(0xFFCFD3E6)
+private fun placeColor(place: Int) = when (place) { 1 -> Ovr.Yellow; 2 -> Silver; 3 -> Ovr.Orange; else -> Ovr.Outline }
+
+/** O meu lugar no fim do jogo, em destaque. */
+@Composable
+private fun PlaceBox(place: Int, shared: Boolean) {
+    val text = when {
+        place == 1 && !shared -> stringResource(R.string.game_final_won)
+        place == 1 -> stringResource(R.string.game_final_tied)
+        else -> stringResource(R.string.game_final_place, place)
+    }
+    val shape = RoundedCornerShape(20.dp)
+    Row(
+        Modifier.fillMaxWidth().popIn("final").clip(shape).background(Ovr.Surface)
+            .border(3.dp, if (place == 1) Ovr.Yellow else Ovr.Outline, shape).padding(14.dp).testTag("place"),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Box(Modifier.size(54.dp).clip(RoundedCornerShape(27.dp)).background(placeColor(place)), contentAlignment = Alignment.Center) {
+            Text(place.toString(), style = MaterialTheme.typography.headlineMedium, color = if (place <= 3) Ovr.Ink else Ovr.White)
+        }
+        Text(text, Modifier.weight(1f).testTag("place-text"), style = MaterialTheme.typography.titleLarge, color = if (place == 1) Ovr.Yellow else Ovr.White)
+    }
+}
+
+/**
+ * Pódio dos três primeiros, como na TV: o 2.º à esquerda, o 1.º ao centro e mais alto, o 3.º à direita.
+ * Os degraus sobem um de cada vez, primeiro o 3.º lugar e só no fim o vencedor. Com empates, o número é o lugar verdadeiro.
+ */
+@Composable
+private fun Podium(lobby: Lobby) {
+    val top = lobby.ranking.take(3)
+    Row(Modifier.fillMaxWidth().testTag("podium"), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
+        listOf(1, 0, 2).forEach { i ->
+            val r = top.getOrNull(i)
+            if (r == null) Box(Modifier.weight(1f)) else PodiumStep(r.player, r.place, i, Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun PodiumStep(p: pt.ouvaiouracha.domain.model.Player, place: Int, index: Int, modifier: Modifier) {
+    val heights = listOf(120, 86, 60)
+    val delays = listOf(1500, 800, 200)
+    val grow = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { grow.animateTo(1f, tween(durationMillis = 500, delayMillis = delays[index])) }
+    Column(
+        modifier.graphicsLayer { alpha = grow.value }.testTag("podium-${index + 1}"),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        AvatarBadge(p.avatar, if (index == 0) 64.dp else 48.dp)
+        Text(p.name, Modifier.testTag("podium-name-${index + 1}"), style = MaterialTheme.typography.titleMedium, color = if (index == 0) Ovr.Yellow else Ovr.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(stringResource(R.string.game_points, p.score), style = MaterialTheme.typography.labelLarge, color = Ovr.Muted)
+        Box(
+            Modifier.fillMaxWidth().height((heights[index] * grow.value).dp)
+                .clip(RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp)).background(placeColor(place)),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            Text(place.toString(), Modifier.padding(top = 6.dp), style = MaterialTheme.typography.headlineMedium, color = Ovr.Ink)
+        }
+    }
 }
 
 /** Classificação, com o que cada um ganhou ou perdeu na ronda acabada de revelar. */
@@ -300,19 +416,28 @@ private fun Ranking(lobby: Lobby, round: Round?) {
         if (me != null && place != null) {
             Text(stringResource(R.string.game_score_line, me.score, place, lobby.players.size), Modifier.testTag("score-line"), style = MaterialTheme.typography.titleMedium, color = Ovr.White)
         }
+        val moves = Feel.movement(lobby.players, round)
         lobby.ranking.forEach { (p, pos) ->
             val res = round?.reveal?.players?.get(p.uid)
+            val move = moves[p.uid]
             Row(
                 Modifier.fillMaxWidth().testTag("rank-${p.uid}"),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Text(pos.toString(), Modifier.width(26.dp), style = MaterialTheme.typography.headlineSmall, color = Ovr.Yellow, textAlign = TextAlign.Center)
+                if (move != null) {
+                    // quem subiu ou desceu de lugar com esta ronda
+                    Text(
+                        if (move.up) "▲" else if (move.down) "▼" else "", Modifier.width(16.dp).testTag("move-${p.uid}"),
+                        style = MaterialTheme.typography.labelLarge, color = if (move.up) Ovr.Green else Ovr.Red, textAlign = TextAlign.Center,
+                    )
+                }
                 AvatarBadge(p.avatar, 36.dp, dimmed = !p.connected)
                 Text(p.name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = if (p.uid == lobby.myUid) Ovr.Yellow else Ovr.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (res != null) {
                     Text(signed(res.delta), style = MaterialTheme.typography.titleMedium, color = if (res.delta > 0) Ovr.Green else if (res.delta < 0) Ovr.Red else Ovr.Muted)
                 }
-                Text(stringResource(R.string.game_points, p.score), style = MaterialTheme.typography.titleMedium, color = Ovr.White)
+                Text(stringResource(R.string.game_points, animatedScore(p.score, move?.prevScore, round?.n)), Modifier.testTag("points-${p.uid}"), style = MaterialTheme.typography.titleMedium, color = Ovr.White)
             }
         }
     }
@@ -518,7 +643,7 @@ private fun ModeRevealPhase(lobby: Lobby, round: Round, mine: MyRound?) {
     }
     val onColor = if (color == Ovr.Green) Ovr.Ink else Ovr.White
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(color).padding(18.dp).testTag("result"),
+        Modifier.popIn(round.n).fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(color).padding(18.dp).testTag("result"),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(title, Modifier.testTag("result-title"), style = MaterialTheme.typography.headlineSmall, color = onColor, textAlign = TextAlign.Center)

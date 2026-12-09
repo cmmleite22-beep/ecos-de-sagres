@@ -9,7 +9,9 @@ import { MIN_PLAYERS, formatPin, joinLink, parseCastMessage, pickLang, type Atta
 import { qrSvg } from '../shared/qr';
 import { tickTimers } from '../shared/timer';
 import { startCast, type CastLink } from './cast';
+import { Director } from './fx';
 import { gameView } from './game';
+import { SCORES, Sounds, schedule, type Cue } from './sound';
 
 type Screen =
   | { kind: 'idle' }
@@ -31,8 +33,12 @@ let qrFor = '';
 let qrNode: SVGSVGElement | null = null;
 const seen = new Set<string>();
 let clock: () => number = () => Date.now();
+// quem pediu ao sistema menos movimento (acessibilidade) vê os mesmos ecrãs sem animações
+const calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const sounds = new Sounds();
+const director = new Director(sounds, calm);
 
-function show(next: Screen) { screen = next; render(); }
+function show(next: Screen) { if (next.kind !== 'room') director.reset(); screen = next; render(); }
 
 function logo() { return h('img', { class: 'logo', src: '../img/logo.svg', alt: 'Ou Vai, Ou Racha' }); }
 
@@ -49,7 +55,15 @@ function render() {
     case 'connecting': mount(root, message(t(lang, 'tvWaitingHost'), 'pulse'), banner); return;
     case 'error': mount(root, message(t(lang, 'tvError')), banner); return;
     case 'closed': mount(root, message(t(lang, 'tvClosed')), banner); return;
-    case 'room': mount(root, room(screen.view), banner); break;
+    case 'room': {
+      const view = screen.view;
+      const step = director.update(view);
+      const el = room(view);
+      if (step.fresh) el.classList.add('enter');
+      mount(root, el, banner);
+      director.after(root, (n) => t(lang, 'points', { n }));
+      break;
+    }
   }
   tickTimers(clock());
 }
@@ -126,7 +140,10 @@ function start() {
   if (!config) { show({ kind: 'unconfigured' }); return; }
   const backend = new Backend(config);
   clock = () => backend.now();
-  setInterval(() => tickTimers(clock()), 200);
+  setInterval(() => { tickTimers(clock()); director.tick(); }, 200);
+  // numa TV com Cast o som toca sozinho; num browser normal só depois de um toque ou de uma tecla
+  window.addEventListener('pointerdown', () => sounds.unlock());
+  window.addEventListener('keydown', () => sounds.unlock());
   render();
 
   const link = startCast(config.castNamespace, (m, senderId) => { void attach(backend, m, link, senderId); });
@@ -142,6 +159,18 @@ function start() {
 
   // só nos testes automáticos (localhost + emuladores): a mensagem que viria pelo canal Cast chega pelo endereço
   if (emulatorHost()) {
+    // os testes medem se cada som tem mesmo sinal, num contexto de áudio que não precisa de colunas
+    (window as unknown as Record<string, unknown>).__ovrSound = {
+      log: sounds.log, state: () => sounds.state(), cues: Object.keys(SCORES),
+      peak: async (cue: Cue) => {
+        const off = new OfflineAudioContext(1, 44100 * 3, 44100);
+        const len = schedule(off, off.destination, cue, 0);
+        const data = (await off.startRendering()).getChannelData(0);
+        let peak = 0;
+        for (let i = 0; i < data.length; i++) peak = Math.max(peak, Math.abs(data[i]));
+        return { peak, len };
+      },
+    };
     const p = new URLSearchParams(location.search);
     const m = parseCastMessage({ type: 'attach', sessionId: p.get('sala'), invite: p.get('convite') });
     if (m) void attach(backend, m, null);

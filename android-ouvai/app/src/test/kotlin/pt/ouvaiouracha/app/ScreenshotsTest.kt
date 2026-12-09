@@ -135,6 +135,8 @@ class ScreenshotsTest {
         server.answer("p0", id, 1, 1); server.answer("p1", id, 1, 0); server.answer("p2", id, 1, 3)
         wait("result")
         shot("14-resultado")
+        compose.onNodeWithTag("rank-p2").performScrollTo()
+        shot("14b-classificacao-com-setas")
         server.timeUp(id) // ronda 2
         server.timeUp(id); server.timeUp(id) // ronda 3: VAI ou RACHA
         wait("bet-vai")
@@ -152,7 +154,9 @@ class ScreenshotsTest {
         compose.onNodeWithTag("resume").performClick()
         while (server.rooms.value.getValue(id).session.state != pt.ouvaiouracha.domain.model.GameState.FINISHED) server.timeUp(id)
         wait("play-again")
-        shot("18-fim")
+        shot("18-fim-podio")
+        compose.onNodeWithTag("ranking").performScrollTo()
+        shot("18b-fim-classificacao")
     }
 
     /** Fase 4: um jogo com os quatro modos, visto no telemóvel do anfitrião. */

@@ -223,4 +223,7 @@
     <string name="game_who_top">Más votado: %1$s</string>
     <string name="game_who_tie">¡Empate entre los más votados!</string>
     <string name="game_who_none">Nadie ha votado esta vez.</string>
+    <string name="game_final_won">¡Has ganado!</string>
+    <string name="game_final_tied">¡Empate en el primer puesto!</string>
+    <string name="game_final_place">Has quedado en el puesto %1$d</string>
 </resources>
