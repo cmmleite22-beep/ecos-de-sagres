@@ -1,0 +1,171 @@
+package pt.ouvaiouracha.app.data
+
+import android.content.Context
+import com.google.firebase.FirebaseApp
+import com.google.firebase.FirebaseNetworkException
+import com.google.firebase.FirebaseOptions
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.Query
+import com.google.firebase.functions.FirebaseFunctions
+import com.google.firebase.functions.FirebaseFunctionsException
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.tasks.await
+import pt.ouvaiouracha.app.BuildConfig
+import pt.ouvaiouracha.domain.model.Avatar
+import pt.ouvaiouracha.domain.model.ErrorReason
+import pt.ouvaiouracha.domain.model.GameException
+import pt.ouvaiouracha.domain.model.GameLanguage
+import pt.ouvaiouracha.domain.model.GameMode
+import pt.ouvaiouracha.domain.model.GameSession
+import pt.ouvaiouracha.domain.model.GameState
+import pt.ouvaiouracha.domain.model.Player
+import pt.ouvaiouracha.domain.model.Profile
+import pt.ouvaiouracha.domain.model.RoomOptions
+import pt.ouvaiouracha.domain.repo.AuthRepository
+import pt.ouvaiouracha.domain.repo.CreatedRoom
+import pt.ouvaiouracha.domain.repo.JoinedRoom
+import pt.ouvaiouracha.domain.repo.RoomRepository
+import java.io.IOException
+
+/**
+ * Ligação ao Firebase. Os identificadores vêm de configuração externa (firebase.properties → BuildConfig);
+ * se faltarem, [app] fica a null e todas as operações respondem «não configurado» em vez de fingir.
+ */
+class FirebaseBackend(context: Context) {
+    val app: FirebaseApp? = run {
+        val projectId = BuildConfig.FIREBASE_PROJECT_ID
+        val appId = BuildConfig.FIREBASE_APP_ID
+        val apiKey = BuildConfig.FIREBASE_API_KEY
+        if (projectId.isBlank() || appId.isBlank() || apiKey.isBlank()) {
+            null
+        } else {
+            FirebaseApp.getApps(context).firstOrNull { it.name == FirebaseApp.DEFAULT_APP_NAME }
+                ?: FirebaseApp.initializeApp(
+                    context,
+                    FirebaseOptions.Builder().setProjectId(projectId).setApplicationId(appId).setApiKey(apiKey).build(),
+                )
+        }
+    }
+
+    val isConfigured: Boolean get() = app != null
+
+    private fun requireApp(): FirebaseApp = app ?: throw GameException(ErrorReason.NOT_CONFIGURED)
+    val auth: FirebaseAuth get() = FirebaseAuth.getInstance(requireApp())
+    val firestore: FirebaseFirestore get() = FirebaseFirestore.getInstance(requireApp())
+    val functions: FirebaseFunctions get() = FirebaseFunctions.getInstance(requireApp(), BuildConfig.FUNCTIONS_REGION)
+}
+
+/** Traduz qualquer falha do Firebase para um motivo que a interface sabe mostrar. */
+internal fun Throwable.toGameException(): GameException = when (this) {
+    is GameException -> this
+    is FirebaseFunctionsException -> {
+        val reason = (details as? Map<*, *>)?.get("reason") as? String
+        when {
+            reason != null -> GameException(ErrorReason.fromCode(reason), this)
+            code == FirebaseFunctionsException.Code.UNAVAILABLE || code == FirebaseFunctionsException.Code.DEADLINE_EXCEEDED || cause is IOException ->
+                GameException(ErrorReason.NETWORK, this)
+            code == FirebaseFunctionsException.Code.UNAUTHENTICATED -> GameException(ErrorReason.UNAUTHENTICATED, this)
+            else -> GameException(ErrorReason.UNKNOWN, this)
+        }
+    }
+    is FirebaseNetworkException, is IOException -> GameException(ErrorReason.NETWORK, this)
+    else -> GameException(ErrorReason.UNKNOWN, this)
+}
+
+class FirebaseAuthRepository(private val backend: FirebaseBackend) : AuthRepository {
+    override suspend fun ensureSignedIn(): String {
+        try {
+            val auth = backend.auth
+            auth.currentUser?.let { return it.uid }
+            return auth.signInAnonymously().await().user?.uid ?: throw GameException(ErrorReason.UNAUTHENTICATED)
+        } catch (e: Exception) {
+            throw e.toGameException()
+        }
+    }
+
+    override fun currentUid(): String? = if (backend.isConfigured) backend.auth.currentUser?.uid else null
+}
+
+class FirebaseRoomRepository(private val backend: FirebaseBackend) : RoomRepository {
+
+    private suspend fun call(name: String, data: Map<String, Any?>): Map<*, *> = try {
+        backend.functions.getHttpsCallable(name).call(data).await().data as? Map<*, *> ?: emptyMap<String, Any>()
+    } catch (e: Exception) {
+        throw e.toGameException()
+    }
+
+    override suspend fun createRoom(options: RoomOptions, profile: Profile): CreatedRoom {
+        val r = call(
+            "ovrCreateRoom",
+            mapOf(
+                "lang" to options.language.code,
+                "modes" to options.modes.map { it.code },
+                "maxPlayers" to options.maxPlayers,
+                "adultContent" to options.adultContent,
+                "name" to profile.name,
+                "avatar" to profile.avatar.id,
+            ),
+        )
+        return CreatedRoom(r["sessionId"] as String, r["pin"] as String)
+    }
+
+    override suspend fun joinRoom(pin: String, profile: Profile?): JoinedRoom {
+        val r = call("ovrJoinRoom", mapOf("pin" to pin, "name" to profile?.name, "avatar" to profile?.avatar?.id))
+        return JoinedRoom(r["sessionId"] as String, r["rejoined"] == true)
+    }
+
+    override suspend fun leaveRoom(sessionId: String) {
+        call("ovrLeaveRoom", mapOf("sessionId" to sessionId))
+    }
+
+    override suspend fun startGame(sessionId: String) {
+        call("ovrStartGame", mapOf("sessionId" to sessionId))
+    }
+
+    override fun observeSession(sessionId: String): Flow<GameSession?> = callbackFlow {
+        val reg = backend.firestore.collection(SESSIONS).document(sessionId).addSnapshotListener { snap, error ->
+            // sem permissão = já não somos da sala (saímos ou a sala foi apagada)
+            if (error != null) trySend(null) else trySend(snap?.takeIf { it.exists() }?.toSession())
+        }
+        awaitClose { reg.remove() }
+    }
+
+    override fun observePlayers(sessionId: String): Flow<List<Player>> = callbackFlow {
+        val reg = backend.firestore.collection(SESSIONS).document(sessionId).collection("players")
+            .orderBy("seat", Query.Direction.ASCENDING)
+            .addSnapshotListener { snap, error ->
+                if (error != null) trySend(emptyList()) else trySend(snap?.documents.orEmpty().map { it.toPlayer() })
+            }
+        awaitClose { reg.remove() }
+    }
+
+    private fun DocumentSnapshot.toSession() = GameSession(
+        id = id,
+        pin = getString("pin").orEmpty(),
+        state = GameState.fromCode(getString("state")),
+        hostUid = getString("hostUid").orEmpty(),
+        language = GameLanguage.fromCode(getString("lang")) ?: GameLanguage.PT_PT,
+        modes = (get("modes") as? List<*>).orEmpty().mapNotNull { GameMode.fromCode(it as? String) },
+        maxPlayers = (getLong("maxPlayers") ?: 10L).toInt(),
+        adultContent = getBoolean("adultContent") == true,
+        playerCount = (getLong("playerCount") ?: 0L).toInt(),
+    )
+
+    private fun DocumentSnapshot.toPlayer() = Player(
+        uid = id,
+        name = getString("name").orEmpty(),
+        avatar = Avatar.fromId(getString("avatar")),
+        seat = (getLong("seat") ?: 0L).toInt(),
+        isHost = getBoolean("isHost") == true,
+        connected = getBoolean("connected") != false,
+        score = (getLong("score") ?: 0L).toInt(),
+    )
+
+    private companion object {
+        const val SESSIONS = "ovr_sessions"
+    }
+}

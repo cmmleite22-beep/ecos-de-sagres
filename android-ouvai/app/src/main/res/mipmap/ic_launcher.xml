@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ícone para Android 7 (sem ícones adaptáveis; nos mais recentes usa-se mipmap-anydpi-v26): fundo arredondado + o mesmo desenho. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/ovr_icon_bg" />
+            <corners android:radius="20dp" />
+        </shape>
+    </item>
+    <item android:drawable="@drawable/ovr_icon_foreground" />
+</layer-list>

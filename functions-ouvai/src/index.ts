@@ -1,0 +1,34 @@
+// Ou Vai, Ou Racha — funções chamáveis (Firebase Cloud Functions v2, região europe-west1, codebase «ouvai»).
+// Os telemóveis (app Android e comando web) nunca escrevem o estado do jogo: pedem uma ação aqui e o servidor
+// valida o utilizador, o estado e o tempo antes de escrever no Firestore.
+import { initializeApp } from 'firebase-admin/app';
+import { getFirestore } from 'firebase-admin/firestore';
+import { HttpsError, onCall, type CallableRequest } from 'firebase-functions/v2/https';
+import { createRoom, joinRoom, leaveRoom, startGame, type Ctx } from './rooms.js';
+import { GameError } from './validation.js';
+
+initializeApp();
+const db = getFirestore();
+
+const OPTIONS = { region: 'europe-west1', maxInstances: 10, memory: '256MiB' as const, timeoutSeconds: 20, invoker: 'public' };
+
+/** Liga uma operação a uma função chamável e traduz os erros de jogo para o formato que a app entende. */
+function callable<I, O>(op: (ctx: Ctx, input: I) => Promise<O>) {
+  return onCall(OPTIONS, async (req: CallableRequest<I>) => {
+    try {
+      const result = await op({ db, uid: req.auth?.uid }, req.data);
+      return { ...result, serverNow: Date.now() };
+    } catch (e) {
+      if (e instanceof GameError) throw new HttpsError(e.code, e.reason, { reason: e.reason });
+      console.error(e);
+      throw new HttpsError('internal', 'internal', { reason: 'internal' });
+    }
+  });
+}
+
+export const ovrCreateRoom = callable(createRoom);
+export const ovrJoinRoom = callable(joinRoom);
+export const ovrLeaveRoom = callable(leaveRoom);
+export const ovrStartGame = callable(startGame);
+/** Hora do servidor, para os telemóveis e a TV acertarem os temporizadores. */
+export const ovrPing = callable(async () => ({ ok: true }));

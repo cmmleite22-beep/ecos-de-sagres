@@ -1,0 +1,40 @@
+package pt.ouvaiouracha.domain
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+import pt.ouvaiouracha.domain.model.Rules
+
+class RulesTest {
+    private val hosts = setOf("risca-e-arrisca.web.app")
+
+    @Test fun limpaNome() {
+        assertEquals("Ana Rita", Rules.cleanName("  Ana   Rita \u0007"))
+        assertNull(Rules.cleanName("   "))
+        assertNull(Rules.cleanName("x".repeat(17)))
+        assertEquals(16, Rules.cleanName("🙂".repeat(16))!!.codePointCount(0, 32))
+    }
+
+    @Test fun comparaNomesSemAcentos() = assertEquals(Rules.nameKey("JOÃO"), Rules.nameKey("joao"))
+
+    @Test fun lePin() {
+        assertEquals("123456", Rules.parsePin("123 456"))
+        assertNull(Rules.parsePin("12345"))
+    }
+
+    @Test fun lePinDoQr() {
+        assertEquals("123456", Rules.pinFromQr("https://risca-e-arrisca.web.app/ouvai/entrar/?pin=123456", hosts))
+        assertEquals("123456", Rules.pinFromQr("https://risca-e-arrisca.web.app/ouvai/entrar?x=1&pin=123456", hosts))
+        assertEquals("654321", Rules.pinFromQr("654 321", hosts))
+        assertNull(Rules.pinFromQr("https://outro.site/ouvai/entrar/?pin=123456", hosts))
+        assertNull(Rules.pinFromQr("http://risca-e-arrisca.web.app/ouvai/entrar/?pin=123456", hosts))
+        assertNull(Rules.pinFromQr("olá", hosts))
+    }
+
+    @Test fun limitesDeJogadores() {
+        assertEquals(false, Rules.isValidMaxPlayers(3))
+        assertEquals(true, Rules.isValidMaxPlayers(4))
+        assertEquals(true, Rules.isValidMaxPlayers(10))
+        assertEquals(false, Rules.isValidMaxPlayers(11))
+    }
+}

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Gerado por ouvai-assets/tools/build.mjs. Não editar à mão. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp" android:height="96dp"
+    android:viewportWidth="96" android:viewportHeight="96">
+    <path android:pathData="M16 50 A32 32 0 0 1 80 50 V66 Q80 86 72 86 Q66 86 66 74 Q66 88 57 88 Q49 88 48 76 Q47 88 39 88 Q30 88 30 74 Q30 86 24 86 Q16 86 16 66 Z" android:fillColor="#7B45FF" android:strokeColor="#11101C" android:strokeWidth="4" android:strokeLineJoin="round" android:strokeLineCap="round" />
+    <path android:pathData="M26 40 Q30 26 44 24" android:strokeColor="#FFFFFF" android:strokeWidth="3.5" android:strokeAlpha="0.6" android:strokeLineCap="round" />
+    <path android:pathData="M28 48 A8 8 0 1 0 44 48 A8 8 0 1 0 28 48 Z" android:fillColor="#FFFFFF" android:strokeColor="#11101C" android:strokeWidth="2.5" />
+    <path android:pathData="M34.16 48.8 A3.84 3.84 0 1 0 41.84 48.8 A3.84 3.84 0 1 0 34.16 48.8 Z" android:fillColor="#11101C" />
+    <path android:pathData="M52 48 A8 8 0 1 0 68 48 A8 8 0 1 0 52 48 Z" android:fillColor="#FFFFFF" android:strokeColor="#11101C" android:strokeWidth="2.5" />
+    <path android:pathData="M58.16 48.8 A3.84 3.84 0 1 0 65.84 48.8 A3.84 3.84 0 1 0 58.16 48.8 Z" android:fillColor="#11101C" />
+    <path android:pathData="M41 60 Q48 68 55 60" android:strokeColor="#11101C" android:strokeWidth="3.5" android:strokeLineCap="round" />
+    <path android:pathData="M21.5 58 A4.5 3 0 1 0 30.5 58 A4.5 3 0 1 0 21.5 58 Z" android:fillColor="#FF9BD0" android:fillAlpha="0.75" />
+    <path android:pathData="M65.5 58 A4.5 3 0 1 0 74.5 58 A4.5 3 0 1 0 65.5 58 Z" android:fillColor="#FF9BD0" android:fillAlpha="0.75" />
+</vector>

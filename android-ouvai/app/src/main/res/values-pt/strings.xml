@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="slogan">Não vale ficar a assistir!</string>
+
+    <string name="home_create">Criar jogo</string>
+    <string name="home_join">Entrar num jogo</string>
+    <string name="home_settings">Definições</string>
+    <string name="home_rules">Regras</string>
+    <string name="home_resume">Voltar ao teu jogo</string>
+    <string name="home_not_configured">Esta versão ainda não está ligada ao servidor do jogo. Criar e entrar em jogos está desligado.</string>
+
+    <string name="back">Voltar</string>
+    <string name="next">Seguinte</string>
+
+    <string name="create_title">Criar jogo</string>
+    <string name="create_language">Idioma do jogo</string>
+    <string name="create_language_hint">As perguntas, os desafios e a TV usam este idioma.</string>
+    <string name="create_modes">Modos de jogo</string>
+    <string name="create_modes_hint">Escolhe pelo menos um.</string>
+    <string name="create_max_players">Máximo de jogadores</string>
+    <string name="create_adult">Conteúdos para adultos</string>
+    <string name="create_adult_hint">Perguntas e desafios atrevidos para gente crescida. Desligado por omissão.</string>
+    <string name="create_button">Criar sala</string>
+    <string name="less">Menos</string>
+    <string name="more">Mais</string>
+
+    <string name="mode_quiz">Sabes ou Não Sabes?</string>
+    <string name="mode_quiz_desc">Quiz com quatro respostas</string>
+    <string name="mode_challenges">Faz-te à Vida!</string>
+    <string name="mode_challenges_desc">Cantar, imitar, dançar, improvisar</string>
+    <string name="mode_bluff">Papo ou Verdade?</string>
+    <string name="mode_bluff_desc">Apanha quem está a fazer bluff</string>
+    <string name="mode_who">Quem É Que…?</string>
+    <string name="mode_who_desc">Votos secretos sobre os teus amigos</string>
+
+    <string name="lang_system">Automático</string>
+
+    <string name="profile_title">Quem és tu?</string>
+    <string name="profile_name">O teu nome</string>
+    <string name="profile_avatar">Escolhe o teu avatar</string>
+    <string name="avatar_desc">Avatar %1$s</string>
+
+    <string name="join_title">Entrar num jogo</string>
+    <string name="join_pin">PIN da sala</string>
+    <string name="join_pin_hint">Os 6 algarismos que aparecem na TV</string>
+    <string name="join_scan">Ler o código QR</string>
+    <string name="join_button">Entrar</string>
+    <string name="join_scan_failed">Esse código QR não é de uma sala do Ou Vai, Ou Racha.</string>
+    <string name="join_scan_unavailable">O leitor de QR não está disponível neste telemóvel. Escreve o PIN.</string>
+
+    <string name="lobby_title">Sala de espera</string>
+    <string name="lobby_pin">PIN</string>
+    <string name="lobby_players">%1$d de %2$d jogadores</string>
+    <string name="lobby_host">Anfitrião</string>
+    <string name="lobby_you">Tu</string>
+    <string name="lobby_offline">Desligado</string>
+    <plurals name="lobby_missing">
+        <item quantity="one">Falta %1$d jogador para começar</item>
+        <item quantity="other">Faltam %1$d jogadores para começar</item>
+    </plurals>
+    <string name="lobby_ready">Já cá estão todos. Tudo a postos!</string>
+    <string name="lobby_wait_host">À espera que o anfitrião comece…</string>
+    <string name="lobby_leave">Sair da sala</string>
+    <string name="lobby_leave_confirm_title">Sair desta sala?</string>
+    <string name="lobby_leave_confirm_host">És o anfitrião. O jogador seguinte passa a ser o anfitrião; se estiveres sozinho, a sala fecha.</string>
+    <string name="lobby_leave_confirm_player">Podes voltar com o mesmo PIN enquanto a sala estiver à espera.</string>
+    <string name="lobby_closed">Esta sala foi fechada.</string>
+    <string name="lobby_loading">A abrir a sala…</string>
+    <string name="cancel">Cancelar</string>
+    <string name="ok">OK</string>
+
+    <string name="settings_title">Definições</string>
+    <string name="settings_language">Idioma da app</string>
+    <string name="settings_language_hint">Só neste telemóvel. O idioma do jogo é escolhido pelo anfitrião.</string>
+    <string name="settings_profile">O teu jogador</string>
+    <string name="settings_save">Guardar</string>
+    <string name="settings_saved">Guardado!</string>
+    <string name="settings_version">Versão %1$s</string>
+
+    <string name="rules_title">Regras</string>
+    <string name="rules_intro">Um jogo de festa para 4 a 10 pessoas. A TV é o palco e cada telemóvel é um comando.</string>
+    <string name="rules_how_title">Como se joga</string>
+    <string name="rules_how">O anfitrião cria uma sala e mostra-a na TV. Os outros entram com o PIN ou com o código QR. Ninguém é eliminado: joga-se até ao fim.</string>
+    <string name="rules_vai_title">VAI ou RACHA</string>
+    <string name="rules_vai">Em certas rondas escolhes em segredo. VAI: arriscas. Se acertares ganhas o dobro; se falhares perdes pontos. RACHA: jogas pelo seguro e não ganhas pontos nessa ronda. As escolhas de todos são reveladas ao mesmo tempo.</string>
+    <string name="rules_points_title">Pontos</string>
+    <string name="rules_points_correct">Resposta certa</string>
+    <string name="rules_points_wrong">Resposta errada</string>
+    <string name="rules_points_vai_correct">VAI e acertas</string>
+    <string name="rules_points_vai_wrong">VAI e falhas</string>
+    <string name="rules_points_challenge">Desafio cumprido</string>
+    <string name="rules_points_vote">Votação ganha</string>
+    <string name="rules_points_speed">Bónus de velocidade</string>
+    <string name="rules_modes_title">Modos de jogo</string>
+
+    <string name="error_invalid_name">Escreve um nome com 1 a 16 caracteres.</string>
+    <string name="error_invalid_pin">O PIN tem 6 algarismos.</string>
+    <string name="error_pin_not_found">Não há nenhuma sala com esse PIN. Confirma o número na TV.</string>
+    <string name="error_room_full">Esta sala está cheia.</string>
+    <string name="error_game_started">Este jogo já começou.</string>
+    <string name="error_name_taken">Já há alguém na sala com esse nome.</string>
+    <string name="error_too_many_attempts">Demasiadas tentativas. Espera um minuto e tenta outra vez.</string>
+    <string name="error_invalid_modes">Escolhe pelo menos um modo de jogo.</string>
+    <string name="error_not_member">Já não estás nesta sala.</string>
+    <string name="error_network">Sem ligação. Confirma o Wi-Fi e tenta outra vez.</string>
+    <string name="error_not_configured">Esta versão ainda não está ligada ao servidor do jogo.</string>
+    <string name="error_unknown">Algo correu mal. Tenta outra vez.</string>
+</resources>

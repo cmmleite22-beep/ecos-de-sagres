@@ -1,0 +1,27 @@
+{
+  "name": "ouvai-funcoes",
+  "description": "Ou Vai, Ou Racha: motor do jogo e salas (Firebase Cloud Functions, codebase «ouvai»)",
+  "type": "module",
+  "private": true,
+  "main": "lib/index.js",
+  "engines": {
+    "node": "22"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test:unit": "vitest run test/unit",
+    "test:emu": "firebase emulators:exec --only firestore --project demo-ouvai --config ../firebase.json \"vitest run test/emu\"",
+    "test": "npm run build && npm run test:unit && npm run test:emu"
+  },
+  "dependencies": {
+    "firebase-admin": "14.6.0",
+    "firebase-functions": "7.4.0"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "6.0.0",
+    "firebase": "13.4.0",
+    "firebase-tools": "15.38.1",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  }
+}

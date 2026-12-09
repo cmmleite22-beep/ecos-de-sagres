@@ -1,0 +1,47 @@
+// Ou Vai, Ou Racha — valores fixos do jogo. Tudo o que o servidor valida vem daqui.
+
+export const LANGS = ['pt-PT', 'en', 'es'] as const;
+export type Lang = (typeof LANGS)[number];
+
+/** Modos de jogo. Cada modo novo acrescenta-se aqui e num módulo próprio do motor (fase 3). */
+export const MODES = ['quiz', 'challenges', 'bluff', 'who'] as const;
+export type Mode = (typeof MODES)[number];
+
+/** Avatares originais desenhados na app e na TV (os mesmos IDs nos três lados). */
+export const AVATARS = [
+  'raio', 'cometa', 'polvo', 'cacto', 'robo', 'gata',
+  'coroa', 'fantasma', 'dino', 'astro', 'pizza', 'disco',
+] as const;
+
+export const MIN_PLAYERS = 4;
+export const MAX_PLAYERS = 10;
+export const NAME_MAX = 16;
+
+/** Uma sala esquecida apaga-se ao fim deste tempo (limpeza feita sempre que se cria uma sala nova). */
+export const ROOM_TTL_MS = 12 * 60 * 60 * 1000;
+/** Quantas salas antigas se apagam de cada vez que alguém cria uma sala. */
+export const CLEANUP_BATCH = 10;
+
+/** Proteção contra quem tenta adivinhar PINs. */
+export const JOIN_WINDOW_MS = 60 * 1000;
+export const JOIN_MAX_ATTEMPTS = 10;
+
+/** Pontuação inicial (fase 3 lê isto da coleção de configuração, com estes valores por omissão). */
+export const DEFAULT_SCORING = {
+  correct: 100,
+  wrong: 0,
+  vaiCorrect: 200,
+  vaiWrong: -100,
+  challengeDone: 100,
+  voteWon: 50,
+  speedBonus: 25,
+} as const;
+
+export const COL = {
+  sessions: 'ovr_sessions',
+  pins: 'ovr_pins',
+  users: 'ovr_users',
+} as const;
+
+export const STATES = ['WAITING', 'STARTING', 'PLAYING', 'VOTING', 'RESULTS', 'PAUSED', 'FINISHED', 'CANCELLED'] as const;
+export type GameState = (typeof STATES)[number];

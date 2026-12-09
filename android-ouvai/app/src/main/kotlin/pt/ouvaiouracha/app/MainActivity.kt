@@ -1,0 +1,109 @@
+package pt.ouvaiouracha.app
+
+import android.content.Context
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.navigation.NavHostController
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import pt.ouvaiouracha.app.data.AppLocale
+import pt.ouvaiouracha.app.ui.CreateViewModel
+import pt.ouvaiouracha.app.ui.HomeViewModel
+import pt.ouvaiouracha.app.ui.JoinViewModel
+import pt.ouvaiouracha.app.ui.LobbyViewModel
+import pt.ouvaiouracha.app.ui.SettingsViewModel
+import pt.ouvaiouracha.app.ui.appViewModel
+import pt.ouvaiouracha.app.ui.screens.CreateScreen
+import pt.ouvaiouracha.app.ui.screens.HomeScreen
+import pt.ouvaiouracha.app.ui.screens.JoinScreen
+import pt.ouvaiouracha.app.ui.screens.LobbyScreen
+import pt.ouvaiouracha.app.ui.screens.RulesScreen
+import pt.ouvaiouracha.app.ui.screens.SettingsScreen
+import pt.ouvaiouracha.app.ui.theme.OuVaiTheme
+import pt.ouvaiouracha.domain.model.GameLanguage
+
+class MainActivity : ComponentActivity() {
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocale.wrap(newBase))
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
+        super.onCreate(savedInstanceState)
+        setContent {
+            OuVaiTheme {
+                OuVaiNavHost(
+                    currentLocale = AppLocale.get(this),
+                    onLocale = { tag ->
+                        AppLocale.set(this, tag)
+                        recreate() // volta a abrir o ecrã já no idioma escolhido
+                    },
+                )
+            }
+        }
+    }
+}
+
+object Routes {
+    const val HOME = "home"
+    const val CREATE = "create"
+    const val JOIN = "join?pin={pin}"
+    const val LOBBY = "lobby/{sessionId}"
+    const val SETTINGS = "settings"
+    const val RULES = "rules"
+    fun join(pin: String = "") = "join?pin=$pin"
+    fun lobby(sessionId: String) = "lobby/$sessionId"
+}
+
+/** Idioma do jogo proposto ao anfitrião: o da interface, se for um dos três; senão inglês. */
+@Composable
+private fun defaultGameLanguage(): GameLanguage = when (LocalConfiguration.current.locales[0].language) {
+    "pt" -> GameLanguage.PT_PT
+    "es" -> GameLanguage.ES
+    else -> GameLanguage.EN
+}
+
+@Composable
+fun OuVaiNavHost(
+    currentLocale: String,
+    onLocale: (String) -> Unit,
+    nav: NavHostController = rememberNavController(),
+) {
+    fun toLobby(sessionId: String) = nav.navigate(Routes.lobby(sessionId)) { popUpTo(Routes.HOME) }
+
+    NavHost(nav, startDestination = Routes.HOME) {
+        composable(Routes.HOME) {
+            HomeScreen(
+                vm = appViewModel { HomeViewModel(it) },
+                onCreate = { nav.navigate(Routes.CREATE) },
+                onJoin = { nav.navigate(Routes.join()) },
+                onSettings = { nav.navigate(Routes.SETTINGS) },
+                onRules = { nav.navigate(Routes.RULES) },
+                onResume = ::toLobby,
+            )
+        }
+        composable(Routes.CREATE) {
+            val lang = defaultGameLanguage()
+            CreateScreen(appViewModel { CreateViewModel(it, lang) }, onBack = { nav.popBackStack() }, onCreated = ::toLobby)
+        }
+        composable(Routes.JOIN, arguments = listOf(navArgument("pin") { type = NavType.StringType; defaultValue = "" })) { entry ->
+            val pin = entry.arguments?.getString("pin").orEmpty()
+            JoinScreen(appViewModel { JoinViewModel(it, pin) }, onBack = { nav.popBackStack() }, onJoined = ::toLobby)
+        }
+        composable(Routes.LOBBY, arguments = listOf(navArgument("sessionId") { type = NavType.StringType })) { entry ->
+            val sessionId = entry.arguments?.getString("sessionId").orEmpty()
+            LobbyScreen(appViewModel(key = sessionId) { LobbyViewModel(it, sessionId) }, onExit = { nav.popBackStack(Routes.HOME, inclusive = false) })
+        }
+        composable(Routes.SETTINGS) {
+            SettingsScreen(appViewModel { SettingsViewModel(it) }, currentLocale, onLocale, onBack = { nav.popBackStack() })
+        }
+        composable(Routes.RULES) { RulesScreen(onBack = { nav.popBackStack() }) }
+    }
+}

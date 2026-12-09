@@ -1,0 +1,156 @@
+# Ou Vai, Ou Racha: testa o servidor (funções e regras do Firestore no emulador), testa e compila a app Android
+# (Kotlin + Jetpack Compose) e publica o APK de teste numa release.
+name: App Android Ou Vai, Ou Racha
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'android-ouvai/**'
+      - 'functions-ouvai/**'
+      - 'ouvai-assets/**'
+      - 'firestore.rules'
+      - '.github/workflows/android-ouvai.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-ouvai-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  servidor:
+    name: Servidor (funções e regras)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Testes unitários e de integração no emulador do Firestore
+        run: cd functions-ouvai && npm ci && npm test
+
+  android:
+    name: App Android
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Identidade visual gerada a partir do código (tem de coincidir com o que está no repositório)
+        run: |
+          set -e
+          cd ouvai-assets && npm ci && npm run build
+          git diff --exit-code -- ../android-ouvai/app/src/main/res/drawable ../public/ouvai/img
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.6.0'
+
+      - name: Testes (domínio, ecrãs e interface com Robolectric)
+        run: cd android-ouvai && gradle --no-daemon :domain:test :app:testDebugUnitTest
+
+      - name: Relatórios dos testes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ouvai-relatorios-testes
+          path: |
+            android-ouvai/domain/build/reports/tests
+            android-ouvai/app/build/reports/tests
+            android-ouvai/app/build/outputs/ouvai-capturas
+          if-no-files-found: ignore
+
+      - name: Resumo dos testes
+        if: always()
+        run: |
+          cd android-ouvai
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          t = f = s = 0
+          for x in glob.glob('*/build/test-results/**/*.xml', recursive=True):
+              r = ET.parse(x).getroot()
+              t += int(r.get('tests', 0)); f += int(r.get('failures', 0)) + int(r.get('errors', 0)); s += int(r.get('skipped', 0))
+          print(f'RESUMO-TESTES total={t} falhados={f} ignorados={s}')
+          PY
+
+      - name: Chave de assinatura
+        env:
+          KEYSTORE_B64: ${{ secrets.OUVAI_KEYSTORE_B64 }}
+          KEYSTORE_PASS: ${{ secrets.OUVAI_KEYSTORE_PASS }}
+          # sem chave própria usa-se a chave fixa do Risca e Arrisca, que já está guardada nos segredos
+          RISCA_B64: ${{ secrets.RISCA_KEYSTORE_B64 }}
+          RISCA_PASS: ${{ secrets.RISCA_KEYSTORE_PASS }}
+        run: |
+          set -e
+          ALIAS=ouvai
+          if [ -z "$KEYSTORE_B64" ] && [ -n "$RISCA_B64" ]; then
+            KEYSTORE_B64=$(printf '%s' "$RISCA_B64" | sed -E 's/(cmmleite22)?@cloudshell:[^$]*\$//g; s/base64 +-w0 +risca\.keystore( *; *echo)?//g')
+            KEYSTORE_PASS="$RISCA_PASS"
+            ALIAS=risca
+          fi
+          if [ -n "$KEYSTORE_B64" ]; then
+            printf '%s' "$KEYSTORE_B64" | tr -d ' \t\r\n' | base64 -d > /tmp/ouvai.keystore
+            KEYSTORE_PASS=$(printf '%s' "$KEYSTORE_PASS" | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//')
+            if ! keytool -list -keystore /tmp/ouvai.keystore -storepass "${KEYSTORE_PASS:-android}" -alias "$ALIAS" > /dev/null 2>&1; then
+              echo "::error::A chave fixa não abre com a palavra-passe guardada."
+              exit 1
+            fi
+            echo "KEYSTORE_PASS=${KEYSTORE_PASS:-android}" >> "$GITHUB_ENV"
+            echo "KEY_PASS=${KEYSTORE_PASS:-android}" >> "$GITHUB_ENV"
+            echo "CHAVE_FIXA=sim" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Sem chave fixa nos segredos: chave temporária (não serve para a Play Store)."
+            keytool -genkeypair -keystore /tmp/ouvai.keystore -storepass android -keypass android \
+              -alias ouvai -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Ou Vai Ou Racha,O=Ou Vai Ou Racha,C=PT"
+            echo "KEYSTORE_PASS=android" >> "$GITHUB_ENV"
+            echo "KEY_PASS=android" >> "$GITHUB_ENV"
+            echo "CHAVE_FIXA=nao" >> "$GITHUB_ENV"
+          fi
+          echo "KEYSTORE_PATH=/tmp/ouvai.keystore" >> "$GITHUB_ENV"
+          echo "KEY_ALIAS=$ALIAS" >> "$GITHUB_ENV"
+
+      - name: Compilar APK e AAB
+        run: |
+          set -e
+          cd android-ouvai
+          gradle --no-daemon :app:assembleRelease :app:bundleRelease -PversionCode="$GITHUB_RUN_NUMBER" -PversionName="0.1.$GITHUB_RUN_NUMBER"
+          mkdir -p /tmp/out
+          cp app/build/outputs/apk/release/app-release.apk /tmp/out/ou-vai-ou-racha.apk
+          cp app/build/outputs/bundle/release/app-release.aab /tmp/out/ou-vai-ou-racha.aab
+          (cd app/build/outputs/ouvai-capturas && zip -q -r /tmp/out/capturas.zip .) || true
+          echo "Chave fixa: $CHAVE_FIXA; SHA-256 $(keytool -list -v -keystore "$KEYSTORE_PATH" -storepass "$KEYSTORE_PASS" -alias "$KEY_ALIAS" | sed -n 's/.*SHA256: //p')"
+          ls -la /tmp/out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ouvai-android
+          path: /tmp/out/*
+
+      - name: Publicar release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          RAMO="${GITHUB_REF_NAME//\//-}"
+          TAG="ouvai-android-$RAMO"
+          [ "$GITHUB_REF_NAME" = "main" ] && TAG="ouvai-android"
+          gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "$TAG" /tmp/out/* --target "$GITHUB_SHA" --prerelease \
+            --title "Ou Vai, Ou Racha — app Android (${GITHUB_SHA::7})" \
+            --notes "App Android do Ou Vai, Ou Racha (versão de teste). Instala o APK diretamente no telemóvel."

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Gerado por ouvai-assets/tools/build.mjs. Não editar à mão. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp" android:height="96dp"
+    android:viewportWidth="96" android:viewportHeight="96">
+    <path android:pathData="M18 44 L16 10 L42 26 Z" android:fillColor="#F04E62" android:strokeColor="#11101C" android:strokeWidth="4" android:strokeLineJoin="round" android:strokeLineCap="round" />
+    <path android:pathData="M78 44 L80 10 L54 26 Z" android:fillColor="#F04E62" android:strokeColor="#11101C" android:strokeWidth="4" android:strokeLineJoin="round" android:strokeLineCap="round" />
+    <path android:pathData="M23 22 L24 34 L33 27 Z" android:fillColor="#FFB3BF" />
+    <path android:pathData="M73 22 L72 34 L63 27 Z" android:fillColor="#FFB3BF" />
+    <path android:pathData="M14 56 A34 30 0 1 0 82 56 A34 30 0 1 0 14 56 Z" android:fillColor="#F04E62" android:strokeColor="#11101C" android:strokeWidth="4" android:strokeLineJoin="round" android:strokeLineCap="round" />
+    <path android:pathData="M27.5 52 A7.5 7.5 0 1 0 42.5 52 A7.5 7.5 0 1 0 27.5 52 Z" android:fillColor="#FFFFFF" android:strokeColor="#11101C" android:strokeWidth="2.5" />
+    <path android:pathData="M33.27 52.75 A3.6 3.6 0 1 0 40.48 52.75 A3.6 3.6 0 1 0 33.27 52.75 Z" android:fillColor="#11101C" />
+    <path android:pathData="M53.5 52 A7.5 7.5 0 1 0 68.5 52 A7.5 7.5 0 1 0 53.5 52 Z" android:fillColor="#FFFFFF" android:strokeColor="#11101C" android:strokeWidth="2.5" />
+    <path android:pathData="M59.27 52.75 A3.6 3.6 0 1 0 66.47 52.75 A3.6 3.6 0 1 0 59.27 52.75 Z" android:fillColor="#11101C" />
+    <path android:pathData="M44 62 H52 L48 67 Z" android:fillColor="#11101C" android:strokeColor="#11101C" android:strokeWidth="2" android:strokeLineJoin="round" />
+    <path android:pathData="M48 67 Q44 74 39 70 M48 67 Q52 74 57 70" android:strokeColor="#11101C" android:strokeWidth="3" android:strokeLineCap="round" />
+    <path android:pathData="M8 58 L22 62 M8 70 L22 67 M88 58 L74 62 M88 70 L74 67" android:strokeColor="#11101C" android:strokeWidth="2.5" android:strokeLineCap="round" />
+</vector>
