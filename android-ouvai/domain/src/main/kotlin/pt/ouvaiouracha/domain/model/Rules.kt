@@ -41,4 +41,18 @@ object Rules {
     }
 
     fun isValidMaxPlayers(n: Int) = n in MIN_PLAYERS..MAX_PLAYERS
+
+    /** Modos que o motor do servidor já sabe jogar (os outros chegam numa próxima versão). */
+    val PLAYABLE_MODES: Set<GameMode> = setOf(GameMode.QUIZ)
+
+    /** Classificação: mais pontos primeiro; quem tem os mesmos pontos fica no mesmo lugar. */
+    fun ranking(players: List<Player>): List<Ranked> {
+        val sorted = players.sortedWith(compareByDescending<Player> { it.score }.thenBy { it.seat })
+        val out = ArrayList<Ranked>(sorted.size)
+        sorted.forEachIndexed { i, p ->
+            val prev = out.lastOrNull()
+            out += Ranked(p, if (prev != null && prev.player.score == p.score) prev.place else i + 1)
+        }
+        return out
+    }
 }

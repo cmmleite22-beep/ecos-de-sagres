@@ -11,6 +11,9 @@ import pt.ouvaiouracha.domain.model.TvStage
 import pt.ouvaiouracha.domain.model.TvStatus
 import pt.ouvaiouracha.domain.repo.TvLink
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import pt.ouvaiouracha.domain.model.ErrorReason
@@ -108,5 +111,44 @@ class ShowOnTv(private val rooms: RoomRepository, private val tv: TvLink, privat
                 emit(TvStatus(if (shown) TvStage.SHOWING else TvStage.FAILED, c.deviceName))
             }
         }
+    }
+}
+
+/**
+ * O servidor não tem temporizadores: quando o prazo de uma fase passa, os telemóveis da sala pedem para avançar,
+ * e o servidor confirma a hora e a fase (pedidos a mais não fazem nada). Cada telemóvel espera um pouco mais
+ * consoante o seu lugar, para não pedirem todos ao mesmo tempo.
+ */
+class AdvanceWhenDue(private val rooms: RoomRepository) {
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    suspend operator fun invoke(lobby: Flow<Lobby?>) {
+        lobby.map { l ->
+            val r = l?.session?.round
+            val active = l != null && l.session.state in ACTIVE && r != null && r.phase != pt.ouvaiouracha.domain.model.RoundPhase.OVER
+            if (active) Due(l!!.session.id, r!!.n, r.phase, r.deadline, l.me?.seat ?: 0) else null
+        }.distinctUntilChanged().collectLatest { due ->
+            if (due == null) return@collectLatest
+            kotlinx.coroutines.delay((due.deadline - rooms.serverNow() + 250 + due.seat * 200L).coerceAtLeast(0))
+            repeat(MAX_TRIES) {
+                try {
+                    rooms.advance(due.sessionId, due.n, due.phase)
+                    return@collectLatest
+                } catch (e: GameException) {
+                    when (e.reason) {
+                        // relógios desacertados ou rede a falhar: tenta de novo daqui a pouco
+                        ErrorReason.TOO_EARLY -> kotlinx.coroutines.delay(700)
+                        ErrorReason.NETWORK, ErrorReason.UNKNOWN -> kotlinx.coroutines.delay(2_000)
+                        else -> return@collectLatest
+                    }
+                }
+            }
+        }
+    }
+
+    private data class Due(val sessionId: String, val n: Int, val phase: pt.ouvaiouracha.domain.model.RoundPhase, val deadline: Long, val seat: Int)
+
+    private companion object {
+        val ACTIVE = setOf(GameState.STARTING, GameState.PLAYING, GameState.RESULTS)
+        const val MAX_TRIES = 8
     }
 }

@@ -7,7 +7,7 @@ import {
 } from 'firebase/firestore';
 import { connectFunctionsEmulator, getFunctions, httpsCallable, type Functions } from 'firebase/functions';
 import { emulatorHost, type OuvaiConfig } from './config';
-import { AVATARS, LANGS, type Lang, type Player, type Session } from './model';
+import { AVATARS, CATEGORIES, LANGS, type Bet, type Lang, type Mine, type Phase, type Player, type PlayerResult, type Round, type Session } from './model';
 
 export class GameError extends Error {
   constructor(readonly reason: string) { super(reason); }
@@ -34,6 +34,22 @@ export class Backend {
       connectFirestoreEmulator(this.db, emu, 8080);
       connectFunctionsEmulator(this.fns, emu, 5001);
     }
+  }
+
+  /** Hora do servidor (ms), para os temporizadores. */
+  now(): number { return Date.now() + this.serverOffset; }
+
+  /** Acerta o relógio pelo servidor quando ainda não houve nenhuma chamada (TV ou comando que retoma a sala). */
+  async syncClock(): Promise<void> {
+    try { await this.call('ovrPing', {}); } catch { /* fica com o relógio do aparelho */ }
+  }
+
+  /** A escolha e a resposta deste jogador na ronda em curso (mais ninguém as pode ler). */
+  watchMine(sessionId: string, uid: string, onChange: (mine: Mine | null) => void): () => void {
+    return onSnapshot(doc(this.db, 'ovr_sessions', sessionId, 'private', uid), (snap) => {
+      const d = snap.data();
+      onChange(d ? { n: num(d.n), bet: toBet(d.bet), answer: typeof d.answer === 'number' ? d.answer : null } : null);
+    }, () => onChange(null));
   }
 
   /** Garante uma sessão anónima (fica guardada no aparelho) e devolve o identificador. */
@@ -106,6 +122,34 @@ export function toSession(id: string, d: Data): Session {
     maxPlayers: num(d.maxPlayers, 10),
     playerCount: num(d.playerCount),
     modes: Array.isArray(d.modes) ? d.modes.filter((m): m is string => typeof m === 'string') : [],
+    round: toRound(d.round),
+    paused: isObj(d.paused) ? { state: str(d.paused.state), remaining: num(d.paused.remaining) } : null,
+  };
+}
+
+const isObj = (v: unknown): v is Data => !!v && typeof v === 'object';
+const toBet = (v: unknown): Bet | null => (v === 'vai' || v === 'racha' ? v : null);
+const PHASES: readonly string[] = ['countdown', 'bet', 'answer', 'reveal', 'over'];
+const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
+
+export function toRound(v: unknown): Round | null {
+  if (!isObj(v) || PHASES.indexOf(str(v.phase)) < 0) return null;
+  let reveal: Round['reveal'] = null;
+  if (isObj(v.reveal)) {
+    const players: Record<string, PlayerResult> = {};
+    const raw = isObj(v.reveal.players) ? v.reveal.players : {};
+    for (const uid of Object.keys(raw)) {
+      const r = raw[uid];
+      if (!isObj(r)) continue;
+      players[uid] = { bet: toBet(r.bet), answer: typeof r.answer === 'number' ? r.answer : null, correct: r.correct === true, delta: num(r.delta), bonus: num(r.bonus) };
+    }
+    reveal = { correct: num(v.reveal.correct, -1), fastest: typeof v.reveal.fastest === 'string' ? v.reveal.fastest : null, players };
+  }
+  const cat = str(v.cat);
+  return {
+    n: num(v.n), total: num(v.total), phase: str(v.phase) as Phase, deadline: num(v.deadline), startedAt: num(v.startedAt),
+    answered: strings(v.answered), kind: v.kind === 'vai' ? 'vai' : 'normal', cat: CATEGORIES.indexOf(cat) >= 0 ? cat : '',
+    q: str(v.q), options: strings(v.options), reveal,
   };
 }
 
@@ -119,5 +163,6 @@ export function toPlayer(uid: string, d: Data): Player {
     isHost: d.isHost === true,
     connected: d.connected !== false,
     score: num(d.score),
+    lastDelta: num(d.lastDelta),
   };
 }

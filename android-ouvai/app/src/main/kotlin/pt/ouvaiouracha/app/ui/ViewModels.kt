@@ -18,6 +18,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import pt.ouvaiouracha.app.AppContainer
 import pt.ouvaiouracha.domain.model.Avatar
+import pt.ouvaiouracha.domain.model.Bet
+import pt.ouvaiouracha.domain.model.MyRound
 import pt.ouvaiouracha.domain.model.ErrorReason
 import pt.ouvaiouracha.domain.model.GameException
 import pt.ouvaiouracha.domain.model.GameLanguage
@@ -44,7 +46,7 @@ class HomeViewModel(container: AppContainer) : ViewModel() {
 
 data class CreateState(
     val language: GameLanguage,
-    val modes: Set<GameMode> = GameMode.entries.toSet(),
+    val modes: Set<GameMode> = Rules.PLAYABLE_MODES,
     val maxPlayers: Int = 8,
     val adultContent: Boolean = false,
     val name: String = "",
@@ -67,7 +69,10 @@ class CreateViewModel(private val container: AppContainer, defaultLanguage: Game
     }
 
     fun setLanguage(l: GameLanguage) = _state.update { it.copy(language = l) }
-    fun toggleMode(m: GameMode) = _state.update { it.copy(modes = if (m in it.modes) it.modes - m else it.modes + m, error = null) }
+    /** Só se escolhem modos que o jogo já sabe jogar; os outros aparecem como «em breve». */
+    fun toggleMode(m: GameMode) = _state.update {
+        if (m !in Rules.PLAYABLE_MODES) it else it.copy(modes = if (m in it.modes) it.modes - m else it.modes + m, error = null)
+    }
     fun changeMax(delta: Int) = _state.update { it.copy(maxPlayers = (it.maxPlayers + delta).coerceIn(Rules.MIN_PLAYERS, Rules.MAX_PLAYERS)) }
     fun setAdult(on: Boolean) = _state.update { it.copy(adultContent = on) }
     fun setName(n: String) = _state.update { it.copy(name = n, error = null) }
@@ -145,7 +150,18 @@ class JoinViewModel(private val container: AppContainer, initialPin: String) : V
 
 sealed interface LobbyState {
     data object Loading : LobbyState
-    data class Ready(val lobby: Lobby, val leaving: Boolean = false, val error: ErrorReason? = null) : LobbyState
+    data class Ready(
+        val lobby: Lobby,
+        val leaving: Boolean = false,
+        val error: ErrorReason? = null,
+        /** Há um pedido de jogo a caminho do servidor (começar, responder, pausar…). */
+        val busy: Boolean = false,
+        /** A minha escolha e a minha resposta na ronda em curso. */
+        val mine: MyRound? = null,
+    ) : LobbyState {
+        /** A minha jogada nesta ronda, ou null se ainda não fiz nada. */
+        val myRound: MyRound? get() = mine?.takeIf { it.n == lobby.session.round?.n }
+    }
     /** A sala fechou, ou este jogador já não faz parte dela. */
     data class Closed(val byMe: Boolean) : LobbyState
 }
@@ -176,6 +192,11 @@ class LobbyViewModel(private val container: AppContainer, private val sessionId:
 
     override fun onCleared() { container.tv.stopDiscovery() }
 
+    /** Hora do servidor, para os temporizadores do ecrã. */
+    fun now(): Long = container.rooms.serverNow()
+
+    private val lobbies = MutableStateFlow<Lobby?>(null)
+
     init {
         viewModelScope.launch {
             container.observeLobby(sessionId)
@@ -183,13 +204,66 @@ class LobbyViewModel(private val container: AppContainer, private val sessionId:
                 .collect { lobby ->
                     if (left) return@collect
                     if (lobby == null) {
+                        lobbies.value = null
                         container.prefs.setLastSessionId(null)
                         _state.value = LobbyState.Closed(byMe = false)
                     } else if (lobby.players.isNotEmpty()) {
-                        _state.update { old -> (old as? LobbyState.Ready)?.copy(lobby = lobby) ?: LobbyState.Ready(lobby) }
+                        lobbies.value = lobby
+                        _state.update { old ->
+                            val ready = old as? LobbyState.Ready ?: return@update LobbyState.Ready(lobby)
+                            // um erro (por exemplo «o tempo acabou») só fica no ecrã até o jogo mudar de fase
+                            val moved = ready.lobby.session.state != lobby.session.state || ready.lobby.session.round?.let { it.n to it.phase } != lobby.session.round?.let { it.n to it.phase }
+                            ready.copy(lobby = lobby, error = if (moved) null else ready.error)
+                        }
                     }
                 }
         }
+        // quando o prazo de uma fase acaba, este telemóvel pede ao servidor para avançar
+        viewModelScope.launch { container.advanceWhenDue(lobbies) }
+        viewModelScope.launch { try { container.rooms.syncClock() } catch (e: Exception) { /* fica com o relógio do telemóvel */ } }
+        viewModelScope.launch {
+            try {
+                val uid = container.auth.ensureSignedIn()
+                container.rooms.observeMine(sessionId, uid).catch { }.collect { m -> if (m != null) remember(m) }
+            } catch (e: Exception) { /* sem sessão: a sala fecha pelo outro lado */ }
+        }
+    }
+
+    /** Guarda a minha jogada: a mais recente ganha, e na mesma ronda nunca se perde o que já se sabia. */
+    private fun remember(m: MyRound) = _state.update { old ->
+        val ready = old as? LobbyState.Ready ?: return@update old
+        val cur = ready.mine
+        val merged = when {
+            cur == null || m.n > cur.n -> m
+            m.n == cur.n -> MyRound(m.n, m.bet ?: cur.bet, m.answer ?: cur.answer)
+            else -> cur
+        }
+        ready.copy(mine = merged)
+    }
+
+    private fun action(block: suspend () -> Unit) {
+        val s = _state.value as? LobbyState.Ready ?: return
+        if (s.busy) return
+        _state.value = s.copy(busy = true, error = null)
+        viewModelScope.launch {
+            val error = try { block(); null } catch (e: Exception) { e.reason() }
+            _state.update { (it as? LobbyState.Ready)?.copy(busy = false, error = error) ?: it }
+        }
+    }
+
+    fun start() = action { container.rooms.startGame(sessionId) }
+    fun pause() = action { container.rooms.pauseGame(sessionId) }
+    fun resume() = action { container.rooms.resumeGame(sessionId) }
+    fun playAgain() = action { container.rooms.playAgain(sessionId) }
+
+    fun bet(bet: Bet) {
+        val n = (_state.value as? LobbyState.Ready)?.lobby?.session?.round?.n ?: return
+        action { container.rooms.submitBet(sessionId, n, bet); remember(MyRound(n, bet, null)) }
+    }
+
+    fun answer(option: Int) {
+        val n = (_state.value as? LobbyState.Ready)?.lobby?.session?.round?.n ?: return
+        action { container.rooms.submitAnswer(sessionId, n, option); remember(MyRound(n, null, option)) }
     }
 
     fun leave() {

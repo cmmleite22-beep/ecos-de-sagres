@@ -16,3 +16,12 @@ body {
 }
 h1 { font-family: 'Bungee', 'Nunito', sans-serif; font-weight: 400; margin: 0; }
 .banner { position: fixed; left: 0; right: 0; bottom: 0; background: var(--red); color: var(--white); text-align: center; font-weight: 800; }
+/* jogo: temporizador e cores das quatro opções (iguais na TV e no telemóvel) */
+.timer { display: flex; align-items: center; gap: .6em; }
+.timer .bar { flex: 1; height: .7em; background: var(--line); border-radius: 99px; overflow: hidden; }
+.timer .bar i { display: block; height: 100%; width: 100%; background: var(--yellow); border-radius: 99px; transition: width .2s linear; }
+.timer .secs { font-family: 'Bungee', sans-serif; min-width: 1.6em; text-align: right; }
+.timer.late .bar i { background: var(--red); }
+.timer.late .secs { color: var(--red); }
+.countdown .secs { font-size: 6em; min-width: 0; color: var(--yellow); text-shadow: 0 0 .3em rgba(255, 212, 71, .6); }
+.opt.o0 { --c: #7B45FF; } .opt.o1 { --c: #FF7138; } .opt.o2 { --c: #1FA7E0; } .opt.o3 { --c: #E0409A; }

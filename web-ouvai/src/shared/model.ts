@@ -9,11 +9,46 @@ export const AVATARS: readonly string[] = [
 export const MIN_PLAYERS = 4;
 export const NAME_MAX = 16;
 
+export type Phase = 'countdown' | 'bet' | 'answer' | 'reveal' | 'over';
+export type Bet = 'vai' | 'racha';
+/** Resultado de um jogador numa ronda, tal como o servidor o revela. */
+export interface PlayerResult { bet: Bet | null; answer: number | null; correct: boolean; delta: number; bonus: number }
+/** Ronda em curso (vista pública). A pergunta só existe quando chega a vez; `reveal` só depois de o servidor pontuar. */
+export interface Round {
+  n: number; total: number; phase: Phase; deadline: number; startedAt: number; answered: string[];
+  kind: 'normal' | 'vai'; cat: string; q: string; options: string[];
+  reveal: { correct: number; fastest: string | null; players: Record<string, PlayerResult> } | null;
+}
 export interface Session {
   id: string; pin: string; state: string; hostUid: string; lang: Lang; maxPlayers: number; playerCount: number; modes: string[];
+  round: Round | null;
+  /** Em pausa: quanto tempo faltava (ms) e em que estado estava o jogo. */
+  paused: { state: string; remaining: number } | null;
 }
 export interface Player {
-  uid: string; name: string; avatar: string; seat: number; isHost: boolean; connected: boolean; score: number;
+  uid: string; name: string; avatar: string; seat: number; isHost: boolean; connected: boolean; score: number; lastDelta: number;
+}
+/** O que só o próprio jogador vê: a sua escolha e a sua resposta na ronda `n`. */
+export interface Mine { n: number; bet: Bet | null; answer: number | null }
+
+export const CATEGORIES: readonly string[] = ['geo', 'science', 'history', 'culture', 'sport', 'food', 'tech', 'nature'];
+export const ACTIVE_STATES: readonly string[] = ['STARTING', 'PLAYING', 'RESULTS'];
+
+export interface Ranked { player: Player; place: number }
+/** Classificação: mais pontos primeiro; quem tem os mesmos pontos fica no mesmo lugar. */
+export function ranking(players: readonly Player[]): Ranked[] {
+  const sorted = players.slice().sort((a, b) => b.score - a.score || a.seat - b.seat);
+  const out: Ranked[] = [];
+  sorted.forEach((player, i) => {
+    const prev = out[i - 1];
+    out.push({ player, place: prev && prev.player.score === player.score ? prev.place : i + 1 });
+  });
+  return out;
+}
+
+/** Segundos que faltam, arredondados para cima (nunca negativos). */
+export function secondsLeft(deadline: number, now: number): number {
+  return Math.max(0, Math.ceil((deadline - now) / 1000));
 }
 
 const CONTROL = new RegExp('[\\u0000-\\u001f\\u007f-\\u009f\\u200b-\\u200f\\u2028-\\u202e\\u2066-\\u2069]', 'g');

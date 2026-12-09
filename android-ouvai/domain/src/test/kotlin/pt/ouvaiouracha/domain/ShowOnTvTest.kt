@@ -48,7 +48,7 @@ private class FakeTv(var answer: (sessionId: String, invite: String) -> TvReply?
     }
 }
 
-private class InviteRooms : RoomRepository {
+private class InviteRooms : StubRooms() {
     var count = 0
     var error: ErrorReason? = null
     override suspend fun createTvInvite(sessionId: String): String {

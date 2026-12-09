@@ -19,6 +19,9 @@ import pt.ouvaiouracha.app.ui.LobbyState
 import pt.ouvaiouracha.app.ui.LobbyViewModel
 import pt.ouvaiouracha.app.ui.SettingsViewModel
 import pt.ouvaiouracha.domain.model.Avatar
+import pt.ouvaiouracha.domain.model.Bet
+import pt.ouvaiouracha.domain.model.GameState
+import pt.ouvaiouracha.domain.model.RoundPhase
 import pt.ouvaiouracha.domain.model.ErrorReason
 import pt.ouvaiouracha.domain.model.GameLanguage
 import pt.ouvaiouracha.domain.model.GameMode
@@ -53,7 +56,7 @@ class ViewModelsTest {
         vm.submit()
         val room = server.rooms.value.getValue(vm.state.value.createdSessionId!!)
         assertEquals(GameLanguage.ES, room.session.language)
-        assertEquals(listOf(GameMode.QUIZ, GameMode.CHALLENGES, GameMode.WHO), room.session.modes)
+        assertEquals(listOf(GameMode.QUIZ), room.session.modes) // os modos que ainda não existem não se podem escolher
         assertEquals(6, room.session.maxPlayers)
         assertTrue(room.session.adultContent)
         assertEquals("Rita", room.players.single().name)
@@ -224,5 +227,165 @@ class ViewModelsTest {
         vm.setName("  Zé  Manel "); vm.setAvatar(Avatar.DINO); vm.save()
         assertEquals(Profile("Zé Manel", Avatar.DINO), prefs.profile.value)
         assertTrue(vm.state.value.saved)
+    }
+
+    // ---------- jogo ----------
+
+    /** O tempo passa no servidor e nos telemóveis. */
+    private fun pass(ms: Long) {
+        server.now += ms
+        dispatcher.scheduler.advanceTimeBy(ms)
+        dispatcher.scheduler.runCurrent()
+    }
+
+    private fun ready(vm: LobbyViewModel) = vm.state.value as LobbyState.Ready
+    private fun round(vm: LobbyViewModel) = ready(vm).lobby.session.round!!
+
+    /** Anfitrião e três convidados, cada um com o seu telemóvel. */
+    private fun fourPhones(): List<LobbyViewModel> {
+        val (id, pin) = hostCreates(max = 8)
+        listOf("a" to "Ana", "b" to "Bruno", "c" to "Carla").forEach { (uid, name) -> join(uid, pin, name) }
+        return listOf("host", "a", "b", "c").map { LobbyViewModel(testPhone(server, it), id) }
+    }
+
+    @Test fun jogo_soOAnfitriaoComecaEPrecisaDeQuatro() = runTest {
+        val (id, pin) = hostCreates(max = 8)
+        join("a", pin, "Ana")
+        val host = LobbyViewModel(testPhone(server, "host"), id)
+        val guest = LobbyViewModel(testPhone(server, "a"), id)
+        host.start()
+        assertEquals(ErrorReason.NOT_ENOUGH_PLAYERS, ready(host).error)
+        join("b", pin, "Bruno"); join("c", pin, "Carla")
+        guest.start()
+        assertEquals(ErrorReason.NOT_HOST, ready(guest).error)
+        server.offline = true
+        host.start()
+        assertEquals(ErrorReason.NETWORK, ready(host).error)
+        assertFalse(ready(host).busy)
+        server.offline = false
+        host.start()
+        assertNull(ready(host).error)
+        assertEquals(GameState.STARTING, ready(guest).lobby.session.state)
+        assertTrue(ready(guest).lobby.inGame)
+    }
+
+    @Test fun jogo_rondaNormal_servidorPontuaERevelaATodos() = runTest {
+        val (host, a, b, c) = fourPhones()
+        host.start()
+        pass(5_000)
+        assertEquals("ainda na contagem: os telemóveis esperam um pouco depois do prazo", RoundPhase.COUNTDOWN, round(a).phase)
+        pass(300) // o telemóvel do anfitrião pede para avançar
+        assertEquals(RoundPhase.ANSWER, round(c).phase)
+        assertEquals("Qual é a capital de Portugal?", round(c).question)
+        assertNull("sem resposta certa antes da revelação", round(c).reveal)
+
+        pass(2_000); a.answer(1)
+        assertEquals(1, ready(a).myRound?.answer)
+        a.answer(0)
+        assertEquals(ErrorReason.ALREADY_ANSWERED, ready(a).error)
+        pass(1_000); host.answer(1)
+        b.answer(3)
+        assertNull("cada um só vê a sua resposta", ready(c).myRound)
+        assertEquals(listOf("a", "host", "b"), round(c).answered)
+        assertEquals(RoundPhase.ANSWER, round(c).phase)
+
+        pass(18_000) // o tempo acaba sem a Carla responder
+        assertEquals(RoundPhase.REVEAL, round(c).phase)
+        val scores = ready(c).lobby.players.associate { it.uid to it.score }
+        assertEquals(mapOf("host" to 100, "a" to 125, "b" to 0, "c" to 0), scores)
+        assertEquals(1, ready(a).lobby.myPlace)
+        assertEquals(3, ready(c).lobby.myPlace)
+        assertNull("o erro some quando a fase muda", ready(a).error)
+
+        pass(11_000)
+        assertEquals(2, round(a).n)
+        assertNull("a resposta da ronda anterior não passa para a seguinte", ready(a).myRound)
+    }
+
+    @Test fun jogo_vaiOuRacha_escolhasSecretasEPontos() = runTest {
+        val (host, a, b, c) = fourPhones()
+        host.start()
+        while (round(host).n < 3) pass(1_000) // rondas 1 e 2 sem ninguém responder
+        assertEquals(RoundPhase.BET, round(a).phase)
+        assertEquals("", round(a).question)
+        a.bet(Bet.VAI); b.bet(Bet.RACHA); c.bet(Bet.VAI)
+        assertEquals(Bet.VAI, ready(a).myRound?.bet)
+        assertNull(ready(host).myRound)
+        assertEquals(RoundPhase.BET, round(a).phase)
+        host.bet(Bet.RACHA) // já escolheram todos: a pergunta abre logo
+        assertEquals(RoundPhase.ANSWER, round(a).phase)
+        b.answer(2)
+        assertEquals(ErrorReason.NOT_YOUR_TURN, ready(b).error)
+        pass(1_000); a.answer(2)
+        c.answer(0) // quem arriscou já respondeu: revela
+        assertEquals(RoundPhase.REVEAL, round(host).phase)
+        val results = round(host).reveal!!.players
+        assertEquals(225, results.getValue("a").delta)
+        assertEquals(-100, results.getValue("c").delta)
+        assertEquals(0, results.getValue("b").delta)
+        assertEquals(Bet.RACHA, results.getValue("host").bet)
+        assertEquals(mapOf("host" to 0, "a" to 225, "b" to 0, "c" to -100), ready(b).lobby.players.associate { it.uid to it.score })
+    }
+
+    @Test fun jogo_pausa_paraORelogioESoOAnfitriaoManda() = runTest {
+        val (host, a) = fourPhones()
+        host.start()
+        pass(5_300)
+        a.pause()
+        assertEquals(ErrorReason.NOT_HOST, ready(a).error)
+        pass(4_000)
+        host.pause()
+        assertEquals(GameState.PAUSED, ready(a).lobby.session.state)
+        assertEquals(GameState.PLAYING, ready(a).lobby.playState)
+        val left = ready(a).lobby.session.paused!!.remainingMs
+        pass(120_000) // dois minutos em pausa: ninguém avança o jogo
+        assertEquals(GameState.PAUSED, ready(a).lobby.session.state)
+        a.answer(1)
+        assertEquals(ErrorReason.BAD_STATE, ready(a).error)
+        host.resume()
+        assertEquals(GameState.PLAYING, ready(a).lobby.session.state)
+        assertEquals(left, round(a).deadline - server.now)
+        pass(left - 1_000)
+        assertEquals(RoundPhase.ANSWER, round(a).phase)
+        pass(2_000)
+        assertEquals(RoundPhase.REVEAL, round(a).phase)
+    }
+
+    @Test fun jogo_inteiroAteAoFim_eJogarOutraVez() = runTest {
+        val (host, a, b, c) = fourPhones()
+        host.start()
+        var guard = 0
+        while (ready(host).lobby.session.state != GameState.FINISHED && guard++ < 2_000) {
+            val r = round(host)
+            if (r.phase == RoundPhase.BET && ready(a).myRound == null) { a.bet(Bet.VAI); b.bet(Bet.RACHA) }
+            if (r.phase == RoundPhase.ANSWER && ready(a).myRound?.answer == null && (!r.vaiOrRacha || ready(a).myRound?.bet == Bet.VAI)) {
+                a.answer(server.questions[r.n - 1].correct)
+            }
+            pass(500)
+        }
+        assertEquals(GameState.FINISHED, ready(c).lobby.session.state)
+        // 6 rondas normais (100 + 25 de mais rápida) e 2 VAI ou RACHA (200 + 25)
+        assertEquals(6 * 125 + 2 * 225, ready(c).lobby.players.first { it.uid == "a" }.score)
+        assertEquals(1, ready(a).lobby.myPlace)
+        assertEquals(2, ready(c).lobby.myPlace)
+        a.playAgain()
+        assertEquals(ErrorReason.NOT_HOST, ready(a).error)
+        host.playAgain()
+        assertEquals(GameState.WAITING, ready(c).lobby.session.state)
+        assertFalse(ready(c).lobby.inGame)
+        assertTrue(ready(c).lobby.players.all { it.score == 0 })
+    }
+
+    @Test fun jogo_anfitriaoSaiAMeio_oSeguintePassaAMandar() = runTest {
+        val (host, a, b) = fourPhones()
+        host.start()
+        pass(5_300)
+        host.leave()
+        assertEquals(LobbyState.Closed(byMe = true), host.state.value)
+        assertTrue(ready(a).lobby.amHost)
+        assertFalse(ready(b).lobby.amHost)
+        assertEquals(4, ready(b).lobby.players.size) // quem saiu continua na classificação, desligado
+        a.pause()
+        assertEquals(GameState.PAUSED, ready(b).lobby.session.state)
     }
 }
