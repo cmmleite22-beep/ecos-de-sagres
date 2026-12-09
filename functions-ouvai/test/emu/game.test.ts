@@ -289,6 +289,13 @@ describe('jogo completo', () => {
     await joinRoom(as('host'), { pin, name: 'Volta', avatar: 'dino' }); // pode voltar a entrar pelo PIN
     expect((await session(sessionId)).playerCount).toBe(4);
     await startGame(as('p1'), { sessionId });
+    // o jogo novo usa os mesmos números de ronda: as respostas do jogo anterior não podem contar
+    expect((await db.collection(`ovr_sessions/${sessionId}/actions`).get()).size).toBe(0);
+    expect((await db.collection(`ovr_sessions/${sessionId}/private`).get()).size).toBe(0);
+    await timeUp(sessionId, 'p1');
+    const n = (await session(sessionId)).round.n;
+    if ((await session(sessionId)).round.phase === 'answer') await submitAnswer(as('p2'), { sessionId, n, answer: 0 });
+    else await submitBet(as('p2'), { sessionId, n, bet: 'racha' });
   });
 
   it('pausa: o relógio para, não se responde, e ao retomar falta o mesmo tempo', async () => {
