@@ -7,16 +7,18 @@
 // ficam em `secret/` e `actions/`, que ninguém consegue ler, até o servidor as revelar.
 import { FieldValue, type DocumentReference, type DocumentSnapshot, type Transaction } from 'firebase-admin/firestore';
 import { COL, GAME, MIN_PLAYERS, PLAYABLE_MODES, type GameState, type Lang, type Mode } from './config.js';
-import { prepareRounds, scoreRound, type Bet, type PlayerAction, type PreparedRound } from './engine.js';
+import { prepareGame, scoreBluff, scoreChallenge, scoreRound, scoreWho, type Bet, type PlayerAction, type PlayerResult, type PreparedRound } from './engine.js';
 import type { Ctx } from './rooms.js';
 import { GameError, checkSessionId } from './validation.js';
 
-export type Phase = 'countdown' | 'bet' | 'answer' | 'reveal' | 'over';
+export type Phase = 'countdown' | 'bet' | 'answer' | 'show' | 'tell' | 'vote' | 'reveal' | 'over';
 
 interface PublicRound {
   n: number; total: number; phase: Phase; deadline: number; startedAt: number; answered: string[];
+  /** Modo da ronda; quem atua (desafio e bluff); tema ou tipo; texto da pergunta, desafio ou afirmação quando já se pode ver. */
+  mode?: Mode; actor?: string | null;
   kind?: 'normal' | 'vai'; cat?: string; q?: string; options?: string[];
-  reveal?: { correct: number; fastest: string | null; players: Record<string, unknown> };
+  reveal?: Record<string, unknown>;
 }
 
 const nowOf = (ctx: Ctx) => (ctx.now ? ctx.now() : Date.now());
@@ -36,6 +38,7 @@ async function member(tx: Transaction, ctx: Ctx, sessionId: string, uid: string)
 
 const secretGame = (sessionRef: DocumentReference) => sessionRef.collection('secret').doc('game');
 const actionRef = (sessionRef: DocumentReference, n: number, uid: string) => sessionRef.collection('actions').doc(`${n}_${uid}`);
+const privateRef = (sessionRef: DocumentReference, uid: string) => sessionRef.collection('private').doc(uid);
 
 /** Tudo o que uma mudança de fase pode precisar de ler (numa transação, as leituras vêm antes das escritas). */
 async function readAll(tx: Transaction, sessionRef: DocumentReference, n: number) {
@@ -49,51 +52,121 @@ async function readAll(tx: Transaction, sessionRef: DocumentReference, n: number
   return { rounds: ((game.get('rounds') as PreparedRound[] | undefined) ?? []), players: players.docs, actions: byUid };
 }
 type Loaded = Awaited<ReturnType<typeof readAll>>;
+type Actions = Record<string, PlayerAction>;
 
 const connected = (players: DocumentSnapshot[]) => players.filter((p) => p.get('connected') !== false).map((p) => p.id);
+const modeOf = (r: { mode?: Mode }): Mode => r.mode ?? 'quiz';
+/** Quem vota numa ronda: no desafio e no bluff todos menos quem atua; no «Quem É Que…?» todos. */
+const voters = (r: PublicRound, players: DocumentSnapshot[]) => connected(players).filter((id) => modeOf(r) === 'who' || id !== r.actor);
 
 // ---------- mudanças de fase (só escrevem) ----------
 
+function write(tx: Transaction, sessionRef: DocumentReference, state: GameState, round: PublicRound) {
+  tx.update(sessionRef, { state, round, updatedAt: FieldValue.serverTimestamp(), version: FieldValue.increment(1) });
+}
+
 function beginRound(tx: Transaction, sessionRef: DocumentReference, n: number, loaded: Loaded, t: number) {
   const prepared = loaded.rounds[n - 1];
-  const base = { n, total: loaded.rounds.length, kind: prepared.kind, cat: prepared.cat, startedAt: t, answered: [] as string[] };
-  const round: PublicRound = prepared.kind === 'vai'
-    // VAI ou RACHA: primeiro só se vê o tema; a pergunta aparece depois de todos escolherem
-    ? { ...base, phase: 'bet', deadline: t + GAME.betMs }
-    : { ...base, phase: 'answer', q: prepared.q, options: prepared.options, deadline: t + GAME.answerMs };
-  tx.update(sessionRef, { state: 'PLAYING' satisfies GameState, round, updatedAt: FieldValue.serverTimestamp(), version: FieldValue.increment(1) });
+  const mode = modeOf(prepared);
+  const base = { n, total: loaded.rounds.length, mode, kind: prepared.kind, cat: prepared.cat, startedAt: t, answered: [] as string[] };
+  if (mode === 'quiz') {
+    write(tx, sessionRef, 'PLAYING', prepared.kind === 'vai'
+      // VAI ou RACHA: primeiro só se vê o tema; a pergunta aparece depois de todos escolherem
+      ? { ...base, phase: 'bet', deadline: t + GAME.betMs }
+      : { ...base, phase: 'answer', q: prepared.q, options: prepared.options, deadline: t + GAME.answerMs });
+    return;
+  }
+  if (mode === 'who') {
+    write(tx, sessionRef, 'VOTING', { ...base, phase: 'vote', q: prepared.q, deadline: t + GAME.whoMs });
+    return;
+  }
+  // desafio e bluff: atua um jogador de cada vez, rodando pelos lugares de quem está ligado
+  const seats = loaded.players.filter((p) => p.get('connected') !== false).sort((a, b) => (a.get('seat') as number) - (b.get('seat') as number));
+  const actor = seats.length ? seats[(prepared.turn ?? 0) % seats.length].id : null;
+  if (mode === 'challenges') {
+    write(tx, sessionRef, 'PLAYING', prepared.kind === 'vai'
+      // VAI ou RACHA: quem atua só vê o tipo de desafio e decide se arrisca
+      ? { ...base, actor, phase: 'bet', deadline: t + GAME.betMs }
+      : { ...base, actor, phase: 'show', q: prepared.q, deadline: t + GAME.showMs });
+    return;
+  }
+  // bluff: só quem apresenta recebe a afirmação (e fica a saber se é verdade); os outros só a veem na votação
+  if (actor) tx.set(privateRef(sessionRef, actor), { n, bet: null, answer: null, vote: null, text: prepared.q, truth: prepared.truth === true });
+  write(tx, sessionRef, 'PLAYING', { ...base, actor, phase: 'tell', deadline: t + GAME.tellMs });
 }
 
-function openQuestion(tx: Transaction, sessionRef: DocumentReference, r: PublicRound, loaded: Loaded, t: number, bets: Record<string, PlayerAction>) {
+function openQuestion(tx: Transaction, sessionRef: DocumentReference, r: PublicRound, loaded: Loaded, t: number, bets: Actions) {
   const prepared = loaded.rounds[r.n - 1];
   const anyVai = Object.values(bets).some((a) => a.bet === 'vai');
-  const round: PublicRound = {
-    n: r.n, total: r.total, kind: 'vai', cat: prepared.cat, phase: 'answer', q: prepared.q, options: prepared.options,
+  write(tx, sessionRef, 'PLAYING', {
+    n: r.n, total: r.total, mode: 'quiz', kind: 'vai', cat: prepared.cat, phase: 'answer', q: prepared.q, options: prepared.options,
     // se todos jogaram pelo seguro ninguém responde: a pergunta fica só uns segundos no ecrã
     startedAt: t, deadline: t + (anyVai ? GAME.answerMs : GAME.revealMs / 2), answered: [],
-  };
-  tx.update(sessionRef, { round, updatedAt: FieldValue.serverTimestamp(), version: FieldValue.increment(1) });
+  });
 }
 
-function reveal(tx: Transaction, sessionRef: DocumentReference, r: PublicRound, loaded: Loaded, t: number, actions: Record<string, PlayerAction>) {
+/** Desafio VAI ou RACHA: depois da escolha, ou se atua (VAI) ou se passa logo aos resultados (RACHA). */
+function afterChallengeBet(tx: Transaction, sessionRef: DocumentReference, r: PublicRound, loaded: Loaded, t: number, actions: Actions) {
   const prepared = loaded.rounds[r.n - 1];
+  if (r.actor && actions[r.actor]?.bet === 'vai') {
+    write(tx, sessionRef, 'PLAYING', { ...r, phase: 'show', q: prepared.q, startedAt: t, deadline: t + GAME.showMs, answered: [] });
+  } else {
+    reveal(tx, sessionRef, r, loaded, t, actions);
+  }
+}
+
+/** Acabou a atuação (desafio) ou a apresentação (bluff): os outros votam. No bluff a afirmação passa a ver-se na TV. */
+function openVote(tx: Transaction, sessionRef: DocumentReference, r: PublicRound, loaded: Loaded, t: number) {
+  const prepared = loaded.rounds[r.n - 1];
+  write(tx, sessionRef, 'VOTING', { ...r, phase: 'vote', q: prepared.q, startedAt: t, deadline: t + GAME.voteMs, answered: [] });
+}
+
+/** Revela a ronda e dá os pontos. Corre uma única vez por ronda, dentro da transação que muda a fase. */
+function reveal(tx: Transaction, sessionRef: DocumentReference, r: PublicRound, loaded: Loaded, t: number, actions: Actions) {
+  const prepared = loaded.rounds[r.n - 1];
+  const mode = modeOf(prepared);
   const ids = loaded.players.map((p) => p.id);
-  const { results, fastest } = scoreRound(prepared.kind, prepared.correct, ids, actions);
+  const actor = r.actor ?? null;
+  let results: Record<string, PlayerResult>;
+  let shown: Record<string, unknown>;
+  if (mode === 'quiz') {
+    const scored = scoreRound(prepared.kind, prepared.correct ?? 0, ids, actions);
+    results = scored.results;
+    shown = { correct: prepared.correct ?? 0, fastest: scored.fastest };
+  } else if (mode === 'challenges') {
+    const { results: res, ...rest } = scoreChallenge(prepared.kind, actor, ids, actions);
+    results = res;
+    shown = rest;
+  } else if (mode === 'bluff') {
+    const { results: res, ...rest } = scoreBluff(prepared.truth === true, actor, ids, actions);
+    results = res;
+    shown = { ...rest, truth: prepared.truth === true, why: prepared.why ?? '' };
+  } else {
+    const { results: res, ...rest } = scoreWho(ids, actions);
+    results = res;
+    shown = rest;
+  }
   for (const p of loaded.players) {
     const res = results[p.id];
-    const played = res.answer !== null; // quem jogou pelo seguro ou não respondeu não mexe na sequência
-    const streak = res.correct ? ((p.get('streak') as number) ?? 0) + 1 : played ? 0 : ((p.get('streak') as number) ?? 0);
-    tx.update(p.ref, {
-      score: ((p.get('score') as number) ?? 0) + res.delta,
-      streak,
-      bestStreak: Math.max((p.get('bestStreak') as number) ?? 0, streak),
-      lastDelta: res.delta,
-    });
+    const update: Record<string, unknown> = { score: ((p.get('score') as number) ?? 0) + res.delta, lastDelta: res.delta };
+    if (mode === 'quiz') {
+      const played = res.answer !== null; // quem jogou pelo seguro ou não respondeu não mexe na sequência
+      const streak = res.correct ? ((p.get('streak') as number) ?? 0) + 1 : played ? 0 : ((p.get('streak') as number) ?? 0);
+      update.streak = streak;
+      update.bestStreak = Math.max((p.get('bestStreak') as number) ?? 0, streak);
+    } else if (mode === 'challenges' && p.id === actor && res.correct) {
+      update.challengesDone = FieldValue.increment(1);
+    }
+    tx.update(p.ref, update);
   }
-  const shown = { correct: prepared.correct, fastest, players: results };
-  const round: PublicRound = { ...r, phase: 'reveal', startedAt: t, deadline: t + GAME.revealMs, reveal: shown };
-  tx.set(sessionRef.collection('rounds').doc(String(r.n)), { n: r.n, kind: prepared.kind, cat: prepared.cat, q: prepared.q, options: prepared.options, ...shown });
-  tx.update(sessionRef, { state: 'RESULTS' satisfies GameState, round, updatedAt: FieldValue.serverTimestamp(), version: FieldValue.increment(1) });
+  shown = { ...shown, players: results };
+  // um desafio que ninguém fez (RACHA) não se mostra: pode voltar a sair noutro jogo
+  const text = mode === 'challenges' && shown.skipped === true ? {} : { q: prepared.q };
+  const round: PublicRound = { ...r, ...text, phase: 'reveal', startedAt: t, deadline: t + GAME.revealMs, reveal: shown };
+  tx.set(sessionRef.collection('rounds').doc(String(r.n)), {
+    n: r.n, mode, kind: prepared.kind, cat: prepared.cat, actor, ...text, ...(prepared.options ? { options: prepared.options } : {}), ...shown,
+  });
+  write(tx, sessionRef, 'RESULTS', round);
 }
 
 function finish(tx: Transaction, sessionRef: DocumentReference, r: PublicRound, t: number) {
@@ -107,8 +180,10 @@ function finish(tx: Transaction, sessionRef: DocumentReference, r: PublicRound, 
 function next(tx: Transaction, sessionRef: DocumentReference, r: PublicRound, loaded: Loaded, t: number) {
   switch (r.phase) {
     case 'countdown': beginRound(tx, sessionRef, 1, loaded, t); return;
-    case 'bet': openQuestion(tx, sessionRef, r, loaded, t, loaded.actions); return;
+    case 'bet': if (modeOf(r) === 'challenges') afterChallengeBet(tx, sessionRef, r, loaded, t, loaded.actions); else openQuestion(tx, sessionRef, r, loaded, t, loaded.actions); return;
     case 'answer': reveal(tx, sessionRef, r, loaded, t, loaded.actions); return;
+    case 'show': case 'tell': openVote(tx, sessionRef, r, loaded, t); return;
+    case 'vote': reveal(tx, sessionRef, r, loaded, t, loaded.actions); return;
     case 'reveal': if (r.n >= r.total) finish(tx, sessionRef, r, t); else beginRound(tx, sessionRef, r.n + 1, loaded, t); return;
     case 'over': return;
   }
@@ -125,11 +200,12 @@ export async function startGame(ctx: Ctx, input: { sessionId: unknown }): Promis
     if (s.get('hostUid') !== uid) throw new GameError('permission-denied', 'not-host');
     if (s.get('state') !== 'WAITING') throw new GameError('failed-precondition', 'bad-state');
     if ((s.get('playerCount') as number) < MIN_PLAYERS) throw new GameError('failed-precondition', 'not-enough-players');
-    if (!(s.get('modes') as Mode[]).some((m) => PLAYABLE_MODES.includes(m))) throw new GameError('failed-precondition', 'modes-not-ready');
+    const modes = (s.get('modes') as Mode[]).filter((m) => PLAYABLE_MODES.includes(m));
+    if (!modes.length) throw new GameError('failed-precondition', 'modes-not-ready');
     const players = await tx.get(sessionRef.collection('players'));
     const t = nowOf(ctx);
-    const rounds = prepareRounds(s.get('lang') as Lang, s.get('adultContent') === true, GAME.rounds, randOf(ctx));
-    for (const p of players.docs) tx.update(p.ref, { score: 0, streak: 0, bestStreak: 0, lastDelta: 0 });
+    const rounds = prepareGame(s.get('lang') as Lang, s.get('adultContent') === true, modes, randOf(ctx));
+    for (const p of players.docs) tx.update(p.ref, { score: 0, streak: 0, bestStreak: 0, lastDelta: 0, challengesDone: 0 });
     tx.set(secretGame(sessionRef), { rounds });
     tx.update(sessionRef, {
       state: 'STARTING' satisfies GameState,
@@ -152,7 +228,7 @@ export async function advance(ctx: Ctx, input: { sessionId: unknown; n: unknown;
     const { sessionRef, s } = await member(tx, ctx, sessionId, uid);
     const state = s.get('state') as GameState;
     const r = s.get('round') as PublicRound | undefined;
-    if (!r || !['STARTING', 'PLAYING', 'RESULTS'].includes(state)) return { advanced: false };
+    if (!r || !['STARTING', 'PLAYING', 'VOTING', 'RESULTS'].includes(state)) return { advanced: false };
     if (r.n !== input?.n || r.phase !== input?.phase) return { advanced: false };
     const t = nowOf(ctx);
     if (t < r.deadline) throw new GameError('failed-precondition', 'too-early');
@@ -163,15 +239,16 @@ export async function advance(ctx: Ctx, input: { sessionId: unknown; n: unknown;
 }
 
 /** Lê a ronda em curso e confirma que este jogador ainda pode agir nela. */
-async function openRound(tx: Transaction, ctx: Ctx, sessionId: string, uid: string, n: unknown, phase: Phase) {
+async function openRound(tx: Transaction, ctx: Ctx, sessionId: string, uid: string, n: unknown, ...phases: Phase[]) {
   const { sessionRef, s } = await member(tx, ctx, sessionId, uid);
   const r = s.get('round') as PublicRound | undefined;
-  if (s.get('state') !== 'PLAYING' || !r || r.phase !== phase || r.n !== n) throw new GameError('failed-precondition', 'bad-state');
+  const state = s.get('state');
+  if ((state !== 'PLAYING' && state !== 'VOTING') || !r || !phases.includes(r.phase) || r.n !== n) throw new GameError('failed-precondition', 'bad-state');
   const t = nowOf(ctx);
   if (t > r.deadline) throw new GameError('failed-precondition', 'too-late');
   const loaded = await readAll(tx, sessionRef, r.n);
   if (!loaded.players.some((p) => p.id === uid)) throw new GameError('permission-denied', 'not-member');
-  return { sessionRef, r, t, loaded };
+  return { sessionRef, s, r, t, loaded };
 }
 
 /** Escolha secreta VAI ou RACHA. Só se revela com os resultados da ronda. */
@@ -185,7 +262,13 @@ export async function submitBet(ctx: Ctx, input: { sessionId: unknown; n: unknow
     if (loaded.actions[uid]?.bet) throw new GameError('already-exists', 'already-answered');
     const actions = { ...loaded.actions, [uid]: { bet } };
     tx.set(actionRef(sessionRef, r.n, uid), { n: r.n, uid, bet });
-    tx.set(sessionRef.collection('private').doc(uid), { n: r.n, bet, answer: null });
+    tx.set(privateRef(sessionRef, uid), { n: r.n, bet, answer: null });
+    if (modeOf(r) === 'challenges') {
+      // no desafio só escolhe quem vai atuar, e a escolha vê-se logo (é ela que decide se há atuação)
+      if (r.actor !== uid) throw new GameError('failed-precondition', 'not-your-turn');
+      afterChallengeBet(tx, sessionRef, r, loaded, t, actions);
+      return { accepted: true as const };
+    }
     if (connected(loaded.players).every((id) => actions[id]?.bet)) {
       openQuestion(tx, sessionRef, r, loaded, t, actions); // já escolheram todos: não se espera pelo relógio
     } else {
@@ -210,13 +293,57 @@ export async function submitAnswer(ctx: Ctx, input: { sessionId: unknown; n: unk
     const action: PlayerAction = { ...mine, answer, answerMs: t - r.startedAt };
     const actions = { ...loaded.actions, [uid]: action };
     tx.set(actionRef(sessionRef, r.n, uid), { n: r.n, uid, ...action });
-    tx.set(sessionRef.collection('private').doc(uid), { n: r.n, bet: mine?.bet ?? null, answer });
+    tx.set(privateRef(sessionRef, uid), { n: r.n, bet: mine?.bet ?? null, answer });
     const expected = connected(loaded.players).filter((id) => !isVai || actions[id]?.bet === 'vai');
     if (expected.every((id) => typeof actions[id]?.answer === 'number')) {
       reveal(tx, sessionRef, { ...r, answered: [...r.answered, uid] }, loaded, t, actions);
     } else {
       tx.update(sessionRef, { 'round.answered': FieldValue.arrayUnion(uid), updatedAt: FieldValue.serverTimestamp() });
     }
+    return { accepted: true as const };
+  });
+}
+
+/**
+ * Voto secreto. No desafio e no bluff vota-se 'yes' ou 'no' (cumpriu ou não; verdade ou papo) e quem atua não vota;
+ * no «Quem É Que…?» vota-se noutro jogador da sala. Um voto por jogador e por ronda, dentro do prazo.
+ */
+export async function submitVote(ctx: Ctx, input: { sessionId: unknown; n: unknown; vote: unknown }): Promise<{ accepted: true }> {
+  const uid = uidOf(ctx);
+  const sessionId = checkSessionId(input?.sessionId);
+  const vote = input?.vote;
+  if (typeof vote !== 'string' || !vote || vote.length > 128) throw new GameError('invalid-argument', 'invalid-answer');
+  return ctx.db.runTransaction(async (tx) => {
+    const { sessionRef, r, t, loaded } = await openRound(tx, ctx, sessionId, uid, input?.n, 'vote');
+    if (modeOf(r) === 'who') {
+      if (vote === uid || !loaded.players.some((p) => p.id === vote)) throw new GameError('invalid-argument', 'invalid-answer');
+    } else {
+      if (vote !== 'yes' && vote !== 'no') throw new GameError('invalid-argument', 'invalid-answer');
+      if (r.actor === uid) throw new GameError('failed-precondition', 'not-your-turn');
+    }
+    const mine = loaded.actions[uid];
+    if (mine?.vote) throw new GameError('already-exists', 'already-answered');
+    const action: PlayerAction = { ...mine, vote };
+    const actions = { ...loaded.actions, [uid]: action };
+    tx.set(actionRef(sessionRef, r.n, uid), { n: r.n, uid, ...action });
+    tx.set(privateRef(sessionRef, uid), { n: r.n, bet: mine?.bet ?? null, answer: null, vote });
+    if (voters(r, loaded.players).every((id) => actions[id]?.vote)) {
+      reveal(tx, sessionRef, { ...r, answered: [...r.answered, uid] }, loaded, t, actions); // já votaram todos
+    } else {
+      tx.update(sessionRef, { 'round.answered': FieldValue.arrayUnion(uid), updatedAt: FieldValue.serverTimestamp() });
+    }
+    return { accepted: true as const };
+  });
+}
+
+/** «Feito!»: quem atua (ou o anfitrião) acaba a atuação ou a apresentação antes do tempo e abre a votação. */
+export async function finishTurn(ctx: Ctx, input: { sessionId: unknown; n: unknown }): Promise<{ accepted: true }> {
+  const uid = uidOf(ctx);
+  const sessionId = checkSessionId(input?.sessionId);
+  return ctx.db.runTransaction(async (tx) => {
+    const { sessionRef, s, r, t, loaded } = await openRound(tx, ctx, sessionId, uid, input?.n, 'show', 'tell');
+    if (r.actor !== uid && s.get('hostUid') !== uid) throw new GameError('failed-precondition', 'not-your-turn');
+    openVote(tx, sessionRef, r, loaded, t);
     return { accepted: true as const };
   });
 }
@@ -230,7 +357,7 @@ export async function pauseGame(ctx: Ctx, input: { sessionId: unknown }): Promis
     if (s.get('hostUid') !== uid) throw new GameError('permission-denied', 'not-host');
     const state = s.get('state') as GameState;
     const r = s.get('round') as PublicRound | undefined;
-    if (!r || !['STARTING', 'PLAYING', 'RESULTS'].includes(state)) throw new GameError('failed-precondition', 'bad-state');
+    if (!r || !['STARTING', 'PLAYING', 'VOTING', 'RESULTS'].includes(state)) throw new GameError('failed-precondition', 'bad-state');
     const t = nowOf(ctx);
     tx.update(sessionRef, {
       state: 'PAUSED' satisfies GameState, paused: { state, remaining: Math.max(0, r.deadline - t), elapsed: t - r.startedAt },
@@ -272,7 +399,7 @@ export async function playAgain(ctx: Ctx, input: { sessionId: unknown }): Promis
     const gone = players.docs.filter((p) => p.get('connected') === false && p.id !== uid);
     for (const p of players.docs) {
       if (gone.includes(p)) tx.delete(p.ref);
-      else tx.update(p.ref, { score: 0, streak: 0, bestStreak: 0, lastDelta: 0 });
+      else tx.update(p.ref, { score: 0, streak: 0, bestStreak: 0, lastDelta: 0, challengesDone: 0 });
     }
     tx.delete(secretGame(sessionRef));
     tx.update(sessionRef, {
