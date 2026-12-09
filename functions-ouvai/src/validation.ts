@@ -19,7 +19,8 @@ export type Reason =
   | 'not-host'
   | 'not-enough-players'
   | 'bad-state'
-  | 'pin-exhausted';
+  | 'pin-exhausted'
+  | 'invite-invalid';
 
 /** Erro de jogo: `code` é o código HTTPS do Firebase, `reason` é o que a interface mostra. */
 export class GameError extends Error {
@@ -87,4 +88,10 @@ export function checkSessionId(raw: unknown): string {
 /** PIN aleatório de 6 algarismos que não começa por 0 (evita confusões ao ditar). */
 export function randomPin(rand: () => number = Math.random): string {
   return String(100000 + Math.floor(rand() * 900000));
+}
+
+/** Convite de uso único que a app do anfitrião passa à TV pelo canal Cast. */
+export function checkInvite(raw: unknown): string {
+  if (typeof raw !== 'string' || !/^[a-f0-9]{32}$/.test(raw)) throw new GameError('permission-denied', 'invite-invalid');
+  return raw;
 }

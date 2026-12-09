@@ -1,6 +1,15 @@
 package pt.ouvaiouracha.domain.usecase
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.onSubscription
+import kotlinx.coroutines.withTimeoutOrNull
+import pt.ouvaiouracha.domain.model.TvConnection
+import pt.ouvaiouracha.domain.model.TvStage
+import pt.ouvaiouracha.domain.model.TvStatus
+import pt.ouvaiouracha.domain.repo.TvLink
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
@@ -68,5 +77,36 @@ class ObserveLobby(private val auth: AuthRepository, private val rooms: RoomRepo
                 if (s == null || s.state == GameState.CANCELLED) null else Lobby(s, p.sortedBy { it.seat }, uid)
             },
         )
+    }
+}
+
+/**
+ * Mostra a sala na TV: sempre que o telemóvel do anfitrião fica ligado a uma TV (primeira vez ou depois de
+ * recuperar a ligação), pede um convite novo ao servidor, envia-o pelo canal Cast e espera que a TV confirme.
+ */
+class ShowOnTv(private val rooms: RoomRepository, private val tv: TvLink, private val replyTimeoutMs: Long = 15_000) {
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    operator fun invoke(sessionId: String): Flow<TvStatus> = tv.connection.flatMapLatest { c ->
+        when (c) {
+            TvConnection.Unavailable -> flowOf(TvStatus(TvStage.UNAVAILABLE))
+            TvConnection.Disconnected -> flowOf(TvStatus(TvStage.DISCONNECTED))
+            is TvConnection.Connecting -> flowOf(TvStatus(TvStage.CONNECTING, c.deviceName))
+            is TvConnection.Connected -> flow {
+                emit(TvStatus(TvStage.ATTACHING, c.deviceName))
+                val shown = try {
+                    val invite = rooms.createTvInvite(sessionId)
+                    val reply = withTimeoutOrNull(replyTimeoutMs) {
+                        tv.replies
+                            // só se envia depois de estar à escuta, para a resposta da TV nunca se perder
+                            .onSubscription { if (!tv.sendAttach(sessionId, invite)) throw GameException(ErrorReason.UNKNOWN) }
+                            .first { it.sessionId == sessionId }
+                    }
+                    reply?.attached == true
+                } catch (e: GameException) {
+                    false
+                }
+                emit(TvStatus(if (shown) TvStage.SHOWING else TvStage.FAILED, c.deviceName))
+            }
+        }
     }
 }

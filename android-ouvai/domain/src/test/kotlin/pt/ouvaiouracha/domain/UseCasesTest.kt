@@ -44,6 +44,7 @@ private class FakeRooms : RoomRepository {
     override suspend fun joinRoom(pin: String, profile: Profile?) = JoinedRoom("s1", false).also { calls += "join:$pin:${profile?.name}" }
     override suspend fun leaveRoom(sessionId: String) { calls += "leave:$sessionId" }
     override suspend fun startGame(sessionId: String) { calls += "start:$sessionId" }
+    override suspend fun createTvInvite(sessionId: String) = "convite".also { calls += "invite:$sessionId" }
     override fun observeSession(sessionId: String): Flow<GameSession?> = session
     override fun observePlayers(sessionId: String): Flow<List<Player>> = players
 }

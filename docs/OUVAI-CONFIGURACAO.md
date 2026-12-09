@@ -5,6 +5,8 @@ Sem estes valores a app compila e abre, mas avisa que não está ligada ao servi
 
 ## 1. Firebase (fase 1)
 
+Feito a 9/12/2026: autenticação anónima ativa, app Android e app Web registadas. Os passos ficam aqui para referência.
+
 Projeto: `risca-e-arrisca` (o mesmo dos outros jogos, já no plano Blaze).
 
 1. **Ativar a autenticação anónima**: consola Firebase → Authentication → Sign-in method → Anónimo → Ativar.
@@ -29,8 +31,16 @@ Projeto: `risca-e-arrisca` (o mesmo dos outros jogos, já no plano Blaze).
 
 ## 2. Google Cast (fase 2)
 
-O Application ID nunca é inventado: vem de `android-ouvai/cast.properties` (`appId=XXXXXXXX`) e de
-`public/ouvai/config.js`. Os passos para registar o recetor ficam em `docs/OUVAI-CAST.md` na fase 2.
+Feito a 9/12/2026. O Application ID nunca está no código: vem de `android-ouvai/cast.properties` (app Android) e de
+`public/ouvai/config.js` (TV e comando web). Os pormenores estão em [OUVAI-CAST.md](OUVAI-CAST.md).
+
+| Valor | Onde está |
+| --- | --- |
+| Application ID `877F0ADB` (publicada, não listada) | `android-ouvai/cast.properties`, `public/ouvai/config.js` |
+| Recetor `https://risca-e-arrisca.web.app/ouvai/tv/` | consola Google Cast SDK |
+| Canal `urn:x-cast:pt.ouvaiouracha.game` | `public/ouvai/config.js`, `CastProtocol` na app |
+| App Web do Firebase (TV e comando web) | `public/ouvai/config.js` |
+| App Android do Firebase | `android-ouvai/firebase.properties` |
 
 ## 3. Assinatura
 

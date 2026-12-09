@@ -1,4 +1,5 @@
-# Ou Vai, Ou Racha: testa o servidor (funções e regras do Firestore no emulador), testa e compila a app Android
+# Ou Vai, Ou Racha: testa o servidor (funções e regras do Firestore no emulador), a TV e o comando web
+# (browsers reais contra os emuladores), testa e compila a app Android
 # (Kotlin + Jetpack Compose) e publica o APK de teste numa release.
 name: App Android Ou Vai, Ou Racha
 
@@ -9,6 +10,9 @@ on:
       - 'android-ouvai/**'
       - 'functions-ouvai/**'
       - 'ouvai-assets/**'
+      - 'web-ouvai/**'
+      - 'public/ouvai/**'
+      - 'firebase.json'
       - 'firestore.rules'
       - '.github/workflows/android-ouvai.yml'
 
@@ -35,6 +39,38 @@ jobs:
           java-version: '21'
       - name: Testes unitários e de integração no emulador do Firestore
         run: cd functions-ouvai && npm ci && npm test
+
+  web:
+    name: TV e comando web
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Compilar (o que está publicado em public/ouvai tem de coincidir com o código-fonte)
+        run: |
+          set -e
+          cd web-ouvai && npm ci && npm run build && npm run test:unit
+          git diff --exit-code -- ../public/ouvai
+      - name: Servidor para os emuladores
+        run: cd functions-ouvai && npm ci && npm run build
+      - name: Browser para os testes
+        run: cd web-ouvai && npm install --no-save playwright@1 && npx playwright install --with-deps chromium
+      - name: TV e comando web em browsers reais, contra os emuladores do Firebase
+        run: cd web-ouvai && npm run test:e2e
+      - name: Guardar as capturas
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ouvai-web-capturas
+          path: web-ouvai/shots
+          if-no-files-found: ignore
 
   android:
     name: App Android

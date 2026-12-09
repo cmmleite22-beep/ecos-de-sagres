@@ -45,3 +45,8 @@ export const COL = {
 
 export const STATES = ['WAITING', 'STARTING', 'PLAYING', 'VOTING', 'RESULTS', 'PAUSED', 'FINISHED', 'CANCELLED'] as const;
 export type GameState = (typeof STATES)[number];
+
+/** Validade do convite que liga a TV à sala (passa pelo canal Cast e só serve uma vez). */
+export const TV_INVITE_TTL_MS = 2 * 60 * 1000;
+/** Quantos ecrãs de TV podem ficar com acesso de leitura a uma sala (quando a TV reinicia recebe outra identidade). */
+export const MAX_TVS = 3;

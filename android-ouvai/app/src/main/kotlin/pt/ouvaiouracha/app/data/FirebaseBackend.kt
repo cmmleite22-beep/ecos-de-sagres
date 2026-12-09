@@ -126,6 +126,9 @@ class FirebaseRoomRepository(private val backend: FirebaseBackend) : RoomReposit
         call("ovrStartGame", mapOf("sessionId" to sessionId))
     }
 
+    override suspend fun createTvInvite(sessionId: String): String =
+        call("ovrCreateTvInvite", mapOf("sessionId" to sessionId))["invite"] as? String ?: throw GameException(ErrorReason.UNKNOWN)
+
     override fun observeSession(sessionId: String): Flow<GameSession?> = callbackFlow {
         val reg = backend.firestore.collection(SESSIONS).document(sessionId).addSnapshotListener { snap, error ->
             // sem permissão = já não somos da sala (saímos ou a sala foi apagada)

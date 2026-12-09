@@ -7,6 +7,11 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -21,6 +26,9 @@ import pt.ouvaiouracha.domain.model.Lobby
 import pt.ouvaiouracha.domain.model.Profile
 import pt.ouvaiouracha.domain.model.RoomOptions
 import pt.ouvaiouracha.domain.model.Rules
+import pt.ouvaiouracha.domain.model.TvDevice
+import pt.ouvaiouracha.domain.model.TvStage
+import pt.ouvaiouracha.domain.model.TvStatus
 
 private fun Throwable.reason(): ErrorReason = (this as? GameException)?.reason ?: ErrorReason.UNKNOWN
 
@@ -147,6 +155,27 @@ class LobbyViewModel(private val container: AppContainer, private val sessionId:
     val state = _state.asStateFlow()
     private var left = false
 
+    // ----- TV (só o anfitrião) -----
+    private val tvRetry = MutableStateFlow(0)
+    private val amHost = _state.map { (it as? LobbyState.Ready)?.lobby?.amHost == true }.distinctUntilChanged()
+
+    /** Estado da TV: sempre que o anfitrião fica ligado a uma TV, a sala é-lhe enviada sozinha. */
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    val tv: StateFlow<TvStatus> = combine(amHost, tvRetry) { host, _ -> host }
+        .flatMapLatest { host -> if (host) container.showOnTv(sessionId) else flowOf(TvStatus(TvStage.UNAVAILABLE)) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, TvStatus(TvStage.UNAVAILABLE))
+    val tvDevices: StateFlow<List<TvDevice>> = container.tv.devices
+    /** Endereço do código QR desta sala (o mesmo que a TV mostra). */
+    val joinUrl: String = container.joinUrl
+
+    fun searchTvs() = container.tv.startDiscovery()
+    fun stopSearchingTvs() = container.tv.stopDiscovery()
+    fun connectTv(deviceId: String) { container.tv.connect(deviceId); container.tv.stopDiscovery() }
+    fun disconnectTv() = container.tv.disconnect()
+    fun retryTv() { tvRetry.value++ }
+
+    override fun onCleared() { container.tv.stopDiscovery() }
+
     init {
         viewModelScope.launch {
             container.observeLobby(sessionId)
@@ -170,7 +199,9 @@ class LobbyViewModel(private val container: AppContainer, private val sessionId:
         viewModelScope.launch {
             try {
                 left = true
+                val wasHost = s.lobby.amHost
                 container.leaveRoom(sessionId)
+                if (wasHost) container.tv.disconnect() // a TV era deste anfitrião: fecha com ele
                 _state.value = LobbyState.Closed(byMe = true)
             } catch (e: Exception) {
                 left = false
