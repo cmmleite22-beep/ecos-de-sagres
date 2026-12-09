@@ -258,7 +258,7 @@ try {
   // ================= jogo com 10 jogadores =================
   await step('10 jogadores: jogo inteiro em espanhol, com tudo a caber no ecrã da TV', async () => {
     const h = await client('x-host');
-    const big = await h.call('ovrCreateRoom', { lang: 'es', modes: ['quiz', 'who'], maxPlayers: 10, adultContent: false, name: 'Maximiliano Sá', avatar: AVATARS[0] });
+    const big = await h.call('ovrCreateRoom', { lang: 'es', modes: ['quiz'], maxPlayers: 10, adultContent: false, name: 'Maximiliano Sá', avatar: AVATARS[0] });
     const tvX = await openTv(h, big.sessionId, 'tvX');
     const others = [];
     for (let i = 1; i <= 8; i++) {

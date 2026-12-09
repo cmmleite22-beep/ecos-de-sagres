@@ -29,6 +29,10 @@ interface RoomRepository {
     suspend fun advance(sessionId: String, round: Int, phase: pt.ouvaiouracha.domain.model.RoundPhase): Boolean
     suspend fun submitBet(sessionId: String, round: Int, bet: pt.ouvaiouracha.domain.model.Bet)
     suspend fun submitAnswer(sessionId: String, round: Int, answer: Int)
+    /** Voto secreto: «yes» ou «no» (desafio e bluff) ou o identificador de outro jogador («Quem É Que…?»). */
+    suspend fun submitVote(sessionId: String, round: Int, vote: String)
+    /** Quem atua (ou o anfitrião) acaba a atuação antes do tempo e abre a votação. */
+    suspend fun finishTurn(sessionId: String, round: Int)
     suspend fun pauseGame(sessionId: String)
     suspend fun resumeGame(sessionId: String)
     suspend fun playAgain(sessionId: String)

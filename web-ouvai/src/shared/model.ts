@@ -9,15 +9,31 @@ export const AVATARS: readonly string[] = [
 export const MIN_PLAYERS = 4;
 export const NAME_MAX = 16;
 
-export type Phase = 'countdown' | 'bet' | 'answer' | 'reveal' | 'over';
+export type Phase = 'countdown' | 'bet' | 'answer' | 'show' | 'tell' | 'vote' | 'reveal' | 'over';
+export type Mode = 'quiz' | 'challenges' | 'bluff' | 'who';
+export const MODES: readonly Mode[] = ['quiz', 'challenges', 'bluff', 'who'];
 export type Bet = 'vai' | 'racha';
 /** Resultado de um jogador numa ronda, tal como o servidor o revela. */
-export interface PlayerResult { bet: Bet | null; answer: number | null; correct: boolean; delta: number; bonus: number }
+export interface PlayerResult { bet: Bet | null; answer: number | null; correct: boolean; delta: number; bonus: number; vote: 'yes' | 'no' | null }
 /** Ronda em curso (vista pública). A pergunta só existe quando chega a vez; `reveal` só depois de o servidor pontuar. */
 export interface Round {
   n: number; total: number; phase: Phase; deadline: number; startedAt: number; answered: string[];
   kind: 'normal' | 'vai'; cat: string; q: string; options: string[];
-  reveal: { correct: number; fastest: string | null; players: Record<string, PlayerResult> } | null;
+  /** Modo da ronda e, nos desafios e no bluff, quem atua. */
+  mode: Mode; actor: string;
+  reveal: Reveal | null;
+}
+/** O que o servidor revela no fim da ronda. Cada modo usa os seus campos; os restantes ficam com valores neutros. */
+export interface Reveal {
+  players: Record<string, PlayerResult>;
+  /** Quiz: opção certa e quem foi mais rápido. */
+  correct: number; fastest: string | null;
+  /** Desafio e bluff: contagem dos votos. Desafio: se foi cumprido, ou se quem atuava passou a vez. */
+  yes: number; no: number; approved: boolean; skipped: boolean;
+  /** Bluff: a verdade, a explicação e quantos foram enganados. */
+  truth: boolean | null; why: string; fooled: number;
+  /** «Quem É Que…?»: votos por jogador e os mais votados. */
+  counts: Record<string, number>; top: string[];
 }
 export interface Session {
   id: string; pin: string; state: string; hostUid: string; lang: Lang; maxPlayers: number; playerCount: number; modes: string[];
@@ -29,10 +45,18 @@ export interface Player {
   uid: string; name: string; avatar: string; seat: number; isHost: boolean; connected: boolean; score: number; lastDelta: number;
 }
 /** O que só o próprio jogador vê: a sua escolha e a sua resposta na ronda `n`. */
-export interface Mine { n: number; bet: Bet | null; answer: number | null }
+export interface Mine {
+  n: number; bet: Bet | null; answer: number | null;
+  /** O meu voto ('yes', 'no' ou o jogador em quem votei). Bluff: a afirmação que só eu recebo e se é verdade. */
+  vote?: string | null; text?: string; truth?: boolean | null;
+}
 
-export const CATEGORIES: readonly string[] = ['geo', 'science', 'history', 'culture', 'sport', 'food', 'tech', 'nature'];
-export const ACTIVE_STATES: readonly string[] = ['STARTING', 'PLAYING', 'RESULTS'];
+/** Temas do quiz, tipos de desafio e os dois modos sem tema. */
+export const CATEGORIES: readonly string[] = [
+  'geo', 'science', 'history', 'culture', 'sport', 'food', 'tech', 'nature', 'music', 'film', 'curio', 'humor',
+  'sing', 'mime', 'dance', 'act', 'accent', 'story', 'improv', 'bluff', 'who',
+];
+export const ACTIVE_STATES: readonly string[] = ['STARTING', 'PLAYING', 'VOTING', 'RESULTS'];
 
 export interface Ranked { player: Player; place: number }
 /** Classificação: mais pontos primeiro; quem tem os mesmos pontos fica no mesmo lugar. */

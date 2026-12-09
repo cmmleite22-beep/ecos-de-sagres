@@ -66,3 +66,17 @@ h1.vai { color: var(--orange); font-size: 2.6rem; } h1.racha { color: #a98bff; f
 .pausebox { background: var(--yellow); color: var(--night); border-radius: 1rem; padding: .7rem .9rem; display: flex; flex-direction: column; gap: .15rem; }
 .players.final .place { font-family: 'Bungee', sans-serif; width: 1.6rem; text-align: center; color: var(--yellow); }
 .players.final .pts { font-weight: 900; }
+
+/* fase 4: desafios, bluff e votação */
+.bigtext { margin: 0; font-size: 1.35rem; font-weight: 900; line-height: 1.3; background: var(--line); border-radius: 1.1rem; padding: 1rem; }
+.truthbox { margin: 0; border-radius: 1rem; padding: .8rem .9rem; font-weight: 900; text-align: center; }
+.truthbox.yes { background: var(--green); color: var(--night); }
+.truthbox.no { background: var(--red); color: var(--white); }
+.votebtn { min-height: 4.6rem; border: 0; border-radius: 1.3rem; cursor: pointer; font-family: 'Bungee', sans-serif; font-weight: 400; font-size: 1.5rem; color: var(--night); }
+.votebtn.yes { background: var(--green); box-shadow: 0 .35rem 0 #1b8d61; }
+.votebtn.no { background: var(--red); color: var(--white); box-shadow: 0 .35rem 0 #a9303f; }
+.votebtn:disabled, .pick:disabled { opacity: .55; }
+.picks { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .6rem; }
+.pick { min-height: 3.6rem; border: 2px solid var(--line); border-radius: 1.1rem; background: var(--panel); color: var(--white); display: flex; align-items: center; gap: .6rem; padding: .5rem .7rem; font-weight: 900; font-size: 1.05rem; cursor: pointer; text-align: left; }
+.pick img { width: 2.4rem; height: 2.4rem; flex: none; }
+.pick span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

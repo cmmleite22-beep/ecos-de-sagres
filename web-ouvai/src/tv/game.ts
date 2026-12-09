@@ -55,6 +55,18 @@ function playing(lang: Lang, s: Session, players: Player[], state: string, froze
       h('p', { class: 'slogan' }, t(lang, 'tvGetReady')),
       countdownEl(r.deadline, frozen));
   }
+  if (r.phase === 'bet' && r.mode === 'challenges') {
+    const who = players.filter((p) => p.uid === r.actor)[0];
+    return h('main', { class: 'game', id: 'screen-bet' },
+      topBar(lang, r, frozen, true),
+      h('section', { class: 'betwrap' },
+        who ? h('div', { class: 'actor', id: 'actor' }, h('img', { src: avatarUrl(who.avatar), alt: '' }), h('b', {}, who.name)) : null,
+        h('h1', { class: 'bettitle small' }, t(lang, 'tvChallengeBet', { name: who ? who.name : '…' })),
+        h('p', { class: 'bettheme', id: 'bet-theme' }, t(lang, 'tvChallengeBetType', { cat: catName(lang, r.cat) })),
+        h('div', { class: 'betcards' },
+          h('div', { class: 'betcard vai' }, h('b', {}, t(lang, 'vai')), h('span', {}, t(lang, 'tvChallengeBetVai'))),
+          h('div', { class: 'betcard racha' }, h('b', {}, t(lang, 'racha')), h('span', {}, t(lang, 'tvChallengeBetRacha'))))));
+  }
   if (r.phase === 'bet') {
     return h('main', { class: 'game', id: 'screen-bet' },
       topBar(lang, r, frozen, true),
@@ -73,16 +85,78 @@ function playing(lang: Lang, s: Session, players: Player[], state: string, froze
       // numa ronda VAI ou RACHA não se diz quantos faltam: isso revelava quantos arriscaram
       h('footer', {}, r.kind === 'vai' ? null : h('p', { class: 'progress', id: 'progress' }, t(lang, 'tvAnswered', { n: r.answered.length, total: players.length })), chips(players, r.answered)));
   }
-  // revelação: resposta certa, o que cada um ganhou ou perdeu e a classificação
+  const actor = players.filter((p) => p.uid === r.actor)[0];
+  const actorName = actor ? actor.name : '…';
+  const votersCount = players.filter((p) => p.connected && (r.mode === 'who' || p.uid !== r.actor)).length;
+  const voteFooter = h('footer', {},
+    h('p', { class: 'progress', id: 'progress' }, t(lang, 'tvVoted', { n: r.answered.length, total: votersCount })),
+    chips(r.mode === 'who' ? players : players.filter((p) => p.uid !== r.actor), r.answered));
+  const actorBadge = actor ? h('div', { class: 'actor', id: 'actor' }, h('img', { src: avatarUrl(actor.avatar), alt: '' }), h('b', {}, actor.name)) : null;
+
+  if (r.phase === 'show') {
+    // desafio: quem atua e o que tem de fazer
+    return h('main', { class: 'game', id: 'screen-show' },
+      topBar(lang, r, frozen, true),
+      h('section', { class: 'stage' }, actorBadge,
+        h('p', { class: 'stagelabel' }, t(lang, 'tvChallengeFor', { name: actorName })),
+        h('h1', { id: 'question' }, r.q)));
+  }
+  if (r.phase === 'tell') {
+    // bluff: a afirmação só está no telemóvel de quem a apresenta
+    return h('main', { class: 'game', id: 'screen-tell' },
+      topBar(lang, r, frozen, true),
+      h('section', { class: 'stage' }, actorBadge,
+        h('h1', { id: 'tell-title' }, t(lang, 'tvBluffTell', { name: actorName })),
+        h('p', { class: 'stagelabel' }, t(lang, 'tvBluffListen'))));
+  }
+  if (r.phase === 'vote') {
+    const title = r.mode === 'challenges' ? t(lang, 'tvChallengeVote', { name: actorName }) : r.mode === 'bluff' ? t(lang, 'tvBluffVote') : t(lang, 'tvWhoVote');
+    return h('main', { class: 'game', id: 'screen-vote' },
+      topBar(lang, r, frozen, true),
+      h('section', { class: 'stage' },
+        r.mode === 'who' ? null : actorBadge,
+        r.mode === 'challenges' ? null : h('h1', { id: 'question' }, r.q),
+        h('p', { class: `stagelabel${r.mode === 'challenges' ? ' big' : ''}`, id: 'vote-title' }, title),
+        r.mode === 'challenges' ? h('p', { class: 'stagelabel' }, t(lang, 'tvVoteOnPhone')) : null),
+      voteFooter);
+  }
+  // revelação: o que aconteceu na ronda, o que cada um ganhou ou perdeu e a classificação
   const rev = r.reveal;
-  const fastest = rev && rev.fastest ? players.filter((p) => p.uid === rev.fastest)[0] : undefined;
-  const nobody = r.kind === 'vai' && rev !== null && Object.keys(rev.players).every((uid) => rev.players[uid].bet !== 'vai');
+  let left: HTMLElement;
+  if (r.mode === 'challenges') {
+    const key: TextKey = rev && rev.skipped ? 'tvChallengeSkipped' : rev && rev.approved ? 'tvChallengeDone' : 'tvChallengeFailed';
+    left = h('section', { class: 'stage small' }, actorBadge,
+      h('h1', { id: 'verdict', class: rev && rev.approved ? 'good' : rev && rev.skipped ? '' : 'bad' }, t(lang, key, { name: actorName })),
+      r.q ? h('p', { class: 'stagelabel', id: 'question' }, r.q) : null,
+      rev && !rev.skipped ? h('p', { class: 'note', id: 'note' }, t(lang, 'tvVotesYesNo', { yes: rev.yes, no: rev.no })) : null);
+  } else if (r.mode === 'bluff') {
+    left = h('section', { class: 'stage small' },
+      h('p', { class: 'stagelabel', id: 'question' }, r.q),
+      h('h1', { id: 'verdict', class: rev && rev.truth ? 'good' : 'bad' }, t(lang, rev && rev.truth ? 'tvBluffTrue' : 'tvBluffFalse')),
+      rev && rev.why ? h('p', { class: 'why', id: 'why' }, rev.why) : null,
+      rev ? h('p', { class: 'note', id: 'note' }, t(lang, 'tvBluffFooled', { name: actorName, n: rev.fooled, total: rev.yes + rev.no })) : null);
+  } else if (r.mode === 'who') {
+    const counts = rev ? rev.counts : {};
+    const max = Math.max(1, ...Object.keys(counts).map((k) => counts[k]));
+    const voted = players.filter((p) => counts[p.uid] > 0).sort((a, b) => counts[b.uid] - counts[a.uid] || a.seat - b.seat);
+    const top = rev ? players.filter((p) => rev.top.indexOf(p.uid) >= 0) : [];
+    left = h('section', { class: 'stage small' },
+      h('p', { class: 'stagelabel', id: 'question' }, r.q),
+      h('h1', { id: 'verdict', class: 'good' }, top.length === 1 ? t(lang, 'tvWhoTop', { name: top[0].name }) : top.length > 1 ? t(lang, 'tvWhoTie') : t(lang, 'tvWhoNone')),
+      h('ul', { class: 'bars', id: 'bars' }, ...voted.slice(0, 6).map((p) =>
+        h('li', { class: rev && rev.top.indexOf(p.uid) >= 0 ? 'top' : '', 'data-uid': p.uid },
+          h('img', { src: avatarUrl(p.avatar), alt: '' }), h('span', { class: 'name' }, p.name),
+          h('span', { class: 'bar' }, h('i', { style: `width:${Math.round((counts[p.uid] / max) * 100)}%` })), h('b', {}, String(counts[p.uid]))))));
+  } else {
+    const fastest = rev && rev.fastest ? players.filter((p) => p.uid === rev.fastest)[0] : undefined;
+    const nobody = r.kind === 'vai' && rev !== null && Object.keys(rev.players).every((uid) => rev.players[uid].bet !== 'vai');
+    left = h('section', { class: 'question small' }, h('h1', { id: 'question' }, r.q), options(r),
+      nobody ? h('p', { class: 'note', id: 'note' }, t(lang, 'tvNobodyDared'))
+        : fastest ? h('p', { class: 'note', id: 'note' }, t(lang, 'tvFastest', { name: fastest.name })) : null);
+  }
   return h('main', { class: 'game', id: 'screen-reveal' },
     topBar(lang, r, frozen, false),
-    h('div', { class: 'split' },
-      h('section', { class: 'question small' }, h('h1', { id: 'question' }, r.q), options(r),
-        nobody ? h('p', { class: 'note', id: 'note' }, t(lang, 'tvNobodyDared'))
-          : fastest ? h('p', { class: 'note', id: 'note' }, t(lang, 'tvFastest', { name: fastest.name })) : null),
+    h('div', { class: 'split' }, left,
       h('section', { class: 'rank' }, h('h2', {}, t(lang, 'tvRanking')), board(lang, players, r, false))));
 }
 

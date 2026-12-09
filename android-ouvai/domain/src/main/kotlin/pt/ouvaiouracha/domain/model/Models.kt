@@ -64,7 +64,7 @@ data class GameSession(
 )
 
 enum class RoundPhase(val code: String) {
-    COUNTDOWN("countdown"), BET("bet"), ANSWER("answer"), REVEAL("reveal"), OVER("over");
+    COUNTDOWN("countdown"), BET("bet"), ANSWER("answer"), SHOW("show"), TELL("tell"), VOTE("vote"), REVEAL("reveal"), OVER("over");
 
     companion object {
         fun fromCode(code: String?): RoundPhase? = entries.firstOrNull { it.code == code }
@@ -81,9 +81,31 @@ enum class Bet(val code: String) {
 }
 
 /** O que um jogador fez e ganhou numa ronda, tal como o servidor o revela. */
-data class PlayerResult(val bet: Bet?, val answer: Int?, val correct: Boolean, val delta: Int, val bonus: Int)
+data class PlayerResult(
+    val bet: Bet?, val answer: Int?, val correct: Boolean, val delta: Int, val bonus: Int,
+    /** Voto «yes» ou «no» (desafio e bluff), revelado com a ronda. */
+    val vote: String? = null,
+)
 
-data class Reveal(val correct: Int, val fastest: String?, val players: Map<String, PlayerResult>)
+/** O que o servidor revela no fim da ronda. Cada modo usa os seus campos; os outros ficam com valores neutros. */
+data class Reveal(
+    /** Quiz: opção certa e quem foi mais rápido. */
+    val correct: Int,
+    val fastest: String?,
+    val players: Map<String, PlayerResult>,
+    /** Desafio e bluff: contagem dos votos. Desafio: se foi cumprido, ou se quem atuava passou a vez. */
+    val yes: Int = 0,
+    val no: Int = 0,
+    val approved: Boolean = false,
+    val skipped: Boolean = false,
+    /** Bluff: a verdade, a explicação e quantos foram enganados. */
+    val truth: Boolean? = null,
+    val why: String = "",
+    val fooled: Int = 0,
+    /** «Quem É Que…?»: votos por jogador e os mais votados. */
+    val counts: Map<String, Int> = emptyMap(),
+    val top: List<String> = emptyList(),
+)
 
 /**
  * Ronda em curso. A pergunta e as opções só existem quando chega a vez; [reveal] só depois de o servidor pontuar.
@@ -101,12 +123,22 @@ data class Round(
     val question: String = "",
     val options: List<String> = emptyList(),
     val reveal: Reveal? = null,
+    /** Modo da ronda e, nos desafios e no bluff, quem atua. */
+    val mode: GameMode = GameMode.QUIZ,
+    val actor: String = "",
 )
 
 data class Paused(val state: GameState, val remainingMs: Long)
 
 /** O que só este jogador vê: a sua escolha e a sua resposta na ronda [n]. */
-data class MyRound(val n: Int, val bet: Bet?, val answer: Int?)
+data class MyRound(
+    val n: Int, val bet: Bet?, val answer: Int?,
+    /** O meu voto: «yes», «no», ou o jogador em quem votei. */
+    val vote: String? = null,
+    /** Bluff: a afirmação que só eu recebo, e se é verdade. */
+    val text: String = "",
+    val truth: Boolean? = null,
+)
 
 data class Ranked(val player: Player, val place: Int)
 

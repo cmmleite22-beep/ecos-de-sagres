@@ -45,6 +45,8 @@ import pt.ouvaiouracha.app.ui.components.StageScreen
 import pt.ouvaiouracha.app.ui.message
 import pt.ouvaiouracha.app.ui.theme.Ovr
 import pt.ouvaiouracha.domain.model.Bet
+import pt.ouvaiouracha.domain.model.GameMode
+import pt.ouvaiouracha.domain.model.MyRound
 import pt.ouvaiouracha.domain.model.GameState
 import pt.ouvaiouracha.domain.model.Lobby
 import pt.ouvaiouracha.domain.model.Round
@@ -99,8 +101,13 @@ fun GameContent(s: LobbyState.Ready, vm: LobbyViewModel, onLeave: () -> Unit) {
         when {
             finished -> Final(lobby)
             round == null || lobby.playState == GameState.STARTING || round.phase == RoundPhase.COUNTDOWN -> Countdown(round, vm, frozen)
+            round.phase == RoundPhase.BET && round.mode == GameMode.CHALLENGES -> ChallengeBetPhase(s, round, vm, frozen, enabled = !paused)
             round.phase == RoundPhase.BET -> BetPhase(s, round, vm, frozen, enabled = !paused)
             round.phase == RoundPhase.ANSWER -> AnswerPhase(s, round, vm, frozen, enabled = !paused)
+            round.phase == RoundPhase.SHOW -> ShowPhase(s, round, vm, frozen, enabled = !paused)
+            round.phase == RoundPhase.TELL -> TellPhase(s, round, vm, frozen, enabled = !paused)
+            round.phase == RoundPhase.VOTE -> VotePhase(s, round, vm, frozen, enabled = !paused)
+            round.mode != GameMode.QUIZ -> ModeRevealPhase(lobby, round, s.myRound)
             else -> RevealPhase(lobby, round)
         }
     }
@@ -309,4 +316,229 @@ private fun Ranking(lobby: Lobby, round: Round?) {
             }
         }
     }
+}
+
+// ---------- fase 4: «Faz-te à Vida!», «Papo ou Verdade?» e «Quem É Que…?» ----------
+
+private fun actorName(lobby: Lobby, round: Round): String = lobby.players.firstOrNull { it.uid == round.actor }?.name ?: "…"
+
+/** Botão grande de uma só linha (votar, escolher). */
+@Composable
+private fun ChoiceButton(title: String, color: Color, textColor: Color, enabled: Boolean, tag: String, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(22.dp)
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 72.dp)
+            .clip(shape)
+            .background(if (enabled) color else Ovr.SurfaceHigh)
+            .border(2.dp, Color.White.copy(alpha = 0.25f), shape)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .testTag(tag)
+            .padding(vertical = 14.dp, horizontal = 12.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(title, style = MaterialTheme.typography.headlineMedium, color = if (enabled) textColor else Ovr.Muted, textAlign = TextAlign.Center)
+    }
+}
+
+/** Desafio VAI ou RACHA: só quem vai atuar escolhe, sabendo apenas o tipo de desafio. */
+@Composable
+private fun ChallengeBetPhase(s: LobbyState.Ready, round: Round, vm: LobbyViewModel, frozen: Long?, enabled: Boolean) {
+    val lobby = s.lobby
+    if (round.actor != lobby.myUid) {
+        Panel(Modifier.testTag("wait-bet")) {
+            Text(stringResource(R.string.game_bet_title), style = MaterialTheme.typography.headlineMedium, color = Ovr.Yellow)
+            Text(stringResource(R.string.game_ch_wait_bet, actorName(lobby, round)), style = MaterialTheme.typography.bodyLarge, color = Ovr.White)
+            TimerBar(round, vm, frozen)
+        }
+        return
+    }
+    val type = categoryLabel(round.category)?.let { stringResource(it) }.orEmpty()
+    Panel {
+        Text(stringResource(R.string.game_your_turn), style = MaterialTheme.typography.headlineMedium, color = Ovr.Yellow)
+        Text(stringResource(R.string.game_ch_bet, type), Modifier.testTag("bet-theme"), style = MaterialTheme.typography.titleMedium, color = Ovr.White)
+        TimerBar(round, vm, frozen)
+    }
+    BigChoice(stringResource(R.string.game_vai), stringResource(R.string.game_ch_bet_vai_hint), Ovr.Orange, Ovr.Ink, enabled && !s.busy, "bet-vai") { vm.bet(Bet.VAI) }
+    BigChoice(stringResource(R.string.game_racha), stringResource(R.string.game_ch_bet_racha_hint), Ovr.Purple, Ovr.White, enabled && !s.busy, "bet-racha") { vm.bet(Bet.RACHA) }
+}
+
+/** Desafio: quem atua vê o desafio e o botão «Feito!»; os outros assistem (o anfitrião pode abrir a votação). */
+@Composable
+private fun ShowPhase(s: LobbyState.Ready, round: Round, vm: LobbyViewModel, frozen: Long?, enabled: Boolean) {
+    val lobby = s.lobby
+    if (round.actor == lobby.myUid) {
+        Panel {
+            CategoryChip(round)
+            Text(stringResource(R.string.game_your_turn), style = MaterialTheme.typography.headlineMedium, color = Ovr.Yellow)
+            Text(round.question, Modifier.testTag("challenge"), style = MaterialTheme.typography.titleLarge, color = Ovr.White)
+            TimerBar(round, vm, frozen)
+        }
+        NeonButton(stringResource(R.string.game_done), vm::finishTurn, Modifier.testTag("done"), color = Ovr.Orange, textColor = Ovr.Ink, enabled = enabled, loading = s.busy)
+        return
+    }
+    Panel(Modifier.testTag("watch")) {
+        CategoryChip(round)
+        Text(stringResource(R.string.game_ch_watch, actorName(lobby, round)), style = MaterialTheme.typography.titleLarge, color = Ovr.White)
+        TimerBar(round, vm, frozen)
+    }
+    if (lobby.amHost) {
+        NeonButton(stringResource(R.string.game_end_turn), vm::finishTurn, Modifier.testTag("done"), color = Ovr.Orange, textColor = Ovr.Ink, enabled = enabled, loading = s.busy)
+    }
+}
+
+/** Bluff: só quem apresenta recebe a afirmação e fica a saber se é verdade. */
+@Composable
+private fun TellPhase(s: LobbyState.Ready, round: Round, vm: LobbyViewModel, frozen: Long?, enabled: Boolean) {
+    val lobby = s.lobby
+    if (round.actor == lobby.myUid) {
+        val mine = s.myRound
+        Panel {
+            Text(stringResource(R.string.game_bl_your_turn), style = MaterialTheme.typography.headlineSmall, color = Ovr.Yellow)
+            Text(mine?.text.orEmpty().ifEmpty { "…" }, Modifier.testTag("statement"), style = MaterialTheme.typography.titleLarge, color = Ovr.White)
+            val truth = mine?.truth
+            if (truth != null) {
+                Text(
+                    stringResource(if (truth) R.string.game_bl_true else R.string.game_bl_false),
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(if (truth) Ovr.Green else Ovr.Red).padding(12.dp).testTag("truth"),
+                    style = MaterialTheme.typography.titleMedium, color = if (truth) Ovr.Ink else Ovr.White, textAlign = TextAlign.Center,
+                )
+            }
+            TimerBar(round, vm, frozen)
+        }
+        NeonButton(stringResource(R.string.game_bl_told), vm::finishTurn, Modifier.testTag("done"), color = Ovr.Orange, textColor = Ovr.Ink, enabled = enabled, loading = s.busy)
+        return
+    }
+    Panel(Modifier.testTag("listen")) {
+        CategoryChip(round)
+        Text(stringResource(R.string.game_bl_listen, actorName(lobby, round)), style = MaterialTheme.typography.titleLarge, color = Ovr.White)
+        TimerBar(round, vm, frozen)
+    }
+    if (lobby.amHost) {
+        NeonButton(stringResource(R.string.game_end_turn), vm::finishTurn, Modifier.testTag("done"), color = Ovr.Orange, textColor = Ovr.Ink, enabled = enabled, loading = s.busy)
+    }
+}
+
+/** Votação secreta: sim ou não (desafio e bluff), ou noutro jogador («Quem É Que…?»). */
+@Composable
+private fun VotePhase(s: LobbyState.Ready, round: Round, vm: LobbyViewModel, frozen: Long?, enabled: Boolean) {
+    val lobby = s.lobby
+    val who = round.mode == GameMode.WHO
+    if (!who && round.actor == lobby.myUid) {
+        Panel(Modifier.testTag("judged")) {
+            Text(stringResource(R.string.game_being_judged), style = MaterialTheme.typography.headlineSmall, color = Ovr.Yellow)
+            TimerBar(round, vm, frozen)
+        }
+        return
+    }
+    if (s.myRound?.vote != null) {
+        Panel(Modifier.testTag("voted")) {
+            Text(stringResource(R.string.game_vote_sent), style = MaterialTheme.typography.headlineSmall, color = Ovr.Yellow)
+            Text(stringResource(R.string.game_waiting_others), style = MaterialTheme.typography.bodyLarge, color = Ovr.Muted)
+            TimerBar(round, vm, frozen)
+        }
+        return
+    }
+    val can = enabled && !s.busy
+    if (who) {
+        Panel {
+            CategoryChip(round)
+            Text(round.question, Modifier.testTag("question"), style = MaterialTheme.typography.titleLarge, color = Ovr.White)
+            TimerBar(round, vm, frozen)
+            Text(stringResource(R.string.game_who_pick), style = MaterialTheme.typography.bodyLarge, color = Ovr.Muted)
+        }
+        lobby.players.filter { it.uid != lobby.myUid }.forEach { p ->
+            val shape = RoundedCornerShape(18.dp)
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 56.dp)
+                    .clip(shape)
+                    .background(Ovr.SurfaceHigh)
+                    .border(2.dp, Ovr.Outline, shape)
+                    .clickable(enabled = can, role = Role.Button) { vm.vote(p.uid) }
+                    .testTag("pick-${p.uid}")
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                AvatarBadge(p.avatar, 40.dp, dimmed = !p.connected)
+                Text(p.name, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, color = if (can) Ovr.White else Ovr.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        return
+    }
+    val challenge = round.mode == GameMode.CHALLENGES
+    Panel {
+        CategoryChip(round)
+        Text(
+            if (challenge) stringResource(R.string.game_ch_vote_question, actorName(lobby, round)) else round.question,
+            Modifier.testTag("question"), style = MaterialTheme.typography.titleLarge, color = Ovr.White,
+        )
+        if (!challenge) Text(stringResource(R.string.game_bl_vote_question), style = MaterialTheme.typography.bodyLarge, color = Ovr.Muted)
+        TimerBar(round, vm, frozen)
+    }
+    ChoiceButton(stringResource(if (challenge) R.string.game_ch_vote_yes else R.string.game_bl_vote_yes), Ovr.Green, Ovr.Ink, can, "vote-yes") { vm.vote("yes") }
+    ChoiceButton(stringResource(if (challenge) R.string.game_ch_vote_no else R.string.game_bl_vote_no), Ovr.Red, Ovr.White, can, "vote-no") { vm.vote("no") }
+}
+
+/** Revelação dos modos novos: o que me aconteceu, o que a ronda mostrou e a classificação. */
+@Composable
+private fun ModeRevealPhase(lobby: Lobby, round: Round, mine: MyRound?) {
+    val reveal = round.reveal
+    val res = reveal?.players?.get(lobby.myUid)
+    val iAct = round.actor == lobby.myUid
+    val name = actorName(lobby, round)
+    val voted = res?.vote != null
+    val won = res?.correct == true
+    val title: String
+    val color: Color
+    when (round.mode) {
+        GameMode.CHALLENGES -> when {
+            iAct && reveal?.skipped == true -> { title = stringResource(R.string.game_res_ch_skipped); color = Ovr.SurfaceHigh }
+            iAct && reveal?.approved == true -> { title = stringResource(R.string.game_res_ch_done); color = Ovr.Green }
+            iAct -> { title = stringResource(R.string.game_res_ch_failed); color = Ovr.Red }
+            reveal?.skipped == true -> { title = stringResource(R.string.game_res_ch_other_skipped, name); color = Ovr.SurfaceHigh }
+            voted -> { title = stringResource(R.string.game_res_watched); color = Ovr.SurfaceHigh }
+            else -> { title = stringResource(R.string.game_res_no_vote); color = Ovr.SurfaceHigh }
+        }
+        GameMode.BLUFF -> when {
+            iAct && won -> { title = stringResource(R.string.game_res_fooled); color = Ovr.Green }
+            iAct -> { title = stringResource(R.string.game_res_not_fooled); color = Ovr.Red }
+            voted && won -> { title = stringResource(R.string.game_res_guess_right); color = Ovr.Green }
+            voted -> { title = stringResource(R.string.game_res_guess_wrong); color = Ovr.Red }
+            else -> { title = stringResource(R.string.game_res_no_vote); color = Ovr.SurfaceHigh }
+        }
+        else -> when {
+            won -> { title = stringResource(R.string.game_res_who_won); color = Ovr.Green }
+            mine?.vote != null -> { title = stringResource(R.string.game_res_who_lost); color = Ovr.SurfaceHigh }
+            else -> { title = stringResource(R.string.game_res_no_vote); color = Ovr.SurfaceHigh }
+        }
+    }
+    val onColor = if (color == Ovr.Green) Ovr.Ink else Ovr.White
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(color).padding(18.dp).testTag("result"),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(title, Modifier.testTag("result-title"), style = MaterialTheme.typography.headlineSmall, color = onColor, textAlign = TextAlign.Center)
+        if (res != null) Text(signed(res.delta), Modifier.testTag("result-delta"), style = MaterialTheme.typography.displayLarge, color = onColor)
+    }
+    val detail: String? = when {
+        reveal == null -> null
+        round.mode == GameMode.CHALLENGES -> if (reveal.skipped) null else stringResource(R.string.game_votes_yes_no, reveal.yes, reveal.no)
+        round.mode == GameMode.BLUFF -> stringResource(if (reveal.truth == true) R.string.game_it_is_true else R.string.game_it_is_false) + " " + reveal.why
+        else -> {
+            val top = lobby.players.filter { it.uid in reveal.top }
+            when (top.size) {
+                0 -> stringResource(R.string.game_who_none)
+                1 -> stringResource(R.string.game_who_top, top[0].name)
+                else -> stringResource(R.string.game_who_tie)
+            }
+        }
+    }
+    if (detail != null) {
+        Text(detail, Modifier.fillMaxWidth().testTag("detail"), style = MaterialTheme.typography.titleMedium, color = Ovr.White, textAlign = TextAlign.Center)
+    }
+    Ranking(lobby, round)
 }

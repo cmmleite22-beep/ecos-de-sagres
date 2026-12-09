@@ -37,9 +37,10 @@ class ViewModelsTest {
     @Before fun setUp() = Dispatchers.setMain(dispatcher)
     @After fun tearDown() = Dispatchers.resetMain()
 
-    private fun hostCreates(max: Int = 10): Pair<String, String> {
+    private fun hostCreates(max: Int = 10, modes: Set<GameMode> = setOf(GameMode.QUIZ)): Pair<String, String> {
         val vm = CreateViewModel(testPhone(server, "host"), GameLanguage.PT_PT)
         vm.setName("Rita")
+        GameMode.entries.filter { it !in modes }.forEach(vm::toggleMode) // por omissão vêm os quatro modos escolhidos
         repeat(10) { vm.changeMax(if (max > 8) 1 else -1) }
         vm.submit()
         val id = vm.state.value.createdSessionId!!
@@ -56,7 +57,7 @@ class ViewModelsTest {
         vm.submit()
         val room = server.rooms.value.getValue(vm.state.value.createdSessionId!!)
         assertEquals(GameLanguage.ES, room.session.language)
-        assertEquals(listOf(GameMode.QUIZ), room.session.modes) // os modos que ainda não existem não se podem escolher
+        assertEquals(setOf(GameMode.QUIZ, GameMode.CHALLENGES, GameMode.WHO), room.session.modes.toSet()) // vêm todos escolhidos; tirou-se o bluff
         assertEquals(6, room.session.maxPlayers)
         assertTrue(room.session.adultContent)
         assertEquals("Rita", room.players.single().name)
@@ -242,8 +243,8 @@ class ViewModelsTest {
     private fun round(vm: LobbyViewModel) = ready(vm).lobby.session.round!!
 
     /** Anfitrião e três convidados, cada um com o seu telemóvel. */
-    private fun fourPhones(): List<LobbyViewModel> {
-        val (id, pin) = hostCreates(max = 8)
+    private fun fourPhones(modes: Set<GameMode> = setOf(GameMode.QUIZ)): List<LobbyViewModel> {
+        val (id, pin) = hostCreates(max = 8, modes = modes)
         listOf("a" to "Ana", "b" to "Bruno", "c" to "Carla").forEach { (uid, name) -> join(uid, pin, name) }
         return listOf("host", "a", "b", "c").map { LobbyViewModel(testPhone(server, it), id) }
     }
@@ -374,6 +375,136 @@ class ViewModelsTest {
         assertEquals(GameState.WAITING, ready(c).lobby.session.state)
         assertFalse(ready(c).lobby.inGame)
         assertTrue(ready(c).lobby.players.all { it.score == 0 })
+    }
+
+    // ---------- fase 4: desafios, bluff e votação ----------
+
+    private fun scores(vm: LobbyViewModel) = ready(vm).lobby.players.associate { it.uid to it.score }
+
+    @Test fun desafio_umAtuaOsOutrosVotamEOServidorPontua() = runTest {
+        val (host, a, b, c) = fourPhones(setOf(GameMode.CHALLENGES))
+        host.start()
+        pass(5_300)
+        assertEquals(RoundPhase.SHOW, round(a).phase)
+        assertEquals(GameMode.CHALLENGES, round(a).mode)
+        assertEquals("host", round(a).actor) // a vez roda pelos lugares, a começar no primeiro
+        assertEquals("Canta os parabéns como se fosses um cantor de ópera.", round(c).question)
+        a.vote("yes")
+        assertEquals("ainda não se vota", ErrorReason.BAD_STATE, ready(a).error)
+        a.finishTurn()
+        assertEquals("só quem atua ou o anfitrião acaba a atuação", ErrorReason.NOT_YOUR_TURN, ready(a).error)
+        host.finishTurn()
+        assertEquals(RoundPhase.VOTE, round(a).phase)
+        assertEquals(GameState.VOTING, ready(a).lobby.session.state)
+        host.vote("yes")
+        assertEquals("quem atua não vota", ErrorReason.NOT_YOUR_TURN, ready(host).error)
+        a.vote("yes"); b.vote("no")
+        assertEquals("yes", ready(a).myRound?.vote)
+        assertNull("cada um só vê o seu voto", ready(c).myRound)
+        assertNull("sem contagem antes da revelação", round(c).reveal)
+        a.vote("no")
+        assertEquals(ErrorReason.ALREADY_ANSWERED, ready(a).error)
+        c.vote("yes") // já votaram todos: revela sem esperar pelo relógio
+        assertEquals(RoundPhase.REVEAL, round(host).phase)
+        val reveal = round(host).reveal!!
+        assertTrue(reveal.approved)
+        assertEquals(2 to 1, reveal.yes to reveal.no)
+        assertEquals(mapOf("host" to 100, "a" to 0, "b" to 0, "c" to 0), scores(b))
+        pass(11_000)
+        assertEquals(2, round(a).n)
+        assertEquals("a", round(a).actor)
+        assertNull("o voto da ronda anterior não passa para a seguinte", ready(a).myRound)
+    }
+
+    @Test fun desafio_vaiOuRacha_soQuemAtuaEscolhe() = runTest {
+        val (host, a, b, c) = fourPhones(setOf(GameMode.CHALLENGES))
+        host.start()
+        while (round(host).n < 3) pass(1_000) // rondas 1 e 2 pelo relógio, sem votos
+        assertEquals(RoundPhase.BET, round(a).phase)
+        assertEquals("b", round(a).actor)
+        assertEquals("o desafio só aparece depois da escolha", "", round(a).question)
+        assertEquals("dance", round(a).category)
+        a.bet(Bet.VAI)
+        assertEquals(ErrorReason.NOT_YOUR_TURN, ready(a).error)
+        val before = scores(host).getValue("b")
+        b.bet(Bet.VAI)
+        assertEquals(RoundPhase.SHOW, round(c).phase)
+        assertEquals("Dança como um robô durante dez segundos.", round(c).question)
+        b.finishTurn()
+        host.vote("no"); a.vote("no"); c.vote("yes")
+        assertEquals(RoundPhase.REVEAL, round(c).phase)
+        assertEquals(-100, round(c).reveal!!.players.getValue("b").delta)
+        assertEquals(before - 100, scores(host).getValue("b"))
+        while (round(host).n < 6) pass(1_000)
+        assertEquals(RoundPhase.BET, round(a).phase)
+        val actor = listOf(host, a, b, c)[listOf("host", "a", "b", "c").indexOf(round(a).actor)]
+        actor.bet(Bet.RACHA) // joga pelo seguro: passa a vez sem atuar
+        assertEquals(RoundPhase.REVEAL, round(a).phase)
+        assertTrue(round(a).reveal!!.skipped)
+        assertEquals("", round(a).question)
+    }
+
+    @Test fun bluff_soQuemApresentaSabeAVerdade() = runTest {
+        val (host, a, b, c) = fourPhones(setOf(GameMode.BLUFF))
+        host.start()
+        pass(5_300)
+        assertEquals(RoundPhase.TELL, round(a).phase)
+        assertEquals("host", round(a).actor)
+        assertEquals("a afirmação ainda não é pública", "", round(a).question)
+        assertEquals("Os polvos têm três corações.", ready(host).myRound?.text)
+        assertEquals(true, ready(host).myRound?.truth)
+        assertNull(ready(a).myRound)
+        host.finishTurn()
+        assertEquals(RoundPhase.VOTE, round(a).phase)
+        assertEquals("Os polvos têm três corações.", round(a).question)
+        a.vote("no"); b.vote("no")
+        assertNull(round(c).reveal)
+        c.vote("yes")
+        val reveal = round(host).reveal!!
+        assertEquals(true, reveal.truth)
+        assertEquals(2, reveal.fooled)
+        assertTrue(reveal.why.isNotEmpty())
+        // quem acertou +50; quem apresentou enganou dois em três: +100
+        assertEquals(mapOf("host" to 100, "a" to 0, "b" to 0, "c" to 50), scores(a))
+    }
+
+    @Test fun quemEQue_votoSecretoNumJogador() = runTest {
+        val (host, a, b, c) = fourPhones(setOf(GameMode.WHO))
+        host.start()
+        pass(5_300)
+        assertEquals(RoundPhase.VOTE, round(a).phase)
+        assertEquals(GameState.VOTING, ready(a).lobby.session.state)
+        assertEquals("Quem é mais provável que se perca numa viagem?", round(a).question)
+        a.vote("a")
+        assertEquals("ninguém vota em si próprio", ErrorReason.INVALID_ANSWER, ready(a).error)
+        host.vote("a"); a.vote("b"); b.vote("a")
+        assertEquals("a", ready(host).myRound?.vote)
+        assertNull(round(c).reveal)
+        c.vote("a")
+        val reveal = round(host).reveal!!
+        assertEquals(mapOf("a" to 3, "b" to 1), reveal.counts)
+        assertEquals(listOf("a"), reveal.top)
+        assertEquals(mapOf("host" to 50, "a" to 0, "b" to 50, "c" to 50), scores(a))
+    }
+
+    @Test fun quatroModos_dezRondasAlternadasAteAoFim() = runTest {
+        val (host, a, b, c) = fourPhones(GameMode.entries.toSet())
+        host.start()
+        val seen = mutableListOf<GameMode>()
+        var guard = 0
+        while (ready(host).lobby.session.state != GameState.FINISHED && guard++ < 4_000) {
+            val r = round(host)
+            if (r.n > seen.size) seen += r.mode
+            if (r.phase == RoundPhase.VOTE && r.mode == GameMode.WHO && ready(a).myRound?.vote == null) { a.vote("b"); c.vote("b") }
+            pass(500)
+        }
+        assertEquals(GameState.FINISHED, ready(c).lobby.session.state)
+        assertEquals(10, round(b).total)
+        assertEquals(
+            listOf(GameMode.QUIZ, GameMode.CHALLENGES, GameMode.BLUFF, GameMode.WHO, GameMode.QUIZ, GameMode.CHALLENGES, GameMode.BLUFF, GameMode.WHO, GameMode.QUIZ, GameMode.CHALLENGES),
+            seen,
+        )
+        assertEquals("dois «Quem É Que…?» em que a Ana e a Carla votaram no mais votado", 100, scores(host).getValue("a"))
     }
 
     @Test fun jogo_anfitriaoSaiAMeio_oSeguintePassaAMandar() = runTest {

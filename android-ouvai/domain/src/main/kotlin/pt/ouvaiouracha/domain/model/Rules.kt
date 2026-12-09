@@ -42,8 +42,8 @@ object Rules {
 
     fun isValidMaxPlayers(n: Int) = n in MIN_PLAYERS..MAX_PLAYERS
 
-    /** Modos que o motor do servidor já sabe jogar (os outros chegam numa próxima versão). */
-    val PLAYABLE_MODES: Set<GameMode> = setOf(GameMode.QUIZ)
+    /** Modos que o motor do servidor sabe jogar (desde a fase 4, todos). */
+    val PLAYABLE_MODES: Set<GameMode> = GameMode.entries.toSet()
 
     /** Classificação: mais pontos primeiro; quem tem os mesmos pontos fica no mesmo lugar. */
     fun ranking(players: List<Player>): List<Ranked> {

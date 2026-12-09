@@ -128,6 +128,14 @@ class FirebaseRoomRepository(private val backend: FirebaseBackend) : RoomReposit
         call("ovrSubmitAnswer", mapOf("sessionId" to sessionId, "n" to round, "answer" to answer))
     }
 
+    override suspend fun submitVote(sessionId: String, round: Int, vote: String) {
+        call("ovrSubmitVote", mapOf("sessionId" to sessionId, "n" to round, "vote" to vote))
+    }
+
+    override suspend fun finishTurn(sessionId: String, round: Int) {
+        call("ovrFinishTurn", mapOf("sessionId" to sessionId, "n" to round))
+    }
+
     override suspend fun pauseGame(sessionId: String) { call("ovrPauseGame", mapOf("sessionId" to sessionId)) }
     override suspend fun resumeGame(sessionId: String) { call("ovrResumeGame", mapOf("sessionId" to sessionId)) }
     override suspend fun playAgain(sessionId: String) { call("ovrPlayAgain", mapOf("sessionId" to sessionId)) }
@@ -136,7 +144,16 @@ class FirebaseRoomRepository(private val backend: FirebaseBackend) : RoomReposit
         val reg = backend.firestore.collection(SESSIONS).document(sessionId).collection("private").document(uid)
             .addSnapshotListener { snap, error ->
                 val d = if (error == null) snap?.data else null
-                trySend(d?.let { MyRound((it["n"] as? Number)?.toInt() ?: 0, Bet.fromCode(it["bet"] as? String), (it["answer"] as? Number)?.toInt()) })
+                trySend(d?.let {
+                    MyRound(
+                        n = (it["n"] as? Number)?.toInt() ?: 0,
+                        bet = Bet.fromCode(it["bet"] as? String),
+                        answer = (it["answer"] as? Number)?.toInt(),
+                        vote = it["vote"] as? String,
+                        text = it["text"] as? String ?: "",
+                        truth = it["truth"] as? Boolean,
+                    )
+                })
             }
         awaitClose { reg.remove() }
     }
@@ -233,9 +250,26 @@ internal fun parseRound(m: Map<*, *>?): Round? {
                 correct = p["correct"] == true,
                 delta = int("delta", p),
                 bonus = int("bonus", p),
+                vote = (p["vote"] as? String)?.takeIf { it == "yes" || it == "no" },
             )
         }.toMap()
-        Reveal((r["correct"] as? Number)?.toInt() ?: -1, r["fastest"] as? String, players)
+        val counts = (r["counts"] as? Map<*, *>).orEmpty().mapNotNull { (uid, n) ->
+            (uid as? String ?: return@mapNotNull null) to ((n as? Number)?.toInt() ?: 0)
+        }.toMap()
+        Reveal(
+            correct = (r["correct"] as? Number)?.toInt() ?: -1,
+            fastest = r["fastest"] as? String,
+            players = players,
+            yes = int("yes", r),
+            no = int("no", r),
+            approved = r["approved"] == true,
+            skipped = r["skipped"] == true,
+            truth = r["truth"] as? Boolean,
+            why = r["why"] as? String ?: "",
+            fooled = int("fooled", r),
+            counts = counts,
+            top = (r["top"] as? List<*>).orEmpty().filterIsInstance<String>(),
+        )
     }
     return Round(
         n = int("n"),
@@ -249,5 +283,7 @@ internal fun parseRound(m: Map<*, *>?): Round? {
         question = m["q"] as? String ?: "",
         options = strings("options"),
         reveal = reveal,
+        mode = GameMode.fromCode(m["mode"] as? String) ?: GameMode.QUIZ,
+        actor = m["actor"] as? String ?: "",
     )
 }
