@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { minPlayersFor, modesFor } from '../../src/config.js';
 import { checkAvatar, checkLang, checkMaxPlayers, checkModes, checkPin, cleanName, nameKey, randomPin, GameError } from '../../src/validation.js';
 
 const reason = (f: () => unknown) => { try { f(); } catch (e) { return (e as GameError).reason; } return 'ok'; };
@@ -51,5 +52,18 @@ describe('PIN', () => {
   it('gera sempre 6 algarismos sem zero à esquerda', () => {
     expect(randomPin(() => 0)).toBe('100000');
     expect(randomPin(() => 0.999999)).toBe('999999');
+  });
+});
+
+describe('jogadores mínimos', () => {
+  it('2 com quiz ou desafios, 4 só com bluff e votação', () => {
+    expect(minPlayersFor(['quiz'])).toBe(2);
+    expect(minPlayersFor(['challenges', 'who'])).toBe(2);
+    expect(minPlayersFor(['bluff', 'who'])).toBe(4);
+  });
+  it('abaixo de 4 jogadores tira o bluff e a votação', () => {
+    expect(modesFor(['quiz', 'challenges', 'bluff', 'who'], 3)).toEqual(['quiz', 'challenges']);
+    expect(modesFor(['quiz', 'who'], 2)).toEqual(['quiz']);
+    expect(modesFor(['quiz', 'challenges', 'bluff', 'who'], 4)).toEqual(['quiz', 'challenges', 'bluff', 'who']);
   });
 });

@@ -175,8 +175,10 @@ data class Profile(val name: String, val avatar: Avatar)
 data class Lobby(val session: GameSession, val players: List<Player>, val myUid: String) {
     val me: Player? get() = players.firstOrNull { it.uid == myUid }
     val amHost: Boolean get() = session.hostUid == myUid
-    val canStart: Boolean get() = amHost && session.state == GameState.WAITING && players.size >= Rules.MIN_PLAYERS
-    val missingPlayers: Int get() = (Rules.MIN_PLAYERS - players.size).coerceAtLeast(0)
+    val canStart: Boolean get() = amHost && session.state == GameState.WAITING && missingPlayers == 0
+    val missingPlayers: Int get() = (Rules.minPlayersFor(session.modes) - players.size).coerceAtLeast(0)
+    /** Com 2 ou 3 jogadores o bluff e a votação escolhidos ficam de fora (a sala de espera avisa). */
+    val groupModesLeftOut: Boolean get() = Rules.groupModesLeftOut(session.modes, players.size)
     val inGame: Boolean get() = session.state != GameState.WAITING && session.state != GameState.CANCELLED
     /** Estado do jogo sem contar com a pausa (o que estava a acontecer quando o anfitrião pausou). */
     val playState: GameState get() = if (session.state == GameState.PAUSED) session.paused?.state ?: GameState.PAUSED else session.state

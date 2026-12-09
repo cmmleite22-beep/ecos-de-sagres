@@ -58,6 +58,7 @@
         <item quantity="one">Falta %1$d jogador para começar</item>
         <item quantity="other">Faltam %1$d jogadores para começar</item>
     </plurals>
+    <string name="lobby_few_modes">Já dá para jogar! Com menos de 4 jogadores só há quiz e desafios.</string>
     <string name="lobby_ready">Já cá estão todos. Tudo a postos!</string>
     <string name="lobby_wait_host">À espera que o anfitrião comece…</string>
     <string name="lobby_leave">Sair da sala</string>
@@ -96,7 +97,7 @@
     <string name="settings_version">Versão %1$s</string>
 
     <string name="rules_title">Regras</string>
-    <string name="rules_intro">Um jogo de festa para 4 a 10 pessoas. A TV é o palco e cada telemóvel é um comando.</string>
+    <string name="rules_intro">Um jogo de festa para 2 a 10 pessoas (bluff e votação a partir de 4). A TV é o palco e cada telemóvel é um comando.</string>
     <string name="rules_how_title">Como se joga</string>
     <string name="rules_how">O anfitrião cria uma sala e mostra-a na TV. Os outros entram com o PIN ou com o código QR. Ninguém é eliminado: joga-se até ao fim.</string>
     <string name="rules_vai_title">VAI ou RACHA</string>
@@ -170,7 +171,7 @@
     <string name="error_not_your_turn">Agora não é a tua vez.</string>
     <string name="error_bad_state">Isso já não é possível agora.</string>
     <string name="error_not_host">Só o anfitrião pode fazer isso.</string>
-    <string name="error_not_enough_players">São precisos pelo menos 4 jogadores.</string>
+    <string name="error_not_enough_players">Ainda não há jogadores suficientes para estes modos.</string>
     <string name="error_modes_not_ready">Os modos escolhidos para esta sala ainda não estão disponíveis.</string>
     <string name="cat_music">Música</string>
     <string name="cat_film">Cinema e séries</string>

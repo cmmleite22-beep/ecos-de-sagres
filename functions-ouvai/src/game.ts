@@ -6,7 +6,7 @@
 // chega a vez), prazo, e quem já respondeu (sem dizer o quê). A resposta certa e as respostas de cada jogador
 // ficam em `secret/` e `actions/`, que ninguém consegue ler, até o servidor as revelar.
 import { FieldValue, type DocumentReference, type DocumentSnapshot, type Transaction } from 'firebase-admin/firestore';
-import { COL, GAME, MIN_PLAYERS, PLAYABLE_MODES, type GameState, type Lang, type Mode } from './config.js';
+import { COL, GAME, PLAYABLE_MODES, minPlayersFor, modesFor, type GameState, type Lang, type Mode } from './config.js';
 import { sweep } from './presence.js';
 import { awardsFor, prepareGame, scoreBluff, scoreChallenge, scoreRound, scoreWho, type Bet, type PlayerAction, type PlayerResult, type PlayerStats, type PreparedRound } from './engine.js';
 
@@ -201,7 +201,10 @@ function next(tx: Transaction, sessionRef: DocumentReference, r: PublicRound, lo
 
 // ---------- ações ----------
 
-/** O anfitrião começa o jogo: só na sala de espera e com pelo menos 4 jogadores. */
+/**
+ * O anfitrião começa o jogo, só na sala de espera. Com quiz ou desafios bastam 2 jogadores;
+ * abaixo de 4 o bluff e a votação ficam de fora deste jogo (voltam quando a sala tiver 4).
+ */
 export async function startGame(ctx: Ctx, input: { sessionId: unknown }): Promise<{ state: GameState }> {
   const uid = uidOf(ctx);
   const sessionId = checkSessionId(input?.sessionId);
@@ -209,9 +212,11 @@ export async function startGame(ctx: Ctx, input: { sessionId: unknown }): Promis
     const { sessionRef, s } = await member(tx, ctx, sessionId, uid);
     if (s.get('hostUid') !== uid) throw new GameError('permission-denied', 'not-host');
     if (s.get('state') !== 'WAITING') throw new GameError('failed-precondition', 'bad-state');
-    if ((s.get('playerCount') as number) < MIN_PLAYERS) throw new GameError('failed-precondition', 'not-enough-players');
-    const modes = (s.get('modes') as Mode[]).filter((m) => PLAYABLE_MODES.includes(m));
-    if (!modes.length) throw new GameError('failed-precondition', 'modes-not-ready');
+    const chosen = (s.get('modes') as Mode[]).filter((m) => PLAYABLE_MODES.includes(m));
+    if (!chosen.length) throw new GameError('failed-precondition', 'modes-not-ready');
+    const count = s.get('playerCount') as number;
+    if (count < minPlayersFor(chosen)) throw new GameError('failed-precondition', 'not-enough-players');
+    const modes = modesFor(chosen, count);
     const [players, seen] = await Promise.all([tx.get(sessionRef.collection('players')), tx.get(secretUsed(sessionRef))]);
     // jogos grátis / compra: conta sempre para quem criou a sala, mesmo que o papel de anfitrião tenha passado a outro
     const { consume } = await readAccess(tx, ctx, (s.get('ownerUid') as string | undefined) ?? uid);

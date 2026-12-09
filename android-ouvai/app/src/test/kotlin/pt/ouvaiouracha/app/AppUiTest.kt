@@ -83,7 +83,7 @@ class AppUiTest {
         val room = server.rooms.value.values.single()
         compose.onNodeWithTag("lobby-pin").assertTextEquals(room.session.pin.chunked(3).joinToString(" "))
         compose.onNodeWithTag("lobby-count").assertTextEquals("1 de 8 jogadores")
-        compose.onNodeWithTag("lobby-status").assertTextEquals("Faltam 3 jogadores para começar")
+        compose.onNodeWithTag("lobby-status").assertTextEquals("Falta 1 jogador para começar") // com quiz bastam 2
         compose.onNodeWithText("Carla").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Anfitrião").assertIsDisplayed()
         compose.onNodeWithText("Tu").assertIsDisplayed()
@@ -324,19 +324,30 @@ class AppUiTest {
         }
     }
 
-    @Test fun jogo_botaoComecarSoComQuatroJogadores() {
-        createAsHost()
+    @Test fun jogo_botaoComecarADoisNoQuizEAvisaQueAVotacaoFicaDeFora() {
+        createAsHost(setOf(GameMode.QUIZ, GameMode.WHO))
         val room = server.rooms.value.values.single()
         compose.onNodeWithTag("start").assertIsNotEnabled()
-        others(room.session.pin, 2)
-        compose.waitUntil(5_000) { compose.onAllNodesWithTag("player-p2").fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithTag("start").assertIsNotEnabled()
-        others(room.session.pin, 3)
-        compose.waitUntil(5_000) { compose.onAllNodesWithTag("player-p3").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("lobby-status").assertTextEquals("Falta 1 jogador para começar")
+        others(room.session.pin, 1)
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("player-p1").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("lobby-status").assertTextEquals("Já dá para jogar! Com menos de 4 jogadores só há quiz e desafios.")
         compose.onNodeWithTag("start").assertIsEnabled().performClick()
         wait("countdown")
         compose.onNodeWithText("Prepara-te!").assertIsDisplayed()
         check(server.rooms.value.getValue(room.session.id).session.state == pt.ouvaiouracha.domain.model.GameState.STARTING)
+    }
+
+    @Test fun jogo_soBluffEVotacaoPrecisaDeQuatro() {
+        createAsHost(setOf(GameMode.BLUFF, GameMode.WHO))
+        val room = server.rooms.value.values.single()
+        others(room.session.pin, 2)
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("player-p2").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("start").assertIsNotEnabled()
+        compose.onNodeWithTag("lobby-status").assertTextEquals("Falta 1 jogador para começar")
+        others(room.session.pin, 3)
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("player-p3").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("start").assertIsEnabled()
     }
 
     @Test fun jogo_convidadoNaoTemBotoesDeAnfitriao() {

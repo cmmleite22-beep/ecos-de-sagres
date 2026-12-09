@@ -26,7 +26,7 @@ try {
     await tv.waitForSelector('#pin');
     assert.equal((await tv.textContent('#pin')).replace(/\s/g, ''), room.pin);
     assert.equal(await tv.textContent('#count'), '1 de 10 jugadores'); // a TV fala a língua da sessão
-    assert.equal(await tv.textContent('#status'), 'Faltan 3 jugadores para empezar');
+    assert.equal(await tv.textContent('#status'), 'Falta 1 jugador para empezar'); // com quiz bastam 2
     assert.equal(await tv.locator('#players .player:not(.empty)').count(), 1);
     assert.equal(await tv.locator('#players .player.empty').count(), 9);
 
@@ -67,7 +67,8 @@ try {
     assert.equal(await ana.textContent('#room-title'), 'Estás dentro!');
     assert.equal(await ana.locator('#players li').count(), 2);
     assert.match(await ana.textContent('#players li.me'), /Ana/);
-    assert.equal(await ana.textContent('#missing'), 'Faltam 2 jogadores para começar.');
+    assert.equal(await ana.locator('#missing').count(), 0); // com quiz bastam 2
+    assert.equal(await ana.textContent('#few-modes'), 'Com menos de 4 jogadores, Papo ou Verdade e Quem É Que… ficam de fora.');
   });
 
   await step('a TV mostra a nova jogadora em tempo real', async () => {
@@ -75,6 +76,7 @@ try {
     assert.equal(await tv.textContent('#count'), '2 de 10 jugadores');
     assert.match(await tv.textContent('#players'), /Ana/);
     assert.match(await tv.locator('#players .player:nth-child(2) img').getAttribute('src'), /avatar-polvo/);
+    assert.equal(await tv.textContent('#status'), 'Con menos de 4 jugadores solo hay preguntas y retos.');
   });
 
   await step('PIN errado e língua do telemóvel diferente da sessão (inglês)', async () => {

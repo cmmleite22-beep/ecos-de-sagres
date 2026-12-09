@@ -75,7 +75,7 @@ class CreateViewModel(private val container: AppContainer, defaultLanguage: Game
     fun toggleMode(m: GameMode) = _state.update {
         if (m !in Rules.PLAYABLE_MODES) it else it.copy(modes = if (m in it.modes) it.modes - m else it.modes + m, error = null)
     }
-    fun changeMax(delta: Int) = _state.update { it.copy(maxPlayers = (it.maxPlayers + delta).coerceIn(Rules.MIN_PLAYERS, Rules.MAX_PLAYERS)) }
+    fun changeMax(delta: Int) = _state.update { it.copy(maxPlayers = (it.maxPlayers + delta).coerceIn(Rules.ROOM_MIN_PLAYERS, Rules.MAX_PLAYERS)) }
     fun setAdult(on: Boolean) = _state.update { it.copy(adultContent = on) }
     fun setName(n: String) = _state.update { it.copy(name = n, error = null) }
     fun setAvatar(a: Avatar) = _state.update { it.copy(avatar = a) }

@@ -3,6 +3,7 @@ package pt.ouvaiouracha.domain
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import pt.ouvaiouracha.domain.model.GameMode
 import pt.ouvaiouracha.domain.model.Rules
 
 class RulesTest {
@@ -36,5 +37,15 @@ class RulesTest {
         assertEquals(true, Rules.isValidMaxPlayers(4))
         assertEquals(true, Rules.isValidMaxPlayers(10))
         assertEquals(false, Rules.isValidMaxPlayers(11))
+    }
+
+    @Test fun jogadoresMinimos_doisNoQuizEDesafiosQuatroNoBluffEVotacao() {
+        assertEquals(2, Rules.minPlayersFor(setOf(GameMode.QUIZ)))
+        assertEquals(2, Rules.minPlayersFor(setOf(GameMode.CHALLENGES, GameMode.WHO)))
+        assertEquals(4, Rules.minPlayersFor(setOf(GameMode.BLUFF, GameMode.WHO)))
+        assertEquals(true, Rules.groupModesLeftOut(GameMode.entries, 3))
+        assertEquals(false, Rules.groupModesLeftOut(GameMode.entries, 4))
+        assertEquals(false, Rules.groupModesLeftOut(setOf(GameMode.QUIZ), 2))
+        assertEquals(false, Rules.groupModesLeftOut(GameMode.entries, 1))
     }
 }

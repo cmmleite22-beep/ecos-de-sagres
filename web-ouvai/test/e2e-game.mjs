@@ -39,7 +39,6 @@ try {
     tv = await openTv(host, room.sessionId, 'tv');
     ana = await joinWeb('pt-PT', room.pin, 'Ana', 'polvo');
     bob = await joinWeb('en-GB', room.pin, 'Bob', 'robo');
-    assert.equal(await host.reason('ovrStartGame', { sessionId: room.sessionId }), 'not-enough-players');
     carmen = await joinWeb('es-ES', room.pin, 'Carmen', 'gata');
     assert.equal(await ana.locator('#start').count(), 0); // só o anfitrião começa
   });
@@ -241,12 +240,11 @@ try {
     await ana.click('#play-again');
     await tv.waitForSelector('#pin');
     await bob.waitForSelector('#room-title');
-    await ana.waitForSelector('#start');
-    assert.equal(await ana.isDisabled('#start'), true); // são só 3: falta um jogador
-    assert.equal(await ana.textContent('#missing'), 'Falta 1 jogador para começar.');
+    await ana.waitForSelector('#start:not(:disabled)'); // quiz: 3 chegam para começar
+    assert.equal(await ana.locator('#missing').count(), 0);
     const extra = await client('g-extra');
     await extra.call('ovrJoinRoom', { pin: room.pin, name: 'Duarte', avatar: 'dino' });
-    await ana.waitForSelector('#start:not(:disabled)');
+    await ana.waitForFunction(() => document.querySelectorAll('#players li').length === 4);
     await ana.click('#start');
     await tv.waitForSelector('#screen-countdown');
     await tvAt(tv, 1, 'screen-answer');

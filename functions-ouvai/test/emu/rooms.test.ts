@@ -86,8 +86,8 @@ describe('entrar numa sala', () => {
 });
 
 describe('iniciar o jogo', () => {
-  it('só com 4 ou mais jogadores e só pelo anfitrião', async () => {
-    const { sessionId, pin } = await createRoom(ctx('host'), roomInput());
+  it('bluff e votação sozinhos: só com 4 ou mais jogadores e só pelo anfitrião', async () => {
+    const { sessionId, pin } = await createRoom(ctx('host'), roomInput({ modes: ['bluff', 'who'] }));
     for (const n of [1, 2]) await joinRoom(ctx(`p${n}`), { pin, name: `J${n}`, avatar: 'dino' });
     expect(await reasonOf(startGame(ctx('host'), { sessionId }))).toBe('not-enough-players');
     await joinRoom(ctx('p3'), { pin, name: 'J3', avatar: 'dino' });

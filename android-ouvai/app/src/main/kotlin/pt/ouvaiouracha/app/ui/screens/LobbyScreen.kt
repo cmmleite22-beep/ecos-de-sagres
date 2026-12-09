@@ -219,6 +219,7 @@ private fun StatusLine(lobby: Lobby) {
     val missing = lobby.missingPlayers
     val (text, color) = when {
         missing > 0 -> pluralStringResource(R.plurals.lobby_missing, missing, missing) to Ovr.Yellow
+        lobby.groupModesLeftOut -> stringResource(R.string.lobby_few_modes) to Ovr.Yellow
         lobby.amHost -> stringResource(R.string.lobby_ready) to Ovr.Green
         else -> stringResource(R.string.lobby_wait_host) to Ovr.Green
     }

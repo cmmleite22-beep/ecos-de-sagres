@@ -1,6 +1,6 @@
 # Ou Vai, Ou Racha
 
-Jogo de festa para 4 a 10 pessoas. A televisão é o palco (Google Cast) e cada telemóvel é um comando.
+Jogo de festa para 2 a 10 pessoas (bluff e «Quem É Que…?» a partir de 4). A televisão é o palco (Google Cast) e cada telemóvel é um comando.
 Slogan: «Não vale ficar a assistir!»
 
 Estado: **Fase 3 de 6** (fases 1 e 2 mais o motor de jogo: quiz «Sabes ou Não Sabes?», VAI ou RACHA, pontuação no servidor,
@@ -44,12 +44,12 @@ Estados da sessão: `WAITING`, `STARTING`, `PLAYING`, `VOTING`, `RESULTS`, `PAUS
 ### Regras das salas (validadas no servidor)
 
 - PIN de 6 algarismos, único entre salas ativas; uma sala expira ao fim de 12 horas e é apagada quando alguém cria outra.
-- 4 a 10 jogadores; a entrada é uma transação, por isso duas entradas simultâneas nunca passam do máximo.
+- 2 a 10 jogadores (a lotação escolhida vai de 4 a 10); a entrada é uma transação, por isso duas entradas simultâneas nunca passam do máximo.
 - Nomes de 1 a 16 caracteres, sem repetições na sala (sem distinguir maiúsculas nem acentos).
 - Mais de 10 tentativas de entrada por minuto do mesmo telemóvel são recusadas.
 - Quem volta com o mesmo telemóvel recupera o lugar e os pontos.
 - Na sala de espera, quem sai sai mesmo; se for o anfitrião, o papel passa a quem entrou a seguir. Com o jogo a decorrer ninguém é eliminado: fica «desligado» e mantém os pontos.
-- O jogo só começa pelo anfitrião, na sala de espera, com pelo menos 4 jogadores.
+- O jogo só começa pelo anfitrião, na sala de espera: com quiz ou desafios bastam 2 jogadores; o bluff e o «Quem É Que…?» só entram com 4 ou mais (abaixo disso ficam de fora desse jogo, e com só esses modos a sala espera por 4).
 
 ### Jogo (fase 3)
 

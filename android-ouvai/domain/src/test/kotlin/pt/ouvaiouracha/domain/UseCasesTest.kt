@@ -96,7 +96,7 @@ class UseCasesTest {
     @Test fun salaDeEsperaSoDeixaComecarComQuatro() = runTest {
         val auth = FakeAuth().apply { uid = "me" }
         val rooms = FakeRooms()
-        rooms.session.value = GameSession("s1", "123456", GameState.WAITING, "me", GameLanguage.PT_PT, listOf(GameMode.QUIZ), 10, false, 3)
+        rooms.session.value = GameSession("s1", "123456", GameState.WAITING, "me", GameLanguage.PT_PT, listOf(GameMode.BLUFF, GameMode.WHO), 10, false, 3)
         fun p(uid: String, seat: Int) = Player(uid, uid, Avatar.DINO, seat, uid == "me", true, 0)
         rooms.players.value = listOf(p("c", 2), p("me", 0), p("b", 1))
         val lobby = ObserveLobby(auth, rooms)("s1")
