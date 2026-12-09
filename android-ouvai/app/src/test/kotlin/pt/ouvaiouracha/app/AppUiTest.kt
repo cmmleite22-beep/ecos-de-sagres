@@ -599,13 +599,22 @@ class AppUiTest {
     @Test fun classificacao_setasDeQuemSubiuEDesceuEPontosAContar() {
         playFirstRound()
         compose.onNodeWithTag("rank-p3").performScrollTo()
-        // todos começaram empatados em 1.º: eu fico em 1.º (sem seta), quem falhou desce
-        compose.onNodeWithTag("move-eu", useUnmergedTree = true).assertTextEquals("")
-        compose.onNodeWithTag("move-p1", useUnmergedTree = true).assertTextEquals("▼")
-        compose.onNodeWithTag("move-p3", useUnmergedTree = true).assertTextEquals("▼")
+        // na 1.ª ronda estavam todos a zero: ninguém tem seta
+        listOf("eu", "p1", "p2", "p3").forEach { compose.onNodeWithTag("move-$it", useUnmergedTree = true).assertTextEquals("") }
         // os pontos contam de 0 até ao valor novo e param no valor certo
         compose.waitUntil(5_000) { runCatching { compose.onNodeWithTag("points-eu", useUnmergedTree = true).assertTextEquals("125 pts"); true }.getOrDefault(false) }
         compose.onNodeWithTag("points-p2", useUnmergedTree = true).assertTextEquals("100 pts")
+        // ronda 2: o Jogador 3 acerta sozinho e passa o Jogador 1, que fica para trás
+        val id = server.rooms.value.values.single().session.id
+        skipToRound(id, 2)
+        wait("question")
+        server.now += 1_000
+        server.answer("p3", id, 2, 0) // «Seis» lados: certo
+        listOf("eu", "p1", "p2").forEach { server.answer(it, id, 2, 1) }
+        wait("result")
+        compose.onNodeWithTag("rank-p3").performScrollTo()
+        compose.onNodeWithTag("move-p3", useUnmergedTree = true).assertTextEquals("▲")
+        compose.onNodeWithTag("move-p1", useUnmergedTree = true).assertTextEquals("▼")
     }
 
     @Test fun vibracao_acertoVibraCelebrandoEErroVibraDiferente() {

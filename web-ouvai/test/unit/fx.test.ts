@@ -22,6 +22,11 @@ describe('classificação entre rondas', () => {
     expect(m.a.after).toBe(1);
     expect(m.b.after).toBe(1); // empate: mesmo lugar
   });
+  it('na 1.ª ronda, com todos a zero, não há setas: a classificação só agora se forma', () => {
+    const m = movement([p('a', 0, 125), p('b', 1, 100), p('c', 2, 0)], { a: 125, b: 100 });
+    expect(Object.values(m).every((x) => x.before === x.after)).toBe(true);
+    expect(m.a.prevScore).toBe(0);
+  });
 });
 
 const view = (state: string, round: Record<string, unknown> | null): RoomView =>

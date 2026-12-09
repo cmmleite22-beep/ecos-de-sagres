@@ -130,10 +130,12 @@ export interface Move { before: number; after: number; prevScore: number }
 export function movement(players: readonly Player[], deltas: Record<string, number>): Record<string, Move> {
   const before: Record<string, number> = {};
   ranking(players.map((p) => ({ ...p, score: p.score - (deltas[p.uid] || 0) }))).forEach((x) => { before[x.player.uid] = x.place; });
+  // se estavam todos empatados (por exemplo, a zero na 1.ª ronda) a classificação só agora se forma: ninguém subiu nem desceu
+  const fresh = new Set(players.map((p) => p.score - (deltas[p.uid] || 0))).size <= 1;
   const out: Record<string, Move> = {};
   ranking(players).forEach((x) => {
     const uid = x.player.uid;
-    out[uid] = { before: before[uid], after: x.place, prevScore: x.player.score - (deltas[uid] || 0) };
+    out[uid] = { before: fresh ? x.place : before[uid], after: x.place, prevScore: x.player.score - (deltas[uid] || 0) };
   });
   return out;
 }

@@ -14,8 +14,10 @@ object Feel {
     /** Quem subiu e quem desceu de lugar com os pontos desta ronda ([deltas]: pontos ganhos ou perdidos por jogador). */
     fun movement(players: List<Player>, deltas: Map<String, Int>): Map<String, Move> {
         val before = Rules.ranking(players.map { it.copy(score = it.score - (deltas[it.uid] ?: 0)) }).associate { it.player.uid to it.place }
+        // se estavam todos empatados (por exemplo, a zero na 1.ª ronda) a classificação só agora se forma: ninguém subiu nem desceu
+        val fresh = players.map { it.score - (deltas[it.uid] ?: 0) }.distinct().size <= 1
         return Rules.ranking(players).associate { (p, place) ->
-            p.uid to Move(before.getValue(p.uid), place, p.score - (deltas[p.uid] ?: 0))
+            p.uid to Move(if (fresh) place else before.getValue(p.uid), place, p.score - (deltas[p.uid] ?: 0))
         }
     }
 

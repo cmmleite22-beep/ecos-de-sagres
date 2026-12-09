@@ -38,6 +38,13 @@ class FeelTest {
         assertEquals(1, m.getValue("b").after) // empate: mesmo lugar
     }
 
+    @Test fun classificacao_primeiraRondaSemSetas() {
+        // todos a zero antes da ronda: a classificação só agora se forma
+        val m = Feel.movement(listOf(p("a", 0, 125), p("b", 1, 100), p("c", 2, 0)), mapOf("a" to 125, "b" to 100))
+        assertTrue(m.values.none { it.up || it.down })
+        assertEquals(0, m.getValue("a").prevScore)
+    }
+
     private fun lobby(state: GameState, round: Round?, me: String = "me") = Lobby(
         GameSession(id = "s", pin = "123456", state = state, hostUid = "h", language = GameLanguage.PT_PT, modes = listOf(GameMode.QUIZ),
             maxPlayers = 8, adultContent = false, playerCount = 4, round = round),
