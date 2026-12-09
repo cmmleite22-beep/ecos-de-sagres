@@ -75,6 +75,11 @@ android {
     testOptions {
         unitTests {
             isIncludeAndroidResources = true // testes de interface Compose com Robolectric
+            all {
+                // capturas de ecrã reais dos ecrãs (ScreenshotsTest) com o motor gráfico nativo do Robolectric
+                it.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
+                it.systemProperty("ouvai.screenshots", layout.buildDirectory.dir("outputs/ouvai-capturas").get().asFile.absolutePath)
+            }
         }
     }
 }

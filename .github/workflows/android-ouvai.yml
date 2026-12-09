@@ -73,7 +73,21 @@ jobs:
           path: |
             android-ouvai/domain/build/reports/tests
             android-ouvai/app/build/reports/tests
+            android-ouvai/app/build/outputs/ouvai-capturas
           if-no-files-found: ignore
+
+      - name: Resumo dos testes
+        if: always()
+        run: |
+          cd android-ouvai
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          t = f = s = 0
+          for x in glob.glob('*/build/test-results/**/*.xml', recursive=True):
+              r = ET.parse(x).getroot()
+              t += int(r.get('tests', 0)); f += int(r.get('failures', 0)) + int(r.get('errors', 0)); s += int(r.get('skipped', 0))
+          print(f'RESUMO-TESTES total={t} falhados={f} ignorados={s}')
+          PY
 
       - name: Chave de assinatura
         env:
@@ -119,6 +133,7 @@ jobs:
           mkdir -p /tmp/out
           cp app/build/outputs/apk/release/app-release.apk /tmp/out/ou-vai-ou-racha.apk
           cp app/build/outputs/bundle/release/app-release.aab /tmp/out/ou-vai-ou-racha.aab
+          (cd app/build/outputs/ouvai-capturas && zip -q -r /tmp/out/capturas.zip .) || true
           echo "Chave fixa: $CHAVE_FIXA; SHA-256 $(keytool -list -v -keystore "$KEYSTORE_PATH" -storepass "$KEYSTORE_PASS" -alias "$KEY_ALIAS" | sed -n 's/.*SHA256: //p')"
           ls -la /tmp/out
 
@@ -136,6 +151,6 @@ jobs:
           TAG="ouvai-android-$RAMO"
           [ "$GITHUB_REF_NAME" = "main" ] && TAG="ouvai-android"
           gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
-          gh release create "$TAG" /tmp/out/ou-vai-ou-racha.apk /tmp/out/ou-vai-ou-racha.aab --target "$GITHUB_SHA" --prerelease \
+          gh release create "$TAG" /tmp/out/* --target "$GITHUB_SHA" --prerelease \
             --title "Ou Vai, Ou Racha — app Android (${GITHUB_SHA::7})" \
             --notes "App Android do Ou Vai, Ou Racha (versão de teste). Instala o APK diretamente no telemóvel."
