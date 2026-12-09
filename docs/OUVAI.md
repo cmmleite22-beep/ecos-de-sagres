@@ -3,7 +3,8 @@
 Jogo de festa para 4 a 10 pessoas. A televisão é o palco (Google Cast) e cada telemóvel é um comando.
 Slogan: «Não vale ficar a assistir!»
 
-Estado: **Fase 2 de 6** (fase 1 mais Google Cast, recetor da TV, comando web pelo QR e sala de espera sincronizada).
+Estado: **Fase 3 de 6** (fases 1 e 2 mais o motor de jogo: quiz «Sabes ou Não Sabes?», VAI ou RACHA, pontuação no servidor,
+resultados, pausa, fim de jogo e jogar outra vez, na TV, na app Android e no comando web).
 A configuração externa está em [OUVAI-CONFIGURACAO.md](OUVAI-CONFIGURACAO.md).
 
 ## Onde está cada coisa
@@ -50,6 +51,38 @@ Estados da sessão: `WAITING`, `STARTING`, `PLAYING`, `VOTING`, `RESULTS`, `PAUS
 - Na sala de espera, quem sai sai mesmo; se for o anfitrião, o papel passa a quem entrou a seguir. Com o jogo a decorrer ninguém é eliminado: fica «desligado» e mantém os pontos.
 - O jogo só começa pelo anfitrião, na sala de espera, com pelo menos 4 jogadores.
 
+### Jogo (fase 3)
+
+Um jogo tem 8 rondas de quiz. De 3 em 3 rondas há **VAI ou RACHA**: primeiro só se vê o tema e cada jogador escolhe em
+segredo; quem diz VAI responde (certo +200, errado ou sem resposta −100), quem diz RACHA fica de fora (0). Nas outras
+rondas uma resposta certa vale +100 e uma errada 0. A resposta certa mais rápida que valeu pontos ganha +25.
+
+| Fase (`round.phase`) | Estado da sessão | Duração | O que se vê |
+| --- | --- | --- | --- |
+| `countdown` | `STARTING` | 5 s | contagem |
+| `bet` (só VAI ou RACHA) | `PLAYING` | 12 s | tema; quem já escolheu (sem dizer o quê) |
+| `answer` | `PLAYING` | 20 s | pergunta e 4 opções; quem já respondeu |
+| `reveal` | `RESULTS` | 10 s | resposta certa, pontos da ronda, classificação |
+| `over` | `FINISHED` | — | classificação final; o anfitrião pode jogar outra vez |
+
+- **Só o servidor decide.** As perguntas baralhadas e as respostas certas ficam em `secret/game`; as respostas e escolhas
+  em `actions/`; ninguém as consegue ler. O campo público `round` só recebe a resposta certa e os resultados na revelação.
+  Cada jogador lê a sua própria jogada em `private/{uid}` (serve para a recuperar se a app fechar).
+- **Tempo do servidor.** Não há funções agendadas: quando o prazo de uma fase passa, os telemóveis da sala chamam
+  `ovrAdvance` (cada um com um pequeno atraso consoante o lugar). O servidor confirma a hora e a fase, por isso pedidos
+  repetidos ou atrasados não fazem nada e a ronda é pontuada uma única vez. Quando todos os jogadores ligados já
+  responderam, a ronda avança logo.
+- **Recusas:** resposta repetida (`already-answered`), fora de tempo (`too-late`), de outra ronda ou fase (`bad-state`),
+  inválida (`invalid-answer`), de quem jogou pelo seguro (`not-your-turn`) e de quem não é da sala (`not-member`).
+- **Pausa:** só o anfitrião; o relógio para e, ao retomar, falta o mesmo tempo.
+- **Ninguém é eliminado:** quem perde a ligação não trava a ronda e mantém os pontos; se o anfitrião sair a meio, o papel
+  passa ao jogador ligado seguinte (que pode ser alguém no comando web). Em «jogar outra vez», quem saiu liberta o lugar.
+- **Conteúdo:** `functions-ouvai/src/content/quiz.ts` tem 36 perguntas escritas à mão em pt-PT, en e es (a fase 4 leva-as
+  para o Firestore e para as 100). Os modos que o motor ainda não joga aparecem como «Em breve» ao criar o jogo.
+
+Funções: `ovrStartGame`, `ovrAdvance`, `ovrSubmitBet`, `ovrSubmitAnswer`, `ovrPauseGame`, `ovrResumeGame`, `ovrPlayAgain`,
+`ovrPing` (acerta o relógio).
+
 ## Como testar
 
 ### Servidor (corre em qualquer computador com Node 22 e Java)
@@ -71,7 +104,8 @@ npm run test:e2e    # browsers reais (Playwright) contra os emuladores de Auth, 
 ```
 
 O teste de ponta a ponta abre a TV a 1920×1080 e iPhones em três línguas, lê o código QR da TV, enche uma sala com
-10 jogadores e guarda capturas em `web-ouvai/shots/`. Como a TV se liga a uma sala está em [OUVAI-CAST.md](OUVAI-CAST.md).
+10 jogadores e joga dois jogos inteiros (4 e 10 jogadores) com as funções verdadeiras; guarda capturas em `web-ouvai/shots/`.
+Nesses testes o relógio do servidor anda duas vezes mais depressa (`OVR_TEST_SPEED`, que só é aceite dentro do emulador). Como a TV se liga a uma sala está em [OUVAI-CAST.md](OUVAI-CAST.md).
 
 ### App Android
 
