@@ -12,6 +12,8 @@ export type Reason =
   | 'invalid-pin'
   | 'pin-not-found'
   | 'room-full'
+  | 'kicked'
+  | 'invalid-player'
   | 'game-started'
   | 'name-taken'
   | 'too-many-attempts'

@@ -6,6 +6,7 @@ import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.FirebaseOptions
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
 import com.google.firebase.functions.FirebaseFunctions
@@ -142,6 +143,20 @@ class FirebaseRoomRepository(private val backend: FirebaseBackend) : RoomReposit
     override suspend fun resumeGame(sessionId: String) { call("ovrResumeGame", mapOf("sessionId" to sessionId)) }
     override suspend fun playAgain(sessionId: String) { call("ovrPlayAgain", mapOf("sessionId" to sessionId)) }
 
+    override suspend fun beat(sessionId: String) {
+        val uid = backend.auth.currentUser?.uid ?: return
+        try {
+            backend.firestore.collection(SESSIONS).document(sessionId).collection("players").document(uid)
+                .update("lastSeen", FieldValue.serverTimestamp()).await()
+        } catch (e: Exception) {
+            throw e.toGameException()
+        }
+    }
+
+    override suspend fun sweep(sessionId: String) { call("ovrSweep", mapOf("sessionId" to sessionId)) }
+
+    override suspend fun kickPlayer(sessionId: String, uid: String) { call("ovrKickPlayer", mapOf("sessionId" to sessionId, "uid" to uid)) }
+
     override fun observeMine(sessionId: String, uid: String): Flow<MyRound?> = callbackFlow {
         val reg = backend.firestore.collection(SESSIONS).document(sessionId).collection("private").document(uid)
             .addSnapshotListener { snap, error ->
@@ -235,6 +250,8 @@ class FirebaseRoomRepository(private val backend: FirebaseBackend) : RoomReposit
         isHost = getBoolean("isHost") == true,
         connected = getBoolean("connected") != false,
         score = (getLong("score") ?: 0L).toInt(),
+        lastSeen = getTimestamp("lastSeen")?.toDate()?.time ?: 0L,
+        away = getBoolean("away") == true,
     )
 
     private companion object {

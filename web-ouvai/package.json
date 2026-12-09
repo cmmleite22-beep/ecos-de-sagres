@@ -7,7 +7,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "build": "npm run typecheck && node build.mjs",
     "test:unit": "vitest run test/unit",
-    "test:e2e": "OVR_TEST_SPEED=2 firebase emulators:exec --only firestore,auth,functions:ouvai --project demo-ouvai --config ../firebase.json \"node test/e2e.mjs && node test/e2e-game.mjs && node test/e2e-modes.mjs && node test/e2e-fx.mjs\"",
+    "test:e2e": "OVR_TEST_SPEED=2 firebase emulators:exec --only firestore,auth,functions:ouvai --project demo-ouvai --config ../firebase.json \"node test/e2e.mjs && node test/e2e-game.mjs && node test/e2e-modes.mjs && node test/e2e-fx.mjs && node test/e2e-presence.mjs\"",
     "test": "npm run build && npm run test:unit && npm run test:e2e"
   },
   "dependencies": {

@@ -7,6 +7,7 @@
 // ficam em `secret/` e `actions/`, que ninguém consegue ler, até o servidor as revelar.
 import { FieldValue, type DocumentReference, type DocumentSnapshot, type Transaction } from 'firebase-admin/firestore';
 import { COL, GAME, MIN_PLAYERS, PLAYABLE_MODES, type GameState, type Lang, type Mode } from './config.js';
+import { sweep } from './presence.js';
 import { awardsFor, prepareGame, scoreBluff, scoreChallenge, scoreRound, scoreWho, type Bet, type PlayerAction, type PlayerResult, type PlayerStats, type PreparedRound } from './engine.js';
 
 const ZERO_STATS = { vaiWins: 0, challengesDone: 0, fooled: 0, caught: 0 };
@@ -244,6 +245,8 @@ export async function advance(ctx: Ctx, input: { sessionId: unknown; n: unknown;
     const t = nowOf(ctx);
     if (t < r.deadline) throw new GameError('failed-precondition', 'too-early');
     const loaded = await readAll(tx, sessionRef, r.n);
+    // quem deixou de dar sinal fica ausente (e o anfitrião passa a outro) antes de mudar de fase
+    sweep(tx, sessionRef, s, loaded.players, t, uid);
     next(tx, sessionRef, r, loaded, t);
     return { advanced: true };
   });

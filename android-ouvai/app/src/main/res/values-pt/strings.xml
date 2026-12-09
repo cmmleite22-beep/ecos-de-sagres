@@ -237,4 +237,12 @@
     <string name="award_bluffer_d">%1$d enganados</string>
     <string name="award_detective">Detetive</string>
     <string name="award_detective_d">%1$d bluffs apanhados</string>
+    <string name="error_kicked">O anfitrião retirou-te desta sala.</string>
+    <string name="error_invalid_player">Esse jogador já não está na sala.</string>
+    <string name="lobby_closed_why">O anfitrião saiu, retirou-te da sala ou o jogo acabou.</string>
+    <string name="lobby_kick">Retirar</string>
+    <string name="lobby_kick_title">Retirar %1$s da sala?</string>
+    <string name="lobby_kick_text">Não vai poder voltar a entrar nesta sala com o mesmo telemóvel.</string>
+    <string name="lobby_kick_confirm">Retirar</string>
+    <string name="lobby_away">Sem sinal</string>
 </resources>

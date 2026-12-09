@@ -48,6 +48,8 @@ export interface Award { kind: string; uids: string[]; value: number }
 export const AWARD_KINDS: readonly string[] = ['streak', 'daredevil', 'performer', 'bluffer', 'detective'];
 export interface Player {
   uid: string; name: string; avatar: string; seat: number; isHost: boolean; connected: boolean; score: number; lastDelta: number;
+  /** Último sinal do telemóvel (ms, hora do servidor) e se ficou ausente por deixar de dar sinal. */
+  lastSeen: number; away: boolean;
 }
 /** O que só o próprio jogador vê: a sua escolha e a sua resposta na ronda `n`. */
 export interface Mine {

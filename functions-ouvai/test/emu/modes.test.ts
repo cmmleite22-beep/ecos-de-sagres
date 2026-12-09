@@ -1,3 +1,4 @@
+import { Timestamp } from 'firebase-admin/firestore';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { GAME } from '../../src/config.js';
 import type { PreparedRound } from '../../src/engine.js';
@@ -28,6 +29,9 @@ async function started(count: number, modes: string[], over: Record<string, unkn
 async function timeUp(sessionId: string, who = 'host') {
   const r = (await session(sessionId)).round;
   t = r.deadline;
+  // os telemóveis ligados dão sinal de 25 em 25 s (presença): sem isto, saltar o relógio deixava toda a gente ausente
+  const ps = await db.collection(`ovr_sessions/${sessionId}/players`).get();
+  await Promise.all(ps.docs.map((p) => p.ref.update({ lastSeen: Timestamp.fromMillis(t) })));
   return advance(as(who), { sessionId, n: r.n, phase: r.phase });
 }
 

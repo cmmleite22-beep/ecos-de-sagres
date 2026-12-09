@@ -12,6 +12,8 @@ enum class ErrorReason(val code: String) {
     PIN_NOT_FOUND("pin-not-found"),
     ROOM_FULL("room-full"),
     GAME_STARTED("game-started"),
+    KICKED("kicked"),
+    INVALID_PLAYER("invalid-player"),
     NAME_TAKEN("name-taken"),
     TOO_MANY_ATTEMPTS("too-many-attempts"),
     NOT_MEMBER("not-member"),

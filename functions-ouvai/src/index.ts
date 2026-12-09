@@ -7,6 +7,7 @@ import { HttpsError, onCall, type CallableRequest } from 'firebase-functions/v2/
 import { advance, finishTurn, pauseGame, playAgain, resumeGame, startGame, submitAnswer, submitBet, submitVote } from './game.js';
 import { createRoom, joinRoom, leaveRoom, type Ctx } from './rooms.js';
 import { attachTv, createTvInvite } from './tv.js';
+import { kickPlayer, sweepRoom } from './presence.js';
 import { GameError } from './validation.js';
 
 initializeApp();
@@ -42,6 +43,9 @@ export const ovrFinishTurn = callable(finishTurn);
 export const ovrPauseGame = callable(pauseGame);
 export const ovrResumeGame = callable(resumeGame);
 export const ovrPlayAgain = callable(playAgain);
+/** Presença: marcar ausentes e trocar de anfitrião; o anfitrião retirar um jogador. */
+export const ovrSweep = callable(sweepRoom);
+export const ovrKickPlayer = callable(kickPlayer);
 /** O anfitrião pede um convite para a TV; a TV usa-o para passar a poder ler a sala. */
 export const ovrCreateTvInvite = callable(createTvInvite);
 export const ovrAttachTv = callable(attachTv);

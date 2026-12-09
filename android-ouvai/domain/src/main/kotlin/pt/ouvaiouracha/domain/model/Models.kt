@@ -45,6 +45,10 @@ data class Player(
     val isHost: Boolean,
     val connected: Boolean,
     val score: Int,
+    /** Último sinal do telemóvel (ms, hora do servidor); 0 se ainda não há. */
+    val lastSeen: Long = 0L,
+    /** Ficou ausente por deixar de dar sinal (perdeu a rede ou fechou a app). */
+    val away: Boolean = false,
 )
 
 data class GameSession(

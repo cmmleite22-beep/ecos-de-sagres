@@ -3,7 +3,7 @@
 import { initializeApp } from 'firebase/app';
 import { connectAuthEmulator, getAuth, onAuthStateChanged, signInAnonymously, type Auth } from 'firebase/auth';
 import {
-  collection, connectFirestoreEmulator, doc, getFirestore, onSnapshot, orderBy, query, type Firestore,
+  collection, connectFirestoreEmulator, doc, getFirestore, onSnapshot, orderBy, query, serverTimestamp, updateDoc, type Firestore,
 } from 'firebase/firestore';
 import { connectFunctionsEmulator, getFunctions, httpsCallable, type Functions } from 'firebase/functions';
 import { emulatorHost, type OuvaiConfig } from './config';
@@ -81,6 +81,11 @@ export class Backend {
    * Segue a sala em tempo real. `onChange` recebe session = null quando a sala deixa de existir
    * ou este aparelho deixa de ter acesso (saiu, sala fechada).
    */
+  /** «Continuo aqui»: as regras só deixam o próprio jogador escrever lastSeen, e só com a hora do servidor. */
+  async beat(sessionId: string, uid: string): Promise<void> {
+    await updateDoc(doc(this.db, 'ovr_sessions', sessionId, 'players', uid), { lastSeen: serverTimestamp() });
+  }
+
   watchRoom(sessionId: string, onChange: (view: RoomView) => void): () => void {
     const view: RoomView = { session: null, players: [] };
     let gotSession = false;
@@ -134,6 +139,8 @@ export function toSession(id: string, d: Data): Session {
 }
 
 const isObj = (v: unknown): v is Data => !!v && typeof v === 'object';
+/** Hora do Firestore (Timestamp) em milissegundos. */
+const millis = (v: unknown): number => (isObj(v) && typeof v.toMillis === 'function' ? (v.toMillis as () => number)() : num(v));
 const toBet = (v: unknown): Bet | null => (v === 'vai' || v === 'racha' ? v : null);
 const PHASES: readonly string[] = ['countdown', 'bet', 'answer', 'show', 'tell', 'vote', 'reveal', 'over'];
 const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
@@ -179,5 +186,7 @@ export function toPlayer(uid: string, d: Data): Player {
     connected: d.connected !== false,
     score: num(d.score),
     lastDelta: num(d.lastDelta),
+    lastSeen: millis(d.lastSeen),
+    away: d.away === true,
   };
 }

@@ -7,6 +7,7 @@ import { errorText, t, type TextKey } from '../shared/i18n';
 import { Advancer } from '../shared/advance';
 import { buzzFor } from '../shared/feel';
 import { awardList } from '../shared/awards';
+import { Presence } from '../shared/presence';
 import { countdownEl, tickTimers, timerEl } from '../shared/timer';
 import { AVATARS, LANGS, MIN_PLAYERS, NAME_MAX, cleanName, formatPin, parsePin, pickLang, ranking, type Bet, type Lang, type Mine } from '../shared/model';
 
@@ -42,6 +43,7 @@ let sessionId: string | null = null;
 let stopWatch: (() => void) | null = null;
 const backend = config ? new Backend(config) : null;
 const advancer = backend ? new Advancer(backend) : null;
+const presence = backend ? new Presence(backend, () => uid) : null;
 let mine: Mine | null = null;
 let sent: Mine | null = null;
 let stopMine: (() => void) | null = null;
@@ -361,6 +363,7 @@ function watch(id: string) {
     const me = view.players.filter((p) => p.uid === uid)[0];
     if (!me) { forget(); show({ kind: 'closed' }); return; }
     if (advancer) advancer.update(s, me.seat);
+    if (presence) { presence.start(id); presence.update(view); }
     // um erro (por exemplo «o tempo acabou») só fica no ecrã até o jogo mudar de fase
     const phase = `${s.state}:${s.round ? `${s.round.n}:${s.round.phase}` : ''}`;
     if (phase !== lastPhase) {
@@ -376,6 +379,7 @@ function forget() {
   if (stopWatch) stopWatch();
   if (stopMine) stopMine();
   if (advancer) advancer.stop();
+  if (presence) presence.stop();
   stopWatch = null; stopMine = null; mine = null; sent = null;
   sessionId = null;
   confirmLeave = false;

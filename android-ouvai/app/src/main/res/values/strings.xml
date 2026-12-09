@@ -241,4 +241,12 @@
     <string name="award_bluffer_d">%1$d fooled</string>
     <string name="award_detective">Detective</string>
     <string name="award_detective_d">%1$d bluffs caught</string>
+    <string name="error_kicked">The host removed you from this room.</string>
+    <string name="error_invalid_player">That player is no longer in the room.</string>
+    <string name="lobby_closed_why">The host left, removed you from the room, or the game is over.</string>
+    <string name="lobby_kick">Remove</string>
+    <string name="lobby_kick_title">Remove %1$s from the room?</string>
+    <string name="lobby_kick_text">They will not be able to join this room again from the same phone.</string>
+    <string name="lobby_kick_confirm">Remove</string>
+    <string name="lobby_away">No signal</string>
 </resources>

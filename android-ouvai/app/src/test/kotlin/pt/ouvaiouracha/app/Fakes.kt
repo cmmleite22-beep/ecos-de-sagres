@@ -59,6 +59,7 @@ class TestServer {
         val room = rooms.value.values.firstOrNull { it.session.pin == pin && it.session.state != GameState.CANCELLED }
             ?: throw GameException(ErrorReason.PIN_NOT_FOUND)
         if (room.players.any { it.uid == uid }) return JoinedRoom(room.session.id, true)
+        if (uid in banned) throw GameException(ErrorReason.KICKED)
         p ?: throw GameException(ErrorReason.INVALID_NAME)
         if (room.session.state != GameState.WAITING) throw GameException(ErrorReason.GAME_STARTED)
         if (room.players.size >= room.session.maxPlayers) throw GameException(ErrorReason.ROOM_FULL)
@@ -66,6 +67,44 @@ class TestServer {
         val players = room.players + Player(uid, p.name, p.avatar, room.players.maxOf { it.seat } + 1, false, true, 0)
         rooms.value += room.session.id to Room(room.session.copy(playerCount = players.size), players)
         return JoinedRoom(room.session.id, false)
+    }
+
+    /** Quem o anfitrião retirou (não volta a entrar com o mesmo telemóvel). */
+    val banned = mutableSetOf<String>()
+    /** Sinais de vida e pedidos de limpeza recebidos, para os testes verem a presença a funcionar. */
+    val beats = mutableListOf<String>()
+    val sweeps = mutableListOf<String>()
+
+    fun kick(uid: String, sessionId: String, target: String) {
+        check()
+        val room = rooms.value[sessionId] ?: throw GameException(ErrorReason.NOT_MEMBER)
+        if (room.session.hostUid != uid) throw GameException(ErrorReason.NOT_HOST)
+        if (target == uid || room.players.none { it.uid == target }) throw GameException(ErrorReason.INVALID_PLAYER)
+        banned += target
+        val rest = room.players.filter { it.uid != target }
+        put(Room(room.session.copy(playerCount = rest.size), rest))
+    }
+
+    fun beat(uid: String, sessionId: String) {
+        beats += uid
+        val room = rooms.value[sessionId] ?: return
+        put(Room(room.session, room.players.map { if (it.uid == uid) it.copy(lastSeen = now) else it }))
+    }
+
+    /** Como o servidor: marca ausente quem não dá sinal há mais de 70 s e passa o anfitrião; volta a pôr presente quem pede. */
+    fun sweep(uid: String, sessionId: String) {
+        sweeps += uid
+        val room = rooms.value[sessionId] ?: throw GameException(ErrorReason.NOT_MEMBER)
+        val players = room.players.map { p ->
+            when {
+                p.uid == uid -> if (p.away) p.copy(connected = true, away = false, lastSeen = now) else p.copy(lastSeen = now)
+                p.connected && p.lastSeen > 0 && p.lastSeen < now - 70_000 -> p.copy(connected = false, away = true)
+                else -> p
+            }
+        }
+        val hostGone = players.firstOrNull { it.uid == room.session.hostUid }?.connected == false
+        val host = if (hostGone) players.filter { it.connected }.minByOrNull { it.seat }?.uid ?: room.session.hostUid else room.session.hostUid
+        put(Room(room.session.copy(hostUid = host), players.map { it.copy(isHost = it.uid == host) }))
     }
 
     fun leave(uid: String, sessionId: String) {
@@ -472,6 +511,9 @@ class TestRooms(private val server: TestServer, private val uid: String) : RoomR
     override suspend fun pauseGame(sessionId: String) = server.pause(uid, sessionId)
     override suspend fun resumeGame(sessionId: String) = server.resume(uid, sessionId)
     override suspend fun playAgain(sessionId: String) = server.playAgain(uid, sessionId)
+    override suspend fun beat(sessionId: String) = server.beat(uid, sessionId)
+    override suspend fun sweep(sessionId: String) = server.sweep(uid, sessionId)
+    override suspend fun kickPlayer(sessionId: String, uid: String) = server.kick(this.uid, sessionId, uid)
     override fun observeMine(sessionId: String, uid: String): Flow<MyRound?> = server.mine.map { it["$sessionId/$uid"] }
     override fun serverNow(): Long = server.now
     override suspend fun syncClock() = Unit

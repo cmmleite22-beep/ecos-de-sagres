@@ -237,4 +237,12 @@
     <string name="award_bluffer_d">%1$d engañados</string>
     <string name="award_detective">Detective</string>
     <string name="award_detective_d">%1$d faroles pillados</string>
+    <string name="error_kicked">El anfitrión te ha quitado de esta sala.</string>
+    <string name="error_invalid_player">Ese jugador ya no está en la sala.</string>
+    <string name="lobby_closed_why">El anfitrión ha salido, te ha quitado de la sala o la partida ha terminado.</string>
+    <string name="lobby_kick">Quitar</string>
+    <string name="lobby_kick_title">¿Quitar a %1$s de la sala?</string>
+    <string name="lobby_kick_text">No podrá volver a entrar en esta sala con el mismo móvil.</string>
+    <string name="lobby_kick_confirm">Quitar</string>
+    <string name="lobby_away">Sin señal</string>
 </resources>

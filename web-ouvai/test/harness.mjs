@@ -43,8 +43,24 @@ export async function client(name) {
   const fns = getFunctions(app, 'europe-west1');
   connectFunctionsEmulator(fns, '127.0.0.1', 5001);
   await signInAnonymously(auth);
+  const uid = auth.currentUser.uid;
+  // como um telemóvel ligado, dá sinal de vida (lastSeen) enquanto estiver numa sala; stopBeat() simula o telemóvel desligado
+  let beatTimer = null;
+  const beatIn = (sessionId) => {
+    if (beatTimer) clearInterval(beatTimer);
+    const beat = () => setLastSeen(sessionId, uid, Date.now()).catch(() => undefined);
+    void beat();
+    beatTimer = setInterval(beat, 8000);
+    beatTimer.unref();
+  };
   return {
-    call: async (fn, data) => (await httpsCallable(fns, fn)(data)).data,
+    uid,
+    stopBeat: () => { if (beatTimer) clearInterval(beatTimer); beatTimer = null; },
+    call: async (fn, data) => {
+      const res = (await httpsCallable(fns, fn)(data)).data;
+      if ((fn === 'ovrCreateRoom' || fn === 'ovrJoinRoom') && res && res.sessionId) beatIn(res.sessionId);
+      return res;
+    },
     reason: async (fn, data) => { try { await httpsCallable(fns, fn)(data); return 'ok'; } catch (e) { return e.details?.reason ?? e.code; } },
   };
 }
@@ -76,6 +92,13 @@ export const TV_LIVE = { ...TV, reducedMotion: 'no-preference' };
 export const phoneLive = (locale) => ({ ...phone(locale), reducedMotion: 'no-preference' });
 export const shot = async (p, name) => { await p.waitForTimeout(700); return p.screenshot({ path: join(SHOTS, `${name}.png`) }); };
 
+
+/** Muda o último sinal de um jogador (com a credencial de dono do emulador): o mesmo que um telemóvel que dá sinal, ou que deixou de dar. */
+export async function setLastSeen(sessionId, uid, ms) {
+  const url = `http://127.0.0.1:8080/v1/projects/demo-ouvai/databases/(default)/documents/ovr_sessions/${sessionId}/players/${uid}?updateMask.fieldPaths=lastSeen&currentDocument.exists=true`;
+  const res = await fetch(url, { method: 'PATCH', headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: { lastSeen: { timestampValue: new Date(ms).toISOString() } } }) });
+  if (!res.ok && res.status !== 404) throw new Error(`setLastSeen: ${res.status}`);
+}
 
 /** Lê um documento que as regras escondem de toda a gente (só possível no emulador, com a credencial de dono). */
 export async function secretDoc(path) {
