@@ -37,7 +37,7 @@ try {
   const host = await client('f-host');
   let room, tv, calm, ana, bob, carmen, rounds, uid;
 
-  await step('sons da TV: os nove sons têm sinal a sério (medido num contexto de áudio sem colunas)', async () => {
+  await step('sons da TV: os onze sons e as seis faixas de música têm sinal a sério (medidos num contexto de áudio sem colunas)', async () => {
     room = await host.call('ovrCreateRoom', { lang: 'pt-PT', modes: ['quiz'], maxPlayers: 6, adultContent: false, name: 'Evelina', avatar: 'coroa' });
     tv = await openTv(host, room.sessionId, 'tv');
     await tv.waitForSelector('#pin');
@@ -45,12 +45,22 @@ try {
     calm = await openTv(host, room.sessionId, 'tv-calma', TV);
     await calm.waitForSelector('#pin');
     const cues = await tv.evaluate(() => window.__ovrSound.cues);
-    assert.deepEqual(cues, ['join', 'start', 'tick', 'question', 'bet', 'answered', 'reveal', 'final', 'pause']);
+    assert.deepEqual(cues, ['join', 'start', 'tick', 'question', 'bet', 'answered', 'reveal', 'final', 'pause', 'applause', 'fail']);
     for (const cue of cues) {
       const { peak, len } = await tv.evaluate((c) => window.__ovrSound.peak(c), cue);
       assert.ok(peak > 0.05 && peak <= 1, `${cue}: pico ${peak}`);
-      assert.ok(len > 0 && len < 2.5, `${cue}: duração ${len}`);
+      assert.ok(len > 0 && len < 4.5, `${cue}: duração ${len}`);
     }
+    const tracks = await tv.evaluate(() => window.__ovrSound.tracks);
+    assert.deepEqual(tracks, ['lobby', 'think', 'bet', 'roll', 'results', 'victory']);
+    for (const track of tracks) {
+      for (const late of [false, true]) {
+        const { peak, rms } = await tv.evaluate(([t, l]) => window.__ovrSound.measure(t, l), [track, late]);
+        // música de fundo: ouve-se bem, mas fica abaixo dos sons do jogo e nunca satura
+        assert.ok(rms > 0.01 && peak < 0.9, `${track}${late ? ' (a acabar)' : ''}: pico ${peak}, rms ${rms}`);
+      }
+    }
+    assert.equal(await tv.evaluate(() => window.__ovrSound.track()), 'lobby', 'a sala de espera tem música');
   });
 
   await step('sala de espera: cada telemóvel que entra toca um som na TV', async () => {
@@ -74,6 +84,7 @@ try {
     assert.equal(log[0], 'start');
     assert.ok(log.filter((c) => c === 'tick').length >= 1, `tiques: ${log}`);
     assert.equal(log[log.length - 1], 'question');
+    assert.equal(await tv.evaluate(() => window.__ovrSound.track()), 'think', 'música de pensar durante a pergunta');
     // no comando também: o ecrã novo entra animado e o telemóvel vibra a pedir resposta
     await ana.waitForSelector('main.enter #screen-answer');
     assert.ok((await buzzes(ana)).includes('60'));
@@ -96,6 +107,10 @@ try {
     await host.call('ovrSubmitAnswer', { sessionId: room.sessionId, n: 1, answer: wrongOf(r) });
     await tvAt(tv, 1, 'screen-reveal');
     assert.ok((await sounds(tv)).includes('reveal'));
+    // a Ana e o Bob acertaram: a plateia aplaude e a música passa à da revelação
+    assert.ok((await sounds(tv)).includes('applause'));
+    assert.ok(!(await sounds(tv)).includes('fail'));
+    assert.equal(await tv.evaluate(() => window.__ovrSound.track()), 'results');
     // telemóveis: dois toques a quem ganhou pontos, um longo a quem perdeu ou falhou não vibra (0 pontos)
     await ana.waitForSelector('#screen-reveal');
     assert.ok((await buzzes(ana)).includes('[40,60,40]'));
@@ -190,6 +205,7 @@ try {
     // o vencedor só aparece depois do 3.º e do 2.º lugar
     const delays = await tv.evaluate(() => ['.s3 .block', '.s2 .block', '.s1 .block'].map((q) => parseFloat(getComputedStyle(document.querySelector(`.podium ${q}`)).animationDelay)));
     assert.ok(delays[0] < delays[1] && delays[1] < delays[2], `atrasos ${delays}`);
+    assert.equal(await tv.evaluate(() => window.__ovrSound.track()), 'victory', 'fanfarra de vitória no fim');
     // prémios calculados pelo servidor: a Ana acertou todas as que jogou, por isso tem a maior sequência
     const streak = tv.locator('#awards .award[data-kind="streak"]');
     assert.equal(await streak.count(), 1);

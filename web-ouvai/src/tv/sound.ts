@@ -1,6 +1,10 @@
 // Sons da TV, feitos na hora com a Web Audio (sem ficheiros de som: nada para descarregar nem licenciar).
 // Se a TV ou o browser não deixarem tocar, o jogo segue igual, em silêncio.
-export type Cue = 'join' | 'start' | 'tick' | 'question' | 'bet' | 'answered' | 'reveal' | 'final' | 'pause';
+// A música de fundo (music.ts) passa pelo mesmo volume geral e baixa sozinha quando toca um destes sons.
+import { applause, crash } from './instruments';
+import { Music } from './music';
+
+export type Cue = 'join' | 'start' | 'tick' | 'question' | 'bet' | 'answered' | 'reveal' | 'final' | 'pause' | 'applause' | 'fail';
 
 interface Note { f: number; at: number; dur: number; type?: OscillatorType; gain?: number; to?: number }
 
@@ -18,6 +22,16 @@ export const SCORES: Record<Cue, Note[]> = {
   final: [n(523, 0, 0.14), n(523, 0.16, 0.14), n(523, 0.32, 0.14), n(659, 0.48, 0.4), n(587, 0.9, 0.14), n(659, 1.06, 0.14),
     n(523, 1.22, 0.9, 'triangle', 0.3), n(659, 1.22, 0.9, 'triangle', 0.3), n(784, 1.22, 0.9, 'triangle', 0.3), n(1047, 1.22, 0.9, 'triangle', 0.35)],
   pause: [n(440, 0, 0.14), n(330, 0.14, 0.22)],
+  // palmas da plateia (o ruído é feito à parte, em EXTRA); fica só um brilho a abrir
+  applause: [n(1568, 0, 0.18, 'sine', 0.2), n(2093, 0.08, 0.3, 'sine', 0.18)],
+  // «ohhh» da plateia quando ninguém acerta: quatro notas a descer, a última a tremer
+  fail: [n(392, 0, 0.3, 'sawtooth', 0.22, 370), n(370, 0.32, 0.3, 'sawtooth', 0.22, 349), n(349, 0.64, 0.3, 'sawtooth', 0.22, 330), n(330, 0.96, 0.8, 'sawtooth', 0.22, 300)],
+};
+
+/** Sons que não são só notas: palmas e pratos, feitos de ruído. */
+const EXTRA: Partial<Record<Cue, (ctx: BaseAudioContext, out: AudioNode, t0: number) => number>> = {
+  applause: (ctx, out, t0) => { crash(ctx, out, t0, 0.25); return applause(ctx, out, t0 + 0.05, 2.4, 0.55) + 0.05; },
+  final: (ctx, out, t0) => applause(ctx, out, t0 + 1.6, 2.8, 0.3) + 1.6,
 };
 
 /** Marca as notas de um som num contexto de áudio (o verdadeiro ou um de teste). Devolve a duração em segundos. */
@@ -39,6 +53,8 @@ export function schedule(ctx: BaseAudioContext, out: AudioNode, cue: Cue, t0: nu
     osc.stop(at + note.dur + 0.02);
     end = Math.max(end, note.at + note.dur);
   }
+  const extra = EXTRA[cue];
+  if (extra) end = Math.max(end, extra(ctx, out, t0));
   return end;
 }
 
@@ -50,6 +66,7 @@ export class Sounds {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
   private broken = false;
+  readonly music = new Music(() => (this.context() && this.master ? { ctx: this.ctx!, out: this.master } : null));
 
   private context(): AudioContext | null {
     if (this.broken) return null;
@@ -83,7 +100,9 @@ export class Sounds {
     if (!ctx || !this.master) return;
     try {
       if (ctx.state === 'suspended') void ctx.resume().catch(() => undefined);
-      schedule(ctx, this.master, cue, ctx.currentTime + 0.02);
+      const len = schedule(ctx, this.master, cue, ctx.currentTime + 0.02);
+      // os sons do jogo ouvem-se por cima da música
+      if (cue !== 'tick' && cue !== 'answered') this.music.duck(0.45, len);
     } catch { /* sem som, o jogo continua */ }
   }
 }

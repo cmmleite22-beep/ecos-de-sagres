@@ -12,6 +12,7 @@ import { startCast, type CastLink } from './cast';
 import { Director } from './fx';
 import { gameView } from './game';
 import { SCORES, Sounds, schedule, type Cue } from './sound';
+import { TRACKS, measureTrack } from './music';
 
 type Screen =
   | { kind: 'idle' }
@@ -180,8 +181,9 @@ function start() {
     // os testes medem se cada som tem mesmo sinal, num contexto de áudio que não precisa de colunas
     (window as unknown as Record<string, unknown>).__ovrSound = {
       log: sounds.log, state: () => sounds.state(), cues: Object.keys(SCORES),
+      track: () => sounds.music.track, tracks: TRACKS, measure: measureTrack,
       peak: async (cue: Cue) => {
-        const off = new OfflineAudioContext(1, 44100 * 3, 44100);
+        const off = new OfflineAudioContext(1, 44100 * 5, 44100);
         const len = schedule(off, off.destination, cue, 0);
         const data = (await off.startRendering()).getChannelData(0);
         let peak = 0;
