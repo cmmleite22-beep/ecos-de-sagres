@@ -5,7 +5,7 @@
 // Vista pública (documento da sala, campo `round`): número da ronda, fase, tema, pergunta e opções (só quando
 // chega a vez), prazo, e quem já respondeu (sem dizer o quê). A resposta certa e as respostas de cada jogador
 // ficam em `secret/` e `actions/`, que ninguém consegue ler, até o servidor as revelar.
-import { loadLibrary } from './library.js';
+import { loadLibraryWithin } from './library.js';
 import { loadScoring, parseScoring, publicPoints } from './settings.js';
 import { FieldValue, type DocumentReference, type DocumentSnapshot, type Transaction } from 'firebase-admin/firestore';
 import { COL, GAME, PLAYABLE_MODES, minPlayersFor, modesFor, type GameState, type Lang, type Mode } from './config.js';
@@ -213,11 +213,14 @@ function next(tx: Transaction, sessionRef: DocumentReference, r: PublicRound, lo
  * O anfitrião começa o jogo, só na sala de espera. Com quiz ou desafios bastam 2 jogadores;
  * abaixo de 4 o bluff e a votação ficam de fora deste jogo (voltam quando a sala tiver 4).
  */
+/** Tempo máximo à espera dos conteúdos do Firestore ao começar (o prazo do pedido é maior: ver index.ts). */
+const LIBRARY_BUDGET_MS = 8_000;
+
 export async function startGame(ctx: Ctx, input: { sessionId: unknown }): Promise<{ state: GameState }> {
   const uid = uidOf(ctx);
   const sessionId = checkSessionId(input?.sessionId);
   // conteúdos do Firestore (lidos antes da transação, com cache): ver library.ts
-  const [lib, scoring] = await Promise.all([loadLibrary(ctx.db, nowOf(ctx)), loadScoring(ctx.db, nowOf(ctx))]);
+  const [lib, scoring] = await Promise.all([loadLibraryWithin(ctx.db, LIBRARY_BUDGET_MS, nowOf(ctx)), loadScoring(ctx.db, nowOf(ctx))]);
   return ctx.db.runTransaction(async (tx) => {
     const { sessionRef, s } = await member(tx, ctx, sessionId, uid);
     if (s.get('hostUid') !== uid) throw new GameError('permission-denied', 'not-host');

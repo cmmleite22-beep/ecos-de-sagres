@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { QUIZ } from '../../src/content/quiz.js';
 import { CHALLENGES } from '../../src/content/challenges.js';
 import { prepareGame } from '../../src/engine.js';
-import { BUILT_IN, CATEGORY_NAMES, CONTENT_COL, SEED_VERSION, loadLibrary, resetLibraryCache } from '../../src/library.js';
+import { BUILT_IN, CATEGORY_NAMES, CONTENT_COL, SEED_VERSION, loadLibrary, loadLibraryWithin, resetLibraryCache } from '../../src/library.js';
 import { clearDb, db } from './helpers.js';
 
 const T0 = 1_000_000;
@@ -31,6 +31,17 @@ describe('conteúdos no Firestore', () => {
     expect(geo01.t['pt-PT'].o[0]).toBe('Pacífico'); // a primeira opção é a certa, como no código
     expect((await db.doc('ovr_content_meta/seed').get()).get('version')).toBe(SEED_VERSION);
   }, 60_000);
+
+  it('se o Firestore demorar (instância a frio, semente nova), o jogo começa com os conteúdos do código e a leitura fica em cache', async () => {
+    const lib = await loadLibraryWithin(db, 1, T0); // 1 ms: a semente de milhares de documentos nunca acaba a tempo
+    expect(lib).toBe(BUILT_IN);
+    // a leitura continuou por trás: espera-se pela semente e o pedido seguinte já vem da cache, sem esperar
+    for (let i = 0; i < 120 && !(await db.doc('ovr_content_meta/seed').get()).exists; i++) await new Promise((r) => setTimeout(r, 500));
+    await new Promise((r) => setTimeout(r, 1000));
+    const next = await loadLibraryWithin(db, 1, T0 + MIN);
+    expect(next).not.toBe(BUILT_IN);
+    expect(next.quiz).toHaveLength(QUIZ.length);
+  }, 90_000);
 
   it('uma pergunta nova na consola entra no jogo sem publicar código; corrigir ou desligar também', async () => {
     await loadLibrary(db, T0); // semente

@@ -160,6 +160,28 @@ export async function loadLibrary(db: Firestore, now: number = Date.now()): Prom
   }
 }
 
+/**
+ * Como loadLibrary, mas nunca faz esperar mais do que `budgetMs`: numa instância acabada de arrancar, ler milhares de
+ * conteúdos (ou criar a semente depois de uma atualização) pode passar o prazo do pedido, e o anfitrião via
+ * «Sem ligação» ao começar o jogo. Nesse caso este jogo usa os conteúdos do código e a leitura continua por trás,
+ * ficando em cache para os pedidos seguintes.
+ */
+export async function loadLibraryWithin(db: Firestore, budgetMs: number, now: number = Date.now()): Promise<Library> {
+  if (cache && now - cache.at < CACHE_MS) return cache.lib;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const slow = new Promise<Library>((resolve) => {
+    timer = setTimeout(() => {
+      console.warn(`conteúdos do Firestore demoraram mais de ${budgetMs} ms; este jogo usa os do código`);
+      resolve(BUILT_IN);
+    }, budgetMs);
+  });
+  try {
+    return await Promise.race([loadLibrary(db, now), slow]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /** Cria no Firestore os conteúdos do código que lá faltam (nunca altera nem apaga documentos existentes). */
 async function seedIfNeeded(db: Firestore, existing: Set<string>[], existingCats: string[]) {
   const meta = await db.doc(META).get();
