@@ -90,6 +90,12 @@ try {
     const r = rounds[0];
     assert.equal(await tv.textContent('#options .opt.right span'), r.options[r.correct]);
     assert.equal(await tv.textContent('#note'), 'Mais rápido: Ana (+25)');
+    // cada opção mostra quem a escolheu e quanto ganhou; a certa leva um visto, a errada escolhida uma cruz
+    assert.equal(await tv.locator('#options .opt.right .pick').count(), 2);
+    assert.equal(await tv.textContent('#options .opt.right .hex'), '✓');
+    assert.equal(await tv.locator('#options .opt.wrong .pick').count(), 1);
+    assert.deepEqual((await tv.locator('#options .opt.right .pick i').allTextContents()).sort(), ['+100', '+125']);
+    assert.ok((await tv.textContent('#host')).length > 0); // o apresentador comenta a ronda
     assert.equal(await scoreOf(tv, 'Ana'), 125);
     assert.equal(await scoreOf(tv, 'Evelina'), 100);
     assert.equal(await scoreOf(tv, 'Bob'), 0);

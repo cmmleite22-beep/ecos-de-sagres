@@ -183,7 +183,8 @@ try {
     assert.deepEqual(steps.map((s) => s.cls), ['step s2', 'step s1', 'step s3']);
     assert.equal(steps[1].name, 'Ana');
     assert.equal(steps[1].place, '1');
-    assert.equal(await tv.locator('.confetti i').count(), 24);
+    assert.equal(await tv.locator('.confetti i').count(), 40); // tiras, bolinhas, estrelas e corações
+    assert.match(await tv.textContent('#host'), /Parabéns|Empate/); // o apresentador fala no fim
     const log = await sounds(tv);
     assert.equal(log[log.length - 1], 'final');
     // o vencedor só aparece depois do 3.º e do 2.º lugar

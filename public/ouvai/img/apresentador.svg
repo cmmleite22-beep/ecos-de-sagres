@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <!-- O apresentador do Ou Vai, Ou Racha: um microfone simpático (desenho original) -->
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFE27A"/>
+      <stop offset="1" stop-color="#FFB02E"/>
+    </linearGradient>
+  </defs>
+  <circle cx="60" cy="60" r="58" fill="#7B45FF"/>
+  <circle cx="60" cy="60" r="52" fill="#2A2350"/>
+  <rect x="53" y="76" width="14" height="22" rx="4" fill="#B9B6D6"/>
+  <rect x="40" y="96" width="40" height="8" rx="4" fill="#B9B6D6"/>
+  <circle cx="60" cy="48" r="30" fill="url(#g)" stroke="#11101C" stroke-width="4"/>
+  <path d="M34 40h52M32 52h56" stroke="#E08F1A" stroke-width="3" stroke-linecap="round" opacity=".55"/>
+  <circle cx="49" cy="46" r="6.5" fill="#fff" stroke="#11101C" stroke-width="3"/>
+  <circle cx="71" cy="46" r="6.5" fill="#fff" stroke="#11101C" stroke-width="3"/>
+  <circle cx="50.5" cy="47" r="3" fill="#11101C"/>
+  <circle cx="72.5" cy="47" r="3" fill="#11101C"/>
+  <path d="M48 59q12 11 24 0" fill="#F04E62" stroke="#11101C" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="41" cy="57" r="4" fill="#FF7138" opacity=".6"/>
+  <circle cx="79" cy="57" r="4" fill="#FF7138" opacity=".6"/>
+  <path d="M30 70q-8-14 2-28" fill="none" stroke="#11101C" stroke-width="4" stroke-linecap="round"/>
+  <path d="M90 70q8-14-2-28" fill="none" stroke="#11101C" stroke-width="4" stroke-linecap="round"/>
+  <path d="M20 22l4 6M100 22l-4 6M60 6v7" stroke="#FFD447" stroke-width="4" stroke-linecap="round"/>
+</svg>

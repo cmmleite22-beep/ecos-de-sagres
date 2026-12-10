@@ -48,6 +48,7 @@ function message(text: string, extraClass = '') {
 
 function render() {
   document.documentElement.lang = lang;
+  if (screen.kind !== 'room') document.body.setAttribute('data-mode', 'lobby');
   const banner = online ? null : h('div', { class: 'banner', id: 'offline' }, t(lang, 'tvOffline'));
   switch (screen.kind) {
     case 'unconfigured': mount(root, message(t(lang, 'tvNotConfigured'))); return;
@@ -57,6 +58,9 @@ function render() {
     case 'closed': mount(root, message(t(lang, 'tvClosed')), banner); return;
     case 'room': {
       const view = screen.view;
+      // o palco muda de cor com o modo da ronda (e fica dourado no fim do jogo)
+      const ss = view.session!;
+      document.body.setAttribute('data-mode', ss.state === 'FINISHED' ? 'final' : ss.round && ss.state !== 'WAITING' ? ss.round.mode : 'lobby');
       const step = director.update(view);
       const el = room(view);
       if (step.fresh) el.classList.add('enter');
