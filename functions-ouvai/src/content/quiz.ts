@@ -15,6 +15,7 @@ import { QUIZ_LOTE11 } from './quiz-lote11.js';
 import { QUIZ_LOTE12 } from './quiz-lote12.js';
 import { QUIZ_LOTE13 } from './quiz-lote13.js';
 import { QUIZ_LOTE14 } from './quiz-lote14.js';
+import { QUIZ_LOTE15 } from './quiz-lote15.js';
 import { QUIZ_MORE } from './quiz-more.js';
 import { QUIZ_TV } from './quiz-tv.js';
 
@@ -174,4 +175,4 @@ const BASE: QuizItem[] = [
 ];
 
 /** Banco completo: as perguntas da fase 3 e as acrescentadas na fase 4. */
-export const QUIZ: QuizItem[] = [...BASE, ...QUIZ_MORE, ...QUIZ_LOTE2, ...QUIZ_LOTE3, ...QUIZ_LOTE4, ...QUIZ_LOTE5, ...QUIZ_LOTE6, ...QUIZ_LOTE7, ...QUIZ_LOTE8, ...QUIZ_LOTE9, ...QUIZ_LOTE10, ...QUIZ_LOTE11, ...QUIZ_LOTE12, ...QUIZ_LOTE13, ...QUIZ_LOTE14, ...QUIZ_TV];
+export const QUIZ: QuizItem[] = [...BASE, ...QUIZ_MORE, ...QUIZ_LOTE2, ...QUIZ_LOTE3, ...QUIZ_LOTE4, ...QUIZ_LOTE5, ...QUIZ_LOTE6, ...QUIZ_LOTE7, ...QUIZ_LOTE8, ...QUIZ_LOTE9, ...QUIZ_LOTE10, ...QUIZ_LOTE11, ...QUIZ_LOTE12, ...QUIZ_LOTE13, ...QUIZ_LOTE14, ...QUIZ_LOTE15, ...QUIZ_TV];
