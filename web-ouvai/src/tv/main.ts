@@ -122,16 +122,30 @@ function watch(backend: Backend, sessionId: string) {
   });
 }
 
+// Quando a TV demora a abrir (Chromecast «a frio») o anfitrião pode tentar outra vez antes de ela responder: chegam
+// então dois convites para a mesma sala e o primeiro já foi substituído pelo segundo. A recusa desse convite antigo
+// não pode chegar ao telemóvel antes (ou em vez) da confirmação do novo, por isso espera um pouco e é esquecida
+// se, entretanto, a TV já entrou nessa sala.
+const STALE_GRACE_MS = 3000;
+const attachedAt = new Map<string, number>();
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
 async function attach(backend: Backend, m: AttachMessage, link: CastLink | null, senderId?: string) {
   if (screen.kind !== 'room' || currentSession !== m.sessionId) show({ kind: 'connecting' });
+  const startedAt = Date.now();
   try {
     await backend.signIn();
     await backend.call('ovrAttachTv', { sessionId: m.sessionId, invite: m.invite });
+    attachedAt.set(m.sessionId, Date.now());
     try { localStorage.setItem(STORE_KEY, m.sessionId); } catch { /* sem armazenamento */ }
     watch(backend, m.sessionId);
     if (link) link.reply(senderId, { type: 'attached', sessionId: m.sessionId });
   } catch (e) {
     const reason = e instanceof GameError ? e.reason : 'internal';
+    if (reason === 'invite-invalid') {
+      await sleep(STALE_GRACE_MS);
+      if ((attachedAt.get(m.sessionId) ?? 0) >= startedAt) return; // era um convite antigo: a TV já está nesta sala
+    }
     if (link) link.reply(senderId, { type: 'error', sessionId: m.sessionId, reason });
     // se já estávamos a mostrar esta sala, um convite repetido que falha não a tira do ecrã
     if (!(screen.kind === 'room' && currentSession === m.sessionId)) show({ kind: 'error' });

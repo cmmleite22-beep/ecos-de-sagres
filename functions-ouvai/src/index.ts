@@ -22,7 +22,7 @@ const ENFORCE_APP_CHECK = process.env.OVR_ENFORCE_APPCHECK === 'true';
 const OPTIONS = { region: 'europe-west1', maxInstances: 10, memory: '256MiB' as const, timeoutSeconds: 20, invoker: 'public', enforceAppCheck: ENFORCE_APP_CHECK };
 
 /** Liga uma operação a uma função chamável e traduz os erros de jogo para o formato que a app entende. */
-function callable<I, O>(op: (ctx: Ctx, input: I) => Promise<O>, options: typeof OPTIONS & { serviceAccount?: string } = OPTIONS) {
+function callable<I, O>(op: (ctx: Ctx, input: I) => Promise<O>, options: Omit<typeof OPTIONS, 'memory'> & { memory: '256MiB' | '512MiB'; serviceAccount?: string } = OPTIONS) {
   return onCall(options, async (req: CallableRequest<I>) => {
     try {
       const result = await op({ db, uid: req.auth?.uid }, req.data);
@@ -38,7 +38,9 @@ function callable<I, O>(op: (ctx: Ctx, input: I) => Promise<O>, options: typeof 
 export const ovrCreateRoom = callable(createRoom);
 export const ovrJoinRoom = callable(joinRoom);
 export const ovrLeaveRoom = callable(leaveRoom);
-export const ovrStartGame = callable(startGame);
+// começar o jogo lê a biblioteca de conteúdos (milhares de documentos) numa instância que pode estar a arrancar:
+// mais memória (e CPU) e mais prazo que as outras funções, para nunca acabar em «Sem ligação»
+export const ovrStartGame = callable(startGame, { ...OPTIONS, memory: '512MiB', timeoutSeconds: 60 });
 /** Jogo: avançar quando o tempo acaba, escolher VAI ou RACHA, responder, pausar, retomar e jogar outra vez. */
 export const ovrAdvance = callable(advance);
 export const ovrSubmitBet = callable(submitBet);

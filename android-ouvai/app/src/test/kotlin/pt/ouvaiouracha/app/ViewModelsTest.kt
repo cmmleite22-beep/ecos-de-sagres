@@ -198,6 +198,8 @@ class ViewModelsTest {
         val host = LobbyViewModel(testPhone(server, "host", tv = tv), id)
         host.searchTvs(); host.connectTv("tv-sala")
         assertEquals(TvStage.ATTACHING, host.tv.value.stage)
+        dispatcher.scheduler.advanceTimeBy(30_000)
+        assertEquals(TvStage.ATTACHING, host.tv.value.stage) // uma TV a abrir a app pode demorar
         dispatcher.scheduler.advanceTimeBy(16_000)
         assertEquals(TvStage.FAILED, host.tv.value.stage)
         tv.answers = true
