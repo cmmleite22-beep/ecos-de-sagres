@@ -202,10 +202,10 @@ try {
     assert.match(await tv.textContent('#host'), /Parabéns|Empate/); // o apresentador fala no fim
     const log = await sounds(tv);
     assert.equal(log[log.length - 1], 'final');
-    assert.equal(await tv.evaluate(() => window.__ovrSound.track()), 'victory', 'fanfarra de vitória no fim');
     // o vencedor só aparece depois do 3.º e do 2.º lugar
     const delays = await tv.evaluate(() => ['.s3 .block', '.s2 .block', '.s1 .block'].map((q) => parseFloat(getComputedStyle(document.querySelector(`.podium ${q}`)).animationDelay)));
     assert.ok(delays[0] < delays[1] && delays[1] < delays[2], `atrasos ${delays}`);
+    assert.equal(await tv.evaluate(() => window.__ovrSound.track()), 'victory', 'fanfarra de vitória no fim');
     // prémios calculados pelo servidor: a Ana acertou todas as que jogou, por isso tem a maior sequência
     const streak = tv.locator('#awards .award[data-kind="streak"]');
     assert.equal(await streak.count(), 1);
