@@ -327,7 +327,7 @@ function gameView(view: RoomView): HTMLElement {
   const title: TextKey = !res || res.bet === 'racha' ? 'resultSafe' : res.correct ? 'resultCorrect' : res.answer === null ? 'resultNoAnswer' : 'resultWrong';
   return card('screen-reveal', pauseNote, head,
     h('div', { class: `result ${kind}`, id: 'result' }, h('strong', {}, t(lang, title)), res ? h('b', { id: 'delta' }, signed(res.delta)) : null),
-    res && res.bonus > 0 ? h('p', { class: 'hint', id: 'bonus' }, t(lang, 'fastestBonus')) : null,
+    res && res.bonus > 0 ? h('p', { class: 'hint', id: 'bonus' }, t(lang, 'fastestBonus', { n: res.bonus })) : null,
     h('p', { class: 'lead', id: 'correct' }, correctText),
     scoreLine(view));
 }

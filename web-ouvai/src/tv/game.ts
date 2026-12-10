@@ -49,15 +49,58 @@ function topBar(lang: Lang, r: Round, frozen: number | null, withTimer: boolean)
 
 /** Quem já escolheu ou respondeu (sem dizer o quê). */
 function chips(players: Player[], done: string[]): HTMLElement {
-  return h('ul', { class: 'chips', id: 'chips' }, ...players.map((p) =>
-    h('li', { class: `chip${done.indexOf(p.uid) >= 0 ? ' done' : ''}${p.connected ? '' : ' off'}`, 'data-uid': p.uid },
-      h('img', { src: avatarUrl(p.avatar), alt: '' }), h('span', {}, p.name))));
+  // cada jogador num pequeno pedestal que acende quando já respondeu (como no palco de um concurso)
+  return h('ul', { class: 'chips', id: 'chips' }, ...players.map((p, i) =>
+    h('li', { class: `chip${done.indexOf(p.uid) >= 0 ? ' done' : ''}${p.connected ? '' : ' off'}`, 'data-uid': p.uid, style: `--i:${i}` },
+      h('img', { src: avatarUrl(p.avatar), alt: '' }), h('span', {}, p.name), h('small', { class: 'pts' }, String(p.score)))));
 }
 
-function options(r: Round): HTMLElement {
-  const correct = r.reveal ? r.reveal.correct : -1;
-  return h('ol', { class: 'options', id: 'options' }, ...r.options.map((o, i) =>
-    h('li', { class: `opt o${i}${correct === i ? ' right' : correct >= 0 ? ' dim' : ''}` }, h('b', {}, LETTERS[i]), h('span', {}, o))));
+/**
+ * Opções do quiz. Na revelação, cada opção mostra quem a escolheu (cara e pontos ganhos ou perdidos),
+ * com um visto na certa e uma cruz nas erradas que alguém escolheu.
+ */
+function options(r: Round, players: Player[] = []): HTMLElement {
+  const rev = r.reveal;
+  const correct = rev ? rev.correct : -1;
+  return h('ol', { class: 'options', id: 'options' }, ...r.options.map((o, i) => {
+    const who = rev ? players.filter((p) => rev.players[p.uid] && rev.players[p.uid].answer === i) : [];
+    const mark = correct === i ? '✓' : who.length ? '✗' : LETTERS[i];
+    return h('li', { class: `opt o${i}${correct === i ? ' right' : correct >= 0 ? (who.length ? ' wrong' : ' dim') : ''}` },
+      h('b', { class: 'hex' }, mark), h('span', {}, o),
+      who.length ? h('div', { class: 'picks' }, ...who.slice(0, 6).map((p) => {
+        const d = rev!.players[p.uid].delta;
+        return h('em', { class: `pick ${d > 0 ? 'up' : d < 0 ? 'down' : 'zero'}`, 'data-uid': p.uid }, h('img', { src: avatarUrl(p.avatar), alt: p.name }), h('i', {}, signed(d)));
+      })) : null);
+  }));
+}
+
+/** O apresentador: uma frase curta sobre o que acabou de acontecer (só espetáculo, sem informação nova). */
+function hostLine(text: string | null): HTMLElement | null {
+  if (!text) return null;
+  return h('div', { class: 'host', id: 'host' }, h('img', { class: 'mic', src: '../img/apresentador.svg', alt: '' }), h('p', {}, text));
+}
+
+function quip(lang: Lang, r: Round, players: Player[]): string | null {
+  const rev = r.reveal;
+  if (!rev) return null;
+  const name = (uid: string | null | undefined) => (players.filter((p) => p.uid === uid)[0] || { name: '' }).name;
+  if (r.mode === 'challenges') return rev.skipped ? null : t(lang, rev.approved ? 'hostChallengeDone' : 'hostChallengeFail', { name: name(r.actor) });
+  if (r.mode === 'bluff') return t(lang, rev.fooled > 0 ? 'hostBluffFooled' : 'hostBluffCaught', { name: name(r.actor) });
+  if (r.mode === 'who') return t(lang, 'hostWho');
+  const res = Object.keys(rev.players).map((uid) => ({ uid, ...rev.players[uid] }));
+  const played = res.filter((x) => x.answer !== null);
+  const right = played.filter((x) => x.correct);
+  const vaiWin = res.filter((x) => x.bet === 'vai' && x.correct);
+  if (r.kind === 'vai' && vaiWin.length === 1) return t(lang, 'hostVaiWin', { name: name(vaiWin[0].uid) });
+  if (played.length > 1 && right.length === played.length) return t(lang, 'hostAllRight');
+  if (played.length > 0 && right.length === 0) return t(lang, 'hostNobodyRight');
+  const leader = ranking(players)[0];
+  const deltas: Record<string, number> = {};
+  for (const x of res) deltas[x.uid] = x.delta;
+  const m = leader ? movement(players, deltas)[leader.player.uid] : undefined;
+  if (leader && m && m.before > 1 && ranking(players).filter((x) => x.place === 1).length === 1) return t(lang, 'hostNewLeader', { name: leader.player.name });
+  if (rev.fastest) return t(lang, 'hostFastest', { name: name(rev.fastest) });
+  return null;
 }
 
 function board(lang: Lang, players: Player[], r: Round | null, final: boolean): HTMLElement {
@@ -71,7 +114,7 @@ function board(lang: Lang, players: Player[], r: Round | null, final: boolean): 
     // quem subiu ou desceu de lugar com esta ronda
     const move = m && m.after < m.before ? 'up' : m && m.after > m.before ? 'down' : '';
     return h('li', { class: `row${final && place === 1 ? ' first' : ''}${p.connected ? '' : ' off'}`, 'data-uid': p.uid, 'data-move': move || undefined, 'data-score': t(lang, 'points', { n: p.score }) },
-      h('span', { class: 'place' }, String(place)),
+      h('span', { class: `place p${place <= 3 ? place : 'n'}` }, String(place)),
       move ? h('span', { class: `move ${move}`, 'aria-hidden': 'true' }, move === 'up' ? '▲' : '▼') : r && r.reveal ? h('span', { class: 'move' }) : null,
       h('img', { src: avatarUrl(p.avatar), alt: '' }),
       h('span', { class: 'name' }, p.name),
@@ -116,7 +159,7 @@ function playing(lang: Lang, s: Session, players: Player[], state: string, froze
   if (r.phase === 'answer') {
     return h('main', { class: 'game', id: 'screen-answer' },
       topBar(lang, r, frozen, true),
-      h('section', { class: 'question' }, h('h1', { id: 'question' }, r.q), options(r)),
+      h('section', { class: 'question' }, h('div', { class: 'qhead' }, h('b', { class: 'qnum' }, String(r.n)), h('h1', { id: 'question' }, r.q)), options(r)),
       // numa ronda VAI ou RACHA não se diz quantos faltam: isso revelava quantos arriscaram
       h('footer', {}, r.kind === 'vai' ? null : h('p', { class: 'progress', id: 'progress' }, t(lang, 'tvAnswered', { n: r.answered.length, total: players.length })), chips(players, r.answered)));
   }
@@ -186,14 +229,15 @@ function playing(lang: Lang, s: Session, players: Player[], state: string, froze
   } else {
     const fastest = rev && rev.fastest ? players.filter((p) => p.uid === rev.fastest)[0] : undefined;
     const nobody = r.kind === 'vai' && rev !== null && Object.keys(rev.players).every((uid) => rev.players[uid].bet !== 'vai');
-    left = h('section', { class: 'question small' }, h('h1', { id: 'question' }, r.q), options(r),
+    left = h('section', { class: 'question small' }, h('div', { class: 'qhead' }, h('b', { class: 'qnum' }, String(r.n)), h('h1', { id: 'question' }, r.q)), options(r, players),
       nobody ? h('p', { class: 'note', id: 'note' }, t(lang, 'tvNobodyDared'))
-        : fastest ? h('p', { class: 'note', id: 'note' }, t(lang, 'tvFastest', { name: fastest.name })) : null);
+        : fastest ? h('p', { class: 'note', id: 'note' }, t(lang, 'tvFastest', { name: fastest.name, n: s.points.speed })) : null);
   }
   return h('main', { class: 'game', id: 'screen-reveal' },
     topBar(lang, r, frozen, false),
     h('div', { class: 'split' }, left,
-      h('section', { class: 'rank' }, h('h2', {}, t(lang, 'tvRanking')), board(lang, players, r, false))));
+      h('section', { class: 'rank' }, h('h2', {}, t(lang, 'tvRanking')), board(lang, players, r, false))),
+    hostLine(quip(lang, r, players)));
 }
 
 /** Pódio: os três primeiros da classificação. Com empates, o número de cada degrau é o lugar verdadeiro (pode haver dois 1.os). */
@@ -212,12 +256,13 @@ function podium(lang: Lang, players: Player[]): HTMLElement {
   return h('div', { class: 'podium', id: 'podium' }, step(1), step(0), step(2));
 }
 
-const CONFETTI = ['var(--yellow)', 'var(--orange)', 'var(--violet)', 'var(--green)', 'var(--white)'];
-/** Papelinhos: poucos e só com transformações, para não pesar numa TV fraca. */
+const CONFETTI = ['var(--yellow)', 'var(--orange)', 'var(--violet)', 'var(--green)', 'var(--white)', '#1FA7E0', '#E0409A'];
+const SHAPES = ['', 'dot', 'star', 'heart'];
+/** Papelinhos (tiras, bolinhas, estrelas e corações): só com transformações, para não pesar numa TV fraca. */
 function confetti(): HTMLElement {
   const bits: HTMLElement[] = [];
-  for (let i = 0; i < 24; i++) {
-    bits.push(h('i', { style: `left:${(i * 41) % 100}%;background:${CONFETTI[i % CONFETTI.length]};animation-delay:${2.3 + ((i * 7) % 12) / 10}s;animation-duration:${2.4 + ((i * 5) % 9) / 10}s` }));
+  for (let i = 0; i < 40; i++) {
+    bits.push(h('i', { class: SHAPES[i % SHAPES.length], style: `left:${(i * 37) % 100}%;background:${CONFETTI[i % CONFETTI.length]};animation-delay:${2.3 + ((i * 7) % 15) / 10}s;animation-duration:${2.4 + ((i * 5) % 11) / 10}s` }));
   }
   return h('div', { class: 'confetti', 'aria-hidden': 'true' }, ...bits);
 }
@@ -237,7 +282,8 @@ export function gameView(lang: Lang, view: RoomView): HTMLElement {
           awardList(lang, s.awards, players, null),
           h('p', { class: 'note' }, t(lang, 'tvPlayAgainHint')),
           confetti()),
-        h('section', { class: 'rank' }, h('h2', {}, t(lang, 'tvRanking')), board(lang, players, null, true))));
+        h('section', { class: 'rank' }, h('h2', {}, t(lang, 'tvRanking')), board(lang, players, null, true))),
+      hostLine(top.length === 1 ? t(lang, 'hostWinner', { name: top[0].player.name }) : t(lang, 'hostTie')));
   }
   if (s.state === 'PAUSED' && s.paused && s.round) {
     const under = playing(lang, s, players, s.paused.state, s.paused.remaining);
