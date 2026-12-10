@@ -79,6 +79,7 @@ jobs:
           cd android-risca
           gradle --no-daemon assembleRelease bundleRelease \
             -PsiteUrl="$SITE_URL" -PversionCode="$GITHUB_RUN_NUMBER" -PversionName="1.0.$GITHUB_RUN_NUMBER"
+          gradle --no-daemon -q :app:dependencyInsight --configuration releaseRuntimeClasspath --dependency androidx.fragment:fragment | head -5 || true
           mkdir -p /tmp/out
           cp app/build/outputs/apk/release/app-release.apk /tmp/out/risca-e-arrisca.apk
           cp app/build/outputs/bundle/release/app-release.aab /tmp/out/risca-e-arrisca.aab
