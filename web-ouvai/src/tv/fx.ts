@@ -3,6 +3,7 @@
 // sem isto, cada resposta voltaria a disparar as animações e os sons do ecrã inteiro.
 import type { RoomView } from '../shared/backend';
 import type { Cue, Sounds } from './sound';
+import type { Track } from './music';
 
 /** Identifica o ecrã que a TV está a mostrar. A pausa não muda de ecrã: é um aviso por cima do mesmo. */
 export function screenKey(view: RoomView): string {
@@ -16,6 +17,28 @@ export function screenKey(view: RoomView): string {
 const ENTRY: Record<string, Cue> = { countdown: 'start', bet: 'bet', answer: 'question', show: 'question', tell: 'question', vote: 'question', reveal: 'reveal' };
 
 export interface Step { key: string; fresh: boolean }
+
+/** Faixa de música de cada ecrã (a contagem fica só com os tiques e o rufar começa quando todos já responderam). */
+const TRACK: Record<string, Track> = { countdown: 'none', bet: 'bet', answer: 'think', show: 'think', tell: 'think', vote: 'think', reveal: 'results' };
+
+/** Fases que acabam numa revelação: quando já ninguém falta responder, rufam os tambores. */
+const BEFORE_REVEAL = ['answer', 'vote'];
+
+export function trackFor(view: RoomView): Track {
+  const s = view.session;
+  if (!s) return 'none';
+  if (s.state === 'WAITING') return 'lobby';
+  if (s.state === 'FINISHED') return 'victory';
+  return s.round ? TRACK[s.round.phase] || 'none' : 'none';
+}
+
+/** Já responderam todos os que tinham de responder? (no desafio, quem atua não vota) */
+export function everyoneIn(view: RoomView): boolean {
+  const r = view.session && view.session.round;
+  if (!r || BEFORE_REVEAL.indexOf(r.phase) < 0) return false;
+  const voters = view.players.filter((p) => p.connected !== false && p.uid !== r.actor).length;
+  return voters > 0 && r.answered.length >= voters;
+}
 
 /**
  * A lista de jogadores e a sala chegam do servidor em mensagens separadas, quase ao mesmo tempo: o ecrã novo é
@@ -36,6 +59,7 @@ export class Director {
   private answered = 0;
   private done = new Set<string>();
   private lastTick = '';
+  private rolling = false;
   private freshAt = 0;
   /** Pontos de cada jogador antes da revelação (os pontos só mudam quando o servidor revela). */
   private scores: Record<string, number> = {};
@@ -46,7 +70,7 @@ export class Director {
   constructor(private readonly sounds: Sounds, private readonly calm: boolean) {}
 
   /** Fora de uma sala (à espera, erro, sala fechada): a próxima sala começa do zero. */
-  reset(): void { this.key = ''; this.paused = false; this.people = -1; this.answered = 0; this.done.clear(); this.scores = {}; this.anim = null; }
+  reset(): void { this.sounds.music.set('none'); this.rolling = false; this.key = ''; this.paused = false; this.people = -1; this.answered = 0; this.done.clear(); this.scores = {}; this.anim = null; }
 
   /** Chamado antes de desenhar: diz se o ecrã é novo e toca o som dessa mudança. */
   update(view: RoomView): Step {
@@ -60,8 +84,16 @@ export class Director {
       this.answered = r ? r.answered.length : 0;
       this.lastTick = '';
       this.freshAt = performance.now();
+      this.rolling = false;
+      this.sounds.music.set(trackFor(view));
+      this.sounds.music.setLate(false);
       if (s.state === 'FINISHED') this.sounds.play('final');
       else if (s.state !== 'WAITING' && r && ENTRY[r.phase]) this.sounds.play(ENTRY[r.phase]);
+      // na revelação a plateia aplaude quem ganhou pontos; se ninguém ganhou, ouve-se o «ohhh»
+      if (s.state !== 'FINISHED' && s.state !== 'WAITING' && r && r.phase === 'reveal' && r.reveal) {
+        const won = Object.keys(r.reveal.players).some((uid) => r.reveal!.players[uid].delta > 0);
+        this.sounds.play(won ? 'applause' : 'fail');
+      }
       this.anim = null;
       if (!this.calm && s.state !== 'PAUSED' && s.state !== 'FINISHED' && r && r.phase === 'reveal' && r.reveal) {
         const prev: Record<string, number> = {};
@@ -89,8 +121,10 @@ export class Director {
       this.people = view.players.length;
     } else this.people = -1;
     const paused = s.state === 'PAUSED';
-    if (paused && !this.paused) this.sounds.play('pause');
+    if (paused && !this.paused) { this.sounds.play('pause'); this.sounds.music.duck(0.2); }
+    if (!paused && this.paused) this.sounds.music.duck(1);
     this.paused = paused;
+    if (!paused && !this.rolling && everyoneIn(view)) this.roll();
     return { key, fresh: (fresh || performance.now() - this.freshAt < ENTER_MS) && !this.calm && !paused };
   }
 
@@ -140,8 +174,18 @@ export class Director {
     if (text === this.lastTick) return;
     const first = this.lastTick === '';
     this.lastTick = text;
+    const late = el.classList.contains('late');
+    if (this.sounds.music.track === 'think') this.sounds.music.setLate(late);
+    if (text === '0' && !this.paused && el.closest('#screen-answer, #screen-vote')) this.roll();
     if (first || text === '0') return;
-    if (el.classList.contains('late') || el.classList.contains('countdown')) this.sounds.play('tick');
+    if (late || el.classList.contains('countdown')) this.sounds.play('tick');
+  }
+
+  /** Rufar de tambores até chegar a revelação. */
+  private roll(): void {
+    if (this.rolling) return;
+    this.rolling = true;
+    this.sounds.music.set('roll');
   }
 }
 
