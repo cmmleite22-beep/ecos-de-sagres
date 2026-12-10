@@ -6,6 +6,9 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import pt.ouvaiouracha.domain.model.Sfx
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
@@ -45,9 +48,10 @@ class AppUiTest {
     private val prefs = TestPrefs()
     private var locale = ""
     private val tv = TestTv(server)
+    private val sounds = TestSounds()
 
     @Before fun setUp() {
-        ApplicationProvider.getApplicationContext<OuVaiApp>().container = testPhone(server, "eu", prefs, tv = tv)
+        ApplicationProvider.getApplicationContext<OuVaiApp>().container = testPhone(server, "eu", prefs, tv = tv, sounds = sounds)
     }
 
     /** Regista as vibrações pedidas pela app, em vez de vibrar. */
@@ -668,6 +672,57 @@ class AppUiTest {
         wait("result")
         compose.waitForIdle()
         check(buzzes.last() == HapticFeedbackType.Reject) { buzzes }
+    }
+
+    // ---------- animações e som ----------
+
+    @Test fun animacao_acertoMostraOVistoEToca_erroMostraACruz() {
+        val id = playFirstRound()
+        wait("lottie-correct")
+        compose.onAllNodesWithTag("lottie-wrong").assertCountEquals(0)
+        check(Sfx.TAP in sounds.played) { "tocar numa resposta faz som: ${sounds.played}" }
+        check(sounds.played.count { it == Sfx.CORRECT } == 1) { "o acerto toca uma vez: ${sounds.played}" }
+        skipToRound(id, 3)
+        wait("bet-vai")
+        compose.onNodeWithTag("bet-vai").performScrollTo().performClick()
+        wait("lottie-vai")
+        check(sounds.played.last() == Sfx.VAI) { sounds.played }
+        listOf("p1", "p2", "p3").forEach { server.bet(it, id, 3, pt.ouvaiouracha.domain.model.Bet.RACHA) }
+        wait("question")
+        compose.onNodeWithTag("option-0").performScrollTo().performClick()
+        wait("lottie-wrong")
+        compose.waitForIdle()
+        check(sounds.played.last() == Sfx.WRONG) { sounds.played }
+    }
+
+    @Test fun animacao_racharMostraOEscudo() {
+        val id = hostWithFour()
+        compose.onNodeWithTag("start").performClick()
+        skipToRound(id, 3)
+        wait("bet-racha")
+        compose.onNodeWithTag("bet-racha").performScrollTo().performClick()
+        wait("lottie-racha")
+        check(sounds.played.last() == Sfx.RACHA) { sounds.played }
+    }
+
+    @Test fun animacao_quemGanhaVeAVitoriaEOuveAFanfarra() {
+        val id = playFirstRound()
+        while (server.rooms.value.getValue(id).session.state != pt.ouvaiouracha.domain.model.GameState.FINISHED) server.timeUp(id)
+        wait("lottie-win")
+        compose.waitForIdle()
+        check(sounds.played.last() == Sfx.WIN) { sounds.played }
+    }
+
+    @Test fun definicoes_desligarOsSons() {
+        launch()
+        compose.onNodeWithText("Definições").performClick()
+        compose.onNodeWithTag("sound").performScrollTo().assertIsOn().performClick()
+        compose.onNodeWithTag("sound").assertIsOff()
+        compose.waitForIdle()
+        check(!prefs.soundOn.value) { "fica guardado logo, sem carregar em Guardar" }
+        compose.onNodeWithTag("sound").performClick()
+        compose.waitForIdle()
+        check(prefs.soundOn.value && sounds.played.last() == Sfx.CORRECT) { "ao ligar toca um exemplo: ${sounds.played}" }
     }
 
     @Test fun fim_mostraOMeuLugarEPodioComOVencedorAoCentro() {

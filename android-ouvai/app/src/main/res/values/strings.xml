@@ -277,4 +277,6 @@
         <item quantity="one">%1$d free game left</item>
         <item quantity="other">%1$d free games left</item>
     </plurals>
+    <string name="settings_sound">Sound effects</string>
+    <string name="settings_sound_hint">Short sounds on your phone when it is your turn, when you choose and when the round ends.</string>
 </resources>

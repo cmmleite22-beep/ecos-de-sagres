@@ -6,8 +6,14 @@ data class Move(val before: Int, val after: Int, val prevScore: Int) {
     val down: Boolean get() = after > before
 }
 
-/** O que o telemóvel faz sentir em cada ecrã novo do jogo (a TV é que tem o som: dez telemóveis a tocar era barulho). */
+/** O que o telemóvel faz sentir em cada ecrã novo do jogo. */
 enum class Buzz { TURN, STAGE, WON, LOST, CELEBRATE }
+
+/**
+ * Efeitos de som do telemóvel: curtos e só os de quem está a jogar (a minha vez, como me correu, a minha escolha).
+ * O ambiente do jogo continua a ser a TV; cada jogador pode desligá-los nas Definições.
+ */
+enum class Sfx { TURN, TAP, CORRECT, WRONG, VAI, RACHA, WIN }
 
 /** Encenação do jogo, igual à da TV e do comando web: quem subiu na classificação e quando vibrar. */
 object Feel {
@@ -25,6 +31,18 @@ object Feel {
         val reveal = round?.reveal ?: return emptyMap()
         return movement(players, reveal.players.mapValues { it.value.delta })
     }
+
+    /** Som para o ecrã novo: o mesmo momento da vibração (a minha vez, ganhei ou perdi pontos, o fim do jogo). */
+    fun soundFor(lobby: Lobby): Sfx? = when (buzzFor(lobby)) {
+        Buzz.TURN, Buzz.STAGE -> Sfx.TURN
+        Buzz.WON -> Sfx.CORRECT
+        Buzz.LOST -> Sfx.WRONG
+        Buzz.CELEBRATE -> Sfx.WIN
+        null -> null
+    }
+
+    /** Som de quem acabou de escolher VAI ou RACHA. */
+    fun soundFor(bet: Bet): Sfx = if (bet == Bet.VAI) Sfx.VAI else Sfx.RACHA
 
     /** Vibração para o ecrã novo: um toque quando é a minha vez, e um resumo de como me correu a ronda. */
     fun buzzFor(lobby: Lobby): Buzz? {

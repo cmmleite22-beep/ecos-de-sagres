@@ -1,5 +1,10 @@
 package pt.ouvaiouracha.app.ui.screens
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.tween
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -98,7 +103,13 @@ fun LobbyScreen(vm: LobbyViewModel, onExit: () -> Unit) {
         }
 
         is LobbyState.Ready -> {
-            if (s.lobby.inGame) GameContent(s, vm, onLeave = { confirmLeave = true }) else LobbyContent(s, vm, onLeave = { confirmLeave = true })
+            // sala de espera → jogo (e de volta, em «Jogar outra vez») com uma transição suave
+            AnimatedContent(
+                targetState = s, contentKey = { it.lobby.inGame },
+                transitionSpec = { fadeIn(tween(350)) togetherWith fadeOut(tween(200)) }, label = "sala",
+            ) { st ->
+                if (st.lobby.inGame) GameContent(st, vm, onLeave = { confirmLeave = true }) else LobbyContent(st, vm, onLeave = { confirmLeave = true })
+            }
             val unlock by vm.unlock.collectAsStateWithLifecycle()
             unlock?.let { UnlockDialog(it, onBuy = vm::buyUnlock, onRestore = vm::restoreUnlock, onDismiss = vm::dismissUnlock) }
             if (confirmLeave) {

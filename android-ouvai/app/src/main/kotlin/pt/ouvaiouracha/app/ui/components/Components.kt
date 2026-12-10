@@ -1,6 +1,12 @@
 package pt.ouvaiouracha.app.ui.components
 
 import androidx.annotation.DrawableRes
+import androidx.annotation.RawRes
+import androidx.compose.ui.platform.testTag
+import com.airbnb.lottie.compose.LottieAnimation
+import com.airbnb.lottie.compose.LottieCompositionSpec
+import com.airbnb.lottie.compose.animateLottieCompositionAsState
+import com.airbnb.lottie.compose.rememberLottieComposition
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -268,4 +274,15 @@ fun AvatarPicker(selected: Avatar, onSelect: (Avatar) -> Unit, modifier: Modifie
             }
         }
     }
+}
+
+/**
+ * Animação Lottie que toca uma vez (acerto, erro, VAI, RACHA, vitória). As animações são nossas, desenhadas em
+ * código por android-ouvai/animacoes/gerar_lottie.py, e ficam em res/raw.
+ */
+@Composable
+fun LottieBurst(@RawRes res: Int, tag: String, modifier: Modifier = Modifier, size: Dp = 112.dp) {
+    val composition by rememberLottieComposition(LottieCompositionSpec.RawRes(res))
+    val progress by animateLottieCompositionAsState(composition, iterations = 1)
+    LottieAnimation(composition, { progress }, modifier.size(size).testTag(tag))
 }

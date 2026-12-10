@@ -187,3 +187,17 @@ cd ouvai-assets && npm ci && npm run build
 
 Volta a gerar os avatares, o logótipo e o ícone (SVG para a web, VectorDrawable para o Android). Os tipos de letra
 Bungee e Nunito têm licença OFL (ver `ouvai-assets/fonts/`).
+
+
+## Animações e som na app Android
+
+- **Lottie** (`com.airbnb.android:lottie-compose`): cinco animações originais em `android-ouvai/app/src/main/res/raw/anim_*.json`
+  (acerto, erro, VAI, RACHA, vitória), desenhadas em código por `android-ouvai/animacoes/gerar_lottie.py`. Para as mudar,
+  edita o script e volta a correr `python3 android-ouvai/animacoes/gerar_lottie.py`.
+- **Transições**: os ecrãs da app entram a deslizar (navegação), a sala de espera passa ao jogo com um esbatido e cada fase
+  do jogo entra a deslizar e a aparecer (`AnimatedContent` em `GameScreen.kt`).
+- **Animações nativas** (Compose): batida da contagem, temporizador que fica vermelho e bate nos últimos 5 s, opção escolhida
+  com ressalto, cartão do resultado, pontos a contar, setas da classificação e pódio.
+- **Efeitos de som**: sete sons curtos sintetizados por `android-ouvai/sons/gerar_sons.py` (`res/raw/sfx_*.wav`), tocados
+  pelo SoundPool só nos momentos de cada jogador (a minha vez, a minha escolha, como me correu, o fim). Interruptor
+  «Efeitos de som» nas Definições (ligado por omissão). O ambiente do jogo continua na TV.

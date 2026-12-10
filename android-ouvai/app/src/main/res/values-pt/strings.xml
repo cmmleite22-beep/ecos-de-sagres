@@ -273,4 +273,6 @@
         <item quantity="one">Resta %1$d jogo grátis</item>
         <item quantity="other">Restam %1$d jogos grátis</item>
     </plurals>
+    <string name="settings_sound">Efeitos de som</string>
+    <string name="settings_sound_hint">Sons curtos no teu telemóvel quando é a tua vez, quando escolhes e no fim de cada ronda.</string>
 </resources>

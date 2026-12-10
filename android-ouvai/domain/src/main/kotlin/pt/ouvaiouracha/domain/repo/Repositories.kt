@@ -62,6 +62,9 @@ interface PreferencesRepository {
     /** Última sala em que o jogador esteve, para voltar se a app fechar sem querer. */
     val lastSessionId: Flow<String?>
     suspend fun setLastSessionId(id: String?)
+    /** Efeitos de som da app (ligados por omissão). */
+    val soundOn: kotlinx.coroutines.flow.Flow<Boolean> get() = kotlinx.coroutines.flow.flowOf(true)
+    suspend fun setSoundOn(on: Boolean) {}
 }
 
 /**

@@ -273,4 +273,6 @@
         <item quantity="one">Queda %1$d partida gratis</item>
         <item quantity="other">Quedan %1$d partidas gratis</item>
     </plurals>
+    <string name="settings_sound">Efectos de sonido</string>
+    <string name="settings_sound_hint">Sonidos cortos en tu móvil cuando te toca, cuando eliges y al final de cada ronda.</string>
 </resources>

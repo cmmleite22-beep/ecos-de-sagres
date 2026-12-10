@@ -114,6 +114,7 @@ dependencies {
     implementation(libs.zxing.core)
     // compra única «Anfitrião» na Google Play (a confirmação é feita no servidor)
     implementation(libs.billing)
+    implementation(libs.lottie.compose)
 
     testImplementation(libs.junit)
     testImplementation(libs.coroutines.test)

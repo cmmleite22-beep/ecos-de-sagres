@@ -4,7 +4,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.ui.Alignment
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -61,6 +65,16 @@ fun SettingsScreen(vm: SettingsViewModel, currentLocale: String, onLocale: (Stri
             }
         }
         ProfileEditor(s.name, vm::setName, s.avatar, vm::setAvatar)
+        Panel {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f).padding(end = 12.dp)) { SectionTitle(stringResource(R.string.settings_sound), stringResource(R.string.settings_sound_hint)) }
+                Switch(
+                    checked = s.soundOn, onCheckedChange = vm::setSound,
+                    colors = SwitchDefaults.colors(checkedTrackColor = Ovr.Green, checkedThumbColor = Ovr.White),
+                    modifier = Modifier.testTag("sound"),
+                )
+            }
+        }
         s.access?.let { a ->
             Panel {
                 SectionTitle(stringResource(R.string.settings_access))
