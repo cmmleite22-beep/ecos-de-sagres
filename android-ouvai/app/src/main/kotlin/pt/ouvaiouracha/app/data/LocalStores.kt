@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.res.Configuration
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -21,6 +22,7 @@ class DataStorePreferences(private val context: Context) : PreferencesRepository
     private val name = stringPreferencesKey("name")
     private val avatar = stringPreferencesKey("avatar")
     private val lastSession = stringPreferencesKey("lastSession")
+    private val sound = booleanPreferencesKey("sound")
 
     override val profile: Flow<Profile?> = context.dataStore.data.map { p ->
         p[name]?.takeIf { it.isNotBlank() }?.let { Profile(it, Avatar.fromId(p[avatar])) }
@@ -34,6 +36,12 @@ class DataStorePreferences(private val context: Context) : PreferencesRepository
 
     override suspend fun setLastSessionId(id: String?) {
         context.dataStore.edit { if (id == null) it.remove(lastSession) else it[lastSession] = id }
+    }
+
+    override val soundOn: Flow<Boolean> = context.dataStore.data.map { it[sound] ?: true }
+
+    override suspend fun setSoundOn(on: Boolean) {
+        context.dataStore.edit { it[sound] = on }
     }
 }
 

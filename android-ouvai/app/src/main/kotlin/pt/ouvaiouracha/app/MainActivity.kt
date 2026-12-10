@@ -6,6 +6,11 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
@@ -102,6 +107,8 @@ private fun defaultGameLanguage(): GameLanguage = when (LocalConfiguration.curre
     else -> GameLanguage.EN
 }
 
+private const val NAV_MS = 280
+
 @Composable
 fun OuVaiNavHost(
     currentLocale: String,
@@ -120,7 +127,14 @@ fun OuVaiNavHost(
         }
     }
 
-    NavHost(nav, startDestination = Routes.HOME) {
+    // ecrãs novos entram da direita e o anterior recua um pouco; voltar atrás faz o caminho inverso
+    NavHost(
+        nav, startDestination = Routes.HOME,
+        enterTransition = { slideInHorizontally(tween(NAV_MS)) { it / 3 } + fadeIn(tween(NAV_MS)) },
+        exitTransition = { slideOutHorizontally(tween(NAV_MS)) { -it / 6 } + fadeOut(tween(NAV_MS / 2)) },
+        popEnterTransition = { slideInHorizontally(tween(NAV_MS)) { -it / 6 } + fadeIn(tween(NAV_MS)) },
+        popExitTransition = { slideOutHorizontally(tween(NAV_MS)) { it / 3 } + fadeOut(tween(NAV_MS / 2)) },
+    ) {
         composable(Routes.HOME) {
             HomeScreen(
                 vm = appViewModel { HomeViewModel(it) },

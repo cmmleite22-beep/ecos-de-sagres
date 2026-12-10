@@ -1,6 +1,15 @@
 package pt.ouvaiouracha.app.ui.screens
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -51,6 +60,7 @@ import pt.ouvaiouracha.app.ui.LobbyViewModel
 import pt.ouvaiouracha.app.ui.categoryLabel
 import pt.ouvaiouracha.app.ui.components.AvatarBadge
 import pt.ouvaiouracha.app.ui.components.ErrorBanner
+import pt.ouvaiouracha.app.ui.components.LottieBurst
 import pt.ouvaiouracha.app.ui.components.NeonButton
 import pt.ouvaiouracha.app.ui.components.Panel
 import pt.ouvaiouracha.app.ui.components.StageScreen
@@ -95,6 +105,7 @@ fun GameContent(s: LobbyState.Ready, vm: LobbyViewModel, onLeave: () -> Unit) {
         if (lastBuzz != buzzKey) {
             lastBuzz = buzzKey
             Feel.buzzFor(lobby)?.let { haptics.performHapticFeedback(it.feedback()) }
+            vm.playScreen(lobby)
         }
     }
     val title = when {
@@ -123,8 +134,39 @@ fun GameContent(s: LobbyState.Ready, vm: LobbyViewModel, onLeave: () -> Unit) {
                 if (!lobby.amHost) Text(stringResource(R.string.game_paused_text), style = MaterialTheme.typography.bodyLarge, color = Ovr.White)
             }
         }
+        // cada fase entra a deslizar e a aparecer; a anterior sai a desvanecer (com o estado que tinha, para não «saltar»)
+        AnimatedContent(
+            targetState = s,
+            contentKey = { screenKey(it.lobby) },
+            transitionSpec = {
+                (fadeIn(tween(260, delayMillis = 60)) + slideInVertically(tween(320)) { it / 12 } + scaleIn(tween(320), initialScale = 0.97f))
+                    .togetherWith(fadeOut(tween(140)))
+                    .using(SizeTransform(clip = false))
+            },
+            label = "fase",
+        ) { st -> GamePhase(st, vm) }
+    }
+}
+
+/** Muda quando muda o ecrã do jogo (não muda com a pausa nem com respostas dos outros). */
+private fun screenKey(lobby: Lobby): String {
+    val round = lobby.session.round
+    return when {
+        lobby.session.state == GameState.FINISHED -> "fim"
+        round == null || lobby.playState == GameState.STARTING || round.phase == RoundPhase.COUNTDOWN -> "contagem"
+        else -> "${round.n}:${round.phase}"
+    }
+}
+
+@Composable
+private fun GamePhase(s: LobbyState.Ready, vm: LobbyViewModel) {
+    val lobby = s.lobby
+    val round = lobby.session.round
+    val paused = lobby.session.state == GameState.PAUSED
+    val frozen = if (paused) lobby.session.paused?.remainingMs else null
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         when {
-            finished -> Final(lobby)
+            lobby.session.state == GameState.FINISHED -> Final(lobby)
             round == null || lobby.playState == GameState.STARTING || round.phase == RoundPhase.COUNTDOWN -> Countdown(round, vm, frozen)
             round.phase == RoundPhase.BET && round.mode == GameMode.CHALLENGES -> ChallengeBetPhase(s, round, vm, frozen, enabled = !paused)
             round.phase == RoundPhase.BET -> BetPhase(s, round, vm, frozen, enabled = !paused)
@@ -183,11 +225,15 @@ private fun TimerBar(round: Round, vm: LobbyViewModel, frozen: Long?) {
     val (secs, left) = secondsLeft(round.deadline, vm, frozen)
     val total = (round.deadline - round.startedAt).coerceAtLeast(1)
     val late = frozen == null && left <= 5_000
+    // a barra passa a vermelho suavemente e, nos últimos 5 segundos, cada segundo dá uma batida
+    val barColor by animateColorAsState(if (late) Ovr.Red else Ovr.Yellow, tween(400), label = "tempo")
+    val tick = remember { Animatable(1f) }
+    LaunchedEffect(secs, late) { if (late && secs > 0) { tick.snapTo(1.3f); tick.animateTo(1f, tween(350)) } }
     Row(Modifier.fillMaxWidth().testTag("timer"), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Box(Modifier.weight(1f).height(12.dp).clip(RoundedCornerShape(6.dp)).background(Ovr.Outline)) {
-            Box(Modifier.fillMaxHeight().fillMaxWidth((left.toFloat() / total).coerceIn(0f, 1f)).clip(RoundedCornerShape(6.dp)).background(if (late) Ovr.Red else Ovr.Yellow))
+            Box(Modifier.fillMaxHeight().fillMaxWidth((left.toFloat() / total).coerceIn(0f, 1f)).clip(RoundedCornerShape(6.dp)).background(barColor))
         }
-        Text(secs.toString(), Modifier.width(36.dp), style = MaterialTheme.typography.headlineSmall, color = if (late) Ovr.Red else Ovr.White, textAlign = TextAlign.End)
+        Text(secs.toString(), Modifier.width(36.dp).graphicsLayer { scaleX = tick.value; scaleY = tick.value }, style = MaterialTheme.typography.headlineSmall, color = if (late) Ovr.Red else Ovr.White, textAlign = TextAlign.End)
     }
 }
 
@@ -207,7 +253,10 @@ private fun Countdown(round: Round?, vm: LobbyViewModel, frozen: Long?) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (round != null) {
                 val (secs, _) = secondsLeft(round.deadline, vm, frozen)
-                Text(secs.toString(), style = MaterialTheme.typography.displayLarge.copy(fontSize = MaterialTheme.typography.displayLarge.fontSize * 2.4f, lineHeight = MaterialTheme.typography.displayLarge.lineHeight * 2.4f), color = Ovr.Yellow)
+                // cada segundo entra grande e assenta (batida da contagem)
+                val beat = remember(secs) { Animatable(1.35f) }
+                LaunchedEffect(secs) { beat.animateTo(1f, spring(dampingRatio = 0.5f, stiffness = 420f)) }
+                Text(secs.toString(), Modifier.graphicsLayer { scaleX = beat.value; scaleY = beat.value }.testTag("countdown-number"), style = MaterialTheme.typography.displayLarge.copy(fontSize = MaterialTheme.typography.displayLarge.fontSize * 2.4f, lineHeight = MaterialTheme.typography.displayLarge.lineHeight * 2.4f), color = Ovr.Yellow)
             }
             Text(stringResource(R.string.game_watch_tv), style = MaterialTheme.typography.bodyLarge, color = Ovr.White, textAlign = TextAlign.Center)
         }
@@ -225,6 +274,8 @@ private fun BetPhase(s: LobbyState.Ready, round: Round, vm: LobbyViewModel, froz
     }
     if (mine != null) {
         Panel(Modifier.testTag("bet-chosen")) {
+            if (mine == Bet.VAI) LottieBurst(R.raw.anim_vai, "lottie-vai", Modifier.align(Alignment.CenterHorizontally))
+            else LottieBurst(R.raw.anim_racha, "lottie-racha", Modifier.align(Alignment.CenterHorizontally))
             Text(stringResource(if (mine == Bet.VAI) R.string.game_vai else R.string.game_racha), style = MaterialTheme.typography.displayMedium, color = if (mine == Bet.VAI) Ovr.Orange else Ovr.Purple)
             Text(stringResource(if (mine == Bet.VAI) R.string.game_bet_chosen_vai else R.string.game_bet_chosen_racha), style = MaterialTheme.typography.bodyLarge, color = Ovr.White)
             Text(stringResource(R.string.game_waiting_others), style = MaterialTheme.typography.bodyMedium, color = Ovr.Muted)
@@ -286,12 +337,17 @@ private fun AnswerPhase(s: LobbyState.Ready, round: Round, vm: LobbyViewModel, f
 private fun OptionButton(index: Int, text: String, picked: Boolean, enabled: Boolean, onClick: () -> Unit) {
     val shape = RoundedCornerShape(18.dp)
     val color = OptionColors[index % OptionColors.size]
+    // a opção escolhida dá um pequeno salto; as outras apagam-se devagar
+    val bump = remember { Animatable(1f) }
+    LaunchedEffect(picked) { if (picked) { bump.snapTo(0.94f); bump.animateTo(1f, spring(dampingRatio = 0.4f, stiffness = 500f)) } }
+    val fade by animateFloatAsState(if (enabled || picked) 1f else 0.35f, tween(300), label = "opcao")
     Row(
         Modifier
             .fillMaxWidth()
+            .graphicsLayer { scaleX = bump.value; scaleY = bump.value }
             .heightIn(min = 60.dp)
             .clip(shape)
-            .background(if (enabled || picked) color else color.copy(alpha = 0.35f))
+            .background(color.copy(alpha = fade))
             .border(if (picked) 4.dp else 2.dp, if (picked) Ovr.Yellow else Color.White.copy(alpha = 0.2f), shape)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .semantics { selected = picked }
@@ -323,6 +379,7 @@ private fun RevealPhase(lobby: Lobby, round: Round) {
         Modifier.fillMaxWidth().popIn(round.n).clip(shape).background(color).padding(18.dp).testTag("result"),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        ResultBurst(res?.delta)
         Text(stringResource(title), Modifier.testTag("result-title"), style = MaterialTheme.typography.headlineSmall, color = onColor, textAlign = TextAlign.Center)
         if (res != null) Text(signed(res.delta), Modifier.testTag("result-delta"), style = MaterialTheme.typography.displayLarge, color = onColor)
         if (res != null && res.bonus > 0) Text(stringResource(R.string.game_fastest_bonus), Modifier.testTag("result-bonus"), style = MaterialTheme.typography.titleMedium, color = onColor)
@@ -334,9 +391,20 @@ private fun RevealPhase(lobby: Lobby, round: Round) {
     Ranking(lobby, round)
 }
 
+/** Animação do resultado: visto a verde quando ganhei pontos, cruz a vermelho quando perdi (sem animação a zero). */
+@Composable
+private fun ResultBurst(delta: Int?) {
+    when {
+        delta == null || delta == 0 -> Unit
+        delta > 0 -> LottieBurst(R.raw.anim_correct, "lottie-correct", size = 96.dp)
+        else -> LottieBurst(R.raw.anim_wrong, "lottie-wrong", size = 96.dp)
+    }
+}
+
 @Composable
 private fun Final(lobby: Lobby) {
     val mine = lobby.ranking.firstOrNull { it.player.uid == lobby.myUid }
+    if (mine?.place == 1) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { LottieBurst(R.raw.anim_win, "lottie-win", size = 180.dp) }
     if (mine != null) PlaceBox(mine.place, shared = lobby.ranking.count { it.place == mine.place } > 1)
     Podium(lobby)
     Awards(lobby)
@@ -686,6 +754,7 @@ private fun ModeRevealPhase(lobby: Lobby, round: Round, mine: MyRound?) {
         Modifier.popIn(round.n).fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(color).padding(18.dp).testTag("result"),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        ResultBurst(res?.delta)
         Text(title, Modifier.testTag("result-title"), style = MaterialTheme.typography.headlineSmall, color = onColor, textAlign = TextAlign.Center)
         if (res != null) Text(signed(res.delta), Modifier.testTag("result-delta"), style = MaterialTheme.typography.displayLarge, color = onColor)
     }

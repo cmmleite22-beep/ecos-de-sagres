@@ -596,8 +596,16 @@ class TestStore(private val server: TestServer) : PlayStore {
 class TestPrefs : PreferencesRepository {
     override val profile = MutableStateFlow<Profile?>(null)
     override val lastSessionId = MutableStateFlow<String?>(null)
+    override val soundOn = MutableStateFlow(true)
     override suspend fun saveProfile(profile: Profile) { this.profile.value = profile }
     override suspend fun setLastSessionId(id: String?) { lastSessionId.value = id }
+    override suspend fun setSoundOn(on: Boolean) { soundOn.value = on }
+}
+
+/** Regista os sons que a app pediu, em vez de os tocar. */
+class TestSounds : pt.ouvaiouracha.app.sound.SoundPlayer {
+    val played = mutableListOf<pt.ouvaiouracha.domain.model.Sfx>()
+    override fun play(sfx: pt.ouvaiouracha.domain.model.Sfx) { played += sfx }
 }
 
 /**
@@ -639,7 +647,7 @@ class TestTv(private val server: TestServer, available: Boolean = true) : TvLink
 /** Um telemóvel de teste ligado ao servidor de teste. */
 fun testPhone(
     server: TestServer, uid: String, prefs: TestPrefs = TestPrefs(), configured: Boolean = true, tv: TvLink = TestTv(server),
-    store: PlayStore = TestStore(server),
+    store: PlayStore = TestStore(server), sounds: TestSounds = TestSounds(),
 ) = AppContainer(
     TestAuth(uid), TestRooms(server, uid), prefs, configured, setOf("risca-e-arrisca.web.app"), tv,
     "https://risca-e-arrisca.web.app/ouvai/entrar/",
@@ -647,4 +655,5 @@ fun testPhone(
     store = store,
     // um sinal ao entrar e depois só quando a sala muda: um sinal periódico nunca deixava os testes ficarem parados
     presenceBeatMs = Long.MAX_VALUE,
+    sounds = sounds,
 )

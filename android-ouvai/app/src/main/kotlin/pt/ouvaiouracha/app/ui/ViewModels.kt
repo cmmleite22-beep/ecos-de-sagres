@@ -17,6 +17,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import pt.ouvaiouracha.app.AppContainer
+import pt.ouvaiouracha.domain.model.Sfx
+import pt.ouvaiouracha.domain.model.Feel
 import pt.ouvaiouracha.domain.model.Avatar
 import pt.ouvaiouracha.domain.model.Bet
 import pt.ouvaiouracha.domain.model.MyRound
@@ -333,25 +335,28 @@ class LobbyViewModel(private val container: AppContainer, private val sessionId:
 
     fun bet(bet: Bet) {
         val n = (_state.value as? LobbyState.Ready)?.lobby?.session?.round?.n ?: return
-        action { container.rooms.submitBet(sessionId, n, bet); remember(MyRound(n, bet, null)) }
+        action { container.rooms.submitBet(sessionId, n, bet); remember(MyRound(n, bet, null)); container.sounds.play(Feel.soundFor(bet)) }
     }
 
     fun answer(option: Int) {
         val n = (_state.value as? LobbyState.Ready)?.lobby?.session?.round?.n ?: return
-        action { container.rooms.submitAnswer(sessionId, n, option); remember(MyRound(n, null, option)) }
+        action { container.rooms.submitAnswer(sessionId, n, option); remember(MyRound(n, null, option)); container.sounds.play(Sfx.TAP) }
     }
 
     /** Voto secreto: «yes», «no», ou o identificador do jogador escolhido. */
     fun vote(vote: String) {
         val n = (_state.value as? LobbyState.Ready)?.lobby?.session?.round?.n ?: return
-        action { container.rooms.submitVote(sessionId, n, vote); remember(MyRound(n, null, null, vote)) }
+        action { container.rooms.submitVote(sessionId, n, vote); remember(MyRound(n, null, null, vote)); container.sounds.play(Sfx.TAP) }
     }
 
     /** «Feito!»: acaba a atuação ou a apresentação e abre a votação. */
     fun finishTurn() {
         val n = (_state.value as? LobbyState.Ready)?.lobby?.session?.round?.n ?: return
-        action { container.rooms.finishTurn(sessionId, n) }
+        action { container.rooms.finishTurn(sessionId, n); container.sounds.play(Sfx.TAP) }
     }
+
+    /** Som do ecrã novo (o ecrã chama uma vez por fase; rodar o telemóvel não volta a tocar). */
+    fun playScreen(lobby: Lobby) { Feel.soundFor(lobby)?.let(container.sounds::play) }
 
     fun leave() {
         val s = _state.value as? LobbyState.Ready ?: return
@@ -384,6 +389,7 @@ data class SettingsState(
     val restoring: Boolean = false,
     val restoreMessage: UnlockMessage? = null,
     val restored: Boolean = false,
+    val soundOn: Boolean = true,
 )
 
 class SettingsViewModel(private val container: AppContainer) : ViewModel() {
@@ -393,6 +399,9 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     init {
         viewModelScope.launch {
             container.prefs.profile.first()?.let { p -> _state.update { it.copy(name = p.name, avatar = p.avatar) } }
+        }
+        viewModelScope.launch {
+            container.prefs.soundOn.collect { on -> _state.update { it.copy(soundOn = on) } }
         }
         viewModelScope.launch {
             try {
@@ -418,6 +427,15 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
 
     fun setName(n: String) = _state.update { it.copy(name = n, saved = false, error = null) }
     fun setAvatar(a: Avatar) = _state.update { it.copy(avatar = a, saved = false) }
+
+    /** «Efeitos de som»: guarda logo (não precisa do botão Guardar) e toca um exemplo quando liga. */
+    fun setSound(on: Boolean) {
+        _state.update { it.copy(soundOn = on) }
+        viewModelScope.launch {
+            container.prefs.setSoundOn(on)
+            if (on) container.sounds.play(Sfx.CORRECT)
+        }
+    }
 
     fun save() {
         val s = _state.value

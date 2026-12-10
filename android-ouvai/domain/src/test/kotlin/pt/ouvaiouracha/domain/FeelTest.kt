@@ -5,6 +5,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import pt.ouvaiouracha.domain.model.Avatar
+import pt.ouvaiouracha.domain.model.Bet
 import pt.ouvaiouracha.domain.model.Buzz
 import pt.ouvaiouracha.domain.model.Feel
 import pt.ouvaiouracha.domain.model.GameLanguage
@@ -18,6 +19,7 @@ import pt.ouvaiouracha.domain.model.PlayerResult
 import pt.ouvaiouracha.domain.model.Reveal
 import pt.ouvaiouracha.domain.model.Round
 import pt.ouvaiouracha.domain.model.RoundPhase
+import pt.ouvaiouracha.domain.model.Sfx
 
 class FeelTest {
     private fun p(uid: String, seat: Int, score: Int) = Player(uid, uid, Avatar.RAIO, seat, seat == 0, true, score)
@@ -70,6 +72,18 @@ class FeelTest {
         assertEquals(Buzz.WON, Feel.buzzFor(lobby(GameState.RESULTS, round(RoundPhase.REVEAL, delta = 125))))
         assertEquals(Buzz.LOST, Feel.buzzFor(lobby(GameState.RESULTS, round(RoundPhase.REVEAL, delta = -100))))
         assertNull(Feel.buzzFor(lobby(GameState.RESULTS, round(RoundPhase.REVEAL, delta = 0))))
+    }
+
+    @Test fun som_nosMesmosMomentosDaVibracao() {
+        assertEquals(Sfx.TURN, Feel.soundFor(lobby(GameState.PLAYING, round(RoundPhase.ANSWER))))
+        assertEquals(Sfx.TURN, Feel.soundFor(lobby(GameState.PLAYING, round(RoundPhase.SHOW, GameMode.CHALLENGES, actor = "me"))))
+        assertEquals(Sfx.CORRECT, Feel.soundFor(lobby(GameState.RESULTS, round(RoundPhase.REVEAL, delta = 125))))
+        assertEquals(Sfx.WRONG, Feel.soundFor(lobby(GameState.RESULTS, round(RoundPhase.REVEAL, delta = -100))))
+        assertNull(Feel.soundFor(lobby(GameState.RESULTS, round(RoundPhase.REVEAL, delta = 0))))
+        assertNull(Feel.soundFor(lobby(GameState.PAUSED, round(RoundPhase.ANSWER))))
+        assertEquals(Sfx.WIN, Feel.soundFor(lobby(GameState.FINISHED, null)))
+        assertEquals(Sfx.VAI, Feel.soundFor(Bet.VAI))
+        assertEquals(Sfx.RACHA, Feel.soundFor(Bet.RACHA))
     }
 
     @Test fun vibra_emPausaNaoEnoFimFesteja() {
