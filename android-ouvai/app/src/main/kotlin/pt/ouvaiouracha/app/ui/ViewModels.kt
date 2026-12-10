@@ -244,7 +244,12 @@ class LobbyViewModel(private val container: AppContainer, private val sessionId:
                             val ready = old as? LobbyState.Ready ?: return@update LobbyState.Ready(lobby)
                             // um erro (por exemplo «o tempo acabou») só fica no ecrã até o jogo mudar de fase
                             val moved = ready.lobby.session.state != lobby.session.state || ready.lobby.session.round?.let { it.n to it.phase } != lobby.session.round?.let { it.n to it.phase }
-                            ready.copy(lobby = lobby, error = if (moved) null else ready.error)
+                            // «Jogar outra vez» recomeça na ronda 1: a jogada guardada do jogo anterior (ronda mais alta)
+                            // tem de ser esquecida, senão as jogadas do jogo novo eram descartadas por serem «mais antigas»
+                            // e a app mostrava «ficaste de fora» a quem escolheu VAI (e o servidor tirava 100 por não responder)
+                            val n = lobby.session.round?.n
+                            val mine = ready.mine?.takeIf { n != null && it.n <= n }
+                            ready.copy(lobby = lobby, error = if (moved) null else ready.error, mine = mine)
                         }
                     }
                 }
