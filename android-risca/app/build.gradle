@@ -51,6 +51,4 @@ dependencies {
     implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0'
     // compras na app (produto «anfitriao»), Google Play Billing Library 8
     implementation 'com.google.androidbrowserhelper:billing:1.2.0'
-    // a androidbrowserhelper ainda traz a fragment 1.1.0, que a Play Console marca como desatualizada
-    implementation 'androidx.fragment:fragment:1.8.8'
 }
