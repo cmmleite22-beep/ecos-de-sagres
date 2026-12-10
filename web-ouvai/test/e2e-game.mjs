@@ -187,10 +187,14 @@ try {
     assert.equal(await ana.locator('#pause, #resume').count(), 0); // quem não é anfitrião não tem os botões
     await host.call('ovrResumeGame', { sessionId: room.sessionId });
     await tv.waitForFunction(() => !document.querySelector('#paused'));
-    await ana.click(`[data-i="${r.correct}"]`);
-    await bob.click(`[data-i="${r.correct}"]`);
-    await carmen.click(`[data-i="${r.correct}"]`);
+    // depois de retomar sobra pouco tempo (o que faltava na pausa): as respostas vão uma de cada vez, cada uma
+    // confirmada antes da seguinte. Quatro transações ao mesmo tempo na mesma sala chegavam a demorar 10 s no
+    // emulador e a última já chegava depois do prazo (bad-state).
     await host.call('ovrSubmitAnswer', { sessionId: room.sessionId, n: 4, answer: r.correct });
+    for (const phone of [ana, bob, carmen]) {
+      await phone.click(`[data-i="${r.correct}"]`);
+      await phone.waitForSelector('#sent, #screen-reveal'); // a última resposta passa logo à revelação
+    }
     await tvAt(tv, 4, 'screen-reveal');
   });
 
