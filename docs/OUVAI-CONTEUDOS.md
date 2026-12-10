@@ -34,16 +34,45 @@ no momento da revelação.
 - `active` (booleano): `false` desliga o conteúdo sem o apagar.
 
 **Desafio** (`ovr_content_challenges`): `type` (`sing`, `mime`, `dance`, `act`, `accent`, `story` ou `improv`),
-`t` (mapa com o texto em cada língua), `adult` e `active`.
+`t` (mapa com o texto em cada língua), `adult`, `active` e `group` (booleano, opcional: `true` num **desafio em
+grupo**, em que quem está na vez lidera e toda a gente entra; a app e a TV mostram «Em grupo» e os outros votam se o
+líder conseguiu pôr o grupo a fazê-lo).
 
 **Bluff** (`ovr_content_bluff`): `truth` (booleano: a afirmação é verdadeira?), `t` (para cada língua, um mapa com
 `s`, a afirmação, e `why`, a explicação que aparece na revelação), `adult` e `active`.
 
-**Quem É Que…?** (`ovr_content_who`): `t` (mapa com a pergunta em cada língua), `adult` e `active`.
+**Quem É Que…?** (`ovr_content_who`): `t` (mapa com a pergunta em cada língua), `adult`, `active` e `cat`
+(opcional: `confess` para as **Confissões**, perguntas «Quem é que já…?» em que cada um vota em quem acha que já o
+fez; sem `cat` é uma pergunta normal).
 
-**Tema** (`ovr_content_categories`): `t` (nome em cada língua) e `active`. Um tema novo tem de existir aqui antes de
-ser usado numa pergunta. A app e a TV mostram o nome dos temas que já conhecem; um tema novo aparece sem etiqueta
-até a app ser atualizada (a pergunta funciona na mesma).
+**Tema** (`ovr_content_categories`): `t` (nome em cada língua, até 40 caracteres), `kind` (`quiz`, `challenge` ou
+`who`, só informativo) e `active`. Um tema novo tem de existir aqui antes de ser usado numa pergunta. O servidor manda
+o nome do tema na língua da sala em cada ronda, por isso **um tema novo aparece logo com o nome certo** na app e na TV,
+sem atualizar nada. Temas do código: os 12 de sempre mais `tv` (Televisão); `confess` (Confissões) é do «Quem É Que…?».
+
+## Pontuação (`ovr_config/scoring`)
+
+Os pontos de cada jogada estão no documento `ovr_config/scoring`, criado pelo servidor com os valores habituais:
+
+| Campo | O que é | Habitual |
+| --- | --- | --- |
+| `correct` / `wrong` | quiz: resposta certa / errada | 100 / 0 |
+| `vaiCorrect` / `vaiWrong` | VAI ou RACHA: disse VAI e acertou (ou cumpriu) / falhou | 200 / −100 |
+| `challengeDone` | desafio cumprido; bluff de quem enganou a maioria | 100 |
+| `voteWon` | voto certo no bluff e no «Quem É Que…?» | 50 |
+| `speedBonus` | bónus do mais rápido a acertar no quiz | 25 |
+
+Cada valor tem de ser um número inteiro entre −1000 e 1000; um campo inválido ou em falta fica com o habitual.
+A mudança vale para os jogos que começarem a seguir (até 5 minutos, por causa da cache): **um jogo a decorrer
+mantém os pontos com que começou**. A app (a partir desta versão) e a TV mostram nos botões do VAI os pontos do jogo.
+O ecrã de Regras da app continua a mostrar os valores habituais.
+
+## Ranking por equipas (preparado para uma versão futura)
+
+Hoje nenhum ecrã escolhe equipas. O servidor já sabe fazer a classificação: se os jogadores tiverem no seu documento
+(`ovr_sessions/<sala>/players/<jogador>`) um campo `team` (código curto, por exemplo `azul`), no fim do jogo a sessão
+recebe `teams`, com cada equipa, os seus membros, o total, a média por jogador e o lugar. Ordena-se pela média, porque
+as equipas podem ter tamanhos diferentes; empates partilham o lugar. A app já lê este campo.
 
 ## Regras de validação
 

@@ -67,7 +67,20 @@ data class GameSession(
     val paused: Paused? = null,
     /** Prémios do fim do jogo, calculados pelo servidor (só no estado FINISHED). */
     val awards: List<Award> = emptyList(),
+    /** Pontos do jogo em curso (configuráveis no servidor sem atualizar a app). */
+    val points: Points = Points(),
+    /** Ranking por equipas no fim do jogo (preparado para uma versão futura; vazio sem equipas). */
+    val teams: List<TeamStanding> = emptyList(),
 )
+
+/** Pontos de cada jogada, tal como o servidor os definiu para este jogo. */
+data class Points(
+    val quiz: Int = 100, val vaiWin: Int = 200, val vaiLose: Int = -100,
+    val challenge: Int = 100, val vote: Int = 50, val speed: Int = 25,
+)
+
+/** Uma equipa na classificação final (média de pontos por jogador; empates partilham o lugar). */
+data class TeamStanding(val team: String, val members: List<String>, val total: Int, val average: Int, val place: Int)
 
 /** Tipos de prémio do fim do jogo: só elogios. */
 enum class AwardKind(val code: String) {
@@ -144,6 +157,10 @@ data class Round(
     /** Modo da ronda e, nos desafios e no bluff, quem atua. */
     val mode: GameMode = GameMode.QUIZ,
     val actor: String = "",
+    /** Nome do tema na língua da sala (o servidor manda-o: temas acrescentados na consola aparecem sem atualizar a app). */
+    val categoryName: String = "",
+    /** Desafio em grupo: quem está na vez lidera e todos entram. */
+    val group: Boolean = false,
 )
 
 data class Paused(val state: GameState, val remainingMs: Long)

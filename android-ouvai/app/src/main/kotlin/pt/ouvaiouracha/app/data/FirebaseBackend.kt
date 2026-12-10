@@ -24,6 +24,8 @@ import pt.ouvaiouracha.domain.model.AwardKind
 import pt.ouvaiouracha.domain.model.Bet
 import pt.ouvaiouracha.domain.model.MyRound
 import pt.ouvaiouracha.domain.model.Paused
+import pt.ouvaiouracha.domain.model.Points
+import pt.ouvaiouracha.domain.model.TeamStanding
 import pt.ouvaiouracha.domain.model.PlayerResult
 import pt.ouvaiouracha.domain.model.Reveal
 import pt.ouvaiouracha.domain.model.Round
@@ -263,6 +265,8 @@ class FirebaseRoomRepository(private val backend: FirebaseBackend) : RoomReposit
             val kind = AwardKind.fromCode(m["kind"] as? String) ?: return@mapNotNull null
             Award(kind, (m["uids"] as? List<*>).orEmpty().filterIsInstance<String>(), (m["value"] as? Number)?.toInt() ?: 0)
         },
+        points = parsePoints(get("points") as? Map<*, *>),
+        teams = parseTeams(get("teams") as? List<*>),
     )
 
     private fun DocumentSnapshot.toPlayer() = Player(
@@ -332,5 +336,21 @@ internal fun parseRound(m: Map<*, *>?): Round? {
         reveal = reveal,
         mode = GameMode.fromCode(m["mode"] as? String) ?: GameMode.QUIZ,
         actor = m["actor"] as? String ?: "",
+        categoryName = (m["catName"] as? String).orEmpty().take(40),
+        group = m["group"] == true,
     )
+}
+
+/** Pontos do jogo (os habituais quando o servidor não os manda). */
+internal fun parsePoints(m: Map<*, *>?): Points {
+    val d = Points()
+    fun n(key: String, def: Int) = (m?.get(key) as? Number)?.toInt() ?: def
+    return Points(n("quiz", d.quiz), n("vaiWin", d.vaiWin), n("vaiLose", d.vaiLose), n("challenge", d.challenge), n("vote", d.vote), n("speed", d.speed))
+}
+
+internal fun parseTeams(list: List<*>?): List<TeamStanding> = list.orEmpty().mapNotNull { t ->
+    val m = t as? Map<*, *> ?: return@mapNotNull null
+    val team = m["team"] as? String ?: return@mapNotNull null
+    TeamStanding(team, (m["members"] as? List<*>).orEmpty().filterIsInstance<String>(), (m["total"] as? Number)?.toInt() ?: 0,
+        (m["average"] as? Number)?.toInt() ?: 0, (m["place"] as? Number)?.toInt() ?: 0)
 }

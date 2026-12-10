@@ -31,6 +31,8 @@ export interface Round {
   kind: 'normal' | 'vai'; cat: string; q: string; options: string[];
   /** Modo da ronda e, nos desafios e no bluff, quem atua. */
   mode: Mode; actor: string;
+  /** Nome do tema na língua da sala (vem do servidor) e se é um desafio em grupo. */
+  catName: string; group: boolean;
   reveal: Reveal | null;
 }
 /** O que o servidor revela no fim da ronda. Cada modo usa os seus campos; os restantes ficam com valores neutros. */
@@ -52,7 +54,11 @@ export interface Session {
   paused: { state: string; remaining: number } | null;
   /** Prémios do fim do jogo, calculados pelo servidor (só no estado FINISHED). */
   awards: Award[];
+  /** Pontos do jogo em curso (configuráveis no servidor). */
+  points: Points;
 }
+export interface Points { quiz: number; vaiWin: number; vaiLose: number; challenge: number; vote: number; speed: number }
+export const DEFAULT_POINTS: Points = { quiz: 100, vaiWin: 200, vaiLose: -100, challenge: 100, vote: 50, speed: 25 };
 /** Um prémio: o tipo, quem o ganhou (vários, num empate) e o valor que o deu. */
 export interface Award { kind: string; uids: string[]; value: number }
 export const AWARD_KINDS: readonly string[] = ['streak', 'daredevil', 'performer', 'bluffer', 'detective'];
@@ -71,7 +77,7 @@ export interface Mine {
 /** Temas do quiz, tipos de desafio e os dois modos sem tema. */
 export const CATEGORIES: readonly string[] = [
   'geo', 'science', 'history', 'culture', 'sport', 'food', 'tech', 'nature', 'music', 'film', 'curio', 'humor',
-  'sing', 'mime', 'dance', 'act', 'accent', 'story', 'improv', 'bluff', 'who',
+  'sing', 'mime', 'dance', 'act', 'accent', 'story', 'improv', 'bluff', 'who', 'tv', 'confess',
 ];
 export const ACTIVE_STATES: readonly string[] = ['STARTING', 'PLAYING', 'VOTING', 'RESULTS'];
 

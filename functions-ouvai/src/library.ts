@@ -19,9 +19,10 @@ export interface Library {
   challenges: ChallengeItem[];
   bluffs: BluffItem[];
   who: WhoItem[];
+  /** Nome de cada tema ou tipo de desafio nas três línguas (vai para a ronda: a app e a TV mostram temas novos). */
+  catNames: Record<string, Record<Lang, string>>;
 }
 
-export const BUILT_IN: Library = { quiz: QUIZ, challenges: CHALLENGES, bluffs: BLUFFS, who: WHO };
 
 /** Coleções do Firestore (o id de cada documento é o id do conteúdo). */
 export const CONTENT_COL = {
@@ -32,7 +33,7 @@ export const CONTENT_COL = {
   /** Nomes dos temas do quiz e dos tipos de desafio nas várias línguas. */
   categories: 'ovr_content_categories',
 } as const;
-type Kind = keyof Library;
+type Kind = Exclude<keyof Library, 'catNames'>;
 const KINDS: Kind[] = ['quiz', 'challenges', 'bluffs', 'who'];
 
 /**
@@ -59,10 +60,16 @@ export const CATEGORY_NAMES: Record<string, Record<Lang, string>> = {
   accent: { 'pt-PT': 'Sotaques', en: 'Accents', es: 'Acentos' },
   story: { 'pt-PT': 'Contar histórias', en: 'Storytelling', es: 'Contar historias' },
   improv: { 'pt-PT': 'Improviso', en: 'Improv', es: 'Improvisación' },
+  tv: { 'pt-PT': 'Televisão', en: 'Television', es: 'Televisión' },
+  confess: { 'pt-PT': 'Confissões', en: 'Confessions', es: 'Confesiones' },
 };
+/** Categorias do «Quem É Que…?» (as restantes são temas do quiz ou tipos de desafio). */
+const WHO_CATS = ['confess'];
+
+export const BUILT_IN: Library = { quiz: QUIZ, challenges: CHALLENGES, bluffs: BLUFFS, who: WHO, catNames: CATEGORY_NAMES };
 
 /** Aumentar quando o código trouxer conteúdos novos: o servidor volta a criar no Firestore os que faltam. */
-export const SEED_VERSION = 1;
+export const SEED_VERSION = 2;
 const META = 'ovr_content_meta/seed';
 const CACHE_MS = 5 * 60 * 1000;
 
@@ -87,7 +94,7 @@ export function parseItem(kind: Kind, id: string, d: DocumentData, categories: R
   if (!/^[a-z0-9_-]{2,40}$/i.test(id)) return null;
   switch (kind) {
     case 'quiz':
-      if (!str(d.cat, 30) || !categories.has(d.cat) || !allLangs(d.t, quizText)) return null;
+      if (!str(d.cat, 30) || !categories.has(d.cat) || WHO_CATS.includes(d.cat) || (CHALLENGE_TYPES as readonly string[]).includes(d.cat) || !allLangs(d.t, quizText)) return null;
       return { id, cat: d.cat as QuizItem['cat'], ...adultOf(d), t: d.t };
     case 'challenges':
       if (!(CHALLENGE_TYPES as readonly string[]).includes(d.type) || !allLangs(d.t, plain)) return null;
@@ -96,8 +103,8 @@ export function parseItem(kind: Kind, id: string, d: DocumentData, categories: R
       if (typeof d.truth !== 'boolean' || !allLangs(d.t, bluffText)) return null;
       return { id, truth: d.truth, ...adultOf(d), t: d.t };
     case 'who':
-      if (!allLangs(d.t, plain)) return null;
-      return { id, ...adultOf(d), t: d.t };
+      if (!allLangs(d.t, plain) || (d.cat !== undefined && !WHO_CATS.includes(d.cat))) return null;
+      return { id, ...adultOf(d), ...(d.cat ? { cat: d.cat } : {}), t: d.t };
   }
 }
 
@@ -126,8 +133,10 @@ export async function loadLibrary(db: Firestore, now: number = Date.now()): Prom
       db.collection(CONTENT_COL.categories).get(),
       ...KINDS.map((k) => db.collection(CONTENT_COL[k]).get()),
     ]);
-    const categories = new Set<string>([...CATEGORIES, ...catSnap.docs.filter((d) => d.get('active') !== false).map((d) => d.id)]);
-    const lib = {} as Library;
+    const catNames: Library['catNames'] = { ...CATEGORY_NAMES };
+    for (const d of catSnap.docs) if (d.get('active') !== false && /^[a-z0-9_-]{2,30}$/i.test(d.id) && allLangs(d.get('t'), (v): v is string => str(v, 40))) catNames[d.id] = d.get('t');
+    const categories = new Set<string>([...CATEGORIES, ...Object.keys(catNames)]);
+    const lib = { catNames } as Library;
     let invalid = 0;
     KINDS.forEach((k, i) => {
       const seen = new Set<string>();
@@ -160,7 +169,7 @@ async function seedIfNeeded(db: Firestore, existing: Set<string>[], existingCats
     for (const item of BUILT_IN[k] as { id: string }[]) if (!existing[i].has(item.id)) writes.push([CONTENT_COL[k], item.id, seedDoc(item)]);
   });
   for (const [id, t] of Object.entries(CATEGORY_NAMES)) {
-    if (!existingCats.includes(id)) writes.push([CONTENT_COL.categories, id, { t, kind: (CHALLENGE_TYPES as readonly string[]).includes(id) ? 'challenge' : 'quiz', active: true }]);
+    if (!existingCats.includes(id)) writes.push([CONTENT_COL.categories, id, { t, kind: (CHALLENGE_TYPES as readonly string[]).includes(id) ? 'challenge' : WHO_CATS.includes(id) ? 'who' : 'quiz', active: true }]);
   }
   for (let i = 0; i < writes.length; i += 400) {
     const batch = db.batch();

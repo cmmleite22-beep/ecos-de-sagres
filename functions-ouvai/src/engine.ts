@@ -1,5 +1,6 @@
 // Regras puras do jogo (sem Firebase): escolher perguntas, baralhar opções e calcular a pontuação de uma ronda.
 // Tudo o que dá ou tira pontos passa por aqui, e só o servidor chama estas funções.
+import type { Scoring } from './settings.js';
 import { DEFAULT_SCORING, GAME, MODES, type Lang, type Mode } from './config.js';
 import { QUIZ, type QuizItem } from './content/quiz.js';
 import { BUILT_IN, type Library } from './library.js';
@@ -25,6 +26,10 @@ export interface PreparedRound {
   why?: string;
   /** Desafio e bluff: a vez (0, 1, 2, …) que decide quem atua, rodando pelos lugares. */
   turn?: number;
+  /** Desafio em grupo (quem está na vez lidera e todos entram). */
+  group?: boolean;
+  /** Nome do tema na língua da sala (para a app e a TV mostrarem temas acrescentados na consola). */
+  catName?: string;
 }
 
 export function shuffle<T>(items: readonly T[], rand: Rand): T[] {
@@ -67,7 +72,7 @@ export interface PlayerResult { bet: Bet | null; answer: number | null; correct:
  */
 export function scoreRound(
   kind: RoundKind, correct: number, playerIds: readonly string[], actions: Readonly<Record<string, PlayerAction | undefined>>,
-  scoring: typeof DEFAULT_SCORING = DEFAULT_SCORING,
+  scoring: Scoring = DEFAULT_SCORING,
 ): { results: Record<string, PlayerResult>; fastest: string | null } {
   const results: Record<string, PlayerResult> = {};
   let fastest: string | null = null;
@@ -136,12 +141,16 @@ export function prepareGame(
   const bluffs = allowed(lib.bluffs);
   const who = allowed(lib.who);
   let turn = Math.floor(rand() * 1000);
+  const named = (r: PreparedRound): PreparedRound => {
+    const name = lib.catNames[r.cat]?.[lang];
+    return name ? { ...r, catName: name } : r;
+  };
   return plan.map(({ mode, kind }): PreparedRound => {
     switch (mode) {
-      case 'quiz': return { ...quiz.shift()!, kind };
-      case 'challenges': { const c = challenges.shift()!; return { mode, id: c.id, cat: c.type, kind, q: c.t[lang], turn: turn++ }; }
+      case 'quiz': return named({ ...quiz.shift()!, kind });
+      case 'challenges': { const c = challenges.shift()!; return named({ mode, id: c.id, cat: c.type, kind, q: c.t[lang], turn: turn++, ...(c.group ? { group: true } : {}) }); }
       case 'bluff': { const b = bluffs.shift()!; return { mode, id: b.id, cat: 'bluff', kind, q: b.t[lang].s, truth: b.truth, why: b.t[lang].why, turn: turn++ }; }
-      case 'who': { const w = who.shift()!; return { mode, id: w.id, cat: 'who', kind, q: w.t[lang] }; }
+      case 'who': { const w = who.shift()!; return named({ mode, id: w.id, cat: w.cat ?? 'who', kind, q: w.t[lang] }); }
     }
   });
 }
@@ -162,7 +171,7 @@ const tally = (voters: readonly string[], actions: Readonly<Record<string, Playe
  */
 export function scoreChallenge(
   kind: RoundKind, actor: string | null, playerIds: readonly string[], actions: Readonly<Record<string, PlayerAction | undefined>>,
-  scoring: typeof DEFAULT_SCORING = DEFAULT_SCORING,
+  scoring: Scoring = DEFAULT_SCORING,
 ): { results: Record<string, PlayerResult>; yes: number; no: number; approved: boolean; skipped: boolean } {
   const results = blank(playerIds);
   const { yes, no } = tally(playerIds.filter((id) => id !== actor), actions);
@@ -183,7 +192,7 @@ export function scoreChallenge(
  */
 export function scoreBluff(
   truth: boolean, actor: string | null, playerIds: readonly string[], actions: Readonly<Record<string, PlayerAction | undefined>>,
-  scoring: typeof DEFAULT_SCORING = DEFAULT_SCORING,
+  scoring: Scoring = DEFAULT_SCORING,
 ): { results: Record<string, PlayerResult>; yes: number; no: number; fooled: number } {
   const results = blank(playerIds);
   const voters = playerIds.filter((id) => id !== actor);
@@ -205,7 +214,7 @@ export function scoreBluff(
 /** «Quem É Que…?»: cada um vota em segredo noutro jogador; quem votou no mais votado ganha +50 (num empate ganham todos os que votaram nos primeiros). */
 export function scoreWho(
   playerIds: readonly string[], actions: Readonly<Record<string, PlayerAction | undefined>>,
-  scoring: typeof DEFAULT_SCORING = DEFAULT_SCORING,
+  scoring: Scoring = DEFAULT_SCORING,
 ): { results: Record<string, PlayerResult>; counts: Record<string, number>; top: string[] } {
   const results = blank(playerIds);
   const counts: Record<string, number> = {};
@@ -248,4 +257,29 @@ export function awardsFor(players: readonly { id: string; stats: Partial<PlayerS
     out.push({ kind, value, uids: players.filter((p) => (p.stats[stat] ?? 0) === value).map((p) => p.id) });
   }
   return out;
+}
+
+/**
+ * Ranking por equipas (preparado para uma versão futura: hoje nenhum ecrã escolhe equipas).
+ * Cada jogador pode ter no seu documento um campo `team` (código curto, só escrito pelo servidor). Quando, no fim do
+ * jogo, há pelo menos duas equipas, a sessão recebe `teams` com a classificação. As equipas podem ter tamanhos
+ * diferentes, por isso ordena-se pela média de pontos por jogador (desempate pelo total); empates partilham o lugar.
+ */
+export interface TeamStanding { team: string; members: string[]; total: number; average: number; place: number }
+export const TEAM_CODE = /^[a-z0-9_-]{1,20}$/i;
+
+export function teamStandings(players: readonly { id: string; team?: unknown; score?: unknown }[]): TeamStanding[] | null {
+  const byTeam = new Map<string, { members: string[]; total: number }>();
+  for (const p of players) {
+    if (typeof p.team !== 'string' || !TEAM_CODE.test(p.team)) continue;
+    const g = byTeam.get(p.team) ?? { members: [], total: 0 };
+    g.members.push(p.id);
+    g.total += typeof p.score === 'number' ? p.score : 0;
+    byTeam.set(p.team, g);
+  }
+  if (byTeam.size < 2) return null;
+  const list = [...byTeam].map(([team, g]) => ({ team, members: g.members, total: g.total, average: Math.round(g.total / g.members.length), place: 0 }))
+    .sort((a, b) => b.average - a.average || b.total - a.total || a.team.localeCompare(b.team));
+  list.forEach((s, i) => { s.place = i > 0 && s.average === list[i - 1].average && s.total === list[i - 1].total ? list[i - 1].place : i + 1; });
+  return list;
 }

@@ -68,11 +68,61 @@ describe('conteúdos no Firestore', () => {
     await db.collection(CONTENT_COL.quiz).doc('mau03').set(quizDoc('Tema inventado', { cat: 'astrologia' }));
     await db.collection(CONTENT_COL.challenges).doc('mau04').set({ type: 'saltar', t: { 'pt-PT': 'a', en: 'b', es: 'c' } });
     // um tema novo passa a valer quando existe em ovr_content_categories
-    await db.collection(CONTENT_COL.categories).doc('tv').set({ t: { 'pt-PT': 'Televisão', en: 'TV', es: 'Televisión' }, active: true });
-    await db.collection(CONTENT_COL.quiz).doc('tv01').set(quizDoc('Tema novo', { cat: 'tv' }));
+    await db.collection(CONTENT_COL.categories).doc('jardim').set({ t: { 'pt-PT': 'Jardinagem', en: 'Gardening', es: 'Jardinería' }, active: true });
+    await db.collection(CONTENT_COL.quiz).doc('jard01').set(quizDoc('Tema novo', { cat: 'jardim' }));
     const lib = await loadLibrary(db, T0 + 6 * MIN);
     for (const id of ['mau01', 'mau02', 'mau03']) expect(lib.quiz.some((q) => q.id === id)).toBe(false);
     expect(lib.challenges.some((c) => c.id === 'mau04')).toBe(false);
-    expect(lib.quiz.some((q) => q.id === 'tv01')).toBe(true);
+    expect(lib.quiz.some((q) => q.id === 'jard01')).toBe(true);
+    // e o nome do tema novo vai na ronda, na língua da sala (a app e a TV mostram-no sem atualização)
+    const used = new Set(lib.quiz.filter((q) => q.id !== 'jard01').map((q) => q.id));
+    const [r] = prepareGame('es', false, ['quiz'], () => 0.42, used, 3, lib);
+    expect(r).toMatchObject({ id: 'jard01', cat: 'jardim', catName: 'Jardinería' });
   }, 60_000);
+
+  it('conteúdos novos no código (versão nova da semente) entram no Firestore sem tocar nos antigos', async () => {
+    await loadLibrary(db, T0);
+    // como se o Firestore tivesse sido semeado por uma versão anterior, sem os conteúdos de televisão e confissões
+    await db.collection(CONTENT_COL.quiz).doc('tv01').delete();
+    await db.collection(CONTENT_COL.who).doc('cf01').delete();
+    await db.collection(CONTENT_COL.categories).doc('confess').delete();
+    await db.collection(CONTENT_COL.quiz).doc('geo01').update({ 't.pt-PT.q': 'Corrigida na consola' });
+    await db.doc('ovr_content_meta/seed').set({ version: SEED_VERSION - 1 });
+    await loadLibrary(db, T0 + 6 * MIN);
+    expect((await db.collection(CONTENT_COL.quiz).doc('tv01').get()).get('cat')).toBe('tv');
+    expect((await db.collection(CONTENT_COL.who).doc('cf01').get()).get('cat')).toBe('confess');
+    expect((await db.collection(CONTENT_COL.categories).doc('confess').get()).get('kind')).toBe('who');
+    expect((await db.collection(CONTENT_COL.quiz).doc('geo01').get()).get('t.pt-PT.q')).toBe('Corrigida na consola');
+  }, 60_000);
+});
+
+describe('categorias Televisão e Confissões, adultos e desafios em grupo', () => {
+  it('estão no código, chegam do Firestore e vão para as rondas com o nome do tema', async () => {
+    expect(QUIZ.filter((q) => q.cat === 'tv').length).toBeGreaterThanOrEqual(25);
+    expect(BUILT_IN.who.filter((w) => w.cat === 'confess').length).toBeGreaterThanOrEqual(20);
+    expect(CHALLENGES.filter((c) => c.group).length).toBeGreaterThanOrEqual(12);
+    expect(QUIZ.filter((q) => q.adult).length).toBeGreaterThanOrEqual(10);
+    await loadLibrary(db, T0);
+    const lib = await loadLibrary(db, T0 + 6 * MIN); // agora tudo lido do Firestore
+    expect(lib.challenges.find((c) => c.id === 'grp01')?.group).toBe(true);
+    expect(lib.who.find((w) => w.id === 'cf01')?.cat).toBe('confess');
+    // só com confissões e desafios em grupo por ver, são eles que saem
+    const used = new Set([...lib.who.filter((w) => w.cat !== 'confess'), ...lib.challenges.filter((c) => !c.group)].map((i) => i.id));
+    const rounds = prepareGame('pt-PT', false, ['challenges', 'who'], () => 0.42, used, 4, lib);
+    const who = rounds.find((r) => r.mode === 'who')!;
+    const ch = rounds.find((r) => r.mode === 'challenges')!;
+    expect(who).toMatchObject({ cat: 'confess', catName: 'Confissões' });
+    expect(ch.group).toBe(true);
+    expect(ch.catName).toBe(CATEGORY_NAMES[ch.cat]['pt-PT']);
+  }, 60_000);
+
+  it('o filtro de adultos deixa de fora as perguntas, confissões e desafios para adultos', async () => {
+    const adultIds = new Set([...QUIZ, ...CHALLENGES, ...BUILT_IN.who].filter((i) => i.adult).map((i) => i.id));
+    for (let k = 0; k < 20; k++) {
+      let seed = k + 1;
+      const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+      const rounds = prepareGame('en', false, ['quiz', 'challenges', 'who'], rand, new Set(), 20, BUILT_IN);
+      for (const r of rounds) expect(adultIds.has(r.id)).toBe(false);
+    }
+  });
 });

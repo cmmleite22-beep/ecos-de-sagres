@@ -263,6 +263,25 @@ describe('jogo completo', () => {
     await startGame(as('host'), { sessionId });
   });
 
+  it('equipas (preparado para o futuro): com o campo «team» nos jogadores o fim do jogo traz o ranking por equipas', async () => {
+    const { sessionId, rounds } = await started(4, { rounds: 3 });
+    const team: Record<string, string> = { host: 'azul', p1: 'azul', p2: 'verde', p3: 'verde' };
+    for (const [uid, tm] of Object.entries(team)) await db.doc(`ovr_sessions/${sessionId}/players/${uid}`).update({ team: tm });
+    await timeUp(sessionId);
+    for (let n = 1; n <= 3; n++) {
+      if (rounds[n - 1].kind === 'vai') { for (const uid of ['host', 'p1']) await submitBet(as(uid), { sessionId, n, bet: 'vai' }); await timeUp(sessionId); }
+      // só a equipa azul acerta
+      for (const uid of ['host', 'p1']) { t += 100; await submitAnswer(as(uid), { sessionId, n, answer: rounds[n - 1].correct! }); }
+      if ((await session(sessionId)).state !== 'RESULTS') await timeUp(sessionId);
+      await timeUp(sessionId);
+    }
+    const s = await session(sessionId);
+    expect(s.state).toBe('FINISHED');
+    expect(s.teams.map((x: { team: string; place: number }) => [x.team, x.place])).toEqual([['azul', 1], ['verde', 2]]);
+    await playAgain(as('host'), { sessionId });
+    expect((await session(sessionId)).teams).toBeUndefined();
+  });
+
   it('quem perde a ligação não trava a ronda nem é eliminado; pode voltar', async () => {
     const { sessionId, pin, rounds } = await started(4);
     await timeUp(sessionId);

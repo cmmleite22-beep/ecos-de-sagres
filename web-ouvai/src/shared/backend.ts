@@ -8,7 +8,7 @@ import {
 } from 'firebase/firestore';
 import { connectFunctionsEmulator, getFunctions, httpsCallable, type Functions } from 'firebase/functions';
 import { emulatorHost, type OuvaiConfig } from './config';
-import { AVATARS, AWARD_KINDS, CATEGORIES, LANGS, MODES, type Bet, type Mode, type Lang, type Mine, type Phase, type Player, type PlayerResult, type Round, type Session } from './model';
+import { AVATARS, AWARD_KINDS, CATEGORIES, DEFAULT_POINTS, LANGS, MODES, type Points, type Bet, type Mode, type Lang, type Mine, type Phase, type Player, type PlayerResult, type Round, type Session } from './model';
 
 export class GameError extends Error {
   constructor(readonly reason: string) { super(reason); }
@@ -142,10 +142,16 @@ export function toSession(id: string, d: Data): Session {
     awards: Array.isArray(d.awards) ? d.awards.filter(isObj).map((a) => ({
       kind: str(a.kind), value: num(a.value), uids: Array.isArray(a.uids) ? a.uids.filter((u): u is string => typeof u === 'string') : [],
     })).filter((a) => AWARD_KINDS.indexOf(a.kind) >= 0) : [],
+    points: toPoints(d.points),
   };
 }
 
 const isObj = (v: unknown): v is Data => !!v && typeof v === 'object';
+function toPoints(v: unknown): Points {
+  const p = { ...DEFAULT_POINTS };
+  if (isObj(v)) for (const k of Object.keys(p) as (keyof Points)[]) if (typeof v[k] === 'number') p[k] = v[k] as number;
+  return p;
+}
 /** Hora do Firestore (Timestamp) em milissegundos. */
 const millis = (v: unknown): number => (isObj(v) && typeof v.toMillis === 'function' ? (v.toMillis as () => number)() : num(v));
 const toBet = (v: unknown): Bet | null => (v === 'vai' || v === 'racha' ? v : null);
@@ -176,7 +182,8 @@ export function toRound(v: unknown): Round | null {
   const cat = str(v.cat);
   return {
     n: num(v.n), total: num(v.total), phase: str(v.phase) as Phase, deadline: num(v.deadline), startedAt: num(v.startedAt),
-    answered: strings(v.answered), kind: v.kind === 'vai' ? 'vai' : 'normal', cat: CATEGORIES.indexOf(cat) >= 0 ? cat : '',
+    answered: strings(v.answered), kind: v.kind === 'vai' ? 'vai' : 'normal', cat: CATEGORIES.indexOf(cat) >= 0 || /^[a-z0-9_-]{1,30}$/i.test(cat) ? cat : '',
+    catName: str(v.catName).slice(0, 40), group: v.group === true,
     q: str(v.q), options: strings(v.options), reveal,
     mode: MODES.indexOf(str(v.mode) as Mode) >= 0 ? (str(v.mode) as Mode) : 'quiz', actor: str(v.actor),
   };
