@@ -5,6 +5,7 @@
 // Vista pública (documento da sala, campo `round`): número da ronda, fase, tema, pergunta e opções (só quando
 // chega a vez), prazo, e quem já respondeu (sem dizer o quê). A resposta certa e as respostas de cada jogador
 // ficam em `secret/` e `actions/`, que ninguém consegue ler, até o servidor as revelar.
+import { loadLibrary } from './library.js';
 import { FieldValue, type DocumentReference, type DocumentSnapshot, type Transaction } from 'firebase-admin/firestore';
 import { COL, GAME, PLAYABLE_MODES, minPlayersFor, modesFor, type GameState, type Lang, type Mode } from './config.js';
 import { sweep } from './presence.js';
@@ -208,6 +209,8 @@ function next(tx: Transaction, sessionRef: DocumentReference, r: PublicRound, lo
 export async function startGame(ctx: Ctx, input: { sessionId: unknown }): Promise<{ state: GameState }> {
   const uid = uidOf(ctx);
   const sessionId = checkSessionId(input?.sessionId);
+  // conteúdos do Firestore (lidos antes da transação, com cache): ver library.ts
+  const lib = await loadLibrary(ctx.db, nowOf(ctx));
   return ctx.db.runTransaction(async (tx) => {
     const { sessionRef, s } = await member(tx, ctx, sessionId, uid);
     if (s.get('hostUid') !== uid) throw new GameError('permission-denied', 'not-host');
@@ -227,7 +230,7 @@ export async function startGame(ctx: Ctx, input: { sessionId: unknown }): Promis
     const t = nowOf(ctx);
     // a sala recorda o que já saiu («Jogar outra vez» não repete perguntas nem desafios enquanto houver novos)
     const used = ((seen.get('ids') as string[] | undefined) ?? []);
-    const rounds = prepareGame(s.get('lang') as Lang, s.get('adultContent') === true, modes, randOf(ctx), new Set(used), (s.get('rounds') as number | undefined) ?? null);
+    const rounds = prepareGame(s.get('lang') as Lang, s.get('adultContent') === true, modes, randOf(ctx), new Set(used), (s.get('rounds') as number | undefined) ?? null, lib);
     tx.set(secretUsed(sessionRef), { ids: [...used, ...rounds.map((r) => r.id)].slice(-GAME.rememberUsed) });
     // as respostas e votos do jogo anterior («Jogar outra vez») usam os mesmos números de ronda: sem isto,
     // o servidor achava que toda a gente já tinha respondido

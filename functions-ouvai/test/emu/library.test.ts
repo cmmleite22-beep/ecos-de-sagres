@@ -1,0 +1,78 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { QUIZ } from '../../src/content/quiz.js';
+import { CHALLENGES } from '../../src/content/challenges.js';
+import { prepareGame } from '../../src/engine.js';
+import { BUILT_IN, CATEGORY_NAMES, CONTENT_COL, SEED_VERSION, loadLibrary, resetLibraryCache } from '../../src/library.js';
+import { clearDb, db } from './helpers.js';
+
+const T0 = 1_000_000;
+const MIN = 60_000;
+const quizDoc = (pt: string, extra: Record<string, unknown> = {}) => ({
+  cat: 'geo', active: true, ...extra,
+  t: {
+    'pt-PT': { q: pt, o: ['Certa', 'Errada 1', 'Errada 2', 'Errada 3'] },
+    en: { q: 'EN ' + pt, o: ['Right', 'Wrong 1', 'Wrong 2', 'Wrong 3'] },
+    es: { q: 'ES ' + pt, o: ['Correcta', 'Mal 1', 'Mal 2', 'Mal 3'] },
+  },
+});
+
+beforeEach(async () => { await clearDb(); resetLibraryCache(); });
+
+describe('conteúdos no Firestore', () => {
+  it('na primeira vez cria no Firestore todos os conteúdos do código e os nomes dos temas', async () => {
+    const lib = await loadLibrary(db, T0);
+    expect(lib.quiz).toHaveLength(QUIZ.length);
+    expect((await db.collection(CONTENT_COL.quiz).count().get()).data().count).toBe(QUIZ.length);
+    expect((await db.collection(CONTENT_COL.challenges).count().get()).data().count).toBe(CHALLENGES.length);
+    expect((await db.collection(CONTENT_COL.bluffs).count().get()).data().count).toBe(BUILT_IN.bluffs.length);
+    expect((await db.collection(CONTENT_COL.who).count().get()).data().count).toBe(BUILT_IN.who.length);
+    expect((await db.collection(CONTENT_COL.categories).count().get()).data().count).toBe(Object.keys(CATEGORY_NAMES).length);
+    const geo01 = (await db.collection(CONTENT_COL.quiz).doc('geo01').get()).data()!;
+    expect(geo01.t['pt-PT'].o[0]).toBe('Pacífico'); // a primeira opção é a certa, como no código
+    expect((await db.doc('ovr_content_meta/seed').get()).get('version')).toBe(SEED_VERSION);
+  }, 60_000);
+
+  it('uma pergunta nova na consola entra no jogo sem publicar código; corrigir ou desligar também', async () => {
+    await loadLibrary(db, T0); // semente
+    await db.collection(CONTENT_COL.quiz).doc('consola01').set(quizDoc('Pergunta nova da consola'));
+    await db.collection(CONTENT_COL.quiz).doc('geo01').update({ 't.pt-PT.q': 'Qual é o maior oceano da Terra?' });
+    await db.collection(CONTENT_COL.quiz).doc('geo02').update({ active: false });
+    // dentro dos 5 minutos de cache ainda é a biblioteca anterior; depois lê a nova
+    expect((await loadLibrary(db, T0 + MIN)).quiz.some((q) => q.id === 'consola01')).toBe(false);
+    const lib = await loadLibrary(db, T0 + 6 * MIN);
+    expect(lib.quiz.find((q) => q.id === 'consola01')?.t.en.q).toBe('EN Pergunta nova da consola');
+    expect(lib.quiz.find((q) => q.id === 'geo01')?.t['pt-PT'].q).toBe('Qual é o maior oceano da Terra?');
+    expect(lib.quiz.some((q) => q.id === 'geo02')).toBe(false);
+    expect(lib.quiz).toHaveLength(QUIZ.length); // +1 nova, −1 desligada
+    // e o jogo usa-a: só com a pergunta nova por ver, é ela que sai
+    const used = new Set(lib.quiz.filter((q) => q.id !== 'consola01').map((q) => q.id));
+    const [r] = prepareGame('pt-PT', false, ['quiz'], () => 0.42, used, 3, lib);
+    expect(r.id).toBe('consola01');
+    expect(r.options![r.correct!]).toBe('Certa');
+  }, 60_000);
+
+  it('a semente nunca apaga nem altera o que já está no Firestore', async () => {
+    await db.collection(CONTENT_COL.quiz).doc('geo01').set(quizDoc('Versão da consola'));
+    await loadLibrary(db, T0);
+    expect((await db.collection(CONTENT_COL.quiz).doc('geo01').get()).get('t.pt-PT.q')).toBe('Versão da consola');
+  }, 60_000);
+
+  it('conteúdos incompletos ficam de fora (falta uma língua, 3 opções, tema que não existe)', async () => {
+    await loadLibrary(db, T0);
+    const bad = quizDoc('Sem espanhol') as Record<string, any>;
+    delete bad.t.es;
+    await db.collection(CONTENT_COL.quiz).doc('mau01').set(bad);
+    const three = quizDoc('Três opções') as Record<string, any>;
+    three.t.en.o = ['a', 'b', 'c'];
+    await db.collection(CONTENT_COL.quiz).doc('mau02').set(three);
+    await db.collection(CONTENT_COL.quiz).doc('mau03').set(quizDoc('Tema inventado', { cat: 'astrologia' }));
+    await db.collection(CONTENT_COL.challenges).doc('mau04').set({ type: 'saltar', t: { 'pt-PT': 'a', en: 'b', es: 'c' } });
+    // um tema novo passa a valer quando existe em ovr_content_categories
+    await db.collection(CONTENT_COL.categories).doc('tv').set({ t: { 'pt-PT': 'Televisão', en: 'TV', es: 'Televisión' }, active: true });
+    await db.collection(CONTENT_COL.quiz).doc('tv01').set(quizDoc('Tema novo', { cat: 'tv' }));
+    const lib = await loadLibrary(db, T0 + 6 * MIN);
+    for (const id of ['mau01', 'mau02', 'mau03']) expect(lib.quiz.some((q) => q.id === id)).toBe(false);
+    expect(lib.challenges.some((c) => c.id === 'mau04')).toBe(false);
+    expect(lib.quiz.some((q) => q.id === 'tv01')).toBe(true);
+  }, 60_000);
+});

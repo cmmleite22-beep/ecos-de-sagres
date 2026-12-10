@@ -1,10 +1,8 @@
 // Regras puras do jogo (sem Firebase): escolher perguntas, baralhar opções e calcular a pontuação de uma ronda.
 // Tudo o que dá ou tira pontos passa por aqui, e só o servidor chama estas funções.
 import { DEFAULT_SCORING, GAME, MODES, type Lang, type Mode } from './config.js';
-import { BLUFFS } from './content/bluff.js';
-import { CHALLENGES } from './content/challenges.js';
 import { QUIZ, type QuizItem } from './content/quiz.js';
-import { WHO } from './content/who.js';
+import { BUILT_IN, type Library } from './library.js';
 
 export type Rand = () => number;
 export type Bet = 'vai' | 'racha';
@@ -126,14 +124,17 @@ export function planGame(modes: readonly Mode[], rounds: number | null = null): 
  * Prepara um jogo inteiro: conteúdos sem repetições, na língua da sessão e com o filtro de adultos do anfitrião.
  * `used` são os conteúdos que a sala já viu em jogos anteriores: só voltam a sair quando os novos se esgotam.
  */
-export function prepareGame(lang: Lang, adultContent: boolean, modes: readonly Mode[], rand: Rand, used: ReadonlySet<string> = NONE, rounds: number | null = null): PreparedRound[] {
+export function prepareGame(
+  lang: Lang, adultContent: boolean, modes: readonly Mode[], rand: Rand, used: ReadonlySet<string> = NONE, rounds: number | null = null,
+  lib: Library = BUILT_IN,
+): PreparedRound[] {
   const plan = planGame(modes, rounds);
   const allowed = <T extends { id: string; adult?: boolean }>(items: readonly T[]) => freshFirst(shuffle(items.filter((i) => adultContent || !i.adult), rand), used);
-  const quiz = prepareRounds(lang, adultContent, plan.filter((p) => p.mode === 'quiz').length, rand, QUIZ, used);
-  const challenges = allowed(CHALLENGES);
+  const quiz = prepareRounds(lang, adultContent, plan.filter((p) => p.mode === 'quiz').length, rand, lib.quiz, used);
+  const challenges = allowed(lib.challenges);
   // bluff: verdades e mentiras alternadas ao acaso, para não se adivinhar pelo padrão
-  const bluffs = allowed(BLUFFS);
-  const who = allowed(WHO);
+  const bluffs = allowed(lib.bluffs);
+  const who = allowed(lib.who);
   let turn = Math.floor(rand() * 1000);
   return plan.map(({ mode, kind }): PreparedRound => {
     switch (mode) {
