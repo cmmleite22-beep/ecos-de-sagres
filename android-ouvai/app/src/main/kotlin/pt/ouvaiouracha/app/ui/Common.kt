@@ -42,6 +42,7 @@ import pt.ouvaiouracha.domain.model.Avatar
 import pt.ouvaiouracha.domain.model.ErrorReason
 import pt.ouvaiouracha.domain.model.GameLanguage
 import pt.ouvaiouracha.domain.model.GameMode
+import pt.ouvaiouracha.domain.model.Round
 import pt.ouvaiouracha.domain.model.Rules
 
 /** Cria um ViewModel com acesso ao contentor da aplicação. */
@@ -102,6 +103,8 @@ fun categoryLabel(code: String): Int? = when (code) {
     "accent" -> R.string.cat_accent
     "story" -> R.string.cat_story
     "improv" -> R.string.cat_improv
+    "tv" -> R.string.cat_tv
+    "confess" -> R.string.cat_confess
     "bluff" -> R.string.mode_bluff
     "who" -> R.string.mode_who
     else -> null
@@ -187,4 +190,15 @@ fun PinField(pin: String, onPin: (String) -> Unit, modifier: Modifier = Modifier
             }
         },
     )
+}
+
+/** Nome do tema da ronda: a tradução da app, ou o nome que o servidor mandou (temas novos da consola). */
+@Composable
+fun categoryText(round: Round): String = categoryLabel(round.category)?.let { stringResource(it) } ?: round.categoryName
+
+/** «+200», «−100», «0». */
+fun signedPoints(n: Int): String = when {
+    n > 0 -> "+$n"
+    n < 0 -> "\u2212${-n}"
+    else -> "0"
 }

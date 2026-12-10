@@ -2,13 +2,12 @@
 // a resposta certa e as escolhas de cada jogador só chegam à TV quando o servidor as revela.
 import type { RoomView } from '../shared/backend';
 import { avatarUrl, h } from '../shared/dom';
-import { t, type TextKey } from '../shared/i18n';
+import { catLabel, t, vaiVars, type TextKey } from '../shared/i18n';
 import { movement, ranking, type Lang, type Player, type Round, type Session } from '../shared/model';
 import { countdownEl, timerEl } from '../shared/timer';
 import { awardList } from '../shared/awards';
 
 const LETTERS = ['A', 'B', 'C', 'D'];
-const catName = (lang: Lang, cat: string) => (cat ? t(lang, `cat_${cat}` as TextKey) : '');
 const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
 
 /** Modos do jogo em curso (a roleta só aparece quando há mais de um). */
@@ -42,7 +41,8 @@ function topBar(lang: Lang, r: Round, frozen: number | null, withTimer: boolean)
     h('img', { class: 'logo', src: '../img/logo.svg', alt: 'Ou Vai, Ou Racha' }),
     h('span', { class: 'round', id: 'round' }, t(lang, 'roundOf', { n: r.n, total: r.total })),
     r.phase === 'reveal' ? null : roulette(lang, r),
-    r.cat ? h('span', { class: 'cat', id: 'cat' }, catName(lang, r.cat)) : null,
+    r.cat ? h('span', { class: 'cat', id: 'cat' }, catLabel(lang, r)) : null,
+    r.group ? h('span', { class: 'cat group', id: 'group' }, t(lang, 'groupChallenge')) : null,
     r.kind === 'vai' ? h('span', { class: 'cat hot' }, t(lang, 'tvBetTitle')) : null,
     withTimer ? timerEl(r.deadline, r.startedAt, frozen) : null);
 }
@@ -97,9 +97,9 @@ function playing(lang: Lang, s: Session, players: Player[], state: string, froze
       h('section', { class: 'betwrap' },
         who ? h('div', { class: 'actor', id: 'actor' }, h('img', { src: avatarUrl(who.avatar), alt: '' }), h('b', {}, who.name)) : null,
         h('h1', { class: 'bettitle small' }, t(lang, 'tvChallengeBet', { name: who ? who.name : '…' })),
-        h('p', { class: 'bettheme', id: 'bet-theme' }, t(lang, 'tvChallengeBetType', { cat: catName(lang, r.cat) })),
+        h('p', { class: 'bettheme', id: 'bet-theme' }, t(lang, 'tvChallengeBetType', { cat: catLabel(lang, r) })),
         h('div', { class: 'betcards' },
-          h('div', { class: 'betcard vai' }, h('b', {}, t(lang, 'vai')), h('span', {}, t(lang, 'tvChallengeBetVai'))),
+          h('div', { class: 'betcard vai' }, h('b', {}, t(lang, 'vai')), h('span', {}, t(lang, 'tvChallengeBetVai', vaiVars(s.points)))),
           h('div', { class: 'betcard racha' }, h('b', {}, t(lang, 'racha')), h('span', {}, t(lang, 'tvChallengeBetRacha'))))));
   }
   if (r.phase === 'bet') {
@@ -107,9 +107,9 @@ function playing(lang: Lang, s: Session, players: Player[], state: string, froze
       topBar(lang, r, frozen, true),
       h('section', { class: 'betwrap' },
         h('h1', { class: 'bettitle' }, t(lang, 'tvBetTitle')),
-        h('p', { class: 'bettheme', id: 'bet-theme' }, t(lang, 'tvBetTheme', { cat: catName(lang, r.cat) })),
+        h('p', { class: 'bettheme', id: 'bet-theme' }, t(lang, 'tvBetTheme', { cat: catLabel(lang, r) })),
         h('div', { class: 'betcards' },
-          h('div', { class: 'betcard vai' }, h('b', {}, t(lang, 'vai')), h('span', {}, t(lang, 'tvBetVai'))),
+          h('div', { class: 'betcard vai' }, h('b', {}, t(lang, 'vai')), h('span', {}, t(lang, 'tvBetVai', vaiVars(s.points)))),
           h('div', { class: 'betcard racha' }, h('b', {}, t(lang, 'racha')), h('span', {}, t(lang, 'tvBetRacha'))))),
       h('footer', {}, h('p', { class: 'progress', id: 'progress' }, t(lang, 'tvChosen', { n: r.answered.length, total: players.length })), chips(players, r.answered)));
   }
@@ -134,7 +134,8 @@ function playing(lang: Lang, s: Session, players: Player[], state: string, froze
       topBar(lang, r, frozen, true),
       h('section', { class: 'stage' }, actorBadge,
         h('p', { class: 'stagelabel' }, t(lang, 'tvChallengeFor', { name: actorName })),
-        h('h1', { id: 'question' }, r.q)));
+        h('h1', { id: 'question' }, r.q),
+        r.group ? h('p', { class: 'stagelabel', id: 'group-note' }, t(lang, 'tvChallengeGroup', { name: actorName })) : null));
   }
   if (r.phase === 'tell') {
     // bluff: a afirmação só está no telemóvel de quem a apresenta

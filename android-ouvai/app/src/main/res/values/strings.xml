@@ -142,7 +142,7 @@
     <string name="game_racha">PASS</string>
     <string name="game_bet_title">GO or PASS?</string>
     <string name="game_bet_theme">The next question is about %1$s</string>
-    <string name="game_bet_vai_hint">Right +200, wrong −100</string>
+    <string name="game_bet_vai_hint">Right %1$s, wrong %2$s</string>
     <string name="game_bet_racha_hint">Play it safe: 0 points</string>
     <string name="game_bet_chosen_vai">You chose GO. Good luck!</string>
     <string name="game_bet_chosen_racha">You chose PASS. You sit this one out.</string>
@@ -191,9 +191,14 @@
     <string name="cat_accent">Accents</string>
     <string name="cat_story">Storytelling</string>
     <string name="cat_improv">Improv</string>
+    <string name="cat_tv">Television</string>
+    <string name="cat_confess">Confessions</string>
+    <string name="game_group">Group</string>
+    <string name="game_group_lead">Group challenge: you lead and everyone joins in.</string>
+    <string name="game_group_join">Group challenge: join in! Afterwards, vote on whether %1$s got the group to do it.</string>
     <string name="game_your_turn">It’s your turn!</string>
     <string name="game_ch_bet">You only know the type of challenge: %1$s. Do you dare?</string>
-    <string name="game_ch_bet_vai_hint">Nail it +200, fail −100</string>
+    <string name="game_ch_bet_vai_hint">Nail it %1$s, fail %2$s</string>
     <string name="game_ch_bet_racha_hint">Skip your turn: 0 points</string>
     <string name="game_ch_wait_bet">%1$s is deciding whether to dare.</string>
     <string name="game_ch_watch">Watch %1$s take the challenge. Then you vote!</string>

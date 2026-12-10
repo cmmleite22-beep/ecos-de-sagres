@@ -57,7 +57,8 @@ import kotlin.math.roundToInt
 import pt.ouvaiouracha.app.R
 import pt.ouvaiouracha.app.ui.LobbyState
 import pt.ouvaiouracha.app.ui.LobbyViewModel
-import pt.ouvaiouracha.app.ui.categoryLabel
+import pt.ouvaiouracha.app.ui.categoryText
+import pt.ouvaiouracha.app.ui.signedPoints
 import pt.ouvaiouracha.app.ui.components.AvatarBadge
 import pt.ouvaiouracha.app.ui.components.ErrorBanner
 import pt.ouvaiouracha.app.ui.components.LottieBurst
@@ -239,12 +240,20 @@ private fun TimerBar(round: Round, vm: LobbyViewModel, frozen: Long?) {
 
 @Composable
 private fun CategoryChip(round: Round) {
-    val label = categoryLabel(round.category) ?: return
-    Text(
-        stringResource(label),
-        Modifier.clip(RoundedCornerShape(50)).background(Ovr.Purple).padding(horizontal = 12.dp, vertical = 4.dp).testTag("category"),
-        style = MaterialTheme.typography.labelMedium, color = Ovr.White,
-    )
+    val label = categoryText(round)
+    if (label.isEmpty() && !round.group) return
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (label.isNotEmpty()) Text(
+            label,
+            Modifier.clip(RoundedCornerShape(50)).background(Ovr.Purple).padding(horizontal = 12.dp, vertical = 4.dp).testTag("category"),
+            style = MaterialTheme.typography.labelMedium, color = Ovr.White,
+        )
+        if (round.group) Text(
+            stringResource(R.string.game_group),
+            Modifier.clip(RoundedCornerShape(50)).background(Ovr.Green).padding(horizontal = 12.dp, vertical = 4.dp).testTag("group"),
+            style = MaterialTheme.typography.labelMedium, color = Ovr.Ink,
+        )
+    }
 }
 
 @Composable
@@ -266,7 +275,7 @@ private fun Countdown(round: Round?, vm: LobbyViewModel, frozen: Long?) {
 @Composable
 private fun BetPhase(s: LobbyState.Ready, round: Round, vm: LobbyViewModel, frozen: Long?, enabled: Boolean) {
     val mine = s.myRound?.bet
-    val theme = categoryLabel(round.category)?.let { stringResource(it) }.orEmpty()
+    val theme = categoryText(round)
     Panel {
         Text(stringResource(R.string.game_bet_title), style = MaterialTheme.typography.headlineMedium, color = Ovr.Yellow)
         Text(stringResource(R.string.game_bet_theme, theme), Modifier.testTag("bet-theme"), style = MaterialTheme.typography.titleMedium, color = Ovr.White)
@@ -281,7 +290,7 @@ private fun BetPhase(s: LobbyState.Ready, round: Round, vm: LobbyViewModel, froz
             Text(stringResource(R.string.game_waiting_others), style = MaterialTheme.typography.bodyMedium, color = Ovr.Muted)
         }
     } else {
-        BigChoice(stringResource(R.string.game_vai), stringResource(R.string.game_bet_vai_hint), Ovr.Orange, Ovr.Ink, enabled && !s.busy, "bet-vai") { vm.bet(Bet.VAI) }
+        BigChoice(stringResource(R.string.game_vai), stringResource(R.string.game_bet_vai_hint, signedPoints(s.lobby.session.points.vaiWin), signedPoints(s.lobby.session.points.vaiLose)), Ovr.Orange, Ovr.Ink, enabled && !s.busy, "bet-vai") { vm.bet(Bet.VAI) }
         BigChoice(stringResource(R.string.game_racha), stringResource(R.string.game_bet_racha_hint), Ovr.Purple, Ovr.White, enabled && !s.busy, "bet-racha") { vm.bet(Bet.RACHA) }
     }
 }
@@ -587,13 +596,13 @@ private fun ChallengeBetPhase(s: LobbyState.Ready, round: Round, vm: LobbyViewMo
         }
         return
     }
-    val type = categoryLabel(round.category)?.let { stringResource(it) }.orEmpty()
+    val type = categoryText(round)
     Panel {
         Text(stringResource(R.string.game_your_turn), style = MaterialTheme.typography.headlineMedium, color = Ovr.Yellow)
         Text(stringResource(R.string.game_ch_bet, type), Modifier.testTag("bet-theme"), style = MaterialTheme.typography.titleMedium, color = Ovr.White)
         TimerBar(round, vm, frozen)
     }
-    BigChoice(stringResource(R.string.game_vai), stringResource(R.string.game_ch_bet_vai_hint), Ovr.Orange, Ovr.Ink, enabled && !s.busy, "bet-vai") { vm.bet(Bet.VAI) }
+    BigChoice(stringResource(R.string.game_vai), stringResource(R.string.game_ch_bet_vai_hint, signedPoints(s.lobby.session.points.vaiWin), signedPoints(s.lobby.session.points.vaiLose)), Ovr.Orange, Ovr.Ink, enabled && !s.busy, "bet-vai") { vm.bet(Bet.VAI) }
     BigChoice(stringResource(R.string.game_racha), stringResource(R.string.game_ch_bet_racha_hint), Ovr.Purple, Ovr.White, enabled && !s.busy, "bet-racha") { vm.bet(Bet.RACHA) }
 }
 
@@ -606,6 +615,7 @@ private fun ShowPhase(s: LobbyState.Ready, round: Round, vm: LobbyViewModel, fro
             CategoryChip(round)
             Text(stringResource(R.string.game_your_turn), style = MaterialTheme.typography.headlineMedium, color = Ovr.Yellow)
             Text(round.question, Modifier.testTag("challenge"), style = MaterialTheme.typography.titleLarge, color = Ovr.White)
+            if (round.group) Text(stringResource(R.string.game_group_lead), Modifier.testTag("group-note"), style = MaterialTheme.typography.bodyLarge, color = Ovr.Green)
             TimerBar(round, vm, frozen)
         }
         NeonButton(stringResource(R.string.game_done), vm::finishTurn, Modifier.testTag("done"), color = Ovr.Orange, textColor = Ovr.Ink, enabled = enabled, loading = s.busy)
@@ -614,6 +624,7 @@ private fun ShowPhase(s: LobbyState.Ready, round: Round, vm: LobbyViewModel, fro
     Panel(Modifier.testTag("watch")) {
         CategoryChip(round)
         Text(stringResource(R.string.game_ch_watch, actorName(lobby, round)), style = MaterialTheme.typography.titleLarge, color = Ovr.White)
+        if (round.group) Text(stringResource(R.string.game_group_join, actorName(lobby, round)), Modifier.testTag("group-note"), style = MaterialTheme.typography.bodyLarge, color = Ovr.Green)
         TimerBar(round, vm, frozen)
     }
     if (lobby.amHost) {

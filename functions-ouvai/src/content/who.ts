@@ -3,10 +3,12 @@
 // nada sobre aparência, dinheiro, saúde, origem ou vida íntima de alguém em particular.
 import type { Lang } from '../config.js';
 
-export interface WhoItem { id: string; adult?: boolean; t: Record<Lang, string> }
+/** cat: 'confess' nas «Confissões» («Quem é que já…?»: cada um vota em quem acha que já o fez). */
+export interface WhoItem { id: string; adult?: boolean; cat?: 'confess'; t: Record<Lang, string> }
 
 const w = (id: string, pt: string, en: string, es: string, adult = false): WhoItem =>
   ({ id, ...(adult ? { adult: true } : {}), t: { 'pt-PT': pt, en, es } });
+const cf = (id: string, pt: string, en: string, es: string, adult = false): WhoItem => ({ ...w(id, pt, en, es, adult), cat: 'confess' });
 
 export const WHO: WhoItem[] = [
   w('w01', 'Quem é mais provável que se perca numa viagem?', 'Who is most likely to get lost on a trip?', '¿Quién es más probable que se pierda en un viaje?'),
@@ -47,4 +49,30 @@ export const WHO: WhoItem[] = [
   w('w36', 'Quem é que manda mensagens ao ex depois da meia-noite?', 'Who texts their ex after midnight?', '¿Quién le escribe a su ex después de medianoche?', true),
   w('w37', 'Quem é que tem a história de festa mais inconfessável?', 'Who has the party story they can least admit to?', '¿Quién tiene la historia de fiesta más inconfesable?', true),
   w('w38', 'Quem é que namoriscava para não pagar uma multa?', 'Who would flirt their way out of a fine?', '¿Quién coquetearía para librarse de una multa?', true),
+  // ---------- Confissões: «Quem é que já…?» (pequenos deslizes de toda a gente, nunca segredos de alguém) ----------
+  cf('cf01', 'Quem é que já fingiu estar ao telefone para não falar com alguém?', 'Who has pretended to be on the phone to avoid talking to someone?', '¿Quién ha fingido hablar por teléfono para no hablar con alguien?'),
+  cf('cf02', 'Quem é que já se riu de uma piada que não percebeu?', 'Who has laughed at a joke they didn’t get?', '¿Quién se ha reído de un chiste que no entendió?'),
+  cf('cf03', 'Quem é que já comeu uma coisa que caiu ao chão, com a regra dos cinco segundos?', 'Who has eaten something off the floor using the five-second rule?', '¿Quién se ha comido algo que se cayó al suelo con la regla de los cinco segundos?'),
+  cf('cf04', 'Quem é que já deu um concerto inteiro no duche?', 'Who has performed a full concert in the shower?', '¿Quién ha dado un concierto entero en la ducha?'),
+  cf('cf05', 'Quem é que já viu uma série inteira num só fim de semana?', 'Who has watched a whole series in a single weekend?', '¿Quién se ha visto una serie entera en un solo fin de semana?'),
+  cf('cf06', 'Quem é que já mandou uma mensagem à pessoa errada?', 'Who has sent a message to the wrong person?', '¿Quién ha mandado un mensaje a la persona equivocada?'),
+  cf('cf07', 'Quem é que já acenou de volta a alguém que estava a acenar a outra pessoa?', 'Who has waved back at someone who was waving at somebody else?', '¿Quién ha devuelto el saludo a alguien que saludaba a otra persona?'),
+  cf('cf08', 'Quem é que já se esqueceu do nome de alguém dez segundos depois de o ouvir?', 'Who has forgotten someone’s name ten seconds after hearing it?', '¿Quién ha olvidado el nombre de alguien diez segundos después de oírlo?'),
+  cf('cf09', 'Quem é que já adormeceu no autocarro ou no comboio e passou a paragem?', 'Who has fallen asleep on the bus or train and missed their stop?', '¿Quién se ha dormido en el autobús o en el tren y se ha pasado de parada?'),
+  cf('cf10', 'Quem é que já fingiu que adorou um presente?', 'Who has pretended to love a present?', '¿Quién ha fingido que le encantaba un regalo?'),
+  cf('cf11', 'Quem é que já procurou o telemóvel enquanto falava ao telemóvel?', 'Who has looked for their phone while talking on it?', '¿Quién ha buscado el móvil mientras hablaba por él?'),
+  cf('cf12', 'Quem é que já ensaiou uma conversa importante em frente ao espelho?', 'Who has rehearsed an important conversation in front of the mirror?', '¿Quién ha ensayado una conversación importante delante del espejo?'),
+  cf('cf13', 'Quem é que já tirou mais de vinte fotografias para escolher só uma?', 'Who has taken more than twenty photos just to pick one?', '¿Quién ha hecho más de veinte fotos para elegir solo una?'),
+  cf('cf14', 'Quem é que já contou o final de um filme sem querer?', 'Who has accidentally spoiled the end of a film?', '¿Quién ha contado el final de una película sin querer?'),
+  cf('cf15', 'Quem é que já empurrou uma porta que dizia «puxe»?', 'Who has pushed a door that said “pull”?', '¿Quién ha empujado una puerta que decía «tire»?'),
+  cf('cf16', 'Quem é que já dançou sozinho em casa como se estivesse num palco?', 'Who has danced alone at home as if on stage?', '¿Quién ha bailado solo en casa como si estuviera en un escenario?'),
+  cf('cf17', 'Quem é que já fingiu que sabia a letra de uma canção?', 'Who has pretended to know the lyrics of a song?', '¿Quién ha fingido saberse la letra de una canción?'),
+  cf('cf18', 'Quem é que já comeu a sobremesa antes do prato principal?', 'Who has eaten dessert before the main course?', '¿Quién se ha comido el postre antes del plato principal?'),
+  cf('cf19', 'Quem é que já se perdeu dentro de um centro comercial?', 'Who has got lost inside a shopping centre?', '¿Quién se ha perdido dentro de un centro comercial?'),
+  cf('cf20', 'Quem é que já respondeu «estou quase a chegar» ainda em casa?', 'Who has replied “almost there” while still at home?', '¿Quién ha contestado «ya casi llego» todavía en casa?'),
+  cf('cf21', 'Quem é que já foi a uma festa e disse «só mais uma» e voltou ao nascer do sol?', 'Who has said “just one more” at a party and got home at sunrise?', '¿Quién ha dicho «solo una más» en una fiesta y ha vuelto al amanecer?', true),
+  cf('cf22', 'Quem é que já espreitou o perfil de um ex nas redes sociais?', 'Who has checked out an ex’s profile on social media?', '¿Quién ha cotilleado el perfil de un ex en las redes sociales?', true),
+  cf('cf23', 'Quem é que já inventou uma desculpa para sair mais cedo de um encontro?', 'Who has made up an excuse to leave a date early?', '¿Quién se ha inventado una excusa para irse antes de una cita?', true),
+  cf('cf24', 'Quem é que já escreveu uma declaração de amor por mensagem e apagou antes de enviar?', 'Who has typed a love confession by text and deleted it before sending?', '¿Quién ha escrito una declaración de amor por mensaje y la ha borrado antes de enviarla?', true),
+  cf('cf25', 'Quem é que já dançou em cima de uma mesa numa festa?', 'Who has danced on a table at a party?', '¿Quién ha bailado encima de una mesa en una fiesta?', true),
 ];

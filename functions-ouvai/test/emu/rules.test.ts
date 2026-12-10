@@ -75,4 +75,21 @@ describe('regras do Firestore', () => {
     await assertFails(getDoc(doc(as('p1'), 'ovr_purchases', 'x')));
     await assertFails(setDoc(doc(as('p1'), 'ovr_purchases', 'x'), { state: 'paid', uids: ['p1'] }));
   });
+  it('ninguém lê os conteúdos (a primeira opção do quiz é a certa): só o servidor', async () => {
+    await db.collection('ovr_content_quiz').doc('geo01').set({ cat: 'geo' });
+    await db.collection('ovr_content_categories').doc('geo').set({ t: {} });
+    for (const u of ['host', 'p1', 'tv', null]) {
+      await assertFails(getDoc(doc(as(u), 'ovr_content_quiz', 'geo01')));
+      await assertFails(getDocs(collection(as(u), 'ovr_content_quiz')));
+      await assertFails(getDocs(collection(as(u), 'ovr_content_categories')));
+      await assertFails(setDoc(doc(as(u), 'ovr_content_quiz', 'novo'), { cat: 'geo' }));
+    }
+  });
+  it('a configuração da pontuação também só é do servidor', async () => {
+    await db.doc('ovr_config/scoring').set({ correct: 100 });
+    for (const u of ['host', 'p1', 'tv', null]) {
+      await assertFails(getDoc(doc(as(u), 'ovr_config', 'scoring')));
+      await assertFails(setDoc(doc(as(u), 'ovr_config', 'scoring'), { correct: 9999 }));
+    }
+  });
 });

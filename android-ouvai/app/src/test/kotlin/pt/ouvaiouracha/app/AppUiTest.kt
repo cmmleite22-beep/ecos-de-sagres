@@ -541,6 +541,40 @@ class AppUiTest {
         compose.onAllNodesWithTag("detail").assertCountEquals(0)
     }
 
+    @Test fun desafioEmGrupo_eTemaNovoDaConsola_mostramOsNomesQueOServidorManda() {
+        server.roundTweak = { it.copy(category = "jardim", categoryName = "Jardinagem", group = true) }
+        val id = hostWithFour(setOf(GameMode.CHALLENGES))
+        compose.onNodeWithTag("start").performClick()
+        wait("countdown")
+        server.timeUp(id)
+        wait("challenge")
+        compose.onNodeWithTag("category").assertTextEquals("Jardinagem")
+        compose.onNodeWithTag("group").assertTextEquals("Em grupo")
+        compose.onNodeWithTag("group-note").assertTextEquals("Desafio em grupo: tu lideras e toda a gente entra.")
+    }
+
+    @Test fun temasNovos_televisaoEConfissoes() {
+        server.roundTweak = { if (it.mode == GameMode.QUIZ) it.copy(category = "tv") else it }
+        val id = hostWithFour(setOf(GameMode.QUIZ))
+        compose.onNodeWithTag("start").performClick()
+        wait("countdown")
+        server.timeUp(id)
+        wait("category")
+        compose.onNodeWithTag("category").assertTextEquals("Televisão")
+    }
+
+    @Test fun vaiOuRacha_mostraOsPontosConfiguradosNoServidor() {
+        server.points = pt.ouvaiouracha.domain.model.Points(vaiWin = 300, vaiLose = -150)
+        val id = hostWithFour(setOf(GameMode.QUIZ))
+        compose.onNodeWithTag("start").performClick()
+        wait("countdown")
+        server.timeUp(id)
+        wait("option-0")
+        skipToRound(id, 3) // a ronda 3 é VAI ou RACHA
+        wait("bet-vai")
+        compose.onNodeWithText("Acertas +300, erras \u2212150", substring = true).assertExists()
+    }
+
     @Test fun bluff_apresentoAAfirmacaoESoEuSeiSeEVerdade() {
         val id = hostWithFour(setOf(GameMode.BLUFF))
         compose.onNodeWithTag("start").performClick()

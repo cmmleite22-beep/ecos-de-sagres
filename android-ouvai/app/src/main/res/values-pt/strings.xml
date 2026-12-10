@@ -138,7 +138,7 @@
     <string name="game_racha">RACHA</string>
     <string name="game_bet_title">VAI ou RACHA?</string>
     <string name="game_bet_theme">A próxima pergunta é de %1$s</string>
-    <string name="game_bet_vai_hint">Acertas +200, erras −100</string>
+    <string name="game_bet_vai_hint">Acertas %1$s, erras %2$s</string>
     <string name="game_bet_racha_hint">Pelo seguro: 0 pontos</string>
     <string name="game_bet_chosen_vai">Escolheste VAI. Boa sorte!</string>
     <string name="game_bet_chosen_racha">Escolheste RACHA. Desta vez só assistes.</string>
@@ -187,9 +187,14 @@
     <string name="cat_accent">Sotaques</string>
     <string name="cat_story">Contar histórias</string>
     <string name="cat_improv">Improviso</string>
+    <string name="cat_tv">Televisão</string>
+    <string name="cat_confess">Confissões</string>
+    <string name="game_group">Em grupo</string>
+    <string name="game_group_lead">Desafio em grupo: tu lideras e toda a gente entra.</string>
+    <string name="game_group_join">Desafio em grupo: entra também! No fim votas se %1$s conseguiu pôr o grupo a fazê-lo.</string>
     <string name="game_your_turn">É a tua vez!</string>
     <string name="game_ch_bet">Só sabes o tipo de desafio: %1$s. Arriscas?</string>
-    <string name="game_ch_bet_vai_hint">Cumpres +200, falhas −100</string>
+    <string name="game_ch_bet_vai_hint">Cumpres %1$s, falhas %2$s</string>
     <string name="game_ch_bet_racha_hint">Passas a vez: 0 pontos</string>
     <string name="game_ch_wait_bet">%1$s está a decidir se arrisca.</string>
     <string name="game_ch_watch">Vê %1$s a cumprir o desafio. A seguir votas!</string>

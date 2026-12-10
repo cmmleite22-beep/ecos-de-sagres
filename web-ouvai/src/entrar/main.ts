@@ -3,7 +3,7 @@
 import { Backend, GameError, type RoomView } from '../shared/backend';
 import { readConfig } from '../shared/config';
 import { avatarUrl, h, mount } from '../shared/dom';
-import { errorText, t, type TextKey } from '../shared/i18n';
+import { catLabel, errorText, t, vaiVars, type TextKey } from '../shared/i18n';
 import { Advancer } from '../shared/advance';
 import { buzzFor } from '../shared/feel';
 import { awardList } from '../shared/awards';
@@ -196,7 +196,8 @@ function gameView(view: RoomView): HTMLElement {
   const card = (id: string, ...children: (Node | string | null | undefined | false)[]) =>
     h('main', {}, h('section', { class: 'card game', id }, ...children, ...tail));
   const head = r && r.n > 0 ? h('p', { class: 'roundline', id: 'round' }, t(lang, 'roundOf', { n: r.n, total: r.total }),
-    r.cat ? h('span', { class: 'cat' }, t(lang, `cat_${r.cat}` as TextKey)) : null) : null;
+    r.cat ? h('span', { class: 'cat' }, catLabel(lang, r)) : null,
+    r.group ? h('span', { class: 'cat group', id: 'group' }, t(lang, 'groupChallenge')) : null) : null;
   const pauseNote = pausedNow ? h('div', { class: 'pausebox', id: 'paused' }, h('strong', {}, t(lang, 'pausedTitle')), iAmHost ? null : h('span', {}, t(lang, 'pausedText'))) : null;
 
   if (s.state === 'FINISHED') {
@@ -220,7 +221,7 @@ function gameView(view: RoomView): HTMLElement {
   const actor = view.players.filter((p) => p.uid === r.actor)[0];
   const actorName = actor ? actor.name : '…';
   const iAct = r.actor === uid;
-  const catLabel = r.cat ? t(lang, `cat_${r.cat}` as TextKey) : '';
+  const theme = catLabel(lang, r);
   const voteButton = (id: string, cls: string, label: string, vote: string) => {
     const b = h('button', { type: 'button', class: cls, id, 'data-vote': vote, disabled: busy || pausedNow }, label);
     b.addEventListener('click', () => { void act('ovrSubmitVote', { n: r.n, vote }, { n: r.n, bet: my.bet, answer: null, vote }); });
@@ -232,16 +233,17 @@ function gameView(view: RoomView): HTMLElement {
   if (r.mode === 'challenges' && r.phase === 'bet') {
     if (!iAct) return card('screen-wait-bet', pauseNote, head, h('h1', {}, t(lang, 'tvBetTitle')), h('p', { class: 'lead', id: 'wait' }, t(lang, 'chWaitBet', { name: actorName })), timer());
     const bet = (which: Bet, hint: TextKey) => {
-      const b = h('button', { type: 'button', class: `betbtn ${which}`, id: `bet-${which}`, disabled: busy || pausedNow }, h('b', {}, t(lang, which)), h('span', {}, t(lang, hint)));
+      const b = h('button', { type: 'button', class: `betbtn ${which}`, id: `bet-${which}`, disabled: busy || pausedNow }, h('b', {}, t(lang, which)), h('span', {}, t(lang, hint, vaiVars(s.points))));
       b.addEventListener('click', () => { void act('ovrSubmitBet', { n: r.n, bet: which }, { n: r.n, bet: which, answer: null }); });
       return b;
     };
-    return card('screen-bet', pauseNote, head, h('h1', {}, t(lang, 'chYourTurn')), h('p', { class: 'lead' }, t(lang, 'chYourBet', { cat: catLabel })),
+    return card('screen-bet', pauseNote, head, h('h1', {}, t(lang, 'chYourTurn')), h('p', { class: 'lead' }, t(lang, 'chYourBet', { cat: theme })),
       timer(), bet('vai', 'chBetVaiHint'), bet('racha', 'chBetRachaHint'));
   }
   if (r.phase === 'show') {
-    if (iAct) return card('screen-show', pauseNote, head, h('h1', {}, t(lang, 'chYourTurn')), h('p', { class: 'bigtext', id: 'challenge' }, r.q), timer(), doneButton(t(lang, 'done')));
-    return card('screen-watch', pauseNote, head, h('h1', {}, actorName), h('p', { class: 'lead', id: 'wait' }, t(lang, 'chWatch', { name: actorName })), timer(),
+    const groupNote = r.group ? h('p', { class: 'hint', id: 'group-note' }, iAct ? t(lang, 'chGroupLead') : t(lang, 'chGroupJoin', { name: actorName })) : null;
+    if (iAct) return card('screen-show', pauseNote, head, h('h1', {}, t(lang, 'chYourTurn')), h('p', { class: 'bigtext', id: 'challenge' }, r.q), groupNote, timer(), doneButton(t(lang, 'done')));
+    return card('screen-watch', pauseNote, head, h('h1', {}, actorName), h('p', { class: 'lead', id: 'wait' }, t(lang, 'chWatch', { name: actorName })), groupNote, timer(),
       iAmHost ? doneButton(t(lang, 'hostEndTurn')) : null);
   }
   if (r.phase === 'tell') {
@@ -298,11 +300,11 @@ function gameView(view: RoomView): HTMLElement {
         h('p', { class: 'lead' }, t(lang, my.bet === 'vai' ? 'betChosenVai' : 'betChosenRacha')), h('p', { class: 'hint' }, t(lang, 'waitingOthers')), timerEl(r.deadline, r.startedAt, frozen));
     }
     const bet = (which: Bet, hint: TextKey) => {
-      const b = h('button', { type: 'button', class: `betbtn ${which}`, id: `bet-${which}`, disabled: busy || pausedNow }, h('b', {}, t(lang, which)), h('span', {}, t(lang, hint)));
+      const b = h('button', { type: 'button', class: `betbtn ${which}`, id: `bet-${which}`, disabled: busy || pausedNow }, h('b', {}, t(lang, which)), h('span', {}, t(lang, hint, vaiVars(s.points))));
       b.addEventListener('click', () => { void act('ovrSubmitBet', { n: r.n, bet: which }, { n: r.n, bet: which, answer: null }); });
       return b;
     };
-    return card('screen-bet', pauseNote, head, h('h1', {}, t(lang, 'betQuestion')), h('p', { class: 'lead' }, t(lang, 'betTheme', { cat: t(lang, `cat_${r.cat}` as TextKey) })),
+    return card('screen-bet', pauseNote, head, h('h1', {}, t(lang, 'betQuestion')), h('p', { class: 'lead' }, t(lang, 'betTheme', { cat: theme })),
       timerEl(r.deadline, r.startedAt, frozen), bet('vai', 'betVaiHint'), bet('racha', 'betRachaHint'));
   }
   if (r.phase === 'answer') {

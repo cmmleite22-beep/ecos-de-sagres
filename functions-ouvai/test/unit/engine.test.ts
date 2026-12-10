@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { QUIZ, CATEGORIES } from '../../src/content/quiz.js';
 import { LANGS } from '../../src/config.js';
-import { prepareRounds, roundKind, scoreRound, shuffle } from '../../src/engine.js';
+import { prepareRounds, roundKind, scoreRound, shuffle, teamStandings } from '../../src/engine.js';
+import { DEFAULT_SCORING } from '../../src/config.js';
 
 /** Gerador determinístico para os testes. */
 function seeded(seed: number) {
@@ -82,5 +83,33 @@ describe('pontuação', () => {
     expect(results.a.delta).toBe(-100);
     expect(results.b.delta).toBe(-100);
     expect(fastest).toBeNull();
+  });
+});
+
+describe('ranking por equipas (preparado para uma versão futura)', () => {
+  it('sem equipas, ou só com uma, não há ranking', () => {
+    expect(teamStandings([{ id: 'a', score: 10 }, { id: 'b', score: 5 }])).toBeNull();
+    expect(teamStandings([{ id: 'a', team: 'azul', score: 10 }, { id: 'b', team: 'azul', score: 5 }])).toBeNull();
+  });
+  it('ordena pela média (equipas de tamanhos diferentes), desempata pelo total e partilha lugares', () => {
+    const s = teamStandings([
+      { id: 'a', team: 'azul', score: 300 }, { id: 'b', team: 'azul', score: 100 }, // média 200, total 400
+      { id: 'c', team: 'verde', score: 250 }, // média 250
+      { id: 'd', team: 'rosa', score: 200 }, { id: 'e', team: 'rosa', score: 200 }, // média 200, total 400: empata com azul
+      { id: 'f', team: 'x y', score: 999 }, { id: 'g', score: 999 }, // código inválido e sem equipa ficam de fora
+    ])!;
+    expect(s.map((t) => [t.team, t.place, t.average, t.total])).toEqual([
+      ['verde', 1, 250, 250], ['azul', 2, 200, 400], ['rosa', 2, 200, 400],
+    ]);
+    expect(s[1].members).toEqual(['a', 'b']);
+  });
+});
+
+describe('pontuação configurável', () => {
+  it('os pontos vêm do objeto de pontuação recebido', () => {
+    const custom = { ...DEFAULT_SCORING, correct: 70, speedBonus: 5 };
+    const { results } = scoreRound('normal', 0, ['a', 'b'], { a: { answer: 0, answerMs: 1 }, b: { answer: 0, answerMs: 2 } }, custom);
+    expect(results.a.delta).toBe(75);
+    expect(results.b.delta).toBe(70);
   });
 });

@@ -138,7 +138,7 @@
     <string name="game_racha">PASO</string>
     <string name="game_bet_title">¿VOY o PASO?</string>
     <string name="game_bet_theme">La próxima pregunta es de %1$s</string>
-    <string name="game_bet_vai_hint">Aciertas +200, fallas −100</string>
+    <string name="game_bet_vai_hint">Aciertas %1$s, fallas %2$s</string>
     <string name="game_bet_racha_hint">A lo seguro: 0 puntos</string>
     <string name="game_bet_chosen_vai">Has elegido VOY. ¡Suerte!</string>
     <string name="game_bet_chosen_racha">Has elegido PASO. Esta vez solo miras.</string>
@@ -187,9 +187,14 @@
     <string name="cat_accent">Acentos</string>
     <string name="cat_story">Contar historias</string>
     <string name="cat_improv">Improvisación</string>
+    <string name="cat_tv">Televisión</string>
+    <string name="cat_confess">Confesiones</string>
+    <string name="game_group">En grupo</string>
+    <string name="game_group_lead">Reto en grupo: tú diriges y todos se apuntan.</string>
+    <string name="game_group_join">¡Reto en grupo: apúntate! Al final votas si %1$s consiguió que el grupo lo hiciera.</string>
     <string name="game_your_turn">¡Te toca!</string>
     <string name="game_ch_bet">Solo sabes el tipo de reto: %1$s. ¿Te atreves?</string>
-    <string name="game_ch_bet_vai_hint">Lo cumples +200, fallas −100</string>
+    <string name="game_ch_bet_vai_hint">Lo cumples %1$s, fallas %2$s</string>
     <string name="game_ch_bet_racha_hint">Pasas el turno: 0 puntos</string>
     <string name="game_ch_wait_bet">%1$s está decidiendo si se atreve.</string>
     <string name="game_ch_watch">Mira a %1$s cumplir el reto. ¡Luego votas!</string>

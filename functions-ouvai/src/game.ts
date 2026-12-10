@@ -5,10 +5,12 @@
 // Vista pública (documento da sala, campo `round`): número da ronda, fase, tema, pergunta e opções (só quando
 // chega a vez), prazo, e quem já respondeu (sem dizer o quê). A resposta certa e as respostas de cada jogador
 // ficam em `secret/` e `actions/`, que ninguém consegue ler, até o servidor as revelar.
+import { loadLibrary } from './library.js';
+import { loadScoring, parseScoring, publicPoints } from './settings.js';
 import { FieldValue, type DocumentReference, type DocumentSnapshot, type Transaction } from 'firebase-admin/firestore';
 import { COL, GAME, PLAYABLE_MODES, minPlayersFor, modesFor, type GameState, type Lang, type Mode } from './config.js';
 import { sweep } from './presence.js';
-import { awardsFor, prepareGame, scoreBluff, scoreChallenge, scoreRound, scoreWho, type Bet, type PlayerAction, type PlayerResult, type PlayerStats, type PreparedRound } from './engine.js';
+import { awardsFor, prepareGame, teamStandings, scoreBluff, scoreChallenge, scoreRound, scoreWho, type Bet, type PlayerAction, type PlayerResult, type PlayerStats, type PreparedRound } from './engine.js';
 
 const ZERO_STATS = { vaiWins: 0, challengesDone: 0, fooled: 0, caught: 0 };
 import type { Ctx } from './rooms.js';
@@ -22,9 +24,13 @@ interface PublicRound {
   /** Modo da ronda; quem atua (desafio e bluff); tema ou tipo; texto da pergunta, desafio ou afirmação quando já se pode ver. */
   mode?: Mode; actor?: string | null;
   kind?: 'normal' | 'vai'; cat?: string; q?: string; options?: string[];
+  /** Nome do tema na língua da sala; desafio em grupo. */
+  catName?: string; group?: boolean;
   reveal?: Record<string, unknown>;
 }
 
+/** Tema da ronda como vai para o ecrã: código, nome na língua da sala e se é um desafio em grupo. */
+const catOf = (p: PreparedRound) => ({ cat: p.cat, ...(p.catName ? { catName: p.catName } : {}), ...(p.group ? { group: true } : {}) });
 const nowOf = (ctx: Ctx) => (ctx.now ? ctx.now() : Date.now());
 const randOf = (ctx: Ctx) => ctx.rand ?? Math.random;
 
@@ -54,7 +60,7 @@ async function readAll(tx: Transaction, sessionRef: DocumentReference, n: number
   ]);
   const byUid: Record<string, PlayerAction> = {};
   for (const d of actions.docs) byUid[d.get('uid') as string] = d.data() as PlayerAction;
-  return { rounds: ((game.get('rounds') as PreparedRound[] | undefined) ?? []), players: players.docs, actions: byUid };
+  return { rounds: ((game.get('rounds') as PreparedRound[] | undefined) ?? []), scoring: parseScoring(game.get('scoring')), players: players.docs, actions: byUid };
 }
 type Loaded = Awaited<ReturnType<typeof readAll>>;
 type Actions = Record<string, PlayerAction>;
@@ -73,7 +79,7 @@ function write(tx: Transaction, sessionRef: DocumentReference, state: GameState,
 function beginRound(tx: Transaction, sessionRef: DocumentReference, n: number, loaded: Loaded, t: number) {
   const prepared = loaded.rounds[n - 1];
   const mode = modeOf(prepared);
-  const base = { n, total: loaded.rounds.length, mode, kind: prepared.kind, cat: prepared.cat, startedAt: t, answered: [] as string[] };
+  const base = { n, total: loaded.rounds.length, mode, kind: prepared.kind, ...catOf(prepared), startedAt: t, answered: [] as string[] };
   if (mode === 'quiz') {
     write(tx, sessionRef, 'PLAYING', prepared.kind === 'vai'
       // VAI ou RACHA: primeiro só se vê o tema; a pergunta aparece depois de todos escolherem
@@ -104,7 +110,7 @@ function openQuestion(tx: Transaction, sessionRef: DocumentReference, r: PublicR
   const prepared = loaded.rounds[r.n - 1];
   const anyVai = Object.values(bets).some((a) => a.bet === 'vai');
   write(tx, sessionRef, 'PLAYING', {
-    n: r.n, total: r.total, mode: 'quiz', kind: 'vai', cat: prepared.cat, phase: 'answer', q: prepared.q, options: prepared.options,
+    n: r.n, total: r.total, mode: 'quiz', kind: 'vai', ...catOf(prepared), phase: 'answer', q: prepared.q, options: prepared.options,
     // se todos jogaram pelo seguro ninguém responde: a pergunta fica só uns segundos no ecrã
     startedAt: t, deadline: t + (anyVai ? GAME.answerMs : GAME.revealMs / 2), answered: [],
   });
@@ -135,19 +141,19 @@ function reveal(tx: Transaction, sessionRef: DocumentReference, r: PublicRound, 
   let results: Record<string, PlayerResult>;
   let shown: Record<string, unknown>;
   if (mode === 'quiz') {
-    const scored = scoreRound(prepared.kind, prepared.correct ?? 0, ids, actions);
+    const scored = scoreRound(prepared.kind, prepared.correct ?? 0, ids, actions, loaded.scoring);
     results = scored.results;
     shown = { correct: prepared.correct ?? 0, fastest: scored.fastest };
   } else if (mode === 'challenges') {
-    const { results: res, ...rest } = scoreChallenge(prepared.kind, actor, ids, actions);
+    const { results: res, ...rest } = scoreChallenge(prepared.kind, actor, ids, actions, loaded.scoring);
     results = res;
     shown = rest;
   } else if (mode === 'bluff') {
-    const { results: res, ...rest } = scoreBluff(prepared.truth === true, actor, ids, actions);
+    const { results: res, ...rest } = scoreBluff(prepared.truth === true, actor, ids, actions, loaded.scoring);
     results = res;
     shown = { ...rest, truth: prepared.truth === true, why: prepared.why ?? '' };
   } else {
-    const { results: res, ...rest } = scoreWho(ids, actions);
+    const { results: res, ...rest } = scoreWho(ids, actions, loaded.scoring);
     results = res;
     shown = rest;
   }
@@ -173,15 +179,17 @@ function reveal(tx: Transaction, sessionRef: DocumentReference, r: PublicRound, 
   const text = mode === 'challenges' && shown.skipped === true ? {} : { q: prepared.q };
   const round: PublicRound = { ...r, ...text, phase: 'reveal', startedAt: t, deadline: t + GAME.revealMs, reveal: shown };
   tx.set(sessionRef.collection('rounds').doc(String(r.n)), {
-    n: r.n, mode, kind: prepared.kind, cat: prepared.cat, actor, ...text, ...(prepared.options ? { options: prepared.options } : {}), ...shown,
+    n: r.n, mode, kind: prepared.kind, ...catOf(prepared), actor, ...text, ...(prepared.options ? { options: prepared.options } : {}), ...shown,
   });
   write(tx, sessionRef, 'RESULTS', round);
 }
 
 function finish(tx: Transaction, sessionRef: DocumentReference, r: PublicRound, loaded: Loaded, t: number) {
   const awards = awardsFor(loaded.players.map((p) => ({ id: p.id, stats: p.data() as Partial<PlayerStats> })));
+  // equipas: só quando os jogadores têm o campo «team» (preparado para uma versão futura)
+  const teams = teamStandings(loaded.players.map((p) => ({ id: p.id, team: p.get('team'), score: p.get('score') })));
   tx.update(sessionRef, {
-    state: 'FINISHED' satisfies GameState, awards, round: { n: r.n, total: r.total, phase: 'over', deadline: t, startedAt: t, answered: [] },
+    state: 'FINISHED' satisfies GameState, awards, ...(teams ? { teams } : {}), round: { n: r.n, total: r.total, phase: 'over', deadline: t, startedAt: t, answered: [] },
     finishedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp(), version: FieldValue.increment(1),
   });
 }
@@ -208,6 +216,8 @@ function next(tx: Transaction, sessionRef: DocumentReference, r: PublicRound, lo
 export async function startGame(ctx: Ctx, input: { sessionId: unknown }): Promise<{ state: GameState }> {
   const uid = uidOf(ctx);
   const sessionId = checkSessionId(input?.sessionId);
+  // conteúdos do Firestore (lidos antes da transação, com cache): ver library.ts
+  const [lib, scoring] = await Promise.all([loadLibrary(ctx.db, nowOf(ctx)), loadScoring(ctx.db, nowOf(ctx))]);
   return ctx.db.runTransaction(async (tx) => {
     const { sessionRef, s } = await member(tx, ctx, sessionId, uid);
     if (s.get('hostUid') !== uid) throw new GameError('permission-denied', 'not-host');
@@ -227,16 +237,16 @@ export async function startGame(ctx: Ctx, input: { sessionId: unknown }): Promis
     const t = nowOf(ctx);
     // a sala recorda o que já saiu («Jogar outra vez» não repete perguntas nem desafios enquanto houver novos)
     const used = ((seen.get('ids') as string[] | undefined) ?? []);
-    const rounds = prepareGame(s.get('lang') as Lang, s.get('adultContent') === true, modes, randOf(ctx), new Set(used), (s.get('rounds') as number | undefined) ?? null);
+    const rounds = prepareGame(s.get('lang') as Lang, s.get('adultContent') === true, modes, randOf(ctx), new Set(used), (s.get('rounds') as number | undefined) ?? null, lib);
     tx.set(secretUsed(sessionRef), { ids: [...used, ...rounds.map((r) => r.id)].slice(-GAME.rememberUsed) });
     // as respostas e votos do jogo anterior («Jogar outra vez») usam os mesmos números de ronda: sem isto,
     // o servidor achava que toda a gente já tinha respondido
     // (e cada telemóvel mostrava a sua resposta antiga na ronda com o mesmo número)
     for (const d of [...oldActions.docs, ...oldPrivate.docs]) tx.delete(d.ref);
     for (const p of players.docs) tx.update(p.ref, { score: 0, streak: 0, bestStreak: 0, lastDelta: 0, ...ZERO_STATS });
-    tx.set(secretGame(sessionRef), { rounds });
+    tx.set(secretGame(sessionRef), { rounds, scoring });
     tx.update(sessionRef, {
-      state: 'STARTING' satisfies GameState, awards: FieldValue.delete(),
+      state: 'STARTING' satisfies GameState, awards: FieldValue.delete(), teams: FieldValue.delete(), points: publicPoints(scoring),
       round: { n: 0, total: rounds.length, phase: 'countdown', startedAt: t, deadline: t + GAME.countdownMs, answered: [] },
       startedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp(), version: FieldValue.increment(1),
     });
@@ -433,7 +443,7 @@ export async function playAgain(ctx: Ctx, input: { sessionId: unknown }): Promis
     }
     tx.delete(secretGame(sessionRef));
     tx.update(sessionRef, {
-      state: 'WAITING' satisfies GameState, round: FieldValue.delete(), awards: FieldValue.delete(), updatedAt: FieldValue.serverTimestamp(), version: FieldValue.increment(1),
+      state: 'WAITING' satisfies GameState, round: FieldValue.delete(), awards: FieldValue.delete(), teams: FieldValue.delete(), updatedAt: FieldValue.serverTimestamp(), version: FieldValue.increment(1),
       ...(gone.length ? { memberUids: FieldValue.arrayRemove(...gone.map((p) => p.id)), playerCount: players.size - gone.length } : {}),
     });
     return { state: 'WAITING' };

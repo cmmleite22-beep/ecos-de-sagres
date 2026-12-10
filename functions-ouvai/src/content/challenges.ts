@@ -6,10 +6,12 @@ import type { Lang } from '../config.js';
 export const CHALLENGE_TYPES = ['sing', 'mime', 'dance', 'act', 'accent', 'story', 'improv'] as const;
 export type ChallengeType = (typeof CHALLENGE_TYPES)[number];
 
-export interface ChallengeItem { id: string; type: ChallengeType; adult?: boolean; t: Record<Lang, string> }
+/** group: desafio em grupo (quem está na vez lidera e todos entram; os outros votam se o líder conseguiu). */
+export interface ChallengeItem { id: string; type: ChallengeType; adult?: boolean; group?: boolean; t: Record<Lang, string> }
 
 const c = (id: string, type: ChallengeType, pt: string, en: string, es: string, adult = false): ChallengeItem =>
   ({ id, type, ...(adult ? { adult: true } : {}), t: { 'pt-PT': pt, en, es } });
+const g = (id: string, type: ChallengeType, pt: string, en: string, es: string): ChallengeItem => ({ ...c(id, type, pt, en, es), group: true });
 
 export const CHALLENGES: ChallengeItem[] = [
   // ---------- cantar ----------
@@ -73,4 +75,26 @@ export const CHALLENGES: ChallengeItem[] = [
   c('improv07', 'improv', 'Faz a tua melhor frase de engate… dirigida a uma planta ou a um candeeiro.', 'Deliver your best chat-up line… to a plant or a lamp.', 'Suelta tu mejor frase para ligar… dirigida a una planta o a una lámpara.', true),
   c('improv08', 'improv', 'Inventa um novo feriado e explica como se festeja.', 'Invent a new public holiday and explain how it is celebrated.', 'Invéntate un nuevo día festivo y explica cómo se celebra.'),
   c('improv09', 'improv', 'Conta, sem dizer nomes, o pior encontro romântico que estás disposto a partilhar.', 'Without naming anyone, tell the worst date you are willing to share.', 'Cuenta, sin decir nombres, la peor cita que estés dispuesto a compartir.', true),
+  // ---------- em grupo: quem está na vez lidera, toda a gente entra ----------
+  g('grp01', 'sing', 'És o maestro: põe o grupo inteiro a cantar o refrão de uma canção conhecida, primeiro baixinho e depois bem alto.', 'You are the conductor: get the whole group singing the chorus of a famous song, first softly and then loudly.', 'Eres el director: haz que todo el grupo cante el estribillo de una canción conocida, primero bajito y luego bien alto.'),
+  g('grp02', 'dance', 'Inventa um passo de dança, ensina-o ao grupo e no fim dançam todos juntos dez segundos.', 'Invent a dance move, teach it to the group and then everyone dances it together for ten seconds.', 'Invéntate un paso de baile, enséñaselo al grupo y al final bailad todos juntos diez segundos.'),
+  g('grp03', 'mime', 'Sem falar, organiza o grupo para uma fotografia de família num casamento muito formal.', 'Without speaking, arrange the group for a family photo at a very formal wedding.', 'Sin hablar, coloca al grupo para una foto de familia en una boda muy formal.'),
+  g('grp04', 'act', 'Realiza uma cena de filme de ação em câmara lenta: dá um papel a cada pessoa do grupo.', 'Direct a slow-motion action movie scene: give everyone in the group a role.', 'Dirige una escena de película de acción a cámara lenta: dale un papel a cada persona del grupo.'),
+  g('grp05', 'story', 'Começa uma história com uma frase; cada pessoa do grupo acrescenta uma frase e tu fechas a história.', 'Start a story with one sentence; everyone in the group adds a sentence and you finish it.', 'Empieza una historia con una frase; cada persona del grupo añade una frase y tú la terminas.'),
+  g('grp06', 'accent', 'Põe o grupo a dizer «bom dia», um a seguir ao outro, cada um num sotaque diferente, sem ninguém se rir.', 'Get the group to say “good morning” one after another, each in a different accent, without anyone laughing.', 'Haz que el grupo diga «buenos días» uno detrás de otro, cada uno con un acento distinto, sin que nadie se ría.'),
+  g('grp07', 'mime', 'Sem falar, põe o grupo a formar um animal gigante: uns são as patas, outros a cabeça, outros a cauda.', 'Without speaking, get the group to form a giant animal: some are legs, some the head, some the tail.', 'Sin hablar, haz que el grupo forme un animal gigante: unos son las patas, otros la cabeza, otros la cola.'),
+  g('grp08', 'act', 'O grupo é o público num jogo de futebol nos últimos segundos; tu és o relator e eles reagem a tudo o que contas.', 'The group is the crowd at a football match in the final seconds; you are the commentator and they react to everything.', 'El grupo es el público de un partido de fútbol en los últimos segundos; tú eres el narrador y ellos reaccionan a todo.'),
+  g('grp09', 'dance', 'Faz uma onda de estádio com o grupo três vezes seguidas, cada vez mais depressa.', 'Do a stadium wave with the group three times in a row, faster each time.', 'Haz una ola de estadio con el grupo tres veces seguidas, cada vez más rápido.'),
+  g('grp10', 'improv', 'És guia turístico: leva o grupo numa visita guiada imaginária pela sala, com histórias inventadas sobre cada objeto.', 'You are a tour guide: take the group on an imaginary guided tour of the room, with made-up stories about each object.', 'Eres guía turístico: lleva al grupo en una visita guiada imaginaria por la sala, con historias inventadas sobre cada objeto.'),
+  g('grp11', 'sing', 'Divide o grupo em dois coros: escolhes uma canção e cada coro canta um verso à vez.', 'Split the group into two choirs: pick a song and each choir sings one line in turn.', 'Divide al grupo en dos coros: elige una canción y cada coro canta un verso por turnos.'),
+  g('grp12', 'story', 'Conta uma história de suspense ao grupo; sempre que disseres «bu!», toda a gente tem de dar um salto.', 'Tell the group a spooky story; every time you say “boo!”, everyone has to jump.', 'Cuenta al grupo una historia de miedo; cada vez que digas «¡bu!», todos tienen que dar un salto.'),
+  // ---------- mais para adultos (só com o filtro de adultos desligado) ----------
+  c('adch01', 'act', 'Mostra como entras em casa às quatro da manhã a tentar não acordar ninguém.', 'Show how you get home at four in the morning trying not to wake anyone.', 'Muestra cómo entras en casa a las cuatro de la mañana intentando no despertar a nadie.', true),
+  c('adch02', 'improv', 'Faz o discurso de padrinho num casamento… e esquece-te do nome dos noivos a meio.', 'Give a best man’s wedding speech… and forget the couple’s names halfway through.', 'Da el discurso del padrino en una boda… y olvida el nombre de los novios a mitad.', true),
+  c('adch03', 'story', 'Inventa, em 30 segundos, o pior primeiro encontro da história.', 'In 30 seconds, make up the worst first date in history.', 'Invéntate, en 30 segundos, la peor primera cita de la historia.', true),
+  c('adch04', 'accent', 'Faz o anúncio de um perfume caríssimo com voz misteriosa e sedutora.', 'Do an ad for a very expensive perfume in a mysterious, seductive voice.', 'Haz el anuncio de un perfume carísimo con voz misteriosa y seductora.', true),
+  c('adch05', 'sing', 'Canta uma serenata romântica à pessoa à tua esquerda, olhos nos olhos e sem lhe tocar.', 'Sing a romantic serenade to the person on your left, looking into their eyes and without touching them.', 'Canta una serenata romántica a la persona de tu izquierda, mirándola a los ojos y sin tocarla.', true),
+  c('adch06', 'mime', 'Sem falar, mostra alguém a abrir uma garrafa de espumante pela primeira vez.', 'Without speaking, show someone opening a bottle of sparkling wine for the first time.', 'Sin hablar, muestra a alguien abriendo una botella de cava por primera vez.', true),
+  c('adch07', 'dance', 'Dança como o último a sair da discoteca às seis da manhã.', 'Dance like the last person leaving the club at six in the morning.', 'Baila como el último en salir de la discoteca a las seis de la mañana.', true),
+  c('adch08', 'act', 'Representa alguém a fazer um pedido de casamento num restaurante cheio… e o anel cai na sopa.', 'Act out someone proposing in a packed restaurant… and the ring falls into the soup.', 'Representa a alguien pidiendo matrimonio en un restaurante lleno… y el anillo cae en la sopa.', true),
 ];

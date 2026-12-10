@@ -225,6 +225,10 @@ class TestServer {
     private val plans = mutableMapOf<String, List<Planned>>()
     /** Rondas escolhidas pelo anfitrião ao criar a sala. */
     val roundsOf = mutableMapOf<String, Int>()
+    /** Pontos configurados no servidor (ovr_config/scoring) para os jogos que começarem. */
+    var points: pt.ouvaiouracha.domain.model.Points = pt.ouvaiouracha.domain.model.Points()
+    /** Muda as rondas que o servidor abre (tema novo da consola, desafio em grupo…). */
+    var roundTweak: (Round) -> Round = { it }
 
     /** O mesmo plano do servidor: os modos alternam; de 3 em 3 rondas há VAI ou RACHA, só em quiz ou desafio. */
     private fun plan(modes: List<GameMode>, rounds: Int?): List<Planned> {
@@ -281,7 +285,7 @@ class TestServer {
         plans[sessionId] = rounds
         streaks.remove(sessionId)
         val round = Round(0, rounds.size, RoundPhase.COUNTDOWN, now + 5_000, now)
-        put(Room(room.session.copy(state = GameState.STARTING, round = round, awards = emptyList()), room.players.map { it.copy(score = 0) }))
+        put(Room(room.session.copy(state = GameState.STARTING, round = round, awards = emptyList(), points = points), room.players.map { it.copy(score = 0) }))
     }
 
     private fun begin(room: Room, n: Int) {
@@ -306,7 +310,7 @@ class TestServer {
                 base.copy(phase = RoundPhase.TELL, deadline = now + 30_000, actor = actor)
             }
         }
-        put(Room(room.session.copy(state = state, round = round), room.players))
+        put(Room(room.session.copy(state = state, round = roundTweak(round)), room.players))
     }
 
     private fun open(room: Room) {
