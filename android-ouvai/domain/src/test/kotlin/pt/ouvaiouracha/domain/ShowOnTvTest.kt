@@ -94,8 +94,18 @@ class ShowOnTvTest {
         val seen = mutableListOf<TvStatus>()
         val job = launch { ShowOnTv(InviteRooms(), refuses)("s1").toList(seen) }
         refuses.connect("tv")
+        // espera um pouco: a recusa pode ser de um convite antigo e a confirmação do novo vir logo a seguir
+        assertEquals(TvStage.ATTACHING, seen.last().stage)
+        advanceTimeBy(4_100)
         assertEquals(TvStage.FAILED, seen.last().stage)
         job.cancel()
+
+        val other = FakeTv { s, _ -> TvReply(s, false, "internal") }
+        val seen3 = mutableListOf<TvStatus>()
+        val job3 = launch { ShowOnTv(InviteRooms(), other)("s1").toList(seen3) }
+        other.connect("tv")
+        assertEquals(TvStage.FAILED, seen3.last().stage) // outros erros falham logo
+        job3.cancel()
 
         val silent = FakeTv { _, _ -> null }
         val seen2 = mutableListOf<TvStatus>()
@@ -105,6 +115,19 @@ class ShowOnTvTest {
         advanceTimeBy(1_100)
         assertEquals(TvStage.FAILED, seen2.last().stage)
         job2.cancel()
+    }
+
+    /** Caso real (10/12/2026): a TV a frio demorou, o anfitrião tentou outra vez e a TV usou os dois convites. */
+    @Test fun recusaDoConviteAntigoSeguidaDaConfirmacaoMostraASala() = runTest(UnconfinedTestDispatcher()) {
+        val tv = FakeTv { _, _ -> null }
+        val seen = mutableListOf<TvStatus>()
+        val job = launch { ShowOnTv(InviteRooms(), tv)("s1").toList(seen) }
+        tv.connect("tv")
+        tv.replies.emit(TvReply("s1", false, "invite-invalid"))
+        advanceTimeBy(500)
+        tv.replies.emit(TvReply("s1", true))
+        assertEquals(TvStage.SHOWING, seen.last().stage)
+        job.cancel()
     }
 
     @Test fun respostaDeOutraSalaNaoConta() = runTest(UnconfinedTestDispatcher()) {

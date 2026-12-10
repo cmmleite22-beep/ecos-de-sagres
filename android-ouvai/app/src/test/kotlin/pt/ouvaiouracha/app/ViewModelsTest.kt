@@ -198,6 +198,8 @@ class ViewModelsTest {
         val host = LobbyViewModel(testPhone(server, "host", tv = tv), id)
         host.searchTvs(); host.connectTv("tv-sala")
         assertEquals(TvStage.ATTACHING, host.tv.value.stage)
+        dispatcher.scheduler.advanceTimeBy(30_000)
+        assertEquals(TvStage.ATTACHING, host.tv.value.stage) // uma TV a abrir a app pode demorar
         dispatcher.scheduler.advanceTimeBy(16_000)
         assertEquals(TvStage.FAILED, host.tv.value.stage)
         tv.answers = true
@@ -393,6 +395,24 @@ class ViewModelsTest {
         assertEquals(GameState.WAITING, ready(c).lobby.session.state)
         assertFalse(ready(c).lobby.inGame)
         assertTrue(ready(c).lobby.players.all { it.score == 0 })
+
+        // 2.º jogo na mesma sala: recomeça na ronda 1 e a jogada da última ronda do 1.º jogo não pode ficar a contar
+        // (caso real de 10/12/2026: escolhia VAI, a app dizia «ficaste de fora» e o servidor tirava 100)
+        host.start()
+        assertNull(ready(a).myRound)
+        guard = 0
+        while (ready(host).lobby.session.state != GameState.FINISHED && guard++ < 2_000) {
+            val r = round(host)
+            if (r.phase == RoundPhase.BET && ready(a).myRound == null) {
+                a.bet(Bet.VAI); b.bet(Bet.RACHA)
+                assertEquals("a app mostra a escolha que acabou de fazer", Bet.VAI, ready(a).myRound?.bet)
+            }
+            if (r.phase == RoundPhase.ANSWER && ready(a).myRound?.answer == null && (!r.vaiOrRacha || ready(a).myRound?.bet == Bet.VAI)) {
+                a.answer(server.questions[r.n - 1].correct)
+            }
+            pass(500)
+        }
+        assertEquals(6 * 125 + 2 * 225, ready(c).lobby.players.first { it.uid == "a" }.score)
     }
 
     // ---------- fase 4: desafios, bluff e votação ----------

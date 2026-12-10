@@ -366,6 +366,8 @@ function watch(id: string) {
     if (view.players.length === 0) return;
     const me = view.players.filter((p) => p.uid === uid)[0];
     if (!me) { forget(); show({ kind: 'closed' }); return; }
+    // «Jogar outra vez» volta à sala de espera: o que enviei no jogo anterior não pode aparecer numa ronda com o mesmo número
+    if (s.state === 'WAITING') { sent = null; if (mine && mine.n > 0) mine = null; }
     if (advancer) advancer.update(s, me.seat);
     if (presence) { presence.start(id); presence.update(view); }
     // um erro (por exemplo «o tempo acabou») só fica no ecrã até o jogo mudar de fase

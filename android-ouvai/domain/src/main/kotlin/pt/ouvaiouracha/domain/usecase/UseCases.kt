@@ -8,6 +8,8 @@ import pt.ouvaiouracha.domain.repo.PlayStore
 
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.onSubscription
@@ -95,7 +97,13 @@ class ObserveLobby(private val auth: AuthRepository, private val rooms: RoomRepo
  * Mostra a sala na TV: sempre que o telemóvel do anfitrião fica ligado a uma TV (primeira vez ou depois de
  * recuperar a ligação), pede um convite novo ao servidor, envia-o pelo canal Cast e espera que a TV confirme.
  */
-class ShowOnTv(private val rooms: RoomRepository, private val tv: TvLink, private val replyTimeoutMs: Long = 15_000) {
+class ShowOnTv(
+    private val rooms: RoomRepository,
+    private val tv: TvLink,
+    // uma TV que ainda está a abrir a app (Chromecast «a frio») pode demorar mais de 20 s a responder
+    private val replyTimeoutMs: Long = 45_000,
+    private val staleGraceMs: Long = 4_000,
+) {
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     operator fun invoke(sessionId: String): Flow<TvStatus> = tv.connection.flatMapLatest { c ->
         when (c) {
@@ -110,7 +118,11 @@ class ShowOnTv(private val rooms: RoomRepository, private val tv: TvLink, privat
                         tv.replies
                             // só se envia depois de estar à escuta, para a resposta da TV nunca se perder
                             .onSubscription { if (!tv.sendAttach(sessionId, invite)) throw GameException(ErrorReason.UNKNOWN) }
-                            .first { it.sessionId == sessionId }
+                            .filter { it.sessionId == sessionId }
+                            // «convite inválido» pode ser a resposta atrasada a um convite anterior (já substituído):
+                            // espera um pouco pela confirmação do convite novo antes de dar a ligação por falhada
+                            .mapLatest { r -> if (!r.attached && r.reason == INVITE_INVALID) kotlinx.coroutines.delay(staleGraceMs); r }
+                            .first()
                     }
                     reply?.attached == true
                 } catch (e: GameException) {
@@ -119,6 +131,10 @@ class ShowOnTv(private val rooms: RoomRepository, private val tv: TvLink, privat
                 emit(TvStatus(if (shown) TvStage.SHOWING else TvStage.FAILED, c.deviceName))
             }
         }
+    }
+
+    private companion object {
+        const val INVITE_INVALID = "invite-invalid"
     }
 }
 
