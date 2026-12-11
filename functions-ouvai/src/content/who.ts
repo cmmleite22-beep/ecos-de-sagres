@@ -2,6 +2,8 @@
 // São sobre os próprios jogadores e são sempre para rir com as pessoas, nunca para as rebaixar:
 // nada sobre aparência, dinheiro, saúde, origem ou vida íntima de alguém em particular.
 import type { Lang } from '../config.js';
+import { WHO_LOTE2 } from './who-lote2.js';
+import { WHO_LOTE3 } from './who-lote3.js';
 
 /** cat: 'confess' nas «Confissões» («Quem é que já…?»: cada um vota em quem acha que já o fez). */
 export interface WhoItem { id: string; adult?: boolean; cat?: 'confess'; t: Record<Lang, string> }
@@ -10,7 +12,7 @@ const w = (id: string, pt: string, en: string, es: string, adult = false): WhoIt
   ({ id, ...(adult ? { adult: true } : {}), t: { 'pt-PT': pt, en, es } });
 const cf = (id: string, pt: string, en: string, es: string, adult = false): WhoItem => ({ ...w(id, pt, en, es, adult), cat: 'confess' });
 
-export const WHO: WhoItem[] = [
+const BASE: WhoItem[] = [
   w('w01', 'Quem é mais provável que se perca numa viagem?', 'Who is most likely to get lost on a trip?', '¿Quién es más probable que se pierda en un viaje?'),
   w('w02', 'Quem chegaria atrasado ao próprio casamento?', 'Who would be late to their own wedding?', '¿Quién llegaría tarde a su propia boda?'),
   w('w03', 'Quem sobreviveria melhor numa ilha deserta?', 'Who would survive best on a desert island?', '¿Quién sobreviviría mejor en una isla desierta?'),
@@ -76,3 +78,6 @@ export const WHO: WhoItem[] = [
   cf('cf24', 'Quem é que já escreveu uma declaração de amor por mensagem e apagou antes de enviar?', 'Who has typed a love confession by text and deleted it before sending?', '¿Quién ha escrito una declaración de amor por mensaje y la ha borrado antes de enviarla?', true),
   cf('cf25', 'Quem é que já dançou em cima de uma mesa numa festa?', 'Who has danced on a table at a party?', '¿Quién ha bailado encima de una mesa en una fiesta?', true),
 ];
+
+/** 63 originais + 200 perguntas gerais (lote 2) + 100 Confissões (lote 3). */
+export const WHO: WhoItem[] = [...BASE, ...WHO_LOTE2, ...WHO_LOTE3];

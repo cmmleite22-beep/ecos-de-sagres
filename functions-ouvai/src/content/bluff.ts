@@ -2,6 +2,8 @@
 // Metade é verdade e metade é «papo» (mentira plausível). Cada uma traz a explicação que aparece na revelação.
 // Só entram factos fáceis de confirmar; na dúvida, a afirmação fica de fora.
 import type { Lang } from '../config.js';
+import { BLUFF_LOTE2 } from './bluff-lote2.js';
+import { BLUFF_LOTE3 } from './bluff-lote3.js';
 
 export interface BluffText { s: string; why: string }
 export interface BluffItem { id: string; truth: boolean; adult?: boolean; t: Record<Lang, BluffText> }
@@ -9,7 +11,7 @@ export interface BluffItem { id: string; truth: boolean; adult?: boolean; t: Rec
 const b = (id: string, truth: boolean, pt: [string, string], en: [string, string], es: [string, string]): BluffItem =>
   ({ id, truth, t: { 'pt-PT': { s: pt[0], why: pt[1] }, en: { s: en[0], why: en[1] }, es: { s: es[0], why: es[1] } } });
 
-export const BLUFFS: BluffItem[] = [
+const BASE: BluffItem[] = [
   // ---------- verdade ----------
   b('t01', true,
     ['Os polvos têm três corações.', 'Dois bombeiam o sangue pelas brânquias e o terceiro pelo resto do corpo.'],
@@ -141,3 +143,6 @@ export const BLUFFS: BluffItem[] = [
     ['Dolphins are fish.', 'They are mammals: they breathe air and nurse their young.'],
     ['Los delfines son peces.', 'Son mamíferos: respiran aire y amamantan a sus crías.']),
 ];
+
+/** 32 originais + 150 verdades (lote 2) + 150 mentiras (lote 3). */
+export const BLUFFS: BluffItem[] = [...BASE, ...BLUFF_LOTE2, ...BLUFF_LOTE3];
