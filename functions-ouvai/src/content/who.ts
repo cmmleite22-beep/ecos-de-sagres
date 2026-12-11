@@ -4,6 +4,8 @@
 import type { Lang } from '../config.js';
 import { WHO_LOTE2 } from './who-lote2.js';
 import { WHO_LOTE3 } from './who-lote3.js';
+import { WHO_ADULTOS } from './who-adultos.js';
+import { WHO_ADULTOS_CONFISSOES } from './who-adultos-confissoes.js';
 
 /** cat: 'confess' nas «Confissões» («Quem é que já…?»: cada um vota em quem acha que já o fez). */
 export interface WhoItem { id: string; adult?: boolean; cat?: 'confess'; t: Record<Lang, string> }
@@ -79,5 +81,5 @@ const BASE: WhoItem[] = [
   cf('cf25', 'Quem é que já dançou em cima de uma mesa numa festa?', 'Who has danced on a table at a party?', '¿Quién ha bailado encima de una mesa en una fiesta?', true),
 ];
 
-/** 63 originais + 200 perguntas gerais (lote 2) + 100 Confissões (lote 3). */
-export const WHO: WhoItem[] = [...BASE, ...WHO_LOTE2, ...WHO_LOTE3];
+/** 63 originais + 200 gerais (lote 2) + 100 Confissões (lote 3) + 300 para adultos (200 gerais + 100 Confissões). */
+export const WHO: WhoItem[] = [...BASE, ...WHO_LOTE2, ...WHO_LOTE3, ...WHO_ADULTOS, ...WHO_ADULTOS_CONFISSOES];

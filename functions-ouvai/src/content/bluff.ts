@@ -4,6 +4,8 @@
 import type { Lang } from '../config.js';
 import { BLUFF_LOTE2 } from './bluff-lote2.js';
 import { BLUFF_LOTE3 } from './bluff-lote3.js';
+import { BLUFF_ADULTOS_MENTIRAS } from './bluff-adultos-mentiras.js';
+import { BLUFF_ADULTOS_VERDADES } from './bluff-adultos-verdades.js';
 
 export interface BluffText { s: string; why: string }
 export interface BluffItem { id: string; truth: boolean; adult?: boolean; t: Record<Lang, BluffText> }
@@ -144,5 +146,5 @@ const BASE: BluffItem[] = [
     ['Los delfines son peces.', 'Son mamíferos: respiran aire y amamantan a sus crías.']),
 ];
 
-/** 32 originais + 150 verdades (lote 2) + 150 mentiras (lote 3). */
-export const BLUFFS: BluffItem[] = [...BASE, ...BLUFF_LOTE2, ...BLUFF_LOTE3];
+/** 32 originais + 150 verdades (lote 2) + 150 mentiras (lote 3) + 300 para adultos (150 verdades + 150 mentiras). */
+export const BLUFFS: BluffItem[] = [...BASE, ...BLUFF_LOTE2, ...BLUFF_LOTE3, ...BLUFF_ADULTOS_VERDADES, ...BLUFF_ADULTOS_MENTIRAS];

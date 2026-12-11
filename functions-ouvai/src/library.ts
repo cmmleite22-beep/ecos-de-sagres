@@ -69,7 +69,7 @@ const WHO_CATS = ['confess'];
 export const BUILT_IN: Library = { quiz: QUIZ, challenges: CHALLENGES, bluffs: BLUFFS, who: WHO, catNames: CATEGORY_NAMES };
 
 /** Aumentar quando o código trouxer conteúdos novos: o servidor volta a criar no Firestore os que faltam. */
-export const SEED_VERSION = 4;
+export const SEED_VERSION = 5;
 const META = 'ovr_content_meta/seed';
 const CACHE_MS = 5 * 60 * 1000;
 
