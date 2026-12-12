@@ -33,7 +33,9 @@
       "namespace": "android_app",
       "package_name": "pt.ouvaiouracha.app",
       "sha256_cert_fingerprints": [
-        "10:1D:20:96:9A:60:08:A2:9A:C3:BB:B9:AD:B7:0A:FC:53:97:1A:3E:55:1B:F8:F8:DB:75:AB:0C:8E:78:01:A9"
+        "11:4F:DB:7E:4F:40:75:D6:E5:0B:75:FD:E1:9D:47:B6:DB:0B:F6:B0:3C:A7:1D:3C:68:2B:77:0B:84:CC:90:C1",
+        "10:1D:20:96:9A:60:08:A2:9A:C3:BB:B9:AD:B7:0A:FC:53:97:1A:3E:55:1B:F8:F8:DB:75:AB:0C:8E:78:01:A9",
+        "B4:53:AB:EC:AD:12:7C:A5:3C:58:2C:F2:60:26:79:4A:D7:D2:7D:2C:6D:C6:14:60:44:F6:C4:46:75:64:AC:F6"
       ]
     }
   }
