@@ -123,7 +123,7 @@
       atualizarEstado('ligada', b.nome || 'Bicicleta ligada');
       if (info.domyos && !b.passadeira) {
         mensagem(transporte.tipo === 'simulado' ? 'Bicicleta Domyos de demonstração ligada.'
-          : modo === 'manual' ? 'Ligou à Domyos, mas a consola não respondeu. Pedala e muda o nível no painel quando a app pedir; se não aparecer a cadência, desliga e volta a ligar.'
+          : modo === 'manual' ? 'Ligou à Domyos, mas a consola não respondeu. Pedala e muda o nível no painel quando a app pedir; se não aparecer a cadência, desliga e volta a ligar. [' + b.domyos.diagnostico() + ']'
           : 'Domyos ligada! A app lê a cadência e o nível e muda a resistência sozinha. A potência é estimada a partir do nível e da cadência.', 9000);
       } else if (!info.ftms && !b.passadeira && (info.potencia || info.cadencia)) {
         mensagem(transporte.tipo === 'simulado' ? 'Bicicleta com sensores de demonstração ligada.'

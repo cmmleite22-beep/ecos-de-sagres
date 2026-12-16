@@ -316,6 +316,9 @@ input[type=range] { width: 100%; accent-color: var(--ouro2); height: 28px; }
 
 /* escolha da língua, ao fundo do ecrã inicial */
 .rodape-lingua { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 18px 0 8px; color: var(--suave); font-size: 14px; }
+/* seletor de língua logo abaixo do cabeçalho, encostado à direita */
+.rodape-lingua.topo-lingua { justify-content: flex-end; margin: -4px 0 12px; font-size: 13px; }
+.rodape-lingua.topo-lingua select { padding: 6px 10px; }
 .rodape-lingua select { background: var(--cartao2); color: inherit; border: 1px solid var(--linha2); border-radius: 10px; padding: 8px 10px; font: inherit; }
 
 /* versão completa */

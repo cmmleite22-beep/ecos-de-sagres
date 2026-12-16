@@ -106,6 +106,8 @@
     this.esperas = [];
     this.nivelPedido = null;
     this.parado = false;
+    // diagnóstico: quantas notificações chegaram e as últimas (para perceber uma consola que não responde)
+    this.avisos = 0; this.estados = 0; this.ultimos = [];
   }
   Controlo.prototype._enviar = function (bytes) {
     var self = this;
@@ -137,15 +139,16 @@
     var self = this;
     var lista = cmd.arranque();
     var respondeu = false;
-    var tempo = this.opcoes.tempoResposta || 800;
+    var tempo = this.opcoes.tempoResposta || 1000;
     function passo(i, tentativa) {
       if (self.parado || i >= lista.length) return Promise.resolve();
       return self._pedir(lista[i], tempo).then(function (ok) {
         if (ok) { respondeu = true; return passo(i + 1, 0); }
-        // a primeira mensagem pode perder-se; se a bicicleta nunca responder, desiste depressa
+        // as primeiras mensagens podem perder-se (consola a acordar): insiste 3 vezes em cada uma
+        // enquanto a bicicleta for respondendo. Se nunca respondeu, manda o resto da sequência uma
+        // vez na mesma: há consolas que só respondem ao «estou aqui» e acordam com o arranque.
         if (tentativa < 2 && (respondeu || i === 0)) return passo(i, tentativa + 1);
-        if (!respondeu) return Promise.resolve();
-        return passo(i + 1, 0);
+        return passo(i + 1, respondeu ? 0 : 2);
       });
     }
     return passo(0, 0).then(function () {
@@ -167,10 +170,17 @@
   };
   // Recebe uma notificação; devolve os dados do pacote de estado, se for um.
   Controlo.prototype.receber = function (bytes) {
+    this.avisos++;
+    var hx = ''; for (var i = 0; i < bytes.length; i++) hx += (bytes[i] < 16 ? '0' : '') + bytes[i].toString(16);
+    this.ultimos.push(hx); if (this.ultimos.length > 3) this.ultimos.shift();
     var r = this.leitor.receber(bytes);
     if (!r) return null;
     if (this.esperas.length) { var e = this.esperas.shift(); clearTimeout(e.tempo); e.ok(true); }
+    if (r.estado) this.estados++;
     return r.estado || null;
+  };
+  Controlo.prototype.diagnostico = function () {
+    return this.avisos + ' / ' + this.estados + (this.ultimos.length ? ' · ' + this.ultimos.join(' ') : '');
   };
   Controlo.prototype.parar = function () {
     this.parado = true;

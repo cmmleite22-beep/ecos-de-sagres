@@ -280,6 +280,7 @@
       return Promise.resolve();
     }
     if (op === 0xc8) this.arranques++;
+    if (this.opcoes.semArranque) return Promise.resolve(); // consola que não responde ao arranque, só ao «estou aqui»
     resposta = new Uint8Array([0xf0, op, 0x00, (0xf0 + op) & 0xff]);
     setTimeout(function () { self.aoDados(D.UUID.avisos, resposta); }, 20);
     return Promise.resolve();
@@ -328,6 +329,12 @@
   Bicicleta.prototype._dados = function (c, bytes) {
     if (this.domyos && c === D.UUID.avisos) {
       var dd = this.domyos.receber(bytes);
+      if (dd && this.modo === 'manual' && !this.passadeira) {
+        // a consola não respondeu ao arranque mas está a mandar o estado: afinal dá para a comandar
+        this.gama = { min: 10, max: D.NIVEL_MAX * 10, passo: 10 };
+        this.modo = 'resistencia';
+        this.aoMudarModo(this.modo);
+      }
       if (dd) {
         for (var kd in dd) this.dados[kd] = dd[kd];
         this.dados.recebido = Date.now();

@@ -108,7 +108,7 @@
     {
       // circuito real: o traçado, as altitudes e os edifícios vêm de circuito-viana.js (OpenStreetMap + Copernicus)
       id: 'viana', real: 'viana', voltas: 1, nome: 'Viana do Castelo: do Lima a Santa Luzia', local: 'Viana do Castelo', dificuldade: 3,
-      descricao: 'Réplica das ruas reais de Viana: da ponte Eiffel à Praça da República, o Gil Eannes, a costa até Montedor, a subida ao monte e a descida pela basílica de Santa Luzia.',
+      descricao: 'Da ponte Eiffel à Praça da República, o Gil Eannes, a costa até Montedor, a subida ao monte e a descida pela basílica de Santa Luzia.',
       cenario: 'viana', nivelAgua: 0, exagero: 1.25,
     },
     {

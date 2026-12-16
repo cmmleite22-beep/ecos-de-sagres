@@ -441,6 +441,11 @@ await pg.waitForSelector('#ecra-pedalar.ativo');
   assert.ok(Math.abs(Number(rd.res) - rd.nivel) <= 1, 'o painel mostra o nível que a bicicleta diz');
   if (capturas) await pd.screenshot({ path: join(capturas, 'domyos-torre.png') });
   await pd.close();
+  // consola que não responde ao arranque: fica à mão, mas passa a comandar assim que chega o primeiro estado
+  const pm = await pagina({ viewport: { width: 412, height: 915 } }, '?leve=1');
+  await pm.evaluate(() => { window.Pedalada.ligarDemo({ domyos: true, semArranque: true }); });
+  await pm.waitForFunction(() => window.Pedalada.estado.bicicleta && window.Pedalada.estado.bicicleta.modo === 'resistencia' && window.Pedalada.estado.bicicleta.dados.cadencia > 30, null, { timeout: 60000 });
+  await pm.close();
 }
 console.log('✓ bicicleta Domyos');
 
