@@ -441,6 +441,12 @@ await pg.waitForSelector('#ecra-pedalar.ativo');
   assert.ok(Math.abs(Number(rd.res) - rd.nivel) <= 1, 'o painel mostra o nível que a bicicleta diz');
   if (capturas) await pd.screenshot({ path: join(capturas, 'domyos-torre.png') });
   await pd.close();
+  // segurança: a uma passadeira Domyos (mesma porta série, outro nome) a app não escreve nada
+  const pt = await pagina({ viewport: { width: 412, height: 915 } }, '?leve=1');
+  await pt.evaluate(() => { const L = window.Pedalada.Ligacao, t = new L.TransporteSimulado({ domyos: true }); window.__t = t; const lig = t.ligar; t.ligar = () => lig.call(t).then((i) => { i.nome = 'Domyos-TC-1234'; return i; }); return t.ligar().then((i) => { const b = new L.Bicicleta(t, false); window.__b = b; return b.preparar(i); }); });
+  await pt.waitForTimeout(3000);
+  assert.deepEqual(await pt.evaluate(() => [window.__b.modo, window.__t.registo.length, window.__t.arranques, !!window.__b.domyos]), ['manual', 0, 0, false], 'nada enviado à passadeira Domyos');
+  await pt.close();
   // consola que não responde ao arranque: fica à mão, mas passa a comandar assim que chega o primeiro estado
   const pm = await pagina({ viewport: { width: 412, height: 915 } }, '?leve=1');
   await pm.evaluate(() => { window.Pedalada.ligarDemo({ domyos: true, semArranque: true }); });

@@ -389,6 +389,10 @@
     var feat = FTMS.lerFuncionalidades(info.funcionalidades);
     this.funcionalidades = feat;
     this.gama = FTMS.lerGamaResistencia(info.gama);
+    // SEGURANÇA: o protocolo da bicicleta Domyos só se envia a bicicletas Domyos («Domyos-Bike…»).
+    // As passadeiras e elípticas Domyos usam a mesma porta série, e os comandos de arranque da
+    // bicicleta põem a velocidade a zero e podem parar o tapete. A essas máquinas não se escreve nada.
+    if (info.domyos && (this.passadeira || !/^domyos-bike/i.test(info.nome || ''))) info.domyos = false;
     if (!info.ftms && info.domyos && !this.passadeira) {
       // Domyos: protocolo próprio. Níveis 1 a 15, guardados em décimas como no FTMS (10 a 150)
       this.domyos = new D.Controlo(function (b) { return self.t.escrever(D.UUID.escrita, b); });
