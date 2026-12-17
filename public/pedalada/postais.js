@@ -88,6 +88,18 @@
         + '<path d="M0 96 Q80 74 160 88 T320 86 V120 H0Z" fill="#245a32"/>'
         + [20, 46, 74, 104, 220, 250, 282, 306].map(function (x, i) { return '<path d="M' + x + ' ' + (104 - (i % 3) * 3) + ' l-7 0 l7 -22 l7 22Z" fill="' + (i % 2 ? '#1d4f33' : '#215637') + '"/>'; }).join('');
     },
+    viana: function (id) {
+      // o monte com a basílica de Santa Luzia, a ponte Eiffel sobre o Lima e o casario branco de telha
+      var casas = '';
+      for (var i = 0; i < 8; i++) { var x = 150 + i * 21, h = 16 + ((i * 5) % 3) * 5, y = 92 - h; casas += '<rect x="' + x + '" y="' + y + '" width="20" height="' + h + '" fill="' + (i % 3 ? '#f4f1e8' : '#efe2bb') + '"/><path d="M' + (x - 1) + ' ' + y + ' L' + (x + 10) + ' ' + (y - 6) + ' L' + (x + 21) + ' ' + y + 'Z" fill="#b5532f"/><rect x="' + (x + 4) + '" y="' + (y + 5) + '" width="4" height="5" fill="#34465a"/><rect x="' + (x + 12) + '" y="' + (y + 5) + '" width="4" height="5" fill="#34465a"/>'; }
+      return ceu(id, ['#2a66cc', '#8fc4f0', '#ffe2b0']) + sol(id, 60, 30, 22) + nuvem(250, 20, 0.9, 0.7)
+        + '<path d="M120 92 Q170 30 230 26 Q290 30 320 60 V92Z" fill="#4f7a3c"/>'
+        + '<g transform="translate(232 27)" fill="#b3ab99"><rect x="-13" y="-12" width="26" height="14"/><rect x="-17" y="-16" width="6" height="18"/><rect x="11" y="-16" width="6" height="18"/><path d="M-8 -12 a8 9 0 0 1 16 0Z" fill="#8f8b80"/><path d="M-17 -16 a3 3 0 0 1 6 0Z M11 -16 a3 3 0 0 1 6 0Z" fill="#8f8b80"/><rect x="-1" y="-25" width="2" height="5" fill="#8f8b80"/><circle cx="0" cy="-5" r="3" fill="#2c4a78"/></g>'
+        + casas
+        + '<g fill="none" stroke="#8f989e"><path d="M-4 74 H150 M-4 82 H150" stroke-width="2"/>' + [0, 8, 16, 24, 32, 40, 48, 56, 64, 72, 80, 88, 96, 104, 112, 120, 128, 136, 144].map(function (x) { return '<path d="M' + x + ' 74 l8 8 M' + (x + 8) + ' 74 l-8 8" stroke-width=".7"/>'; }).join('') + '</g>'
+        + [30, 80, 130].map(function (x) { return '<rect x="' + (x - 3) + '" y="83" width="6" height="12" fill="#8a8474"/>'; }).join('')
+        + '<rect y="92" width="320" height="28" fill="#3f7fa8"/><path d="M0 98 H320 M0 106 H320" stroke="#fff" stroke-width=".7" opacity=".35"/>';
+    },
     porto: function (id) {
       var casas = '';
       var cores = ['#e9c46a', '#f4f1ea', '#d98a5a', '#9db7c9', '#c8553d', '#f2e8d2', '#b5c8a0', '#e7b7a0', '#f0d9a0'];

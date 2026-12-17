@@ -280,6 +280,7 @@
       return Promise.resolve();
     }
     if (op === 0xc8) this.arranques++;
+    if (this.opcoes.semArranque) return Promise.resolve(); // consola que não responde ao arranque, só ao «estou aqui»
     resposta = new Uint8Array([0xf0, op, 0x00, (0xf0 + op) & 0xff]);
     setTimeout(function () { self.aoDados(D.UUID.avisos, resposta); }, 20);
     return Promise.resolve();
@@ -328,6 +329,12 @@
   Bicicleta.prototype._dados = function (c, bytes) {
     if (this.domyos && c === D.UUID.avisos) {
       var dd = this.domyos.receber(bytes);
+      if (dd && this.modo === 'manual' && !this.passadeira) {
+        // a consola não respondeu ao arranque mas está a mandar o estado: afinal dá para a comandar
+        this.gama = { min: 10, max: D.NIVEL_MAX * 10, passo: 10 };
+        this.modo = 'resistencia';
+        this.aoMudarModo(this.modo);
+      }
       if (dd) {
         for (var kd in dd) this.dados[kd] = dd[kd];
         this.dados.recebido = Date.now();
@@ -382,6 +389,10 @@
     var feat = FTMS.lerFuncionalidades(info.funcionalidades);
     this.funcionalidades = feat;
     this.gama = FTMS.lerGamaResistencia(info.gama);
+    // SEGURANÇA: o protocolo da bicicleta Domyos só se envia a bicicletas Domyos («Domyos-Bike…»).
+    // As passadeiras e elípticas Domyos usam a mesma porta série, e os comandos de arranque da
+    // bicicleta põem a velocidade a zero e podem parar o tapete. A essas máquinas não se escreve nada.
+    if (info.domyos && (this.passadeira || !/^domyos-bike/i.test(info.nome || ''))) info.domyos = false;
     if (!info.ftms && info.domyos && !this.passadeira) {
       // Domyos: protocolo próprio. Níveis 1 a 15, guardados em décimas como no FTMS (10 a 150)
       this.domyos = new D.Controlo(function (b) { return self.t.escrever(D.UUID.escrita, b); });
